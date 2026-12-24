@@ -34,3 +34,25 @@ test('rooms bind seats to a client, reject spoofed actions, restore seats and fi
   }
   assert.ok(s.winner)
 })
+
+test('an abandoned duel retains physics for reconnects and frees its world on expiry',async t=>{
+  const {default:R}=await import('@dimforge/rapier3d-deterministic-compat')
+  const {games}=await import('../src/sim/games.ts')
+  const {stepDuel}=await import('../src/sim/mini.ts')
+  const free=t.mock.method(R.World.prototype,'free')
+  const hub=new Rooms(),client=peer(()=>{})
+  hub.receive(client,JSON.stringify({type:'host',max:2,rounds:5,seats:[{id:'0',name:'A'}]}))
+  hub.receive(client,JSON.stringify({type:'start'}))
+  const room=hub.rooms.get(client.code)!
+  const arena=games.sumo.init(['0','1'].map(id=>({id,lives:5,speed:1,power:1,shield:0})),10)
+  stepDuel(games.sumo,arena,{})
+  room.game!.phase='duel'
+  room.game!.battle={game:'sumo',arena,to:'',armies:[]}
+  hub.disconnect(client)
+  room.empty=17999
+  hub.step()
+  assert.equal(free.mock.callCount(),0)
+  hub.step()
+  assert.equal(free.mock.callCount(),1)
+  assert.equal(hub.rooms.size,0)
+})

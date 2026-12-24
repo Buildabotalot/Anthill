@@ -1,3 +1,4 @@
+import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendOrder } from './online.ts'
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
@@ -6,7 +7,7 @@ import { apply, newWorld, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
-import { devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
+import { beginDuel, devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
 import { color, colony } from './art.ts'
 import { button, mapCommand, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
@@ -53,6 +54,8 @@ function hostRoom(){
 }
 function home(){
   if(inRoom()){location.assign('/');return}
+  if(practice)release(practice.s)
+  if(world?.battle?.arena)release(world.battle.arena)
   title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
 }
 function toggle(){
@@ -102,7 +105,9 @@ function frame(time:number){
     bank--
     if(practice){
       const game=games[practice.id]
-      if(practice.intro)practice.intro--
+      if(practice.intro){
+        if(!--practice.intro)beginDuel(seats)
+      }
       else if(!game.over(practice.s))stepDuel(game,practice.s,inputs(seats))
       else if(!--practice.ending)home()
     }else if(inRoom()){continue}
@@ -110,7 +115,9 @@ function frame(time:number){
       update(world,['0'],walkInputs([1],'0'));world.remaining=4500
     }else if(world){
       const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active):{}
+      const briefing=world.phase==='brief'
       update(world,connectedSeats(),values)
+      if(briefing&&world.phase==='duel')beginDuel(seats)
     }
   }
   if(inRoom())networkFrame(time)

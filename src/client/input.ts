@@ -3,14 +3,25 @@ export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
 const taps = new Set<string>()
+const blocked=new Set<number>()
+// An intro press must be released before it can count as a new action.
+export function beginDuel(seats:number[]){
+  blocked.clear()
+  taps.clear()
+  for(const d of seats)if(d&&device(d).a)blocked.add(d)
+}
 addEventListener('keydown', e => {
   if ((e.target as HTMLElement).matches('input,select')) return
   if(e.code==='Space' || e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
   if(!e.repeat)taps.add(e.code)
 })
-addEventListener('keyup',e=>keys.delete(e.code))
-addEventListener('blur',()=>{keys.clear();taps.clear()})
+addEventListener('keyup',e=>{
+  keys.delete(e.code)
+  if(e.code==='Space')blocked.delete(1)
+  if(e.code==='Enter')blocked.delete(2)
+})
+addEventListener('blur',()=>{keys.clear();taps.clear();blocked.clear()})
 export function device(which:number):Input {
   if(which<3) {
     const [l,r,u,d,a]=which===1?['KeyA','KeyD','KeyW','KeyS','Space']:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter']
@@ -28,7 +39,8 @@ export function inputs(seats:number[]){
   const values:Record<string,Input>={}
   seats.forEach((d,i)=>{if(d){
     const {x,y,a}=device(d)
-    values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a)
+    if(!a)blocked.delete(d)
+    values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a&&!blocked.has(d))
   }})
   return values
 }

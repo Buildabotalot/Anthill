@@ -74,3 +74,20 @@ health, including at zero. The server still owns troop losses.
 | Drain Climb | Height as score, 24 ticks of head start per additional life |
 | Crumb Rush, Gummy Bear | Banked crumbs or held seconds as score. Gummy Bear's starting seconds still need tuning |
 | Three Tunnels | Start with half the life count rounded down. Sample stick direction on the decision tick and set the view's button verb to an empty string |
+
+## Duel review
+
+- `f6c5ed2` assigned caste masses. The subsequent duel changes reduce Sumo
+  bounce and ignore small knocks, limit rim recovery to 0.6 units, prevent
+  sideways re-entry beneath a solid surface and separate stacked ants after
+  a landing. Sumo bots circle for the first two seconds.
+- `rollPose` uses a 22-tick rotation about the thorax. Probe M in the review
+  script reconstructs the earlier angle from stun and height. The regression
+  test in `tests/duels.test.ts` checks the current pose directly.
+- Intro inputs are cleared in practice, local matches and online duels.
+  Leaving practice releases the physics world. Empty rooms keep theirs for
+  the reconnect window and release them on expiry. The memory probe that
+  drops a state reference without calling the exit handler skips cleanup.
+- Cookie Crumble retains the two layers, 0.6-second cracks and short hop in
+  SPEC.md. The single-floor redesign proposed in REVIEW.md would change
+  these rules. An idle player still loses a life about 2.27 seconds in.

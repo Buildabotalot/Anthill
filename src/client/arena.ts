@@ -1,3 +1,4 @@
+import { rollPose } from './roll.ts'
 import { look as light } from './light.ts'
 import { ant } from './ant.ts'
 import * as T from 'three'
@@ -48,7 +49,7 @@ function create(spec:Visuals) {
   const board=spec.create(scene), moving=new Batch(scene,768)
   const shadow=new T.CylinderGeometry(1,1,.016,20)
   let angle=0
-  const look=new T.Vector3()
+  const look=new T.Vector3(), body=new T.Matrix4()
   return (s:Arena,zoom:number,seats:number[])=>{
     moving.clear()
     for (const p of s.ants) {
@@ -61,7 +62,10 @@ function create(spec:Visuals) {
         moving.add(shadow,'#503728',p.x,spec.levels[p.layer]+.026,p.y,.65*k,1,.65*k)
         moving.add(shadow,color(p.id),p.x,spec.levels[p.layer]+.04,p.y,.6*k,1,.6*k)
       }
-      ant(moving,p.id,p.x,height+.055,p.y,p.facing,k,walk,p.gear,false,s.tick/60,fall?height*2:p.stun>12?p.stun*.13:0)
+      const pose=rollPose(s.tick-p.rollStart,k)
+      moving.transform=body.makeRotationY(p.facing).setPosition(p.x,height+.055,p.y)
+      ant(moving,p.id,pose.x,pose.y,0,0,k,walk,p.gear,false,s.tick/60,pose.angle)
+      moving.transform=null
       if(p.dash)for(let i=1;i<5;i++)moving.add(box,'#fff2c8',p.x-p.vx*i*.025,.26,p.y-p.vy*i*.025,.19,.15,.36,0,p.facing)
     }
     let shake=0

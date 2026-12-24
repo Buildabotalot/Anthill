@@ -38,8 +38,8 @@ export function under(s: Arena, x: number, y: number, layer: number) {
   const tile = s.tiles[i + layer*perLayer]
   if (!tile.breaks || tile.breaks > s.tick) return tile
 }
-const course:Course={speed:4.8,button:'hop',edgeTicks:9,levels:[0,-2],outBelow:3.45,
-  solid:(s,p)=>!!under(s,p.x,p.y,p.layer)
+const course:Course={speed:4.8,button:'hop',bounce:.83,minImpact:.6,edgeTicks:9,levels:[0,-2],outBelow:3.45,
+  solid:(s,x,y,layer)=>!!under(s,x,y,layer)
 }
 export const cookie: MiniGame<Arena> = {
   id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,

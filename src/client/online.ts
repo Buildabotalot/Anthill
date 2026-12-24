@@ -4,7 +4,7 @@ import { color, colony } from './art.ts'
 import { project } from './yard.ts'
 import { Prediction } from './prediction.ts'
 import { show } from './arena.ts'
-import { devices, inputs, walkInputs } from './input.ts'
+import { beginDuel, devices, inputs, walkInputs } from './input.ts'
 import { button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
 import type { WalkInput } from '../sim/walk.ts'
@@ -81,6 +81,10 @@ function connect(token=''){
     view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]?'':' Bot'):'')
     if(data.world){
       const incoming:World=data.world
+      if(incoming.phase==='duel'&&model?.phase!=='duel'){
+        beginDuel(assignments)
+        for(const id of ids)delete pending[id]
+      }
       if(model?.turn===incoming.turn&&model?.phase===incoming.phase){
         incoming.players.forEach((p,i)=>{
           const a=model!.players[i].ant
@@ -103,6 +107,7 @@ function connect(token=''){
     waiting()
   }
   ws.onclose=()=>{
+    prediction.reset()
     if(code&&localStorage.getItem('ant-room-'+code)){
       setTimeout(()=>connect(JSON.parse(localStorage.getItem('ant-room-'+code)!).token),1200)
     }else form('Room server unavailable. Start it with npm start.')
@@ -138,7 +143,7 @@ export const inRoom=()=>setup||playing
 export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
 export function networkFrame(now:number){
   if(!model||!target)return
-  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk?walkInputs(assignments,localFocus()):{}
+  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk&&!model.battle?walkInputs(assignments,localFocus()):{}
   for(const id of ids){
     const v=values[id]??{x:0,y:0,a:false}
     pending[id]={...v,a:v.a||!!pending[id]?.a}

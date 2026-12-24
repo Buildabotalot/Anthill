@@ -1,3 +1,4 @@
+import { release } from '../sim/physics.ts'
 import { randomBytes, randomInt } from 'node:crypto'
 import { apply, newWorld, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
@@ -94,7 +95,10 @@ export class Rooms {
   step(){
     for(const r of this.rooms.values()){
       if(!r.peers.size){
-        if(++r.empty>18000)this.rooms.delete(r.code)
+        if(++r.empty>18000){
+          if(r.game?.battle?.arena)release(r.game.battle.arena)
+          this.rooms.delete(r.code)
+        }
         continue
       }
       r.empty=0;r.frame++
