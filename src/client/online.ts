@@ -1,3 +1,4 @@
+import { fullRounds, quickRounds } from '../sim/board.ts'
 import { lobby } from './stage.ts'
 import { colony } from './art.ts'
 import { show } from './arena.ts'
@@ -19,7 +20,6 @@ function send(data:unknown){
   if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))
 }
 export function enterRoom(seats:number[],count:number,length:number,receive:typeof applyWorld){
-  lobby(invite?4:count)
   applyWorld=receive
   code=invite;setup=true;max=code?4:count;rounds=length
   assignments=code?[0,1,0,0]:seats.slice(0,count)
@@ -31,10 +31,13 @@ export function enterRoom(seats:number[],count:number,length:number,receive:type
   }else form()
 }
 function form(note=''){
-  show('online',`<section class="card center stack"><small>Play online</small><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
-    <p>${escape(note)||'Choose your local seats. Leave the others open for friends or bots.'}</p>
-    ${assignments.map((d,i)=>`<div class="row">${colony[i]}<input maxlength="12" id="name${i}" placeholder="${colony[i]}" aria-label="${colony[i]} name">
-    <select id="device${i}" aria-label="${colony[i]} controls">${devices.map((v,j)=>`<option value="${j}" ${d===j?'selected':''}>${j?v:'Open'}</option>`).join('')}</select></div>`).join('')}
+  const names=assignments.map((_,i)=>document.querySelector<HTMLInputElement>('#name'+i)?.value??'')
+  lobby(max)
+  show('online',`<section class="center stack"><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
+    <p>${escape(note)||'Choose seats for this screen. Friends and bots can fill open seats.'}</p>
+    ${assignments.map((d,i)=>`<div class="row">${colony[i]}<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(names[i])}">
+    ${button('device-'+i, d?devices[d]:'Open')}</div>`).join('')}
+    ${invite?'':`<div class="row">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}</div>`}
     ${button('connect',invite?'Join room':'Create room','primary')}<a href="/">Back to lobby</a></section>`)
 }
 function connect(token=''){
@@ -55,7 +58,7 @@ function connect(token=''){
       history.replaceState(null,'','/?room='+code)
       return
     }
-    view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]?'':' · Bot'):'')
+    view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]?'':' Bot'):'')
     if(data.world){
       const incoming:World=data.world
       if(model?.turn===incoming.turn&&model?.phase===incoming.phase){
@@ -75,7 +78,7 @@ function connect(token=''){
     }
     show('room',`<section class="card center stack"><small>Invite friends</small><h2>Room ${code}</h2>
       <input id="invite" value="${escape(location.href)}" readonly>${button('copy','Copy invite link')}
-      ${view.names.map((n,i)=>`<div class="row">${colony[i]}<b>${n||'Bot · Open seat'}</b></div>`).join('')}
+      ${view.names.map((n,i)=>`<div class="row">${colony[i]}<b>${n||'Bot Open seat'}</b></div>`).join('')}
       ${host?button('launch','Start the war','primary'):'Waiting for host'}<a href="/">Leave room</a></section>`)
   }
   ws.onclose=()=>{
@@ -85,13 +88,22 @@ function connect(token=''){
   }
 }
 export function roomCommand(cmd:string){
-  if(cmd==='copy'){
+  if(cmd.startsWith('device-')){
+    const i=Number(cmd.slice(7))
+    do assignments[i]=(assignments[i]+1)%devices.length
+    while(assignments[i]&&assignments.indexOf(assignments[i])!==assignments.lastIndexOf(assignments[i]))
+    form()
+  }else if(cmd==='length'){rounds=rounds===fullRounds?quickRounds:fullRounds;form()}
+  else if(cmd==='capacity'){
+    max=max===4?2:max+1
+    assignments=Array.from({length:max},(_,i)=>assignments[i]??0)
+    form()
+  }else if(cmd==='copy'){
     const field=document.querySelector<HTMLInputElement>('#invite')!
     field.select()
     navigator.clipboard?.writeText(field.value).catch(()=>{})
   }else if(cmd==='launch')send({type:'start'})
   else if(cmd==='connect'){
-    assignments=assignments.map((_,i)=>Number(document.querySelector<HTMLSelectElement>('#device'+i)!.value))
     const used=assignments.filter(Boolean)
     if(!used.length||new Set(used).size!==used.length)form('Give each local player their own controls.')
     else connect()

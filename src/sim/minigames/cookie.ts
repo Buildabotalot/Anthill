@@ -1,4 +1,4 @@
-import { physics } from '../physics.ts'
+import { physics, type Course } from '../physics.ts'
 import { pick } from '../random.ts'
 import { alive, arena, idle, loseLife, noise, over, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
@@ -38,6 +38,9 @@ export function under(s: Arena, x: number, y: number, layer: number) {
   const tile = s.tiles[i + layer*perLayer]
   if (!tile.breaks || tile.breaks > s.tick) return tile
 }
+const course:Course={speed:4.8,button:'hop',edgeTicks:9,levels:[0,-2],outBelow:3.45,
+  solid:(s,p)=>!!under(s,p.x,p.y,p.layer)
+}
 export const cookie: MiniGame<Arena> = {
   id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,
   howTo: 'Run before the cookie cracks. Hop over gaps to stay on top!',
@@ -60,7 +63,7 @@ export const cookie: MiniGame<Arena> = {
         p.x = t.x; p.y = t.y; p.layer = t.layer;p.height=-2*p.layer+.5;p.safe=12
       }
     }
-    physics(s,inputs,p=>!!under(s,p.x,p.y,p.layer))
+    physics(s,inputs,course)
     for(const p of s.ants) {
       if(!alive(p)||p.falling||p.hop||p.drop||p.height> -2*p.layer+.08)continue
       const tile=under(s,p.x,p.y,p.layer)

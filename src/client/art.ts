@@ -5,8 +5,6 @@ export const palette = ['#f4533e','#429fff','#ffcb37','#bd81ff']
 export const colony = ['Red','Blue','Gold','Violet']
 
 export const color = (id:string) => palette[Number(id)] ?? '#cdad80'
-export const shellBall = new T.SphereGeometry(1,40,28)
-export const segment=new T.CylinderGeometry(.66,1,1,8)
 export const ball = new T.SphereGeometry(1,14,10)
 export const pebble = new T.IcosahedronGeometry(1,0)
 export const box = new T.BoxGeometry()
@@ -21,7 +19,8 @@ for(let i=0;i<vertices.count;i++){
 }
 blade.computeVertexNormals()
 const leafMaterial=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.87})
-const shellMaterial=new T.MeshPhysicalMaterial({roughness:.29,metalness:.17,clearcoat:.58,clearcoatRoughness:.22})
+const distantBall=new T.SphereGeometry(1,7,5)
+const distantLeg=new T.CylinderGeometry(.68,1,1,5)
 const lit = new T.MeshStandardMaterial({ roughness:0.77, flatShading:true })
 const smooth = new T.MeshStandardMaterial({ roughness:0.285, metalness:0.19 })
 const mat = new T.Matrix4(), rgb = new T.Color(), tool = new T.Object3D()
@@ -29,6 +28,7 @@ const mat = new T.Matrix4(), rgb = new T.Color(), tool = new T.Object3D()
 // One instanced draw per shape. Static scenery is built once.
 export class Batch {
   transform:T.Matrix4|null=null
+  crowd=false
   group = new T.Group()
   bins = new Map<T.BufferGeometry, {mesh:T.InstancedMesh; n:number}>()
   capacity: number
@@ -39,9 +39,10 @@ export class Batch {
   clear() { for (const b of this.bins.values()) b.n=0 }
   add(geo:T.BufferGeometry, tint:string, x:number,y:number,z:number,
     w:number,h=w,d=w, rx=0,ry=0,rz=0, parent?:T.Matrix4) {
+    if(this.crowd)geo=geo===ball?distantBall:geo===tube?distantLeg:geo
     let b=this.bins.get(geo)
     if(!b) {
-      const mesh=new T.InstancedMesh(geo,geo===blade?leafMaterial:geo===shellBall?shellMaterial:geo===ball?smooth:lit,this.capacity)
+      const mesh=new T.InstancedMesh(geo,geo===blade?leafMaterial:geo===ball?smooth:lit,this.capacity)
       mesh.frustumCulled=false
       mesh.castShadow=mesh.receiveShadow=true
       this.group.add(mesh); b={mesh,n:0}; this.bins.set(geo,b)
@@ -85,11 +86,12 @@ export function meadow(scene:T.Object3D, yard=false) {
     const r=(0.5+rand())*(yard?2:1)
     b.add(pebble,['#95bc50','#acd05e','#83ad49','#abc858'][i%4],x,-.14,z,r,.09,r*.8)
     if(!edge && (!yard || i%2))continue
+    if(!yard&&z> -4)continue
     const scale=edge?1:0.23
     const h=scale*(0.8+rand()*2.3)
     for(let j=-1;j<=1;j++)
       b.add(blade,['#61983b','#7fb33b','#b7ce4b'][j+1],x+.18*j,h*.4,z,.14*scale,h,h,rand()-.5,rand(),j*.4)
-    if(i%12===0) {
+    if(i%12===0 && !yard) {
       const y=h+.14
       b.add(tube,'#659842',x,y/2,z,.06,y,.06)
       for(let j=0;j<7;j++){

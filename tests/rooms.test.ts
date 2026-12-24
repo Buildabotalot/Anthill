@@ -5,6 +5,7 @@ import { decision } from '../src/sim/bots.ts'
 
 test('rooms bind seats to a client, reject spoofed actions, restore seats and finish 8 rounds',()=>{
   const hub=new Rooms()
+  hub.seed=()=>1
   const a=peer(()=>{}),b=peer(()=>{})
   const send=(p:typeof a,m:object)=>hub.receive(p,JSON.stringify(m))
   send(a,{type:'host',max:4,rounds:8,seats:[{id:'0',name:'<red>'}]})

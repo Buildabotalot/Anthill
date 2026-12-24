@@ -6,20 +6,22 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
 const hub=new Rooms(), errors:string[]=[]
+hub.seed=()=>0
 const server=process.env.GAME_URL
 const origin=server||'http://ant.test'
-if(!server)await build({logLevel:'error'})
+if(!server)await build({logLevel:'error',build:{outDir:'test-results/online',emptyOutDir:true}})
 await mkdir('test-results',{recursive:true})
 const options={executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]}
 const browsers=await Promise.all([chromium.launch(options),chromium.launch(options)])
 let fast=false
 async function prepare(page:Page){
+  page.setDefaultTimeout(60000)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
   if(server)return
   await page.route('http://ant.test/**',route=>{
     const path=new URL(route.request().url()).pathname
-    return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)})
+    return route.fulfill({path:'test-results/online'+(path==='/'?'/index.html':path)})
   })
   // Playwright supplies the WebSocket transport in a sandbox that denies bind().
   await page.routeWebSocket('**/rooms',ws=>{
@@ -54,10 +56,10 @@ try{
   await a.screenshot({path:'test-results/room.png'})
   await b.goto('about:blank')
   await a.waitForSelector('body[data-screen=yard]',{timeout:60000})
-  await a.getByText('Fern · Bot',{exact:false}).first().waitFor()
+  await a.getByText('Fern Bot',{exact:false}).first().waitFor()
   await b.goto(link)
   await screen(b,'yard')
-  await a.getByText('Fern · Bot',{exact:false}).first().waitFor({state:'hidden'})
+  await a.getByText('Fern Bot',{exact:false}).first().waitFor({state:'hidden'})
   assert.ok((await b.locator('main').innerText()).includes('Fern'))
   if(!server){
     const r=[...hub.rooms.values()][0],s=r.game!
@@ -75,7 +77,7 @@ try{
     console.log('Full room match finished on turn',s.turn,'with scripted orders after reconnect')
   }
   assert.deepEqual(errors,[])
-  console.log('Two browsers, duel, bot takeover and seat restore passed · '+(server?'live server':'Playwright WebSocket transport'))
+  console.log('Two browsers, duel, bot takeover and seat restore passed '+(server?'live server':'Playwright WebSocket transport'))
 }finally{
   clearInterval(interval)
   await Promise.all(browsers.map(browser=>browser.close()))

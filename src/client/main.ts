@@ -38,7 +38,7 @@ function menu(){
       <b class="big" style="color:${color(String(i))}">${colony[i]}</b><br>${button('seat-'+i,devices[d])}</div>`).join('')}
     <div class="bl big"><div class="row"><span class="label">Practice</span>
       ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
-      <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' · '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
+      <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
     <h2 class="br">${button('start','Start')}</h2>`)
 }
 function send(id:string,a:Action){

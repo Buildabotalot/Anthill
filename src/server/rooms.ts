@@ -21,6 +21,7 @@ const error=(p:Peer,msg:string)=>p.send(JSON.stringify({error:msg}))
 const secret=()=>randomBytes(24).toString('hex')
 export class Rooms {
   rooms=new Map<string,Room>()
+  seed=()=>randomInt(0x100000000)
   limit=Number(process.env.MAX_ROOMS)||32
   receive(p:Peer,text:string){
     if(text.length>2048||--p.credit<0)return
@@ -59,7 +60,7 @@ export class Rooms {
     const r=this.rooms.get(p.code)
     if(!r||r.peers.get(p.token)!==p)return
     if(m.type==='start'&&!r.game&&p.token===r.host){
-      r.game=newWorld(randomInt(0x100000000),r.max,r.rounds)
+      r.game=newWorld(this.seed(),r.max,r.rounds)
       this.publish(r)
       return
     }

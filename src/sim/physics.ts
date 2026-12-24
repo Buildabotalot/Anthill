@@ -21,7 +21,15 @@ export function release(s:Arena){
   engines.get(s)?.world.free()
   engines.delete(s)
 }
-function turn(s:Arena,p:Ant,raw:Input,cookie:boolean) {
+export interface Course {
+  speed:number
+  button:'hop'|'dash'
+  edgeTicks:number
+  levels:number[]
+  outBelow:number
+  solid:(s:Arena,p:Ant)=>boolean
+}
+function turn(s:Arena,p:Ant,raw:Input,course:Course) {
   const {x,y,a}=stick(raw.x,raw.y,raw.a)
   if(a&&!p.pressed)p.buffer=7
   p.pressed=a
@@ -29,7 +37,7 @@ function turn(s:Arena,p:Ant,raw:Input,cookie:boolean) {
   if(p.buffer>0){
     p.buffer--
     if(!p.cooldown&&!p.stun&&!p.falling){
-      if(cookie){
+      if(course.button==='hop'){
         p.hop=25;p.vh=6.85;p.edge=0;p.cooldown=39
       }else{
         p.dash=8;p.cooldown=60
@@ -40,7 +48,7 @@ function turn(s:Arena,p:Ant,raw:Input,cookie:boolean) {
     }
   }
   if(!p.dash){
-    const top=(cookie?4.8:5.9)*speed(s,p)
+    const top=course.speed*speed(s,p)
     const dx=x*top-p.vx,dy=y*top-p.vy
     const accel=p.stun?8:p.falling||p.hop?14:42
     const f=Math.min(1,accel*DT/Math.max(.0001,Math.hypot(dx,dy)))
@@ -49,27 +57,27 @@ function turn(s:Arena,p:Ant,raw:Input,cookie:boolean) {
 }
 
 // The vertical ground query is analytic. It casts through the footprint of
-// the cap or the active hex layer, so there are no collider seams at cracks.
-export function physics(s:Arena,inputs:Record<string,Input>,floor:(p:Ant)=>boolean) {
+// of the active surface, so collisions cannot snag a foot at a seam.
+export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   let engine=engines.get(s)
   if(!engine){engine=build(s);engines.set(s,engine)}
   const {world,bodies}=engine
-  const cookie=s.tiles.length>0
+  const {levels,solid,edgeTicks,outBelow}=course
   for(let i=0;i<s.ants.length;i++){
     const p=s.ants[i],{body,hull}=bodies[i]
     if(!alive(p)){if(body.isEnabled())body.setEnabled(false);continue}
     if(!body.isEnabled())body.setEnabled(true)
     if(s.tick===481 && p.boostSize){hull.setRadius(.65);hull.setMass((p.mass??1)*p.power)}
     hull.setSensor(!!p.safe||p.falling)
-    turn(s,p,inputs[p.id]??idle,cookie)
-    const ground=-2*p.layer
-    const support=floor(p)
+    turn(s,p,inputs[p.id]??idle,course)
+    const ground=levels[p.layer]
+    const support=solid(s,p)
     const flying=p.height>ground+.045||p.vh>1
     if(!p.falling&&!flying){
       if(support){p.edge=0;p.drop=0}
-      else if(++p.edge>=(cookie?9:24)){
+      else if(++p.edge>=edgeTicks){
         p.edge=0
-        if(cookie&&p.layer===0){p.layer=1;p.drop=22}
+        if(p.layer+1<levels.length){p.layer++;p.drop=22}
         else p.falling=true
       }
     }
@@ -96,12 +104,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,floor:(p:Ant)=>boole
       p.stun=Math.min(25,Math.round(impulse*.93));p.dash=0
     }
     p.vx=v.x;p.vy=v.z
-    const h=-2*p.layer
-    if(!p.falling && p.height<h && floor(p)){p.height=h;p.vh=0;p.drop=p.hop=0}
+    const h=levels[p.layer]
+    if(!p.falling && p.height<h && solid(s,p)){p.height=h;p.vh=0;p.drop=p.hop=0}
     if(!p.falling&&p.height<h-.15){
-      if(!p.layer&&cookie){p.layer=1;p.drop=18}
+      if(p.layer+1<levels.length){p.layer++;p.drop=18}
       else p.falling=true
     }
-    if(p.falling&&p.height<h-3.45)loseLife(s,p)
+    if(p.falling&&p.height<h-outBelow)loseLife(s,p)
   }
 }

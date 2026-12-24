@@ -17,7 +17,7 @@ const castes=['Champion',...kinds.map(k=>k.troop)]
 const gear=['',...kinds.map(k=>k.gear)]
 function controls(){
   show('guide',`<div class="hint" style="top:18px;bottom:auto"><a href="/">← Ant Hill</a> &nbsp; ${names.map((n,i)=>`<button data-id="${i}">${n}</button>`).join(' ')}</div>
-    <section class="hint" style="text-align:center"><h2>${names[id]} · ${castes[kind]}</h2>${castes.map((n,i)=>`<button class="${i===kind?'primary':''}" data-kind="${i}">${n}</button>`).join(' ')} <button data-spin>${spin?'Pause':'Spin'}</button></section>`)
+    <section class="hint" style="text-align:center"><h2>${names[id]} ${castes[kind]}</h2>${castes.map((n,i)=>`<button class="${i===kind?'primary':''}" data-kind="${i}">${n}</button>`).join(' ')} <button data-spin>${spin?'Pause':'Spin'}</button></section>`)
 }
 ui.onclick=e=>{
   const d=(e.target as HTMLElement).closest('button')?.dataset

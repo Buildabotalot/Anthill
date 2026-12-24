@@ -1,11 +1,12 @@
 import * as T from 'three'
+import { landscape, planar, soil, sandMat, bark } from './terrain.ts'
 import { look } from './light.ts'
 import { camera, renderer } from './arena.ts'
 import { ant } from './ant.ts'
 import { Batch, ball, box, color, meadow, pebble, sceneBase, tube } from './art.ts'
 import { dominant,kinds } from '../sim/content.ts'
 import { hills, ids, links, spots } from '../sim/board.ts'
-import { ground, profile, props, scale } from '../sim/walk.ts'
+import { ground, profile, props, scale, stems } from '../sim/walk.ts'
 import { random } from '../sim/random.ts'
 import type { World } from '../sim/world.ts'
 
@@ -19,9 +20,9 @@ sun.shadow.camera.updateProjectionMatrix()
 sun.shadow.mapSize.set(2048,2048)
 meadow(scene,true)
 const fixed=new Batch(scene,2800),troops=new Batch(scene,3000),mobile=new Batch(scene,2600)
+troops.crowd=true
 const rng={seed:809},rand=()=>random(rng)
-const soil=new T.MeshStandardMaterial({color:'#a6643d',roughness:.96})
-const sandMat=new T.MeshStandardMaterial({color:'#e5be84',roughness:.93})
+landscape(scene)
 const ring=new T.TorusGeometry(.85,.032,6,48)
 const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 const round=new T.CylinderGeometry(1,1,1,48)
@@ -38,7 +39,7 @@ function build(){
         points.push(...curve.getPoints(4))
       }
     }
-    const mound=new T.Mesh(new T.LatheGeometry(points.reverse(),72),sand?sandMat:soil)
+    const mound=new T.Mesh(planar(new T.LatheGeometry(points.reverse(),72)),sand?sandMat:soil)
     mound.position.set(h.x,0,h.z);mound.receiveShadow=mound.castShadow=true
     scene.add(mound)
     for(let j=0;j<200;j++){
@@ -56,15 +57,22 @@ function build(){
     for(let k=0;k<Math.ceil(d*2);k++){
       const u=k/Math.ceil(d*2),x=a.x+u*dx,z=a.z+u*dz
       const y=ground(x*scale,z*scale)/scale
-      fixed.add(box,bridge?'#74442c':'#bb8745',x,y+.035,z,.83,.09,.68,0,angle)
+      if(bridge)fixed.add(box,'#74442c',x,y+.035,z,.83,.09,.68,0,angle)
       if(bridge)fixed.add(tube,'#edb675',x,y+.11,z,.1,1,.1,0,angle,Math.PI/2)
-      else fixed.add(pebble,'#f8ce8e',x,y+.072,z,.12,.05,.16)
+
     }
   }
   for(const p of props){
     const {x,z,r,h,kind}=p
     const tint=kind==='can'?'#c32c1b':kind==='bucket'?'#298be5':'#824630'
-    fixed.add(new T.CylinderGeometry(r-.28,r,h,32),tint,x,h/2,z,1,1,1)
+    const body=new T.CylinderGeometry(r-.28,r,h,32)
+    if(kind==='stump'){
+      const tree=new T.Mesh(body,bark)
+      tree.position.set(x,h/2,z);tree.castShadow=tree.receiveShadow=true
+      const uv=body.getAttribute('uv')
+      for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*2*Math.PI*r,uv.getY(k)*h)
+      scene.add(tree)
+    }else fixed.add(body,tint,x,h/2,z,1,1,1)
     fixed.add(round,kind==='stump'?'#e0aa69':'#ced2c8',x,h,z,r-.24,.11,r-.24)
     if(kind==='can'){
       fixed.add(round,'#f9dfa4',x,h*.5,z,r-.09,1.5,r-.09)
@@ -72,23 +80,42 @@ function build(){
     }else if(kind==='stump')for(let j=0;j<6;j++)
       fixed.add(new T.TorusGeometry(.33+j*.29,.04,4,30),'#995b3c',x,h+.05,z,1,1,1,Math.PI/2)
   }
+  for(const stem of stems){
+    const x=stem.x/scale,z=stem.z/scale,y=stem.h/scale
+    fixed.add(tube,'#547023',x,y/2,z,.052,y,.052)
+    for(let j=0;j<9;j++){
+      const a=2*Math.PI*j/9
+      fixed.add(ball,'#fff6de',x+Math.sin(a)*.34,y,z+Math.cos(a)*.34,.13,.066,.29,0,a)
+    }
+    fixed.add(ball,'#e3b140',x,y+.06,z,.21,.105,.21)
+  }
   fixed.flush()
 }
 build()
 const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
-function updatePosts(s:World){
+function updatePosts(s:World,follow:string){
   const key=ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+Number(s.posts[i].wall)).join('|')+s.tunnels.length
-  if(lastKey===key)return
-  lastKey=key;troops.clear()
+  const walkKey=follow+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
+  if(lastKey===key+walkKey)return
+  lastKey=key+walkKey;troops.clear()
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
+    if(follow){
+      const a=s.players[+follow].ant
+      if(Math.hypot(x-a.x/scale,z-a.z/scale)>14)continue
+    }
     const c=p.owner?color(p.owner):'#cfb388'
     troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
-    ant(troops,p.owner||'4',x+.49,y+.035,z+.16,.85,.23,0,kinds[dominant(p.troops)].gear)
-    for(let j=1;j<Math.min(4,p.troops.length);j++)
-      ant(troops,p.owner||'4',x+Math.cos(j*2)*.57,y+.028,z+Math.sin(j*2)*.57,.92,.17,j)
+    for(let j=0;j<Math.min(4,p.troops.length);j++){
+      let tx=x+Math.cos(j*2)*.54,tz=z+Math.sin(j*2)*.54
+      for(const {ant:a} of s.players){
+        const dx=tx-a.x/scale,dz=tz-a.z/scale,d=Math.hypot(dx,dz)
+        if(d<.54){tx+=dx*(.54-d)/Math.max(.01,d);tz+=dz*(.54-d)/Math.max(.01,d)}
+      }
+      ant(troops,p.owner||'4',tx,floor(tx,tz)+.025,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear)
+    }
   }
   for(const [a,b] of s.tunnels){
     const u=spots[a],v=spots[b]
@@ -106,13 +133,13 @@ function yardCamera() {
 }
 let rendered=''
 export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
-  const key=s.revision+'-'+innerWidth+'-'+innerHeight
+  const key=s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const still=!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
   if(still&&rendered===key)return
   rendered=still?key:''
   camera.clearViewOffset()
 
-  updatePosts(s)
+  updatePosts(s,follow)
   mobile.clear()
   for(const p of s.players){
     const a=p.ant
@@ -134,8 +161,8 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
   mobile.flush()
   if(follow && !dive){
     const a=s.players[+follow].ant
-    const x=a.x/scale,z=a.z/scale,tx=x+Math.sin(yaw)*3.35,tz=z+Math.cos(yaw)*3.35
-    camera.position.set(tx,Math.max(a.y/scale+1.6,ground(tx*scale,tz*scale)/scale+.65),tz)
+    const x=a.x/scale,z=a.z/scale,tx=x+Math.sin(yaw)*2.2,tz=z+Math.cos(yaw)*2.2
+    camera.position.set(tx,Math.max(a.y/scale+.68,ground(tx*scale,tz*scale)/scale+.4),tz)
     v.set(x,a.y/scale+.35,z)
     start.copy(camera.position)
     for(let k=1;k<24;k++){
@@ -144,7 +171,7 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
         camera.position.lerpVectors(v,start,Math.max(.12,u-.055));break
       }
     }
-    camera.lookAt(x-Math.sin(yaw)*.4,a.y/scale+.28,z-Math.cos(yaw)*.4)
+    camera.lookAt(x-Math.sin(yaw)*1.45,a.y/scale+.17,z-Math.cos(yaw)*1.45)
     if(menu){camera.position.set(x-1,.26,z+.42);camera.lookAt(x+1.02,.5,z-1.12)}
   }else{
     yardCamera()
@@ -163,5 +190,6 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
 const fog=scene.fog
 export function project(x:number,y:number,z:number){
   v.set(x,y,z).project(camera)
+  if(v.z>1||v.z< -1)return 'display:none'
   return 'left:'+((1+v.x)*50).toFixed(3)+'%;top:'+((1-v.y)*50).toFixed(3)+'%'
 }

@@ -4,7 +4,7 @@ import { active, available, connected, goal, joinOptions, lives, neighbors, plac
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
-import { drawDuel, show } from './arena.ts'
+import { drawDuel, prepare, show } from './arena.ts'
 import { drawYard, project } from './yard.ts'
 import { faceoff } from './stage.ts'
 import { games } from '../sim/games.ts'
@@ -83,17 +83,17 @@ function orders(s:World){
 function kindPicker(s:World){return '<div class="kinds">'+kinds.map((v,i)=>button('kind-'+i,v.resource,i===view.kind?'selected':'',view.build==='recruit'&&(!affordable(s,'recruit',i)||!targets(s,'recruit',i).length))).join('')+'</div>'}
 function pile(s:World,seats:number[]){
   const b=s.battle!
-  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} · Pile on · <span id="pileTime"></span> s</span></section><section class="bc">
+  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} Pile on <span id="pileTime"></span> s</span></section><section class="bc">
     <div class="stack">${b.armies.map((a,j)=>`<div class="row"> <b>${name(a.id)}</b>
-    <span>${['Attacker','Defender'][j]??'Reinforcement'}</span><span>${a.troops.length} ants · ${kinds[dominant(a.troops)].troop}</span><span>${lives(s,a)} lives</span>
+    <span>${['Attacker','Defender'][j]??'Reinforcement'}</span><span>${a.troops.length} ants ${kinds[dominant(a.troops)].troop}</span><span>${lives(s,a)} lives</span>
     ${seats[+a.id]?s.players[+a.id].items.map((item,n)=>button('item-'+a.id+'-'+n,(a.item===n?'✓ ':'')+item)).join(''):''}</div>`).join('')}
-    ${s.players.map(p=>!seats[+p.id]?'':joinOptions(s,p.id).map(i=>button('join-'+p.id+'-'+i,name(p.id)+' · Send '+available(s,i)+' from '+spotName(i))).join('')).join('')}</div></section>`
+    ${s.players.map(p=>!seats[+p.id]?'':joinOptions(s,p.id).map(i=>button('join-'+p.id+'-'+i,name(p.id)+' Send '+available(s,i)+' from '+spotName(i))).join('')).join('')}</div></section>`
 }
 function scoreboard(s:World,seats:number[]){
   return `<aside class="scores stack"><div class="card"><small>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</small><br>Hold ${goal(s)} crowns</div>
   ${s.players.map(({id})=>{
     const n=score(s,id)
-    return `<div class="card player ${s.active===id?'active':''}" style="--c:${color(id)}"><div>${name(id)}${!seats[+id]&&!view.names[+id]?' · Bot':''}<br><span>${n.spots} posts · ${n.crowns} ♛</span></div></div>`
+    return `<div class="card player ${s.active===id?'active':''}" style="--c:${color(id)}"><div>${name(id)}${!seats[+id]&&!view.names[+id]?' Bot':''}<br><span>${n.spots} posts ${n.crowns} ♛</span></div></div>`
   }).join('')}</aside>`
 }
 export function renderMap(s:World,seats:number[],now:number,follow:string){
@@ -104,6 +104,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
   const b=s.battle
   if(b?.arena&&b.game){
     const id=b.game
+    prepare(id)
     if(s.phase==='dive'){
       const u=1-s.timer/90,t=Math.min(1,u/.68)
       if(u<.68)drawYard(s,now,'',0,t*t*(3-2*t))
@@ -127,25 +128,26 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
   const choices=mine?options(s):[]
   const clock=document.getElementById('seconds')
   if(clock)clock.textContent=String(Math.ceil(s.remaining/60))
-  const hud=`<div class="bar card"> ${name(s.active)} · ${s.phase} &nbsp; <span id="seconds"></span> s ${button('map',walking?'Map · M':'Walk · M')}${button('exit','Quit')}</div>`
+  const hud=`<div class="bar card"> ${name(s.active)} ${s.phase} &nbsp; <span id="seconds"></span> s ${button('map',walking?'Map M':'Walk M')}${button('exit','Quit')}</div>`
   if(walking){
     const a=s.players[+follow].ant,at=standing(a)
     const close=ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9).map(i=>{
       const {x,y,z}=spots[i]
       return '<span class="at big" style="'+project(x,y+.56,z)+'">'+s.posts[i].troops.length+'</span>'
     }).join('')
-    show('walk',hud+stock(s,follow)+close+`<div class="hint">${at?spotName(at)+' · ':''}${a.count} following · ${a.crumbs} crumbs &nbsp; / &nbsp; F jump · Shift dash · Q/E turn · Hold Space to gather</div>`)
+    const left=Math.min(1,Math.max(0,(s.remaining-4050)/90))
+    show('walk',hud+stock(s,follow)+close+`<div class="br big">${at?spotName(at)+' ':''}${a.count} following ${a.crumbs} crumbs</div><div class="tc" style="top:6em;opacity:${left}">F jump Shift dash Q and E turn Hold Space to gather</div>`)
     return
   }
   const labels=ids.map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from
-    return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}" title="${spotName(i)} · ${p.owner?name(p.owner):'Wild'}"
+    return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}" title="${spotName(i)} ${p.owner?name(p.owner):'Wild'}"
       class="post ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.36,z)};--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${level==='crown'?'<em>♛</em>':''}${p.wall?'▥ ':''}${p.troops.length}</button>`
   }).join('')
   const areas=Object.values(hills).map(h=>`<span class="area" style="${project(h.x,.3,h.z+(h.z<0?7.4:5.45))}">${h.name}</span>`).join('')
   const ordersHtml=mine?`<aside class="card orders stack"><small>${s.phase}</small>${orders(s)}${s.phase!=='harvest'?button('pass','End turn'):''}</aside>`:''
-  const info=s.last?` ${name(s.last.id)} · ${s.last.mode} · ${spotName(s.last.to)} · ${s.last.kept} left`:'Select a highlighted post'
+  const info=s.last?` ${name(s.last.id)} ${s.last.mode} ${spotName(s.last.to)} ${s.last.kept} left`:'Select a highlighted post'
   show('yard',hud+stock(s,follow)+areas+labels+scoreboard(s,seats)+ordersHtml+`<div class="hint">${info}</div>`)
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){

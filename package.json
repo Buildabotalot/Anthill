@@ -13,7 +13,8 @@
     "smoke": "node tests/smoke.ts",
     "sim": "node tests/sim.ts",
     "start": "node src/server/main.ts",
-    "online": "node tests/online.ts"
+    "online": "node tests/online.ts",
+    "perf": "node tests/perf.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",

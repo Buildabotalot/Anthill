@@ -5,10 +5,10 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { peer, Rooms } from './rooms.ts'
 
 const hub=new Rooms()
-const types:Record<string,string>={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wasm':'application/wasm'}
+const types:Record<string,string>={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wasm':'application/wasm','.jpg':'image/jpeg','.woff':'font/woff','.woff2':'font/woff2','.hdr':'application/octet-stream'}
 const server=createServer((req,res)=>{
   const path=req.url?.split('?')[0]??''
-  if(!/^\/(?:index\.html|ants\.html|assets\/[\w.-]+)?$/.test(path)){
+  if(!/^\/(?:index\.html|ants\.html|assets\/[\w.-]+|light\/garden\.hdr|textures\/[a-z]+\/[a-z]+\.jpg)?$/.test(path)){
     res.writeHead(404).end();return
   }
   const file='dist'+(path==='/'?'/index.html':path)

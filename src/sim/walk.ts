@@ -66,9 +66,22 @@ export function walk(p:Champion,input:WalkInput) {
   const change=ground(nx,nz)-y
   const fraction=change>0?speed/Math.hypot(speed,change*1.1):1
   p.x+=(nx-p.x)*fraction;p.z+=(nz-p.z)*fraction
+  if(!target)for(const stem of stems){
+    const dx=p.x-stem.x,dz=p.z-stem.z
+    const d=Math.hypot(dx,dz)
+    if(d<1.2&&p.y<stem.h){
+      p.x=stem.x+(d?dx/d:1)*1.2;p.z=stem.z+(d?dz/d:0)*1.2
+    }
+  }
   p.walk+=speed*fraction*2.1
   const floor=ground(p.x,p.z)
   p.vy-=32*DT
   p.y=Math.max(floor,p.y+p.vy*DT)
   if(p.y===floor)p.vy=0
 }
+
+// The stems are shared geometry for the walker and renderer.
+export const stems=Array.from({length:54},(_,i)=>{
+  const rng={seed:955+i}
+  return {x:(random(rng)-.5)*308,z:(random(rng)-.5)*216,h:5+random(rng)*10}
+}).filter(p=>ground(p.x,p.z)===0&&Math.hypot(p.x+54,p.z+30)>14)

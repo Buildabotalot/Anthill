@@ -12,7 +12,7 @@ interface Battle { to:string; armies:Army[]; game:GameId|null; arena:Arena|null 
 interface Grant { hill:string; count:number; kind:number; resources:number }
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
-  rounds:number; turn:number; active:string; remaining:number; phase:Phase; timer:number
+  rounds:number; first:number; turn:number; active:string; remaining:number; phase:Phase; timer:number
   grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
   winner:string; last:{to:string; id:string; kept:number; mode:string} | null
   revision:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
@@ -51,10 +51,12 @@ export function connected(s:World,from:string){
 export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
-  const offset=origin??Math.floor(random({seed})*4)
+  const draw={seed}
+  const offset=origin??Math.floor(random(draw)*4)
+  const first=origin===undefined?Math.floor(random(draw)*count):0
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),home,stock:[0,0,0,0],items:[],reserve:[],ant:champion(home)}))
-  const s:World={seed,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
+  const s:World={seed:draw.seed,first,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
     timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
@@ -70,7 +72,7 @@ function begin(s:World){
     ant.count=ant.gather=0;ant.from=''
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
-  s.active=String((s.turn-1)%s.players.length)
+  s.active=String((s.first+s.turn-1)%s.players.length)
   s.remaining=75*HZ; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.botDelay=30
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}

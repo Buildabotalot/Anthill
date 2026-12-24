@@ -1,0 +1,47 @@
+# Ant Hill
+
+Use Node 24 or newer. In this folder run `npm ci`, `npm run build`, then
+`npm start`. Open <http://127.0.0.1:8787/>. For local development `npm run dev`
+runs Vite, with rooms proxied to the game server at port 8787.
+
+## Play
+
+- **Play on this screen** defaults to one keyboard player and three bots.
+  Select the colony count, click the control name under each ant to cycle
+  devices, pick a length and select **Start**. Pick either practice game to
+  skip the map.
+- **Play with friends** creates a room. Enter names, assign controls on this
+  device and leave remaining seats open. Copy the link for the second
+  browser. Leave unfilled seats for bots. On a trusted LAN, set `HOST` to
+  the computer's LAN address and open the game at that address first.
+  Room links only work where the server is reachable. No public hosting
+  is configured.
+- **Walk the yard** is free movement. **Meet the ants** opens the turntable.
+  Drag to rotate it or select another colony or caste.
+
+## Controls
+
+| Screen | Keyboard | Controller |
+|---|---|---|
+| Map and menus | Click, or arrows and Enter | Left stick or D-pad, A |
+| Duel | WASD and Space, or arrows and Enter | Left stick and A |
+| Walk | WASD, Q and E or mouse drag to turn, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
+| Gather on your own spot in March | Hold Space or Enter | Hold A |
+
+Use M to switch views. Escape cancels a selection or leaves practice.
+Place troops on a highlighted spot. Pick a build or advance to March.
+Select a source and an adjacent target, adjust the number, then confirm.
+An attacking army leaves at least one ant at home. Regroup once or end
+the turn. Other colonies can join a contested spot for six seconds.
+
+## Checks
+
+- `npm test` runs deterministic rules, control and room tests.
+- `npm run sim -- --games 200` runs seeded full matches on the same rules.
+- Install the browser once with `npx playwright install chromium`.
+  `npm run smoke` saves screenshots to `test-results/`.
+- `npm run online` runs two Chromium clients against the room authority using
+  Playwright's WebSocket transport. After the rejoin it scripts legal orders
+  to finish the match. Set `GAME_URL` to test a running server instead.
+- `npm run perf` reports the renderer, frame rate and 95th percentile frame
+  time. Use `HEADED=1 npm run perf` on the target laptop.

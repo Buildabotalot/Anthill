@@ -30,3 +30,5 @@ export function sumoView(scene:T.Scene) {
   b.flush()
   return (s:Arena)=>group.scale.set(s.radius/7,1,s.radius/7)
 }
+
+export default {create:sumoView,verb:'Dash',elevation:.55,distance:20,at:.12,levels:[0]}

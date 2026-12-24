@@ -2,6 +2,7 @@ import * as T from 'three'
 import { ant } from './ant.ts'
 import { ball, Batch, box, meadow, pebble, sceneBase, tube } from './art.ts'
 import { camera, renderer } from './arena.ts'
+import { planar, soil } from './terrain.ts'
 import { look } from './light.ts'
 import type { Army } from '../sim/world.ts'
 
@@ -12,8 +13,8 @@ meadow(ground)
 scene.add(ground)
 look(scene)
 const b=new Batch(scene,3800)
-const dirt=new T.Mesh(new T.CircleGeometry(11,64),new T.MeshStandardMaterial({color:'#97623c',roughness:1}))
-dirt.rotation.x=-Math.PI/2
+const dirt=new T.Mesh(planar(new T.CircleGeometry(11,64).rotateX(-Math.PI/2)),soil)
+dirt.position.y=-.015
 dirt.receiveShadow=true
 scene.add(dirt)
 const aim=(y:number,z:number,at:number)=>{

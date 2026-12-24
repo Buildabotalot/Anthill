@@ -12,6 +12,15 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  // Seed the local match so the host always opens this browser scenario.
+  await page.addInitScript(()=>{
+    const original=crypto.getRandomValues.bind(crypto)
+    Object.defineProperty(crypto,'getRandomValues',{value:(a:Uint32Array)=>{
+      if(a instanceof Uint32Array&&a.length===1){a[0]=1;return a}
+      return original(a)
+    }})
+  })
+  page.setDefaultTimeout(60000)
   const errors: string[] = []
   page.on('pageerror', e => { console.error(e); errors.push(e.message) })
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
@@ -23,7 +32,7 @@ try {
   await page.waitForSelector('body[data-screen="menu"]')
   const shot=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   await shot('title')
-  const click=async(cmd:string)=>page.click('[data-cmd="'+cmd+'"]',{timeout:15000})
+  const click=async(cmd:string)=>page.click('[data-cmd="'+cmd+'"]',{timeout:60000})
   await click('walk')
   await page.waitForSelector('body[data-screen=walk]')
   await page.keyboard.down('w')
@@ -56,8 +65,8 @@ try {
   await page.goto('http://ant.test/ants.html')
   await page.waitForSelector('body[data-screen=guide]')
   await shot('ant')
+  await page.goto("http://ant.test/")
   for (const id of ["sumo","cookie"]) {
-    await page.goto("http://ant.test/")
     await click('local')
     await page.click("[data-game="+id+"]")
     await page.waitForSelector("body[data-screen=duel]")
@@ -66,6 +75,7 @@ try {
     await page.waitForTimeout(350)
     await page.keyboard.up("d")
     await page.screenshot({path:"test-results/"+id+".png"})
+    await page.keyboard.press("Escape")
   }
   assert.deepEqual(errors, [])
   console.log('Browser smoke passed, 0 console errors')

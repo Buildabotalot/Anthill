@@ -1,7 +1,10 @@
 import { HZ, random } from '../random.ts'
-import { physics } from '../physics.ts'
+import { physics, type Course } from '../physics.ts'
 import { alive, arena, noise, over, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 
+const course:Course={speed:5.9,button:'dash',edgeTicks:24,levels:[0],outBelow:3.45,
+  solid:(s,p)=>p.x*p.x+p.y*p.y<=s.radius*s.radius
+}
 export const sumo: MiniGame<Arena> = {
   id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30,
   howTo: 'Shove your rivals off the shrinking cap. Dash to hit harder!',
@@ -19,7 +22,7 @@ export const sumo: MiniGame<Arena> = {
         p.safe = 30;p.height=1.45
       }
     }
-    physics(s,inputs,p=>p.x*p.x+p.y*p.y<=s.radius*s.radius)
+    physics(s,inputs,course)
   },
   over, result,
   bot(s, id) {
