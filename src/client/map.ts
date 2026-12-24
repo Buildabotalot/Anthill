@@ -168,14 +168,14 @@ function instruction(s:World,mine:boolean){
   if(s.phase==='harvest'){
     const g=s.grants[0]
     return !g.count?'Choose '+g.resources+' resources from '+hills[g.hill].name:
-      'Place '+ants(view.to?view.n:g.count)+' '+(g.hill?'on '+hills[g.hill].name:'on any spot you hold')
+      'Place '+ants(view.to?view.n:g.count)+(g.hill?' on '+hills[g.hill].name:'')+'. They defend that spot and attack from it.'
   }
   if(s.phase==='build'){
     if(!view.build)return 'Spend what you gathered'
     if(view.build==='dig')return view.from?'Choose a neighboring slope':'Choose a foot you hold'
     return 'Choose a spot for '+(view.build==='wall'?'a wall':'a '+kinds[view.kind].troop)
   }
-  if(!view.from)return s.phase==='march'?'Send ants to take new spots':'Move ants once to guard what you hold'
+  if(!view.from)return s.phase==='march'?'Pick a spot to attack from. Leave one ant behind.':'Move ants once to guard what you hold.'
   if(!view.to)return view.from==='exile'?'Attack any foot with four exiles':'Choose a destination from '+spotName(view.from)
   return s.phase==='march'?odds(s,view.from,view.to,view.n):'Move '+ants(view.n)+' to '+spotName(view.to)
 }
@@ -219,7 +219,9 @@ function announcement(s:World,seats:number[]){
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
   const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
   const reason=bonus?'<p class="big">Going '+['first','second','third'][s.turn-1]+': '+bonus+' extra ants on the crown</p>':''
-  const news=truce(s)?'Truce Grab wild spots':round===2&&s.players.length>2?'The truce is over':
+  const news=truce(s)?'Grab wild spots. Nobody can attack you yet.':
+    round===2&&s.players.length>2?'The truce is over. Attack a rival to start a mini game.':
+    round===3?'Your stores are open. Build with what you’ve gathered.':
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'

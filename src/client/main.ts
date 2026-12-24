@@ -8,7 +8,7 @@ import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendO
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
-import { apply, newWorld, type Action, type World } from '../sim/world.ts'
+import { apply, goal, newWorld, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
@@ -61,8 +61,32 @@ function send(id:string,a:Action){
   if(inRoom())return sendOrder(id,a)
   if(world&&seats[+id])apply(world,id,a)
 }
+// A new player can step through the three views without spending turn time locally.
+let lesson=-1,lessonAt=0
+function startLesson(){
+  try{if(localStorage.getItem('yardTour'))return}catch{}
+  lesson=0;lessonAt=performance.now()
+}
+function advanceLesson(){
+  lessonAt=performance.now()
+  if(++lesson===3){
+    lesson=-1
+    try{localStorage.setItem('yardTour','seen')}catch{}
+  }
+}
+function tour(s:World,time:number){
+  const id=connectedSeats()[0]??s.active
+  const home=s.players[+id].home
+  const lines=['Every hill has a crown on top. Hold '+goal(s)+' to win.',
+    'This hill is yours. It makes new ants every turn.',
+    'Each turn, place ants, attack, then move.']
+  drawYard(s,time/1000,'',0,0,false,lesson===2?'':home,lesson===0)
+  show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+button('continue','Enter Continue','primary big')+'</div>')
+  if(time-lessonAt>=3000)advanceLesson()
+}
 function hostRoom(){
   enterRoom(seats,count,rounds,(s,devices)=>{
+    if(!world&&s.turn===1&&!s.battle)startLesson()
     world=s;count=s.players.length
     for(let i=0;i<4;i++)seats[i]=devices[i]??0
   })
@@ -82,6 +106,7 @@ ui.onclick=e=>{
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
   if(picking()){pickerCommand(cmd);return}
+  if(cmd==='continue'){advanceLesson();return}
   if(cmd.startsWith('ant-')){
     const i=Number(cmd.slice(4))
     const locked=Object.fromEntries(choices.slice(0,count).flatMap((key,j)=>j===i||!seats[j]?[]:[[key,devices[seats[j]]]]))
@@ -111,7 +136,7 @@ ui.onclick=e=>{
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
-  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetYaw(0)}
+  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetYaw(0);startLesson()}
   else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
@@ -120,7 +145,7 @@ ui.onclick=e=>{
 }
 addEventListener('keydown',e=>{
   if(e.repeat)return
-  if(!world||paused)return
+  if(!world||paused||lesson>=0)return
   if(e.code==='Tab')e.preventDefault()
   if(e.code==='KeyM')changeView(world,view.walk?3:1)
   if(/^Digit[123]$/.test(e.code))changeView(world,+e.code.slice(-1))
@@ -146,6 +171,7 @@ function pauseScreen(){
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
   if(picking())return pickerKey(dir)
+  if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
   if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
@@ -186,7 +212,7 @@ function frame(time:number){
   nav(time)
   while(bank>=1){
     bank--
-    if(paused)continue
+    if(paused||lesson>=0)continue
     if(practice){
       const game=games[practice.id]
       if(practice.intro){
@@ -208,6 +234,8 @@ function frame(time:number){
     }
   }
   if(inRoom())networkFrame(time)
+  if(lesson>=0&&world&&!world.battle&&!world.winner){tour(world,time);requestAnimationFrame(frame);return}
+  lesson=-1
   if(!paused&&world&&world!==preview&&seats[+world.active]){
     if(world.turn!==view.round)changeView(world,3)
     skipEmpty(world,send)

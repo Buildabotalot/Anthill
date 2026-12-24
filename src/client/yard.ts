@@ -109,9 +109,9 @@ function yardCamera() {
   camera.lookAt(focus)
 }
 let rendered=''
-export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,hill=''){
-  const u=glide(menu?'menu':dive?'dive':follow?'ant':hill||'yard',time)
-  const key=hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
+export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,hill='',crown=false){
+  const u=glide(menu?'menu':dive?'dive':follow?'ant':crown?'crown':hill||'yard',time)
+  const key=Number(crown)+hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const painting=paint(s,!follow&&!dive,time)
   const still=!painting&&u===1&&!s.intro&&!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
   if(still&&rendered===key)return
@@ -157,8 +157,14 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
     yardCamera()
     if(hill&&!dive){
       const h=hills[hill],d=Math.max(21,29/camera.aspect)
-      camera.position.set(h.x,d*.81,d*.62+h.z)
-      camera.lookAt(h.x,1.45,h.z)
+      if(crown){
+        const y=floor(h.x,h.z)
+        camera.position.set(h.x-3.4,y+3.2,h.z+6)
+        camera.lookAt(h.x,y,h.z)
+      }else{
+        camera.position.set(h.x,d*.81,d*.62+h.z)
+        camera.lookAt(h.x,1.45,h.z)
+      }
     }else if(s.intro&&!dive&&!s.battle){
       const home=hills[s.players[+s.active].home]
       const w=.52*(s.intro/60)**2

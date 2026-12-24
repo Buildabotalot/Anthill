@@ -22,6 +22,14 @@ try{
   const click=async(cmd:string)=>page.locator('[data-cmd="'+cmd+'"]').click()
   await click('local')
   await click('start')
+  await page.waitForSelector('[data-cmd=continue]')
+  await page.waitForTimeout(950)
+  await page.screenshot({path:'test-results/tour.png'})
+  for(let n=0;n<3;n++){
+    if(await page.getAttribute('body','data-screen')!=='tour')break
+    await page.keyboard.press('Enter')
+    await page.evaluate(()=>new Promise(requestAnimationFrame))
+  }
   await page.waitForSelector('body[data-screen=yard] .picked')
   const picks:string[]=[]
   for(let i=0;i<50;i++){

@@ -147,3 +147,5 @@ body[data-screen=walk] .stock{bottom:1em;font-size:1.15em}
 .selection button.primary{font-size:1.15em}
 #ui .area:empty{width:12vw;height:6vh;pointer-events:auto}
 #ui .post:empty{opacity:0}
+body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
+.cue .big{display:inline-block;white-space:normal;max-width:55vw;font-size:min(1.48em,1.6vw)}
