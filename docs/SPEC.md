@@ -190,6 +190,12 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 5. **Made for two first.** Most duels are one on one, so every game has to be good with two ants, who can get in each other's way the whole time. Three and four have to work too.
 6. **Nothing is done until it passes [AUDIT.md](AUDIT.md),** checked by someone who didn't build it.
 
+How to build it, from a quick test of the engine:
+- Keep the Rapier world outside the duel's state, in a `WeakMap` keyed by the state. The state stays plain JSON that the server can send as is. A copied state can be drawn but not stepped.
+- Hold a walking ant up with a ray and a spring instead of its collider, so seams between tiles don't trip it. Lock tilt while it walks, and unlock it when it's bowled over or falling.
+- Move ants by changing velocity toward the stick, with a limit on how fast legs can do it: about 42 units per second squared with grip, 14 in the air and 8 for a moment after a hard hit.
+- Read hits from the change in velocity each physics step causes. That works the same for ants, cans, hoses and dominoes.
+
 Still open: how to get three or four armies into more duels. Today that only happens through pile on.
 
 ## Checks
