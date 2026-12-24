@@ -1,6 +1,6 @@
 import { affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { active, available, connected, goal, joinOptions, lives, neighbors, placements, score, sources, standings,
+import { active, available, connected, goal, joinOptions, lives, destinations, placements, score, sources, standings,
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -37,7 +37,7 @@ function options(s:World){
   if(s.phase!=='march'&&s.phase!=='regroup')return []
   if(!view.from)return sources(s,s.active)
   return s.phase==='regroup'?connected(s,view.from).filter(i=>s.posts[i].troops.length<cap):
-    neighbors(s,view.from).filter(i=>s.posts[i].owner!==s.active&&(s.posts[i].owner||s.posts[i].troops.length<available(s,view.from)))
+    destinations(s,view.from).filter(i=>s.posts[i].owner||s.posts[i].troops.length<available(s,view.from))
 }
 export function maxSend(s:World){
   if(s.phase==='harvest')return Math.min(s.grants[0].count,view.to?cap-s.posts[view.to].troops.length:0)
@@ -75,7 +75,7 @@ function orders(s:World){
   const heading=view.from==='exile'?'Exiles':view.from?spotName(view.from):'Choose a post'
   const dest=view.to?s.posts[view.to]:null
   const kind=!march?'Move':!dest?.owner?'Take':view.n>=dest.troops.length*3?'Overrun':'Attack'
-  return `<h3>${heading}</h3><p>${view.from?view.to?'→ '+spotName(view.to):'Pick a highlighted target':march?'Send troops to a neighbor':'Move through your territory'}</p>
+  return `<h3>${heading}</h3><p>${view.from?view.to?'→ '+spotName(view.to):'Pick a highlighted target':march?'March through friendly posts':'Move through your territory'}</p>
     ${view.to?amount(s)+button('go',kind,'primary'):''}
     ${view.from&&view.from!=='exile'?button('cancel','Cancel'):''}
     ${march?button('next','Regroup →'):''}`
@@ -91,7 +91,7 @@ function pile(s:World,seats:number[]){
 }
 function scoreboard(s:World,seats:number[]){
   return `<aside class="scores stack"><div class="card"><small>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</small><br>Hold ${goal(s)} crowns</div>
-  ${s.players.map(({id})=>{
+  ${s.order.map(id=>{
     const n=score(s,id)
     return `<div class="card player ${s.active===id?'active':''}" style="--c:${color(id)}"><div>${name(id)}${!seats[+id]&&!view.names[+id]?' Bot':''}<br><span>${n.spots} posts ${n.crowns} ♛</span></div></div>`
   }).join('')}</aside>`

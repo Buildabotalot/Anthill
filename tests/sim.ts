@@ -18,7 +18,7 @@ for(let i=1;i<=n;i++){
       }
     }
   }
-  if(s.winner){seats[+s.winner]++;openers+=Number(+s.winner===s.first);finished++;turns+=s.turn}
+  if(s.winner){seats[+s.winner]++;openers+=Number(s.winner===s.order[0]);finished++;turns+=s.turn}
   else console.error('Unfinished seed',i)
 }
 const pct=(a:number,b:number)=>(100*a/b).toFixed(1)+'%'

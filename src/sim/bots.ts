@@ -1,6 +1,6 @@
 import { affordable,targets } from './content.ts'
 import { cap, spots } from './board.ts'
-import { active, apply, available, connected, joinOptions, neighbors, placements, sources, tick, travel,
+import { active, apply, available, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,
   type Action, type World } from './world.ts'
 import { random } from './random.ts'
 import type { Input } from './mini.ts'
@@ -23,11 +23,20 @@ function choose(s:World,list:string[],value:(id:string)=>number) {
   }
   return best
 }
+// Keep a garrison on crowns. Reinforce one first if an enemy has reached a slope.
+function guard(s:World,i:string){
+  if(i==='exile'||spots[i].level!=='crown')return 0
+  return neighbors(s,i).some(n=>s.posts[n].owner&&s.posts[n].owner!==s.posts[i].owner)?4:2
+}
+function mobile(s:World,i:string){
+  return Math.max(0,available(s,i)-guard(s,i))
+}
 export function decision(s:World):Action {
   const p=active(s)
   if(s.phase==='harvest'){
     const g=s.grants[0]
-    const to=choose(s,placements(s),i=>front(s,i)-Math.max(0,s.posts[i].troops.length-6))
+    const to=choose(s,placements(s),i=>front(s,i)-Math.max(0,s.posts[i].troops.length-6)
+      +(guard(s,i)===4&&s.posts[i].troops.length<5?6:0))
     const kind=g.kind<0?p.stock.indexOf(Math.min(...p.stock)):g.kind
     return {type:'place',to,count:to?Math.min(g.count,cap-s.posts[to].troops.length):0,kind}
   }
@@ -51,8 +60,9 @@ export function decision(s:World):Action {
   if(s.phase==='march'){
     let best=-Infinity,action:Action={type:'next'}
     for(const from of p.reserve.length?['exile']:sources(s,s.active)){
-      const count=available(s,from)
-      for(const to of neighbors(s,from)){
+      const count=mobile(s,from)
+      if(!count)continue
+      for(const to of destinations(s,from)){
         const target=s.posts[to],def=target.troops.length
         if(target.owner===s.active||(!target.owner&&count<=def))continue
         const rank=(spots[to].level==='crown'?6:spots[to].level==='slope'?2:0)
@@ -63,10 +73,10 @@ export function decision(s:World):Action {
     return action
   }
   if(s.phase==='regroup'){
-    const from=choose(s,sources(s,s.active),i=>available(s,i)-front(s,i))
+    const from=choose(s,sources(s,s.active).filter(i=>mobile(s,i)>0),i=>mobile(s,i)-front(s,i))
     if(from){
       const to=choose(s,connected(s,from).filter(i=>s.posts[i].troops.length<cap),i=>front(s,i))
-      if(to&&front(s,to)>front(s,from))return {type:'regroup',from,to,count:Math.min(available(s,from),cap-s.posts[to].troops.length)}
+      if(to&&front(s,to)>front(s,from))return {type:'regroup',from,to,count:Math.min(mobile(s,from),cap-s.posts[to].troops.length)}
     }
   }
   return {type:'pass'}
@@ -76,8 +86,8 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
     for(const {id} of s.players){
       if(humans.includes(id))continue
       if(s.players[+id].items.length&&s.battle!.armies.some(a=>a.id===id))apply(s,id,{type:'item',index:0})
-      const from=choose(s,joinOptions(s,id),i=>available(s,i))
-      if(from && random(s)<.56)apply(s,id,{type:'join',from,to:s.battle!.to,count:available(s,from)})
+      const from=choose(s,joinOptions(s,id).filter(i=>mobile(s,i)>0),i=>mobile(s,i))
+      if(from && random(s)<.56)apply(s,id,{type:'join',from,to:s.battle!.to,count:mobile(s,from)})
     }
   } else if(['harvest','build','march','regroup'].includes(s.phase)&&!humans.includes(s.active)&&--s.botDelay<=0) {
     const a=decision(s)

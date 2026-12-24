@@ -3,16 +3,16 @@ import { champion, crumb, standing, walk, type Champion, type WalkInput } from '
 import { HZ, pick, random } from './random.ts'
 import { games, type GameId } from './games.ts'
 import { stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
-import { around, base, cap, corners, feet, fullRounds, hills, ids, quickRounds, spots } from './board.ts'
+import { around, base, cap, corners, crossings, feet, fullRounds, hills, ids, quickRounds, spots } from './board.ts'
 
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
-export interface Army { id:string; from:string; troops:number[]; item:number }
+export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
 interface Battle { to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 interface Grant { hill:string; count:number; kind:number; resources:number }
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
-  rounds:number; first:number; turn:number; active:string; remaining:number; phase:Phase; timer:number
+  rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
   grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
   winner:string; last:{to:string; id:string; kept:number; mode:string} | null
   revision:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
@@ -39,24 +39,45 @@ export function standings(s:World){
 }
 export function neighbors(s:World,id:string){
   if(id==='exile')return feet
-  return base[id].concat(s.tunnels.flatMap(([a,b])=>a===id?[b]:b===id?[a]:[]))
+  let next=base[id]
+  if(s.players.length===3){
+    const closed=crossings.find(pair=>pair.includes(id))
+    if(closed)next=next.filter(n=>!closed.includes(n))
+  }
+  return next.concat(s.tunnels.flatMap(([a,b])=>a===id?[b]:b===id?[a]:[]))
+}
+// Breadth-first search visits the entire friendly component, stopping at
+// its first hostile or wild spots. Each entry records the final approach.
+function routes(s:World,from:string){
+  const previous=new Map([[from,'']])
+  for(const id of previous.keys()){
+    if(id!==from&&s.posts[id].owner!==s.active)continue
+    for(const n of neighbors(s,id))if(!previous.has(n))previous.set(n,id)
+  }
+  previous.delete(from)
+  return previous
 }
 export function connected(s:World,from:string){
-  const owned=new Set([from])
-  for(const id of owned) for(const n of neighbors(s,id))
-    if(s.posts[n].owner===s.posts[from].owner)owned.add(n)
-  owned.delete(from)
-  return [...owned]
+  return [...routes(s,from).keys()].filter(n=>s.posts[n].owner===s.active)
+}
+export function destinations(s:World,from:string){
+  if(from==='exile')return feet
+  return [...routes(s,from).keys()].filter(n=>s.posts[n].owner!==s.active)
 }
 export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
   const draw={seed}
   const offset=origin??Math.floor(random(draw)*4)
-  const first=origin===undefined?Math.floor(random(draw)*count):0
+  // A specified origin fixes both the map and order for rules fixtures.
+  const order=Array.from({length:count},(_,i)=>String(i))
+  if(origin===undefined)for(let i=0;i<count-1;i++){
+    const j=i+Math.floor(random(draw)*(count-i))
+    const saved=order[i];order[i]=order[j];order[j]=saved
+  }
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),home,stock:[0,0,0,0],items:[],reserve:[],ant:champion(home)}))
-  const s:World={seed:draw.seed,first,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
+  const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
     timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
@@ -72,7 +93,7 @@ function begin(s:World){
     ant.count=ant.gather=0;ant.from=''
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
-  s.active=String((s.first+s.turn-1)%s.players.length)
+  s.active=s.order[(s.turn-1)%s.order.length]
   s.remaining=75*HZ; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.botDelay=30
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
@@ -90,7 +111,8 @@ function begin(s:World){
     if(!mine.length)continue
     const resources=mine.filter(i=>spots[i].level==='foot').length
     const bonus=mine.length===around[hill].length?(hills[hill].home?2:3):0
-    const count=mine.length-resources+bonus
+    const space=mine.reduce((n,i)=>n+cap-s.posts[i].troops.length,0)
+    const count=Math.min(space,mine.length-resources+bonus)
     made+=count
     const kind=corners.indexOf(hill)
     if(kind>=0)p.stock[kind]+=resources
@@ -157,13 +179,20 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string}>){
     end(s)
     return true
   }
-  if(!neighbors(s,from).includes(to)||post.owner===id||s.fights<=0||(!post.owner&&count<=post.troops.length))return false
+  if(post.owner===id||s.fights<=0||(!post.owner&&count<=post.troops.length))return false
+  let approach=from
   if(!exile){
-    player.ant.route=standing(player.ant)===from?[to]:[from,to]
+    const path=routes(s,from)
+    if(!path.has(to))return false
+    approach=path.get(to)!
+    const route=[to]
+    for(let via=approach;via!==from;via=path.get(via)!)route.unshift(via)
+    if(standing(player.ant)!==from)route.unshift(from)
+    player.ant.route=route
     player.ant.count=0;player.ant.from=''
   }
   const troops=exile?player.reserve.splice(0):s.posts[from].troops.splice(-count)
-  const attack={id,from,troops,item:-1}
+  const attack={id,from,approach,troops,item:-1}
   if(!post.owner) {
     capture(s,to,attack,count-Math.floor(post.troops.length/2),'wild')
   } else {
@@ -189,7 +218,7 @@ export function lives(s:World,army:Army) {
   const {armies,to}=s.battle!
   const biggest=Math.max(...armies.map(a=>a.troops.length))
   const baseLives=Math.max(1,Math.round(5*army.troops.length/biggest))
-  const uphill=spots[armies[0].from]?.y<spots[to].y
+  const uphill=spots[armies[0].approach??armies[0].from]?.y<spots[to].y
   return baseLives+(army.from===to?Number(uphill)+Number(s.posts[to].wall):0)
 }
 function fight(s:World){
@@ -287,7 +316,7 @@ export function travel(s:World,inputs:Record<string,WalkInput>){
     if(input.a&&s.posts[at].owner===id){
       if(ant.from!==at){ant.from=at;ant.gather=ant.count=0}
       if(ant.gather++%12===0)ant.count=Math.min(available(s,at),ant.count+1)
-    }else if(ant.count && s.posts[at].owner!==id && neighbors(s,ant.from).includes(at)){
+    }else if(ant.count && s.posts[at].owner!==id && destinations(s,ant.from).includes(at)){
       if(apply(s,id,{type:'march',from:ant.from,to:at,count:ant.count}))ant.route=[]
     }
   }

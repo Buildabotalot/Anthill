@@ -5,7 +5,7 @@ import { camera, renderer } from './arena.ts'
 import { ant } from './ant.ts'
 import { Batch, ball, box, color, meadow, pebble, sceneBase, tube } from './art.ts'
 import { dominant,kinds } from '../sim/content.ts'
-import { hills, ids, links, spots } from '../sim/board.ts'
+import { crossings, hills, ids, links, spots } from '../sim/board.ts'
 import { ground, profile, props, scale, stems } from '../sim/walk.ts'
 import { random } from '../sim/random.ts'
 import type { World } from '../sim/world.ts'
@@ -116,6 +116,12 @@ function updatePosts(s:World,follow:string){
       }
       ant(troops,p.owner||'4',tx,floor(tx,tz)+.025,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear)
     }
+  }
+  if(s.players.length===3)for(const [a,b] of crossings){
+    const x=(spots[a].x+spots[b].x)/2,z=(spots[a].z+spots[b].z)/2
+    troops.add(ball,'#519db7',x,.025,z,2.4,.08,1.25)
+    troops.add(ball,'#6eb6cb',x+.62,.03,z-.44,1.4,.095,.8)
+    troops.add(ball,'#d9f5f8',x-.6,.104,z+.38,.54,.012,.062)
   }
   for(const [a,b] of s.tunnels){
     const u=spots[a],v=spots[b]

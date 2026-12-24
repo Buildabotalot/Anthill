@@ -6,13 +6,14 @@ heights for terrain, and supports room links. Nothing was hosted.
 
 ## Rules and decisions
 
-- Home corners rotate by seed. A separate draw chooses who opens. Two
+- Home corners rotate by seed. A separate shuffle sets the turn order. Two
   colonies always face each other diagonally. The simulator reports first
   mover wins separately from color seats.
 - A mixed army sends the most recently added ants first. In a tie the first
   type in the ordered army supplies the perk. A middle hill uses one choice
-  for its income and new troops. Full spots discard any unplaceable excess.
-- To make a long march, select the captured spot and the next destination.
+  for its income and new troops. The three-troop minimum counts placeable troops.
+- A march takes the shortest friendly route and uses the final edge for
+  uphill lives. After a capture, select the new spot to continue.
   Each pile-on sends the available troops from the chosen neighboring post.
   Exiles commit their four ants together. A timeout places outstanding troops
   automatically and passes the turn. Tactical timers pause the turn clock.
