@@ -1,0 +1,94 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { apply, lives, newWorld, score, tick, type World } from '../src/sim/world.ts'
+import { update } from '../src/sim/bots.ts'
+import { base, ids } from '../src/sim/board.ts'
+
+function set(s:World,i:string,id:string,n:number){s.posts[i]={owner:id,troops:Array(n).fill(1),wall:false}}
+function run(s:World,n:number){for(let i=0;i<n;i++)tick(s)}
+function march(s:World,from:string,to:string,count:number){return apply(s,s.active,{type:'march',from,to,count})}
+test('map links, opposite setup and harvest placement',()=>{
+  const s=newWorld(1,2)
+  assert.equal(ids.length,38)
+  for(const i of ids)for(const j of base[i])assert.ok(base[j].includes(i))
+  assert.equal(s.posts.s6.owner,'1')
+  assert.equal(s.posts.c7.troops.length,4)
+  assert.deepEqual(s.players[0].stock,[3,0,0,0])
+  assert.equal(s.grants[0].count,5)
+  assert.equal(apply(s,'1',{type:'place',to:'g3',count:3,kind:0}),false)
+  assert.equal(apply(s,'0',{type:'place',to:'g3',count:5,kind:0}),true)
+  assert.equal(s.posts.g3.troops.length,7)
+  assert.equal(s.phase,'build')
+})
+test('march, chain wild captures, leave one behind, connected regroup',()=>{
+  const s=newWorld(2);s.phase='march';set(s,'g1','0',8)
+  assert.ok(!march(s,'g1','c1',8)&&!march(s,'g1','c2',3))
+  assert.ok(march(s,'g1','c1',7)&&march(s,'c1','c5',6))
+  assert.equal(s.posts.c5.troops.length,5)
+  assert.equal(s.fights,1)
+  apply(s,'0',{type:'next'})
+  assert.ok(apply(s,'0',{type:'regroup',from:'c5',to:'g6',count:2}))
+  assert.equal(s.turn,2)
+})
+test('overrun after six seconds costs half, removes wall and raids home crown',()=>{
+  const s=newWorld(2);s.phase='march';set(s,'p4','0',10);s.posts.p6.wall=true
+  s.players[1].stock=[2,5,0,7]
+  assert.ok(march(s,'p4','p6',9))
+  run(s,359)
+  assert.equal(s.posts.p6.owner,'1')
+  tick(s)
+  assert.equal(s.posts.p6.troops.length,8)
+  assert.equal(s.posts.p6.wall,false)
+  assert.deepEqual(s.players[1].stock,[1,3,0,4])
+  assert.equal(s.fights,1)
+})
+test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat',()=>{
+  const s=newWorld(3);s.phase='march'
+  set(s,'c1','0',8);set(s,'c5','1',2);set(s,'c3','2',4);set(s,'c6','3',5)
+  s.posts.c5.wall=true
+  assert.ok(march(s,'c1','c5',7))
+  for(const [id,from] of [['2','c3'],['3','c6']]){
+    const a={type:'join',from,to:'c5',count:3} as const
+    assert.ok(apply(s,id,a));assert.ok(!apply(s,id,a))
+  }
+  assert.deepEqual(s.battle!.armies.map(a=>lives(s,a)),[5,3,2,2])
+  s.previous='cookie'
+  run(s,630)
+  assert.equal(s.battle!.game,'sumo')
+  for(const p of s.battle!.arena!.ants)p.lives=Number(p.id==='2')
+  tick(s)
+  assert.equal(s.posts.c5.owner,'2')
+  assert.equal(s.posts.c5.troops.length,2)
+  assert.equal(s.posts.c1.troops.length,1)
+  assert.equal(s.posts.c6.troops.length,2)
+  assert.ok(!s.posts.c5.wall)
+  run(s,120)
+  assert.equal(s.phase,'regroup')
+})
+test('exiles attack only feet, then receive minimum income on their return',()=>{
+  const s=newWorld(4); s.phase='build'
+  for(const i of ids)if(s.posts[i].owner==='1')set(s,i,'',1)
+  apply(s,'0',{type:'pass'})
+  assert.equal(s.players[1].reserve.length,4)
+  assert.ok(!march(s,'exile','p5',4)&&march(s,'exile','p1',4))
+  assert.equal(score(s,'1').troops,4)
+  run(s,75*60*4)
+  assert.equal(s.grants[0].count,3)
+})
+test('start-of-turn crowns and final round troop tiebreak',()=>{
+  const s=newWorld(1);s.phase='build'
+  set(s,'b7','1',2);set(s,'c7','1',2)
+  apply(s,'0',{type:'pass'})
+  assert.equal(s.winner,'1')
+  const t=newWorld(0);t.phase='regroup';t.turn=32;set(t,'s1','2',4)
+  apply(t,'0',{type:'pass'})
+  assert.equal(t.winner,'2')
+})
+test('equal bots finish short and full games from all seat counts',()=>{
+  for(const n of [2,3,4]){
+    const s=newWorld(45,n,n===2?5:8)
+    for(let i=0;i<500000 && !s.winner;i++)update(s,[])
+    assert.ok(s.winner && s.turn<=s.rounds*n)
+    for(const post of Object.values(s.posts))assert.ok(post.troops.length>0&&post.troops.length<=12)
+  }
+})

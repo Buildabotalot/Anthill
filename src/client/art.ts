@@ -65,7 +65,7 @@ export function sceneBase() {
   scene.add(sun)
   return {scene,sun}
 }
-export function meadow(scene:T.Scene, yard=false) {
+export function meadow(scene:T.Object3D, yard=false) {
   const b=new Batch(scene,3600)
   const seed={seed:321}, rand=()=>random(seed)
   b.add(box,'#91b951',0,-0.6,0,160,1,160)

@@ -1,0 +1,69 @@
+import { cap, spots } from './board.ts'
+import { active, apply, available, connected, joinOptions, neighbors, placements, sources, tick,
+  type Action, type World } from './world.ts'
+import { random } from './random.ts'
+import type { Input } from './mini.ts'
+
+// Rank reachable options by local pressure, breaking ties with seeded noise.
+function front(s:World,i:string) {
+  let best=0
+  for(const n of neighbors(s,i)){
+    const p=s.posts[n]
+    if(p.owner===s.active)continue
+    best=Math.max(best,(p.owner?9:5)+(spots[n].level==='crown'?5:0)-Math.min(5,p.troops.length*.45))
+  }
+  return best
+}
+function choose(s:World,list:string[],value:(id:string)=>number) {
+  let best='',max=-Infinity
+  for(const id of list){
+    const score=value(id)+random(s)*2.5
+    if(score>max){best=id;max=score}
+  }
+  return best
+}
+export function decision(s:World):Action {
+  const p=active(s)
+  if(s.phase==='harvest'){
+    const g=s.grants[0]
+    const to=choose(s,placements(s),i=>front(s,i)-Math.max(0,s.posts[i].troops.length-6))
+    const kind=g.kind<0?p.stock.indexOf(Math.min(...p.stock)):g.kind
+    return {type:'place',to,count:to?Math.min(g.count,cap-s.posts[to].troops.length):0,kind}
+  }
+  if(s.phase==='build')return {type:'next'}
+  if(s.phase==='march'){
+    let best=-Infinity,action:Action={type:'next'}
+    for(const from of p.reserve.length?['exile']:sources(s,s.active)){
+      const count=available(s,from)
+      for(const to of neighbors(s,from)){
+        const target=s.posts[to],def=target.troops.length
+        if(target.owner===s.active||(!target.owner&&count<=def))continue
+        const rank=(spots[to].level==='crown'?6:spots[to].level==='slope'?2:0)
+          + (target.owner?2:0)+Math.min(count-def,5)*1.25+random(s)*4
+        if(rank>best){best=rank;action={type:'march',from,to,count}}
+      }
+    }
+    return action
+  }
+  if(s.phase==='regroup'){
+    const from=choose(s,sources(s,s.active),i=>available(s,i)-front(s,i))
+    if(from){
+      const to=choose(s,connected(s,from).filter(i=>s.posts[i].troops.length<cap),i=>front(s,i))
+      if(to&&front(s,to)>front(s,from))return {type:'regroup',from,to,count:Math.min(available(s,from),cap-s.posts[to].troops.length)}
+    }
+  }
+  return {type:'pass'}
+}
+export function update(s:World,humans:string[],input:Record<string,Input>={}){
+  if(s.phase==='pile'&&s.timer===260){
+    for(const {id} of s.players){
+      if(humans.includes(id))continue
+      const from=choose(s,joinOptions(s,id),i=>available(s,i))
+      if(from && random(s)<.56)apply(s,id,{type:'join',from,to:s.battle!.to,count:available(s,from)})
+    }
+  } else if(['harvest','build','march','regroup'].includes(s.phase)&&!humans.includes(s.active)&&--s.botDelay<=0) {
+    const a=decision(s)
+    if(!apply(s,s.active,a))throw new Error('Invalid bot action '+JSON.stringify(a))
+  }
+  tick(s,input)
+}

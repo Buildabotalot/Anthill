@@ -10,7 +10,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/*.test.ts",
-    "smoke": "node tests/smoke.ts"
+    "smoke": "node tests/smoke.ts",
+    "sim": "node tests/sim.ts"
   },
   "dependencies": {
     "three": "0.180.0",
