@@ -87,6 +87,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   let focus='',screen='',heldPad='',repeat=0
   let repeatPick=0
   let opener:{screen:string;id:string}|undefined
+  let boardPick:{step:string;id:string}|undefined
   const id=(el:HTMLElement)=>el.dataset.cmd||el.dataset.game||el.id||el.getAttribute('href')||''
   // V and Y own the camera. A turn with no available orders must not
   // hand Enter to the view switch just because it's the only button.
@@ -99,12 +100,21 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     focus=id(el)
   }
   function sync(){
-    const key=document.body.dataset.screen+'-'+(document.querySelector('main')?.dataset.step??'')
+    const step=document.querySelector('main')?.dataset.step??''
+    const key=document.body.dataset.screen+'-'+step
     if(key!==screen){
       // Returning from a picker or pause should restore the invoking control.
       const overlay=document.body.dataset.screen
+      // Walking has its own controls. Restore the exact highlighted spot on
+      // return, unless an order has changed the turn, phase or selection.
+      if(overlay==='walk'&&screen==='yard-'+step)boardPick={step,id:focus}
+      if(boardPick&&(boardPick.step!==step||!['yard','walk','pause'].includes(overlay??'')))boardPick=undefined
       if(overlay==='picker'||overlay==='pause')opener={screen,id:focus}
       focus=opener?.screen===key?opener.id:''
+      if(overlay==='yard'&&boardPick){
+        focus=boardPick.id
+        boardPick=undefined
+      }
       if(overlay!=='picker'&&overlay!=='pause')opener=undefined
       screen=key
     }

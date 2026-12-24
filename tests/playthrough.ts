@@ -51,7 +51,7 @@ try{
       for(const callback of callbacks)callback(time)
     }
   })
-  for(const plan of ['overhead','interrupt'] as const){
+  for(const plan of ['overhead','interrupt','walking'] as const){
     await page.goto('http://ant.test/')
     await page.waitForFunction(()=>!!window.matchStatus,undefined,{polling:100})
     const result=await page.evaluate(async plan=>{
@@ -85,12 +85,36 @@ try{
         if(!turns.has(state.turn)){
           if(last!=='yard')throw Error('Turn '+state.turn+' opened in '+last)
           turns.add(state.turn)
+          if(plan==='walking'){
+            if(turns.size===1){
+              const picked=()=>document.querySelector<HTMLElement>('.post.picked')?.dataset.cmd
+              const initial=picked()
+              for(const code of ['ArrowRight','ArrowDown','ArrowUp','ArrowLeft']){
+                press(code)
+                if(picked()&&picked()!==initial)break
+              }
+              const chosen=picked()
+              if(!chosen||chosen===initial)throw Error('No alternative starting spot')
+              for(const view of ['walk','yard']){
+                press('KeyV')
+                window.advanceFrame();window.advanceFrame()
+                if(screen()!==view)throw Error('Expected '+view+', saw '+screen())
+              }
+              if(picked()!==chosen)throw Error('V lost the highlighted spot')
+            }
+            press('KeyV')
+            continue
+          }
+        }
+        if(plan==='walking'){
+          if(last!=='walk'||!document.querySelector('.cue')?.textContent)throw Error('Missing walking controls')
         }
         const current=[state.revision,step(),last,document.querySelector<HTMLElement>('.picked')?.dataset.cmd].join(' ')
         idle=current===previous?idle+1:0
         if(idle>=12)throw Error('No progress in six seconds: '+current)
         previous=current
-        press('Enter')
+        if(plan==='walking')press(state.phase==='harvest'&&!idle?'Enter':'KeyN')
+        else press('Enter')
       }
       throw Error('Match did not finish')
     },plan)
