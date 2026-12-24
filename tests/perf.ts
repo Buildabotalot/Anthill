@@ -42,6 +42,7 @@ try{
   await p.click('[data-cmd=walk]')
   await sample('walk')
   await p.keyboard.press('Escape')
+  await p.click('[data-cmd=exit]')
   await p.click('[data-cmd=local]')
   await p.click('[data-game=sumo]')
   await sample('duel')

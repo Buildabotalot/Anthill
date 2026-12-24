@@ -4,7 +4,7 @@ import { active, available, connected, goal, joinOptions, lives, destinations, p
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
-import { drawDuel, prepare, show } from './arena.ts'
+import { drawDuel, prepare, show, ui } from './arena.ts'
 import { drawYard, project } from './yard.ts'
 import { faceoff } from './stage.ts'
 import { games } from '../sim/games.ts'
@@ -141,6 +141,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
     show('walk',hud+stock(s,follow)+close+`<div class="br big">${at?spotName(at)+' ':''}${a.count} following ${a.crumbs} crumbs</div><div class="tc" style="top:6em;opacity:${left}">F jump Shift dash Q and E turn Hold Space to gather</div>`)
     return
   }
+  ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build].join('/')
   const labels=ids.map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}" title="${spotName(i)} ${p.owner?name(p.owner):'Wild'}"
@@ -151,6 +152,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
   const ordersHtml=mine?`<aside class="card orders stack"><small>${s.phase}</small>${orders(s)}${s.phase!=='harvest'?button('pass','End turn'):''}</aside>`:''
   const info=s.last?` ${name(s.last.id)} ${s.last.mode} ${spotName(s.last.to)} ${s.last.kept} left`:'Select a highlighted post'
   show('yard',hud+stock(s,follow)+areas+labels+scoreboard(s,seats)+ordersHtml+`<div class="hint">${info}</div>`)
+  if(view.to)ui.querySelector('.primary')?.setAttribute('data-main','')
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   const [key,i,j]=cmd.split('-'),id=s.active

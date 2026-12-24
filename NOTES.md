@@ -96,3 +96,9 @@ health, including at zero. The server still owns troop losses.
   tuning is needed for large life gaps.
 - The dive lasts 90 ticks. Load both arena modules during pile-on so the
   camera can switch scenes at the peak of the flash on a slow connection.
+
+## Controls and turns
+- `fbc5fef` implements the revised Cookie Crumble and dive preloading.
+- `npm run navigation` plays an opening turn with arrows, Enter and
+  Escape, then repeats with a simulated controller. The pause menu
+  freezes a local match only. Online play continues for the room.

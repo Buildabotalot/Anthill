@@ -40,6 +40,7 @@ try {
   await page.keyboard.up('w')
   await shot('walk')
   await page.keyboard.press('Escape')
+  await click('exit')
   await click('local')
   await shot('lobby')
   await click('start')
@@ -83,6 +84,7 @@ try {
     await page.keyboard.up("d")
     await page.screenshot({path:"test-results/"+id+".png"})
     await page.keyboard.press("Escape")
+    await click("exit")
   }
   assert.deepEqual(errors, [])
   console.log('Browser smoke passed, 0 console errors')

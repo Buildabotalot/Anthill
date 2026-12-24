@@ -21,7 +21,7 @@ const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const preview=newWorld(16,4,fullRounds,0)
 preview.players[0].ant.count=3
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
-let title=true
+let title=true,paused=false,help=false
 const opening=newWorld(16,4,fullRounds,0)
 Object.assign(opening.players[0].ant,{x:-54,z:-30,y:0,facing:2.35,walk:.9})
 function menu(){
@@ -40,7 +40,7 @@ function menu(){
     <div class="bl big"><div class="row"><span class="label">Practice</span>
       ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
-    <h2 class="br">${button('start','Start')}</h2>`)
+    <h2 class="br">${button('start','Start','primary')}</h2>`)
 }
 function send(id:string,a:Action){
   if(inRoom())return sendOrder(id,a)
@@ -53,6 +53,7 @@ function hostRoom(){
   })
 }
 function home(){
+  paused=help=false
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
@@ -65,6 +66,8 @@ ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
+  if(cmd==='resume'){paused=help=false;return}
+  if(cmd==='controls'){help=true;return}
   if(cmd==='local'){title=false;menu();return}
   if(cmd==='count'){count=count===4?2:count+1;menu();return}
   if(cmd.startsWith('seat-')){
@@ -88,21 +91,45 @@ ui.onclick=e=>{
 addEventListener('keydown',e=>{
   if(e.repeat)return
   if(e.code==='KeyM')toggle()
-  if(e.code==='Escape'){
-    if(practice||world===preview)home()
-    else if(view.walk)view.walk=false
-    else reset()
-  }
 })
 addEventListener('pointermove',e=>{if(view.walk&&e.buttons)rotate(-e.movementX*.006)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
-const nav=onNavigate(()=>!practice&&!view.walk&&!world?.battle?.arena)
+function back(){
+  if(help){help=false;return}
+  if(paused){paused=false;return}
+  if(!world&&!practice){if(!title||inRoom())home();return}
+  if(view.to){view.to='';return}
+  if(view.from&&view.from!=='exile'){view.from='';return}
+  if(view.build){reset();return}
+  paused=true
+}
+function pauseScreen(){
+  show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
+    ${help?'<p class="big">Arrows to choose · Enter to confirm · Esc to go back<br>WASD to walk · F to jump · Shift to dash<br>Space or Enter to gather and fight</p>':''}
+    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
+}
+const nav=onNavigate(()=>paused||!practice&&!view.walk&&!world?.battle?.arena,(dir,cmd)=>{
+  if(dir==='back'){back();return true}
+  if(paused||practice||world?.battle?.arena)return false
+  if(dir==='view'){toggle();return true}
+  if((dir==='left'||dir==='right')&&view.to){
+    ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
+    return true
+  }
+  if((dir==='left'||dir==='right')&&['count','capacity','length'].includes(cmd)){
+    if(dir==='left'&&cmd==='count'){count=count===2?4:count-1;menu()}
+    else ui.querySelector<HTMLButtonElement>('[data-cmd='+cmd+']')?.click()
+    return true
+  }
+  return false
+})
 let last=performance.now(),bank=0
 function frame(time:number){
   bank+=Math.min(.25,(time-last)/1000)*60;last=time
   nav(time)
   while(bank>=1){
     bank--
+    if(paused)continue
     if(practice){
       const game=games[practice.id]
       if(practice.intro){
@@ -121,7 +148,8 @@ function frame(time:number){
     }
   }
   if(inRoom())networkFrame(time)
-  if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
+  if(paused)pauseScreen()
+  else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active)
   requestAnimationFrame(frame)
 }

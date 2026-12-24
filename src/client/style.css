@@ -75,3 +75,8 @@ body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,tra
 .stock small{font-size:.68em}
 .stock span{pointer-events:auto}
 .player{font-weight:600}
+#ui .picked{opacity:1;color:white;text-shadow:0 1px 4px #170c03,0 0 .5em #fff7b4;scale:1.09}
+#ui .post.picked{scale:1;outline:2px solid white;border-radius:50%;outline-offset:1px}
+#ui button:focus-visible:not(.picked){text-decoration:none}
+body[data-screen=pause] #ui:before{background:#150b05a6}
+.pause .menu>*{margin:auto}

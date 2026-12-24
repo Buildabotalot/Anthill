@@ -1,4 +1,5 @@
 import './style.css'
+import { onNavigate } from './input.ts'
 import { kinds } from '../sim/content.ts'
 import * as T from 'three'
 import { ant } from './ant.ts'
@@ -16,8 +17,8 @@ const names=['Fire ant','Steel blue ant','Honey ant','Carpenter ant']
 const castes=['Champion',...kinds.map(k=>k.troop)]
 const gear=['',...kinds.map(k=>k.gear)]
 function controls(){
-  show('guide',`<div class="hint" style="top:18px;bottom:auto"><a href="/">← Ant Hill</a> &nbsp; ${names.map((n,i)=>`<button data-id="${i}">${n}</button>`).join(' ')}</div>
-    <section class="hint" style="text-align:center"><h2>${names[id]} ${castes[kind]}</h2>${castes.map((n,i)=>`<button class="${i===kind?'primary':''}" data-kind="${i}">${n}</button>`).join(' ')} <button data-spin>${spin?'Pause':'Spin'}</button></section>`)
+  show('guide',`<div class="hint" style="top:18px;bottom:auto"><a href="/">← Ant Hill</a> &nbsp; ${names.map((n,i)=>`<button data-cmd="ant-${i}" data-id="${i}">${n}</button>`).join(' ')}</div>
+    <section class="hint" style="text-align:center"><h2>${names[id]} ${castes[kind]}</h2>${castes.map((n,i)=>`<button class="${i===kind?'primary':''}" data-cmd="kind-${i}" data-kind="${i}">${n}</button>`).join(' ')} <button data-cmd="spin" data-spin>${spin?'Pause':'Spin'}</button></section>`)
 }
 ui.onclick=e=>{
   const d=(e.target as HTMLElement).closest('button')?.dataset
@@ -29,7 +30,12 @@ ui.onclick=e=>{
 }
 addEventListener('pointermove',e=>{if(e.buttons)angle+=e.movementX*.012})
 controls()
+const nav=onNavigate(()=>true,(dir)=>{
+  if(dir==='back')location.assign('/')
+  return false
+})
 renderer.setAnimationLoop(t=>{
+  nav(t)
   b.clear()
   if(spin)angle+=.006
   ant(b,String(id),0,0,0,angle,kind?1.35:1,0,gear[kind],!kind,t/1000)
