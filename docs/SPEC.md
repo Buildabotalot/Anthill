@@ -75,29 +75,36 @@ Someone who has never played should get through a whole turn without asking what
 
 1. **One place to look: bottom center.** Four lines, always in this order: the steps, the instruction (about 46 px on a 1440 px window), one short reason, and the keys with what each does right now. The board sits a little higher to make room. Nothing else on screen tells you what to do.
 2. **Enter always does the next sensible thing, and says what that is:** "Enter Send 6 ants", never "Enter Select". **N always ends the step, and says so:** "N Done attacking", "N End turn", never "N Next". When there's nothing sensible left to do, Enter ends the step.
-3. **You pick the target and the game picks who goes.** On Attack, every spot you can reach glows and the arrows move between those only. The strongest spot next to the target sends its ants. One arrow on the ground runs from it to the target. Up and down change how many go, and Tab is still for details.
-4. **You see the result before you press.** Next to the target: "Easy win. Send 6, lose none", or "Duel, you're ahead. 5 lives to 3. Lose and all 8 die". Say ahead, even or behind.
-5. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for a second: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
-6. **A press or two for each thing.** Place is 1 Enter, each attack is 1, and Move is 1. A first turn is about 6 presses.
-7. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line: "Wall needs 1 more sap".
+3. **You drag your ants onto the board** (the owner asked for this).
+   - Place: your new ants stand in a row above the instruction. They're the real 3D models of your species in your color, about 90 px long on a 1440 px window, idling. Five new ants means five ants standing there.
+   - Pick one up and it lifts, dangles its legs and follows the pointer. The spots it can go to glow and the rest dim. The spot under it grows a ring and shows "2 +1". Let go and it drops in, the ground puffs, the number ticks up and the row closes the gap. Let go anywhere else and it runs back to the row.
+   - Clicking a spot sends the next ant there. Drag an ant from a spot back to the row, or press Escape, to undo. Nothing is final until you go on to the next step.
+   - Attack and Move are the same drag: pull from one of your spots to a glowing spot. All the ants that can go come along, the arrow follows the pointer, and the result shows as you hover. Letting go sends them.
+   - Keyboard and controller do the same: arrows pick the spot, Enter drops one ant, holding Enter drops the rest. Touch works like the mouse.
+   - When the row is empty: "All placed", and "Enter Start attacking".
+4. **With keys, you pick the target and the game picks who goes.** On Attack, every spot you can reach glows and the arrows move between those only. The strongest spot next to the target sends its ants. One arrow on the ground runs from it to the target. Up and down change how many go, and Tab is still for details.
+5. **You see the result before you press.** Next to the target: "Easy win. Send 6, lose none", or "Duel, you're ahead. 5 lives to 3. Lose and all 8 die". Say ahead, even or behind.
+6. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for a second: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
+7. **A press or two for each thing.** Place is one drag per ant or one long Enter, each attack is one drag or 1 Enter, and so is Move. A first turn is about 6 actions.
+8. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line: "Wall needs 1 more sap".
    - Recruit: 1 more ant.
    - Wall: 1 extra life on this spot.
    - Tunnel: a shortcut into the hill next door.
    - Rush: 1 more duel this turn.
    - Power-up: a surprise for your next duel.
    Recruit and Wall open in round 3 and the rest in round 4.
-8. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
-9. **No clock when you're the only person playing.** Online it's 75 seconds, and it shows only for the last 20.
-10. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
+9. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
+10. **No clock when you're the only person playing.** Online it's 75 seconds, and it shows only for the last 20.
+11. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
 
 | Step | Instruction | Reason | Keys |
 |---|---|---|---|
-| Place | Place your 5 new ants | More ants on a spot make it harder to take, and stronger when it attacks. | Arrows Pick a spot, Enter Place all 5 |
+| Place | Drag your 5 new ants onto your spots | More ants on a spot make it harder to take, and stronger when it attacks. | Arrows Pick a spot, Enter Place 1, Hold Enter Place all |
 | Build | Wall, Recruit, Tunnel | Recruit: 1 more ant. Costs 2 of your 3 leaves. | Arrows Compare, Enter Buy, N Done building |
-| Attack, wild | Attack a glowing spot | Every spot you hold gets you more each turn. | Arrows Pick a target, Enter Send 6 ants, N Done attacking |
-| Attack, rival | Attack a glowing spot | Rivals fight back, so you'll play a mini game for it. | The same |
+| Attack, wild | Drag ants onto a glowing spot to attack | Every spot you hold gets you more each turn. | Arrows Pick a target, Enter Send 6 ants, N Done attacking |
+| Attack, rival | Drag ants onto a glowing spot to attack | Rivals fight back, so you'll play a mini game for it. | The same |
 | After an attack | You took it, and lost no ants | Attack again, or press N to move on. | The same |
-| Move | Move ants once, or end your turn | Guard the spots a rival can reach. | Arrows Pick a spot, Enter Move 1 ant, N End turn |
+| Move | Drag ants to guard a spot, or end your turn | Guard the spots a rival can reach. | Arrows Pick a spot, Enter Move 1 ant, N End turn |
 
 ### What's on screen in the bird's-eye view
 

@@ -12,9 +12,10 @@ The owner, after trying the simpler board: "turn progression and actions are sup
 
 1. **Merge the branch `camera` first,** so `map.ts` only has to be sorted out once.
 2. **One place to look.** Move the steps down above the instruction, make the instruction big, and add the reason and the named keys. Use the words in the table as they are. The goal goes back to the top left.
-3. **Pick the target, not the sender.** One Enter per attack, with the arrow and the result next to the target, then the result line.
-4. **Build as a row of words,** only what you can afford, shown on the board before you buy.
-5. **Shorter waits and an easier first game.** One rival, no clock when only one person is playing, and duels with no person in them settled in about 3 seconds. Measured with four colonies, you wait about 3 minutes between turns from round 3.
+3. **Drag ants onto the board** (the owner: "show the 5 ants big that I need to place and let me drag them onto squares"). A row of big 3D ants to place, dropped one at a time, then the same drag for Attack and Move. Placing stays undoable until the next step, so hold the placements in the client and send them together.
+4. **Pick the target, not the sender,** for keys and controllers. One Enter per attack, with the arrow and the result next to the target, then the result line.
+5. **Build as a row of words,** only what you can afford, shown on the board before you buy.
+6. **Shorter waits and an easier first game.** One rival, no clock when only one person is playing, and duels with no person in them settled in about 3 seconds. Measured with four colonies, you wait about 3 minutes between turns from round 3.
 
 What's wrong at 8c79eb3: the instruction is small and far from the action, an attack takes 3 picks, no arrow shows who attacks what, the same prompt comes back after an attack without saying what you won, "N Next" doesn't say what it ends, and the goal isn't on screen. Taking every suggestion is about 15 presses in round 1 and 26 in round 3.
 
