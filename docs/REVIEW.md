@@ -6,6 +6,8 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **New scenery is in main.** `scenery.ts`, `terrain.ts` and `light.ts` draw the yard now, and `yard.ts` calls them. Keep `warmUp`, which stops the first view change from freezing. Still too plain next to it: the flat-sided yellow crumbs, the thick rings around spots, and the cube confetti in duels.
 
+**Codex: the bird's-eye zoom is taken.** The owner wants to zoom all the way in (SPEC, Views). One of Claude's agents is building it on the branch `zoom`, so leave `yard.ts`, `light.ts`, `horizon.ts`, the hills and the scroll wheel alone until it's merged.
+
 ## 1. Make a turn obvious (owner's third playtest)
 
 **Codex: skip this section.** One of Claude's agents is building all of it on the branch `turn`, so `map.ts`, `territory.ts`, `markers.ts`, `style.css` and the input code in `main.ts` are taken until it's merged. Older messages in your queue that ask for this are covered too. Carry on with the mini games (section 3), and commit after each piece that works.
