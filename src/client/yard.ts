@@ -1,5 +1,5 @@
 // Yard scene, height-aware walkers and camera flights.
-import { followEye } from './follow.ts'
+import { followAnt, lens } from './follow.ts'
 import { progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
@@ -34,12 +34,17 @@ function build(){
 }
 build()
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
-let lastView='',changed=-1
+let lastView='',changed=-1,glideLens=42
+function zoom(fov:number){
+  if(Math.abs(camera.fov-fov)<.01)return
+  camera.fov=fov;camera.updateProjectionMatrix()
+}
 function glide(key:string,time:number){
   if(key!==lastView){
     changed=lastView&&key!=='menu'&&key!=='dive'&&lastView!=='dive'?time:-1
     lastView=key
     glideStart.copy(camera.position)
+    glideLens=camera.fov
     glideRotation.copy(camera.quaternion)
   }
   return changed<0?1:progress(time-changed,'view')
@@ -109,7 +114,7 @@ function yardCamera() {
   camera.lookAt(focus)
 }
 let rendered=''
-export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,hill=''){
+export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''){
   const u=glide(menu?'menu':dive?'dive':follow?'ant':hill||'yard',time)
   const key=hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const painting=paint(s,!follow&&!dive,time)
@@ -148,10 +153,8 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
   mobile.flush()
   if(follow && !dive){
     const a=s.players[+follow].ant
-    const x=a.x/scale,z=a.z/scale,y=a.y/scale
-    const eye=followEye(x,y,z,yaw,a.count>0)
-    camera.position.set(eye.x,eye.y,eye.z)
-    camera.lookAt(x-Math.sin(yaw)*eye.ahead,y+.14,z-Math.cos(yaw)*eye.ahead)
+    const x=a.x/scale,z=a.z/scale
+    followAnt(camera,a,time)
     if(menu){camera.position.set(x-1.45,.43,z+.82);camera.lookAt(x+1.02,.46,z-1.12)}
   }else{
     yardCamera()
@@ -173,6 +176,7 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
       camera.lookAt(start.lerpVectors(focus,v,1-(1-dive)**3))
     }
   }
+  zoom(follow&&!dive&&!menu?glideLens+(lens-glideLens)*u:glideLens+(42-glideLens)*u)
   if(u<1){
     camera.position.lerp(glideStart,1-u)
     camera.quaternion.slerp(glideRotation,1-u)

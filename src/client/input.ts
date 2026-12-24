@@ -1,5 +1,6 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
 import { stick, type Input } from '../sim/mini.ts'
+import { lookAround, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
@@ -50,9 +51,8 @@ export function walkingDevice(){
   const pad=navigator.getGamepads?.().find(p=>p&&(p.axes.some(v=>Math.abs(v)>.18)||p.buttons.some(b=>b.pressed)))
   return pad?pad.index+3:1
 }
-export let yaw=0
-export function resetYaw(angle:number){yaw=angle}
-export function rotate(delta:number){yaw+=delta}
+// While you walk, WASD only walks. The arrows look around unless there's something on screen to choose.
+export const walking={on:false,choosing:false}
 export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
   seats.forEach((d,i)=>{
@@ -60,11 +60,13 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
     const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:taps.delete(code)||keys.has(code)
     if(!overhead&&String(i)===follow){
-      const axis=pad?.axes[2]??0
-      yaw-=.046*(Math.abs(axis)>.18?axis:Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))
+      const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.18?pad!.axes[n]:0
+      const arrow=(name:string,letter:string)=>Number(!pad&&!walking.choosing&&keys.has(d===2?'Key'+letter:'Arrow'+name))
+      const turn=axis(2)+arrow('Right','D')-arrow('Left','A')+Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))
+      lookAround(-.036*turn,.014*(arrow('Up','W')-arrow('Down','S')-axis(3)))
     }
     const v=device(d)
-    const heading=overhead?0:yaw
+    const heading=overhead?0:view3.yaw
     out[i]={x:v.x*Math.cos(heading)+v.y*Math.sin(heading),y:v.y*Math.cos(heading)-v.x*Math.sin(heading),a:v.a,
       jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
@@ -129,6 +131,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     }
     const dir=codes[e.code]
     if(!dir||e.metaKey||e.ctrlKey||e.altKey)return
+    if(walking.on&&(/^Key[WASD]$/.test(e.code)||!walking.choosing&&e.code.startsWith('Arrow')))return
     if(document.body.dataset.screen==='walk'&&/^Key[WASD]$/.test(e.code))return
     if(enabled()||dir==='back')e.preventDefault()
     if(!e.repeat||['up','down','left','right'].includes(dir))key(dir)
