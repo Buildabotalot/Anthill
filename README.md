@@ -35,14 +35,14 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Map and menus | Click, or arrows and Enter | Left stick or D-pad, A |
 | Duel | WASD and Space, or arrows and Enter | Left stick and A |
 | Walk | WASD, Q and E or mouse drag to turn, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
-| Gather on your own spot in March | Hold Space or Enter | Hold A |
+| Gather on your own spot in Attack | Hold Space or Enter | Hold A |
 
 V or Y switches between third person and bird’s-eye. Z zooms in on the
 selected hill and back out. Use left and right to switch hills or adjust
 a selected army. N or the right bumper advances a step. Hold Space on
 the map to speed up bot turns. While walking, press Space on a spot to
-place ants or finish a build. Hold Space to gather troops during March
-or Regroup, then press it again at your destination to commit the move.
+place ants or finish a build. Hold Space to gather troops during Attack
+or Move, then press it again at your destination to commit the move.
 Escape or B backs out of a choice, then opens Resume, Controls and Quit.
 While walking, use Start on the controller to open that menu.
 An online game keeps running while that menu is open.
@@ -51,12 +51,14 @@ Win by holding three crowns at the start of your turn, or four in a
 two-player game. In a four-player game, the first two colonies in turn
 order start with five extra ants on their crowns and the third gets two.
 
-Place troops on a highlighted spot. Pick a build or advance to March.
+Place troops on a highlighted spot. Enter follows the suggested move and
+Tab shows the full board while held. Save resources for the first two rounds.
+Build opens in round three when you can afford a purchase.
 Select a source and a target reachable through friendly spots, adjust the
 number, then confirm. With three or four colonies, only wild spots can be
 attacked in round one. In three-player games puddles block the direct
 paths from Garden to Woodpile and from Picnic to Sandbox.
-An attacking army leaves at least one ant at home. Regroup once or end
+An attacking army leaves at least one ant at home. Move once or end
 the turn. Other colonies can join a contested spot for six seconds.
 
 ## Checks
@@ -66,6 +68,7 @@ the turn. Other colonies can join a contested spot for six seconds.
 - Install the browser once with `npx playwright install chromium`.
   `npm run smoke` saves screenshots to `test-results/`.
 - `npm run walk` checks the free run and all 30 turntable combinations.
+- `node tests/enter.ts` plays a turn with Enter alone and starts a practice duel.
 - `npm run navigation` plays a first turn using only the keyboard and
   repeats with simulated controller input.
 - `npm run layout` checks the title, setup, species picker and both overhead

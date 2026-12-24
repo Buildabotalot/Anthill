@@ -87,8 +87,6 @@ try {
   }
   await click(home.slice(0,-1)+'4')
   await click('place')
-  await phase('1/build')
-  await click('next')
   await phase('1/march')
   await click(home.slice(0,-1)+'4')
   await phase('1/march/'+home.slice(5,-1)+'4')
@@ -101,8 +99,6 @@ try {
   await page.keyboard.up('Space')
   await click(home)
   await click('place')
-  await phase('5/build')
-  await click('next')
   await phase('5/march')
   await click(home)
   await phase('5/march/'+home.slice(5))

@@ -1,6 +1,6 @@
 // Authoritative turn rules, movement orders and duel resolution.
 import { defaults, type Species } from './species.ts'
-import { buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
+import { affordable, builds, targets, buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { games, type GameId } from './games.ts'
@@ -126,9 +126,14 @@ export function placements(s:World) {
   const grant=s.grants[0]
   return own(s,s.active).filter(i=>(!grant.hill||spots[i].hill===grant.hill)&&s.posts[i].troops.length<cap)
 }
+export const storesOpen=(s:World)=>s.turn>2*s.players.length
+export function canBuild(s:World){
+  return storesOpen(s)&&builds.some(b=>kindIds.some(k=>affordable(s,b.id,k)&&
+    (b.target==='self'||targets(s,b.id,k).length>0)))
+}
 function skipFull(s:World) {
   while(s.grants.length && !placements(s).length && !s.grants[0].resources)s.grants.shift()
-  if(!s.grants.length)s.phase='build'
+  if(!s.grants.length)s.phase=canBuild(s)?'build':'march'
 }
 function place(s:World,to:string,count:number,kind:number){
   const g=s.grants[0]
@@ -281,7 +286,10 @@ export function apply(s:World,id:string,a:Action):boolean {
   let ok=false
   if(s.phase==='harvest'&&a.type==='autoPlace'){autoPlace(s);ok=true}
   else if(s.phase==='harvest'&&a.type==='place')ok=place(s,a.to,a.count,a.kind)
-  else if(a.type==='buy'&&s.phase==='build')ok=buy(s,a)
+  else if(a.type==='buy'&&s.phase==='build'&&storesOpen(s)){
+    ok=buy(s,a)
+    if(ok&&!canBuild(s))s.phase='march'
+  }
   else if(a.type==='item'&&s.phase==='pile'){
     const army=s.battle!.armies.find(b=>b.id===id)
     if(!army||!Number.isInteger(a.index)||a.index< -1||a.index>=s.players[+id].items.length)return false

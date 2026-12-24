@@ -40,8 +40,6 @@ try{
     await expectPick('start');await press('Enter')
     await expectPick('spot-');await press('Enter')
     await expectPick('place');await press('Enter')
-    await page.waitForSelector('[data-cmd=next]')
-    await page.keyboard.press('n')
     await page.waitForFunction(()=>document.querySelector('main')?.dataset.step?.includes('/march/'))
     await page.keyboard.press('n')
     await page.waitForSelector('[data-cmd=pass]')

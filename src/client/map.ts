@@ -3,7 +3,7 @@ import { decision } from '../sim/bots.ts'
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { progress, ease, reduced } from './motion.ts'
-import { headStart, diveTicks, returnTicks, victoryTicks, active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
+import { storesOpen, canBuild, headStart, diveTicks, returnTicks, victoryTicks, active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -182,8 +182,7 @@ function instruction(s:World,mine:boolean){
 let skipped:World|null=null,skippedAt=-1
 export function skipEmpty(s:World,send:(id:string,a:Action)=>void){
   if(s.intro||s.battle||s.winner||s.phase==='harvest'||skipped===s&&skippedAt===s.revision)return
-  if(s.phase==='build'&&builds.some(b=>kinds.some((_,k)=>affordable(s,b.id,k)&&
-    (b.target==='self'||targets(s,b.id,k).length))))return
+  if(s.phase==='build'&&canBuild(s))return
   if(s.phase==='march'&&(active(s).reserve.length||sources(s,s.active).some(i=>
     destinations(s,i).some(j=>s.posts[j].owner||s.posts[j].troops.length<available(s,i)))))return
   if(s.phase==='regroup'&&sources(s,s.active).some(i=>connected(s,i).some(j=>s.posts[j].troops.length<cap)))return
@@ -201,7 +200,8 @@ function hud(s:World,mine:boolean){
   if(clock&&clock.textContent!==time){
     clock.textContent=time;clock.classList.toggle('urgent',sec<=10)
   }
-  const steps=['Harvest','Build','March','Regroup'].map(n=>n.toLowerCase()===s.phase?'<b>'+n+'</b>':'<span>'+n+'</span>').join('')
+  const phases=[['harvest','Place'],['build','Build'],['march','Attack'],['regroup','Move']]
+  const steps=phases.filter(([id])=>id!=='build'||storesOpen(s)).map(([id,title])=>id===s.phase?'<b>'+title+'</b>':'<span>'+title+'</span>').join('')
   const next=s.phase==='regroup'?'End turn':'Next'
   const advance=mine&&!view.confirm?button(s.phase==='regroup'?'pass':'next','N '+next,s.phase==='build'&&!view.build?'primary':''):''
   return '<div class="tl turn"><b class="big">'+(mine?'Your turn':name(s.active)+'’s turn')+'</b><br>Round '+Math.ceil(s.turn/s.players.length)+' of '+s.rounds+
@@ -317,7 +317,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       }
     }
     const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Q E Turn '+button('pause','Esc Menu')+'</div>'+switcher():cue(s,mine,line)
-    show('walk',top+controls+stock(s,follow)+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
+    show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
     return
   }
   const labels=(hill?around[hill]:ids).map(i=>{
@@ -331,7 +331,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?-6.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
   const inspected=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)
   const detail=inspected
-  const trade=s.players[+follow].ant.crumbs>=3?stock(s,follow):''
+  const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   show('yard',top+trade+areas+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine)+'<span class="detail"></span>')
   const label=ui.querySelector('.detail')!
   const region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill

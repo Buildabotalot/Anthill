@@ -7,7 +7,7 @@ import { arena, speed, size, power, type Fighter } from '../src/sim/mini.ts'
 
 function setup(){
   const s=newWorld(12)
-  s.turn=5;s.phase='build';s.players[0].stock=[12,12,12,12]
+  s.turn=9;s.phase='build';s.players[0].stock=[12,12,12,12]
   const buy=(build:string,to='',from='',kind=0)=>apply(s,'0',{type:'buy',build,to,from,kind})
   return {s,buy}
 }

@@ -20,7 +20,7 @@ test('rooms bind seats to a client, reject spoofed actions, restore seats and fi
   send(b,order)
   assert.equal(s.phase,'harvest')
   send(a,order)
-  assert.equal(s.phase,'build')
+  assert.equal(s.phase,'march')
   const token=b.token
   hub.disconnect(b)
   const guest=peer(()=>{})
@@ -86,7 +86,7 @@ test('holding fast-forward shortens only bot planning in a room',()=>{
   hub.step()
   assert.equal(s.intro,59)
   send({type:'action',id:'0',turn:1,phase:'harvest',action:{type:'autoPlace'}})
-  send({type:'action',id:'0',turn:1,phase:'build',action:{type:'pass'}})
+  send({type:'action',id:'0',turn:1,phase:'march',action:{type:'pass'}})
   assert.notEqual(s.active,'0')
   hub.step()
   assert.equal(s.intro,53)

@@ -19,7 +19,7 @@ test('map links, opposite setup and harvest placement',()=>{
   assert.equal(apply(s,'1',{type:'place',to:'g3',count:3,kind:0}),false)
   assert.equal(apply(s,'0',{type:'place',to:'g3',count:5,kind:0}),true)
   assert.equal(s.posts.g3.troops.length,7)
-  assert.equal(s.phase,'build')
+  assert.equal(s.phase,'march')
 })
 test('march, chain wild captures, leave one behind, connected regroup',()=>{
   const s=newWorld(2);s.phase='march';set(s,'g1','0',8)
@@ -123,7 +123,7 @@ test('opening camera time is free, and confirmed auto-placement uses the timeout
   assert.equal(s.intro,0)
   assert.ok(apply(s,'0',{type:'autoPlace'}))
   assert.equal(score(s,'0').troops,23)
-  assert.equal(s.phase,'build')
+  assert.equal(s.phase,'march')
   assert.ok(!apply(s,'0',{type:'autoPlace'}))
 })
 test('a walking regroup needs a second press at a friendly destination',()=>{
@@ -150,6 +150,22 @@ test('only four colonies receive crown reinforcements in the dealt turn order',(
       const n=count===4?[8,8,5,3][i]:3
       assert.equal(s.posts[home+'6'].troops.length,n)
       assert.equal(score(s,id).troops,n+10)
+    }
+  }
+})
+test('all colonies save resources for two rounds before Build opens',()=>{
+  for(const count of [2,3,4]){
+    const s=newWorld(16,count)
+    for(let turn=1;turn<=count*2+1;turn++){
+      assert.ok(apply(s,s.active,{type:'autoPlace'}))
+      if(turn===count*2+1){
+        assert.equal(s.phase,'build')
+        assert.equal(Math.max(...s.players[+s.active].stock),9)
+      }else{
+        assert.equal(s.phase,'march')
+        assert.equal(apply(s,s.active,{type:'buy',build:'recruit',kind:0,from:'',to:'g1'}),false)
+        assert.ok(apply(s,s.active,{type:'pass'}))
+      }
     }
   }
 })

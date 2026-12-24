@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build } from 'vite'
 
-const outDir='test-results/keyboard'
+const outDir='test-results/keyboard-'+process.pid
 await build({logLevel:'error',build:{outDir,emptyOutDir:true}})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
   args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]})
