@@ -19,6 +19,7 @@ import { color, colony, lineup, setLineup } from './art.ts'
 import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
+import * as row from './row.ts'
 
 const seats=[1,0,0,0]
 const choices=defaults.slice()
@@ -104,7 +105,7 @@ function toggle(){
   if(world)changeView(world,view.walk?3:1)
 }
 ui.onclick=e=>{
-  const el=(e.target as HTMLElement).closest('button')
+  const el=(e.target as HTMLElement).closest<HTMLElement>('button,[data-cmd]')
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
   if(picking()){pickerCommand(cmd);return}
@@ -158,13 +159,30 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyZ')changeView(world,view.mode===2?3:2)
   if(view.walk&&world!==preview&&seats[+world.active]&&e.code==='Space')useSpot(world,send)
 })
+// Drag ants with a mouse, a finger or a pen. The row works out what's under the pointer.
+const dragging=()=>!!world&&!view.walk&&!paused&&lesson<0
+function pointer(e:PointerEvent){
+  row.hover(e.clientX,e.clientY)
+  document.body.dataset.hand=row.hand.ant?'full':dragging()&&row.reachable(e.clientX,e.clientY)?'over':''
+}
+addEventListener('pointerdown',e=>{
+  if(e.button||!e.isPrimary||!dragging()||(e.target as HTMLElement).closest('.keys,.views'))return
+  if(row.press(e.clientX,e.clientY))e.preventDefault()
+  pointer(e)
+})
+addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){row.drag(e.clientX,e.clientY);pointer(e)}})
+addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){row.release(e.clientX,e.clientY);pointer(e)}})
+for(const type of ['pointercancel','blur'])addEventListener(type,()=>{row.cancel();document.body.dataset.hand=''})
+addEventListener('click',e=>{if(row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
 addEventListener('pointermove',e=>{if(view.walk&&e.buttons)lookAround(-e.movementX*.006,-e.movementY*.004)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
   if(paused){paused=false;return}
   if(!world&&!practice){if(!title||inRoom())home();return}
+  if(row.cancel())return
   if(view.confirm){view.confirm='';return}
+  if(world&&seats[+world.active]&&row.takeBack())return
   if(view.to){view.to='';return}
   if(view.from&&view.from!=='exile'){view.from='';return}
   if(view.build){reset();return}
@@ -172,7 +190,7 @@ function back(){
 }
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
-    ${help?'<p class="big">Arrows to choose Enter to confirm Esc to go back<br>WASD to walk F to jump Shift to dash<br>Space or Enter to gather and fight</p>':''}
+    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>WASD to walk F to jump Shift to dash<br>Arrows to look around C to look ahead<br>Enter to use the spot you’re on</p>':''}
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
@@ -180,6 +198,7 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
+  if(row.hand.ant&&dir!=='view')return true
   if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
   if(dir==='next'&&world&&world!==preview&&!world.battle&&seats[+world.active]){
     mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
