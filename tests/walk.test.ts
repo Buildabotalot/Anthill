@@ -4,8 +4,8 @@ import { PerspectiveCamera } from 'three'
 import { blend, remember } from '../src/client/blend.ts'
 import { clearAngle, followAnt, frameAnt, lookAhead, lookAround, resetView, steer, view3 } from '../src/client/follow.ts'
 import assert from 'node:assert/strict'
-import { hills, spots } from '../src/sim/board.ts'
-import { champion, followers, ground, props, scale, walk } from '../src/sim/walk.ts'
+import { hills, links, spots } from '../src/sim/board.ts'
+import { champion, climbs, crumb, followers, ground, props, scale, solids, walk } from '../src/sim/walk.ts'
 import { arena, idle } from '../src/sim/mini.ts'
 import { newWorld } from '../src/sim/world.ts'
 
@@ -15,7 +15,7 @@ test('all six hills meet their spots at map height and props can be climbed',()=
   for(const s of Object.values(spots)){
     assert.ok(Math.abs(ground(s.x*scale,s.z*scale)-s.y*scale)<.01,JSON.stringify(s))
   }
-  for(const prop of props){
+  for(const prop of climbs){
     const p=champion('g')
     p.x=(prop.x-prop.r-.2)*scale;p.z=prop.z*scale;p.y=ground(p.x,p.z)
     for(let i=0;i<300&&p.y<prop.h*scale;i++)walk(p,{...idle,x:1})
@@ -42,6 +42,36 @@ test('dash from rest takes the requested direction and a jump lands once on the 
   assert.ok(p.vx>14&&p.y>1)
   for(let i=0;i<60;i++)walk(p,{...idle,jump:true})
   assert.equal(p.y,ground(p.x,p.z))
+})
+test('an ant slides around every solid thing and never ends up inside one',()=>{
+  const inside=(x:number,z:number)=>Math.max(...solids.map(s=>s.r-Math.hypot(x/scale-s.x,z/scale-s.z)))
+  for(const s of solids)for(let k=0;k<8;k++){
+    const a=k*Math.PI/4,x=Math.sin(a),z=Math.cos(a),p=champion('g')
+    // Aim a little off the middle, as anyone would.
+    Object.assign(p,{x:(s.x-3.5*x+.3*z)*scale,z:(s.z-3.5*z-.3*x)*scale})
+    if(Math.abs(p.x)>160||Math.abs(p.z)>120||inside(p.x,p.z)>-.2)continue
+    p.y=ground(p.x,p.z)
+    for(let i=0;i<240;i++){
+      walk(p,{...idle,x,y:z,dash:i===30})
+      assert.ok(inside(p.x,p.z)<0,s.kind+' from side '+k)
+    }
+  }
+  for(let seed=0;seed<3000;seed++){const {x,z}=crumb(seed);assert.ok(inside(x,z)<0)}
+})
+test('every spot can be walked to along every path',()=>{
+  const reached=new Set<string>()
+  for(const [i,j] of links)for(const [from,to] of [[i,j],[j,i]]){
+    const p=champion('g'),a=spots[from],b=spots[to]
+    Object.assign(p,{x:a.x*scale,z:a.z*scale,y:a.y*scale})
+    for(let n=0;n<900&&!reached.has(from+to);n++){
+      const dx=b.x*scale-p.x,dz=b.z*scale-p.z,d=Math.hypot(dx,dz)
+      if(d<2)reached.add(from+to).add(to)
+      walk(p,{...idle,x:dx/d,y:dz/d})
+    }
+    assert.ok(reached.has(from+to),from+' to '+to)
+  }
+  assert.ok(Object.keys(spots).every(i=>reached.has(i)))
+  assert.equal(Object.keys(spots).length,38)
 })
 test('an ant keeps its feet down every slope, even dashing, but falls off a prop',()=>{
   const p=champion('g')

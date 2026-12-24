@@ -3,18 +3,38 @@ import { DT, random } from './random.ts'
 import { stick, type Input } from './mini.ts'
 
 export const scale=6
-export const props=[
+export const climbs=[
   {kind:'can',x:23,z:-3,r:1.65,h:6.4},
   {kind:'bucket',x:23,z:3,r:2.2,h:4.7},
   {kind:'stump',x:-23,z:1,r:2.55,h:4.2}
 ]
+// Big things ants walk around, measured from what src/client/hills draws at an ant's height. Long ones are rows of circles.
+const row=(kind:string,r:number,h:number,[x0,z0]:number[],[x1,z1]:number[])=>
+  Array.from({length:9},(_,i)=>({kind,x:x0+(x1-x0)*i/8,z:z0+(z1-z0)*i/8,r,h}))
+export const solids=[
+  {kind:'pot',x:-26.1,z:-11,r:2.15,h:3.4},
+  {kind:'sandwich',x:24.8,z:-17.8,r:1.15,h:2.5},
+  ...row('croissant',.58,1.2,[10.05,-16.85],[11.3,-17.4]),
+  ...row('croissant',.58,1.2,[11.3,-17.4],[12.2,-18.75]),
+  {kind:'apple core',x:7.1,z:-16.35,r:1.1,h:1.6},
+  {kind:'log round',x:-12.3,z:18.3,r:1.12,h:.9},
+  {kind:'log round',x:-13.3,z:20.2,r:.8,h:1.3},
+  {kind:'log round',x:-22.4,z:19.3,r:.95,h:.8},
+  {kind:'castle',x:25.2,z:18.4,r:1.5,h:3.3},
+  {kind:'castle',x:26.75,z:15.65,r:.88,h:2.1},
+  {kind:'castle',x:22.5,z:19.8,r:.88,h:2.1},
+  ...row('log pile',.78,2.7,[-26.89,13.46],[-24.83,16.9]),
+  ...row('log pile',.72,2.7,[-27.95,14.16],[-26.59,17.28])
+]
+export const props=[...climbs,...solids]
+const inSolid=(x:number,z:number)=>solids.some(s=>Math.hypot(x/scale-s.x,z/scale-s.z)<s.r+.2)
 const level=(name:string)=>spots[ids.find(i=>spots[i].level===name)!].y
 const crown=level('crown'),slope=level('slope'),foot=level('foot')
 export const profile=[[0,crown],[1.32,crown],[2.45,slope],[4.1,slope],[5.3,foot],[6.8,foot],[7.9,0]]
 const steepest=Math.max(...profile.slice(1).map(([r,y],i)=>(profile[i][1]-y)/(r-profile[i][0])))
 export function ground(x:number,z:number){
   x/=scale;z/=scale
-  for(const v of props){
+  for(const v of climbs){
     const r=Math.hypot(x-v.x,z-v.z)
     if(r<=v.r)return scale*v.h*Math.min(1,(v.r-r)/.28)
   }
@@ -36,7 +56,9 @@ export function champion(home:string) {
 export type Champion=ReturnType<typeof champion>
 export function crumb(seed:number){
   const rng={seed}
-  return {x:(random(rng)-.5)*288,z:(random(rng)-.5)*198,wait:0}
+  let x,z
+  do{x=(random(rng)-.5)*288;z=(random(rng)-.5)*198}while(inSolid(x,z))
+  return {x,z,wait:0}
 }
 export function standing(p:Champion) {
   return ids.find(i=>Math.hypot(p.x-spots[i].x*scale,p.z-spots[i].z*scale)<5.6)??''
@@ -111,11 +133,13 @@ export function walk(p:Champion,input:WalkInput) {
   const change=ground(nx,nz)-y
   const fraction=change>0?speed/Math.hypot(speed,change*1.1):1
   p.x+=(nx-p.x)*fraction;p.z+=(nz-p.z)*fraction
-  if(!target)for(const stem of stems){
-    const dx=p.x-stem.x,dz=p.z-stem.z
-    const d=Math.hypot(dx,dz)
-    if(d<1.2&&p.y<stem.h){
-      p.x=stem.x+(d?dx/d:1)*1.2;p.z=stem.z+(d?dz/d:0)*1.2
+  // Ease out of anything solid, straight away from its middle, so an ant slides around it.
+  // An ant walking itself to a spot goes through, so nothing can block a turn.
+  if(!target)for(const b of blocks){
+    const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)
+    if(d<b.r&&p.y<b.h){
+      const push=Math.min(b.r-d,.8)
+      p.x+=(d?dx/d:1)*push;p.z+=(d?dz/d:0)*push
     }
   }
   p.walk+=speed*fraction*2.1
@@ -135,3 +159,4 @@ export const stems=Array.from({length:54},(_,i)=>{
   const rng={seed:955+i}
   return {x:(random(rng)-.5)*308,z:(random(rng)-.5)*216,h:5+random(rng)*10}
 }).filter(p=>ground(p.x,p.z)===0&&Math.hypot(p.x+54,p.z+30)>14)
+const blocks=[...stems.map(s=>({...s,r:1.2})),...solids.map(s=>({x:s.x*scale,z:s.z*scale,h:s.h*scale,r:s.r*scale+1.2}))]
