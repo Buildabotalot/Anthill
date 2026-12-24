@@ -119,7 +119,8 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
       screen=key
     }
     const list=controls()
-    const main=list.find(e=>e.matches('[data-main]'))
+    // On foot a confirmation is an order too. Enter accepts it, Escape backs out.
+    const main=list.find(e=>e.matches('[data-main]'))??list.find(e=>id(e)==='confirm')
     const current=(document.body.dataset.screen==='picker'?main:list.find(e=>focus&&id(e)===focus))??main??
       list.find(e=>e.matches('.post.valid,.primary'))??list[0]
     if(current)select(current)

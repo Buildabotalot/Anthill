@@ -113,7 +113,13 @@ try{
         idle=current===previous?idle+1:0
         if(idle>=12)throw Error('No progress in six seconds: '+current)
         previous=current
-        if(plan==='walking')press(state.phase==='harvest'&&!idle?'Enter':'KeyN')
+        const forward=document.querySelectorAll('button[data-cmd=next],button[data-cmd=pass],button[data-cmd=confirm]')
+        if(forward.length>1)throw Error('Competing end-step actions')
+        if(plan==='walking'){
+          const confirm=forward[0]?.getAttribute('data-cmd')==='confirm'
+          if(confirm&&!forward[0].classList.contains('picked'))throw Error('Enter would cancel the step')
+          press(confirm||state.phase==='harvest'&&!idle?'Enter':'KeyN')
+        }
         else press('Enter')
       }
       throw Error('Match did not finish')

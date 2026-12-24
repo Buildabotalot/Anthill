@@ -210,7 +210,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string}>){
   const troops=exile?player.reserve.splice(0):s.posts[from].troops.splice(-count)
   const attack={id,from,approach,troops,item:-1}
   if(!post.owner) {
-    capture(s,to,attack,count-Math.floor(post.troops.length/2),'wild')
+    capture(s,to,attack,count-captureLoss(post.troops.length),'wild')
   } else {
     s.battle={to,armies:[attack,{id:post.owner,from:to,troops:[...post.troops],item:-1}],arena:null,game:null}
     s.phase='pile';s.timer=6*HZ
@@ -233,6 +233,10 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
   s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
   s.revision++
 }
+// The preview and resolution use the same threshold and casualty rounding.
+// A third army can still turn an advertised overrun into a duel.
+const overrun=(attack:number,defend:number)=>attack>=3*defend
+const captureLoss=(defend:number)=>Math.floor(defend/2)
 function lifeCount(count:number,biggest:number,defense=0){
   return Math.max(1,Math.round(5*count/biggest))+defense
 }
@@ -242,7 +246,7 @@ function defense(s:World,from:string,to:string){
 // Forecast the initial two armies before a third colony or an item intervenes.
 export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
-  if(!post.owner||count>=3*n)return {loss:Math.floor(n/2)}
+  if(!post.owner||overrun(count,n))return {loss:captureLoss(n)}
   const approach=from==='exile'?from:routes(s,from).get(to)??from
   return {attack:lifeCount(count,biggest),defend:lifeCount(n,biggest,defense(s,approach,to))}
 }
@@ -253,8 +257,8 @@ export function lives(s:World,army:Army) {
 }
 function fight(s:World){
   const b=s.battle!, [a,d]=b.armies
-  if(b.armies.length===2 && a.troops.length>=3*d.troops.length){
-    capture(s,b.to,a,a.troops.length-Math.floor(d.troops.length/2),'overrun')
+  if(b.armies.length===2&&overrun(a.troops.length,d.troops.length)){
+    capture(s,b.to,a,a.troops.length-captureLoss(d.troops.length),'overrun')
     s.battle=null;s.phase='march';s.botDelay=40
     return
   }
