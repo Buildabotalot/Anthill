@@ -4,7 +4,7 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **This list wins over older messages.** Some of Claude's early messages are reaching Codex late and out of order. If one tells you to pause the map, start with "Walk the yard", leave the duel files alone or rebuild the duels on Rapier, skip it and carry on here. Nothing is paused.
 
-**Leave alone for now:** `terrain.ts`, `light.ts`, `meadow` and `sceneBase` in `art.ts`, and `build()` in `yard.ts`. One of Claude's agents is making the scenery realistic.
+**New scenery is in main.** `scenery.ts`, `terrain.ts` and `light.ts` draw the yard now, and `yard.ts` calls them. Keep `warmUp`, which stops the first view change from freezing. Still too plain next to it: the flat-sided yellow crumbs, the thick rings around spots, and the cube confetti in duels.
 
 ## From the owner's first playtest
 
@@ -51,7 +51,8 @@ Done when no change puts more than a third of itself in one frame, and holding a
 
 1. **Cookie Crumble: hanging back is still the best plan.** Waiting on tiles and stepping off late beat the bot in 67 to 80% of duels at fbc5fef, and two patient players touch just once or twice. Make going after them pay. It's done when no plan in `node docs/audit/probe-plans.ts cookie 60` beats the bot more than 60% of the time.
 2. **Keep every ant in frame** in 3 and 4 player duels, in both games.
-3. **Before a duel, make the armies big enough to read.** The rows at the bottom are tiny. Match [battle.jpg](ui/battle.jpg): a huge number and a name on each side. Write "1 ant", not "1 ants".
+3. **Give the defender a slight edge** (SPEC, A duel, point 6). Sumo already has it: the defender wins 57% with equal lives, so change nothing there. Cookie Crumble is even at 49%. Making the defender about 15% harder to shove there gave 54%. The same change in Sumo gave 80%, so tune each game on its own. A head start did nothing reliable in either game.
+4. **Before a duel, make the armies big enough to read.** The rows at the bottom are tiny. Match [battle.jpg](ui/battle.jpg): a huge number and a name on each side. Write "1 ant", not "1 ants".
 
 ## 4. Text (checked at c214419)
 
@@ -70,5 +71,6 @@ The owner wants the repo clean and well documented. `docs/` is done. The rest is
 
 ## Known, and fine for now
 
-- In 2-player games, going first wins 61% of bot games. A round 1 truce makes it worse.
+- In 2-player games, going first wins 61 to 63% of bot games. The owner is fine with that.
+- In 4-player games, going last wins 36% and the first two seats win about 18% each. Waiting on the owner before changing anything.
 - Real controllers, slower laptops and friends on other networks haven't been tested.

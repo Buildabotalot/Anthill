@@ -99,6 +99,7 @@ A new player should always be able to answer three questions: what am I trying t
 3. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
 4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
 5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the spot. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
+6. **The defender has a slight edge,** as in Risk, because defenders often have fewer troops. Three things give it: ties go to the defender, the defender goes first in games with turns, and in games where ants push each other the defender is dug in and gets shoved a little less. With equal lives the defender should win 53 to 58% of duels. A much bigger army should still usually win.
 6. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
 
 ### Winning
