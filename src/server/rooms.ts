@@ -1,0 +1,109 @@
+import { randomBytes, randomInt } from 'node:crypto'
+import { apply, newWorld, type World } from '../sim/world.ts'
+import { update } from '../sim/bots.ts'
+import { fullRounds, quickRounds } from '../sim/board.ts'
+import { idle, stick } from '../sim/mini.ts'
+import type { WalkInput } from '../sim/walk.ts'
+
+interface Seat { token:string; name:string; input:WalkInput; frame:number }
+interface Room {
+  code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
+  max:number; rounds:number; game:World|null; frame:number; empty:number
+}
+export interface Peer {
+  send:(text:string)=>void
+  token:string; code:string; credit:number
+}
+const empty=()=>({token:'',code:'',credit:90})
+export function peer(send:Peer['send']):Peer{return {...empty(),send}}
+const name=(value:unknown)=>String(value??'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,12)||'Player'
+const error=(p:Peer,msg:string)=>p.send(JSON.stringify({error:msg}))
+const secret=()=>randomBytes(24).toString('hex')
+export class Rooms {
+  rooms=new Map<string,Room>()
+  limit=Number(process.env.MAX_ROOMS)||32
+  receive(p:Peer,text:string){
+    if(text.length>2048||--p.credit<0)return
+    let m
+    try{m=JSON.parse(text)}catch{return}
+    if(!m||typeof m!=='object'||Array.isArray(m))return
+    if(!p.code){
+      let r:Room|undefined
+      const creating=m.type==='host'
+      if(creating){
+        if(this.rooms.size>=this.limit)return error(p,'All rooms are busy')
+        if(![2,3,4].includes(m.max)||![quickRounds,fullRounds].includes(m.rounds))return error(p,'Check the room settings')
+        let code=''
+        do {code=Array.from({length:4},()=>String.fromCharCode(65+randomInt(26))).join('')}while(this.rooms.has(code))
+        r={code,host:secret(),seats:{},peers:new Map(),max:m.max,rounds:m.rounds,game:null,frame:0,empty:0}
+      }else if(m.type==='join')r=this.rooms.get(m.code)
+      if(!r)return error(p,'Room unavailable')
+      const returning=!creating&&typeof m.token==='string'&&Object.values(r.seats).some(s=>s.token===m.token)
+      const token=creating?r.host:returning?m.token:secret()
+      if(!returning){
+        if(r.game)return error(p,'This match is in progress')
+        if(!Array.isArray(m.seats)||!m.seats.length||m.seats.length>r.max)return error(p,'Select a seat')
+        const selected=new Set<string>()
+        for(const seat of m.seats){
+          if(!seat||typeof seat.id!=='string'||!/^\d$/.test(seat.id)||+seat.id>=r.max||r.seats[seat.id]||selected.has(seat.id))return error(p,'Pick an open color')
+          selected.add(seat.id)
+        }
+        for(const seat of m.seats)r.seats[seat.id]={token,name:name(seat.name),input:idle,frame:0}
+      }
+      if(creating)this.rooms.set(r.code,r)
+      p.code=r.code;p.token=token;r.peers.set(token,p)
+      p.send(JSON.stringify({welcome:r.code,token,host:token===r.host,ids:Object.keys(r.seats).filter(id=>r!.seats[id].token===token)}))
+      this.publish(r)
+      return
+    }
+    const r=this.rooms.get(p.code)
+    if(!r||r.peers.get(p.token)!==p)return
+    if(m.type==='start'&&!r.game&&p.token===r.host){
+      r.game=newWorld(randomInt(0x100000000),r.max,r.rounds)
+      this.publish(r)
+      return
+    }
+    if(!r.game||typeof m.id!=='string'||!Object.hasOwn(r.seats,m.id))return
+    const seat=r.seats[m.id]
+    if(seat.token!==p.token)return
+    if(m.type==='action'&&m.turn===r.game.turn&&m.phase===r.game.phase){
+      if(apply(r.game,m.id,m.action))this.publish(r)
+    }else if(m.type==='input'){
+      const v=m.value
+      if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.max(Math.abs(v.x),Math.abs(v.y))<=1){
+        seat.input={...stick(v.x,v.y,!!v.a),jump:!!v.jump,dash:!!v.dash}
+        seat.frame=r.frame
+      }
+    }
+  }
+  disconnect(p:Peer){
+    const r=this.rooms.get(p.code)
+    if(r?.peers.get(p.token)!==p)return
+    r.peers.delete(p.token)
+    this.publish(r)
+  }
+  publish(r:Room){
+    const names=Array.from({length:r.max},(_,i)=>r.seats[i]?.name??'')
+    const online=names.map((_,i)=>r.peers.has(r.seats[i]?.token))
+    const message=JSON.stringify({names,online,world:r.game,rounds:r.rounds,frame:r.frame})
+    for(const p of r.peers.values())p.send(message)
+  }
+  step(){
+    for(const r of this.rooms.values()){
+      if(!r.peers.size){
+        if(++r.empty>18000)this.rooms.delete(r.code)
+        continue
+      }
+      r.empty=0;r.frame++
+      for(const p of r.peers.values())p.credit=Math.min(90,p.credit+3)
+      if(!r.game||r.game.winner)continue
+      const humans:string[]=[],inputs:Record<string,WalkInput>={}
+      for(const [id,seat] of Object.entries(r.seats))if(r.peers.has(seat.token)){
+        humans.push(id)
+        inputs[id]=r.frame-seat.frame<12?seat.input:idle
+      }
+      update(r.game,humans,inputs)
+      if(r.frame%3===0||r.game.winner)this.publish(r)
+    }
+  }
+}

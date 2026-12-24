@@ -1,0 +1,80 @@
+import { chromium, type Page } from 'playwright'
+import { build } from 'vite'
+import { Rooms, peer } from '../src/server/rooms.ts'
+import { decision } from '../src/sim/bots.ts'
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+
+const hub=new Rooms(), errors:string[]=[]
+const server=process.env.GAME_URL
+const origin=server||'http://ant.test'
+if(!server)await build({logLevel:'error'})
+await mkdir('test-results',{recursive:true})
+const options={executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]}
+const browsers=await Promise.all([chromium.launch(options),chromium.launch(options)])
+let fast=false
+async function prepare(page:Page){
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
+  if(server)return
+  await page.route('http://ant.test/**',route=>{
+    const path=new URL(route.request().url()).pathname
+    return route.fulfill({path:'dist'+(path==='/'?'/index.html':path)})
+  })
+  // Playwright supplies the WebSocket transport in a sandbox that denies bind().
+  await page.routeWebSocket('**/rooms',ws=>{
+    const client=peer(msg=>{if(!fast)ws.send(msg)})
+    ws.onMessage(data=>hub.receive(client,data.toString()))
+    ws.onClose(()=>hub.disconnect(client))
+  })
+}
+const click=async(p:Page,cmd:string)=>p.click('[data-cmd="'+cmd+'"]')
+const screen=async(p:Page,value:string)=>p.waitForSelector('body[data-screen="'+value+'"]',{timeout:60000})
+const interval=setInterval(()=>{if(!server&&!fast)hub.step()},1000/60)
+try{
+  const [a,b]=await Promise.all(browsers.map(browser=>browser.newPage({viewport:{width:1024,height:680}})))
+  await Promise.all([prepare(a),prepare(b)])
+  await a.goto(origin)
+  await click(a,'host')
+  await a.fill('#name0','Oak')
+  await click(a,'connect')
+  await screen(a,'room')
+  const link=a.url()
+  await b.goto(link)
+  await b.fill('#name1','Fern')
+  await click(b,'connect')
+  await screen(b,'room')
+  await click(a,'launch')
+  await Promise.all([screen(a,'yard'),screen(b,'yard')])
+  for(const key of ['spot-g2','place','next','spot-g2','spot-w2','less','go'])await click(a,key)
+  await Promise.all([screen(a,'duel'),screen(b,'duel')])
+  await a.keyboard.press('Space')
+  await a.screenshot({path:'test-results/room.png'})
+  await b.goto('about:blank')
+  await a.waitForSelector('body[data-screen=yard]',{timeout:60000})
+  await a.getByText('Fern · Bot',{exact:false}).first().waitFor()
+  await b.goto(link)
+  await screen(b,'yard')
+  await a.getByText('Fern · Bot',{exact:false}).first().waitFor({state:'hidden'})
+  assert.ok((await b.locator('main').innerText()).includes('Fern'))
+  if(!server){
+    const r=[...hub.rooms.values()][0],s=r.game!
+    assert.equal(r.peers.size,2)
+    fast=true
+    for(let t=0;t<500000&&!s.winner;t++){
+      const p=r.peers.get(r.seats[s.active]?.token)
+      if(p&&['harvest','build','march','regroup'].includes(s.phase))
+        hub.receive(p,JSON.stringify({type:'action',turn:s.turn,phase:s.phase,id:s.active,action:decision(s)}))
+      hub.step()
+    }
+    assert.ok(s.winner)
+    fast=false;hub.publish(r)
+    await Promise.all([screen(a,'finished'),screen(b,'finished')])
+    console.log('Full room match finished on turn',s.turn,'with scripted orders after reconnect')
+  }
+  assert.deepEqual(errors,[])
+  console.log('Two browsers, duel, bot takeover and seat restore passed · '+(server?'live server':'Playwright WebSocket transport'))
+}finally{
+  clearInterval(interval)
+  await Promise.all(browsers.map(browser=>browser.close()))
+}

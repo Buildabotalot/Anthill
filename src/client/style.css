@@ -72,3 +72,4 @@ a{color:var(--cream)}
 .lobby .primary{background:#db462f;color:#fff6e4;border-color:#f6bb8f;box-shadow:0 4px #792d1c}
 .lobby .primary:hover{background:#eb593d}
 @media(max-width:800px){.lobby{width:min(96vw,490px);right:50%;transform:translate(50%,-50%);font-size:13px}.brand{display:none}.scores,.orders{width:128px}.orders{right:5px}.scores{left:5px}.orders,.scores .card{padding:7px}.bar{font-size:12px}}
+input{background:#261811;padding:12px;min-width:0;border:1px solid #906145;border-radius:12px;user-select:text}
