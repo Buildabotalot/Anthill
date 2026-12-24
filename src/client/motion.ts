@@ -1,4 +1,5 @@
 // Presentation timing in seconds. Simulation deadlines remain authoritative.
+import './motion.css'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 export const reduced=()=>reduce.matches
 export const duration={pick:.15,ant:.7,view:.9,screen:.6,pause:.25,text:.25,count:.3,land:.6}
@@ -97,7 +98,15 @@ export function present(root:HTMLElement,screen:string,html:string){
     sync(root,staging)
     return
   }
+  const pause=screen==='pause'||last==='pause'
+  if(screen==='pause'){
+    root.style.setProperty('--under-pause',getComputedStyle(root,'::before').background)
+    root.style.setProperty('--pause-time',reduced()?'90ms':duration.pause+'s')
+  }
   document.body.dataset.screen=screen
   root.innerHTML=html
-  if(last&&last!==screen&&!['duel','dive','brief','result'].includes(screen))fade(root,screen==='pause'?'pause':'screen')
+  if(pause){
+    // The screen itself carries the shade. Only fade the new words.
+    for(const child of root.children)fade(child,'pause')
+  }else if(last&&last!==screen&&!['duel','dive','brief','result'].includes(screen))fade(root,'screen')
 }
