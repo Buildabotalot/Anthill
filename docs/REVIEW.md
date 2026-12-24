@@ -19,6 +19,14 @@ A full audit is coming. One thing to fix first, because the game will have 30 to
 
 Check the board with `node docs/audit/rules.ts` (about a minute).
 
+## Online, checked at 5890af0
+
+Played over a real server in two separate Chrome browsers, one with 120 ms of added delay. Hosting, joining by link, a duel, dropping out and getting the seat back all worked with no console errors. Each browser gets 20 updates a second, about 5.4 KB each.
+
+1. **Move your own ant right away.** Today it barely moves until the server answers, so every duel feels as slow as the connection. Run the duel in the browser for your own ant with the inputs you've sent, then blend toward each server update. The physics already gives the same result from the same inputs, so this should line up. Test it with 120 ms of delay: your ant should start moving within 2 frames of the key press.
+2. **Lay out the room screens like [lobby.jpg](ui/lobby.jpg).** The host and room screens stack their text in the middle, on top of the ants. Put each name and seat under its own ant, the room code top left with "Copy link" under it, and Start bottom right.
+3. **Show names in duels.** The corners say "Red WASD" and "Blue". Show the player's name, and put your own ant's name and lives on the left on your screen.
+
 ## Walking and menus, checked at e591a0c
 
 The title and menu match the new look. Still to fix:
