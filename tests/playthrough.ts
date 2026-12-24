@@ -1,0 +1,101 @@
+// Exercise real keyboard handlers and the match clock through a full quick game.
+// The separate WebGL smoke test checks the pixels. Here we advance frames by hand.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { build } from 'vite'
+
+const outDir='test-results/playthrough'
+await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
+  name:'playthrough-clock',
+  enforce:'pre',
+  transform(source,id){
+    if(id.endsWith('/client/arena.ts'))return source+'\nrenderer.render=(_,camera)=>camera.updateMatrixWorld()'
+    if(id.endsWith('/client/main.ts'))return source+`
+      window.matchStatus=()=>world&&({
+        turn:world.turn,phase:world.phase,revision:world.revision,
+        mine:!!seats[+world.active],intro:world.intro
+      })`
+  }
+}]})
+declare global {
+  interface Window {
+    advanceFrame:()=>void
+    matchStatus:()=>{turn:number;phase:string;revision:number;mine:boolean;intro:number}|null
+  }
+}
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
+  args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]})
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:900}})
+  const errors:string[]=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.route('http://ant.test/**',route=>{
+    const path=new URL(route.request().url()).pathname
+    return route.fulfill({path:outDir+(path==='/'?'/index.html':path)})
+  })
+  await page.addInitScript(()=>{
+    localStorage.setItem('yardTour','seen')
+    const fill=crypto.getRandomValues.bind(crypto)
+    Object.defineProperty(crypto,'getRandomValues',{value:(a:Uint32Array)=>{
+      if(a instanceof Uint32Array&&a.length===1){a[0]=1;return a}
+      return fill(a)
+    }})
+    let time=0,id=0
+    const queue=new Map<number,FrameRequestCallback>()
+    window.requestAnimationFrame=f=>{queue.set(++id,f);return id}
+    window.cancelAnimationFrame=i=>{queue.delete(i)}
+    window.advanceFrame=()=>{
+      time=(time||performance.now())+250
+      const callbacks=[...queue.values()]
+      queue.clear()
+      for(const callback of callbacks)callback(time)
+    }
+  })
+  for(const plan of ['overhead','interrupt'] as const){
+    await page.goto('http://ant.test/')
+    await page.waitForFunction(()=>!!window.matchStatus,undefined,{polling:100})
+    const result=await page.evaluate(async plan=>{
+      const press=(code:string)=>{
+        for(const type of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{bubbles:true,code}))
+      }
+      const screen=()=>document.body.dataset.screen
+      const step=()=>document.querySelector('main')?.dataset.step
+      window.advanceFrame()
+      press('ArrowDown');press('Enter')
+      document.querySelector<HTMLButtonElement>('[data-cmd^=rounds-]')!.click()
+      document.querySelector<HTMLButtonElement>('[data-cmd=start]')!.click()
+      const turns=new Set<number>()
+      let previous='',idle=0,duels=0,last=''
+      for(let i=0;i<8000;i++){
+        window.advanceFrame();window.advanceFrame()
+        if(i%15===0)await new Promise(r=>setTimeout(r,0))
+        const state=window.matchStatus()!
+        if(screen()==='finished')return {turns:turns.size,duels}
+        if(screen()==='duel'&&last!=='duel')duels++
+        last=screen()!
+        if(state.intro||!['walk','yard'].includes(last))continue
+        if(document.querySelector('.views .picked'))throw Error('A camera control took the turn selection')
+        if(!state.mine){
+          if(plan==='interrupt'){
+            if(i%4===0)press('KeyV')
+            else press('Enter')
+          }
+          continue
+        }
+        if(!turns.has(state.turn)){
+          if(last!=='yard')throw Error('Turn '+state.turn+' opened in '+last)
+          turns.add(state.turn)
+        }
+        const current=[state.revision,step(),last,document.querySelector<HTMLElement>('.picked')?.dataset.cmd].join(' ')
+        idle=current===previous?idle+1:0
+        if(idle>=12)throw Error('No progress in six seconds: '+current)
+        previous=current
+        press('Enter')
+      }
+      throw Error('Match did not finish')
+    },plan)
+    assert.ok(result.turns>1&&result.duels>0)
+    assert.deepEqual(errors,[])
+    console.log(plan,result.turns,'human turns,',result.duels,'duels, no stalls or page errors')
+  }
+}finally{await browser.close()}

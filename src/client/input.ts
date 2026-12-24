@@ -88,8 +88,11 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   let repeatPick=0
   let opener:{screen:string;id:string}|undefined
   const id=(el:HTMLElement)=>el.dataset.cmd||el.dataset.game||el.id||el.getAttribute('href')||''
+  // V and Y own the camera. A turn with no available orders must not
+  // hand Enter to the view switch just because it's the only button.
+  const navigable=(el:HTMLElement)=>el.dataset.cmd!=='map'&&el.offsetWidth&&el.offsetHeight
   const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')]
-    .filter(el=>el.offsetWidth&&el.offsetHeight)
+    .filter(navigable)
   function select(el:HTMLElement){
     const old=document.querySelector('.picked')
     if(old!==el){old?.classList.remove('picked');el.classList.add('picked')}
@@ -110,6 +113,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     const current=(document.body.dataset.screen==='picker'?main:list.find(e=>focus&&id(e)===focus))??main??
       list.find(e=>e.matches('.post.valid,.primary'))??list[0]
     if(current)select(current)
+    else document.querySelector('.picked')?.classList.remove('picked')
     return current
   }
   function key(dir:Direction){
@@ -142,7 +146,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   function point(e:Event){
     if(!enabled()||!(e.target instanceof Element))return
     const el=e.target.closest<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')
-    if(el)select(el)
+    if(el&&navigable(el))select(el)
   }
   addEventListener('pointermove',e=>{if(e.movementX||e.movementY)point(e)})
   addEventListener('pointerdown',point)
