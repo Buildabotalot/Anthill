@@ -1,95 +1,30 @@
 import * as T from 'three'
-import { landscape, planar, soil, sandMat, bark } from './terrain.ts'
-import { look } from './light.ts'
+import { landscape } from './terrain.ts'
+import { furnish, partGrass } from './scenery.ts'
+import { look, sunFollows } from './light.ts'
 import { camera, renderer } from './arena.ts'
 import { ant } from './ant.ts'
-import { Batch, ball, box, color, meadow, pebble, sceneBase, tube } from './art.ts'
+import { Batch, ball, box, color, meadow, pebble, sceneBase } from './art.ts'
 import { dominant,kinds } from '../sim/content.ts'
-import { crossings, hills, ids, links, spots } from '../sim/board.ts'
-import { ground, profile, props, scale, stems } from '../sim/walk.ts'
-import { random } from '../sim/random.ts'
+import { crossings, ids, spots } from '../sim/board.ts'
+import { ground, scale } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 
 const {scene,sun}=sceneBase()
 scene.background=new T.Color('#ffe1aa')
 export const yardScene=scene
-look(scene,.035)
-sun.position.set(-30,44,26)
-Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,far:135})
-sun.shadow.camera.updateProjectionMatrix()
-sun.shadow.mapSize.set(2048,2048)
+sun.position.set(45,29,8)
+look(scene,.05)
+sunFollows(scene,sun)
+partGrass(scene)
 meadow(scene,true)
-const fixed=new Batch(scene,2800),troops=new Batch(scene,3000),mobile=new Batch(scene,2600)
+const troops=new Batch(scene,3000),mobile=new Batch(scene,2600)
 troops.crowd=true
-const rng={seed:809},rand=()=>random(rng)
-landscape(scene)
 const ring=new T.TorusGeometry(.85,.032,6,48)
 const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
-const round=new T.CylinderGeometry(1,1,1,48)
 function build(){
-  for(const [i,h] of Object.entries(hills)){
-    const sand=i==='s'
-    const points:T.Vector2[]=[]
-    for(let j=0;j<profile.length;j++){
-      const [r,y]=profile[j]
-      if(!j||j===profile.length-1)points.push(new T.Vector2(r,y))
-      else {
-        const curve=new T.QuadraticBezierCurve(new T.Vector2().fromArray(profile[j-1]).lerp(new T.Vector2(r,y),.87),
-          new T.Vector2(r,y),new T.Vector2(r,y).lerp(new T.Vector2().fromArray(profile[j+1]),.13))
-        points.push(...curve.getPoints(4))
-      }
-    }
-    const mound=new T.Mesh(planar(new T.LatheGeometry(points.reverse(),72)),sand?sandMat:soil)
-    mound.position.set(h.x,0,h.z);mound.receiveShadow=mound.castShadow=true
-    scene.add(mound)
-    for(let j=0;j<200;j++){
-      const a=rand()*6.28,r=rand()*7.75
-      const x=h.x+r*Math.sin(a),z=h.z+r*Math.cos(a)
-      const y=ground(x*scale,z*scale)/scale
-      fixed.add(pebble,j%2?'#b57945':'#e8ae71',x,y,z,.03+rand()*.15,.05,.11,0,a)
-    }
-  }
-  for(const [i,j] of links){
-    const a=spots[i],b=spots[j]
-    if(a.hill===b.hill)continue
-    const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),angle=Math.atan2(dx,dz)
-    const bridge=Math.abs(dx)>6 && dx*dz>0
-    for(let k=0;k<Math.ceil(d*2);k++){
-      const u=k/Math.ceil(d*2),x=a.x+u*dx,z=a.z+u*dz
-      const y=ground(x*scale,z*scale)/scale
-      if(bridge)fixed.add(box,'#74442c',x,y+.035,z,.83,.09,.68,0,angle)
-      if(bridge)fixed.add(tube,'#edb675',x,y+.11,z,.1,1,.1,0,angle,Math.PI/2)
-
-    }
-  }
-  for(const p of props){
-    const {x,z,r,h,kind}=p
-    const tint=kind==='can'?'#c32c1b':kind==='bucket'?'#298be5':'#824630'
-    const body=new T.CylinderGeometry(r-.28,r,h,32)
-    if(kind==='stump'){
-      const tree=new T.Mesh(body,bark)
-      tree.position.set(x,h/2,z);tree.castShadow=tree.receiveShadow=true
-      const uv=body.getAttribute('uv')
-      for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*2*Math.PI*r,uv.getY(k)*h)
-      scene.add(tree)
-    }else fixed.add(body,tint,x,h/2,z,1,1,1)
-    fixed.add(round,kind==='stump'?'#e0aa69':'#ced2c8',x,h,z,r-.24,.11,r-.24)
-    if(kind==='can'){
-      fixed.add(round,'#f9dfa4',x,h*.5,z,r-.09,1.5,r-.09)
-      fixed.add(ball,'#452e28',x,h+.06,z-.5,.38,.07,.43)
-    }else if(kind==='stump')for(let j=0;j<6;j++)
-      fixed.add(new T.TorusGeometry(.33+j*.29,.04,4,30),'#995b3c',x,h+.05,z,1,1,1,Math.PI/2)
-  }
-  for(const stem of stems){
-    const x=stem.x/scale,z=stem.z/scale,y=stem.h/scale
-    fixed.add(tube,'#547023',x,y/2,z,.052,y,.052)
-    for(let j=0;j<9;j++){
-      const a=2*Math.PI*j/9
-      fixed.add(ball,'#fff6de',x+Math.sin(a)*.34,y,z+Math.cos(a)*.34,.13,.066,.29,0,a)
-    }
-    fixed.add(ball,'#e3b140',x,y+.06,z,.21,.105,.21)
-  }
-  fixed.flush()
+  landscape(scene)
+  furnish(scene)
 }
 build()
 const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()

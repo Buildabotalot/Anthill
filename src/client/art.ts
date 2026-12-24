@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random } from '../sim/random.ts'
+import { thicket, wildYard } from './scenery.ts'
 
 export const palette = ['#f4533e','#429fff','#ffcb37','#bd81ff']
 export const colony = ['Red','Blue','Gold','Violet']
@@ -67,40 +67,16 @@ export class Batch {
 export function sceneBase() {
   const scene = new T.Scene()
   scene.background = new T.Color('#b9d485')
-  scene.add(new T.HemisphereLight(0xfff6dc,0xf2be93,1.82))
+  scene.add(new T.HemisphereLight(0xfff6dc,0xb08a5e,1.82))
   const sun=new T.DirectionalLight(0xffedc5,2.18)
-  sun.position.set(-14,24,11); sun.castShadow=true
+  sun.position.set(-17,16,-12); sun.castShadow=true
   const c=sun.shadow.camera
   c.left=c.bottom=-13; c.right=c.top=13; c.far=70; c.updateProjectionMatrix()
-  sun.shadow.mapSize.set(1024,1024); sun.shadow.normalBias=0.025; sun.shadow.bias=-0.00035
+  sun.shadow.mapSize.set(2048,2048); sun.shadow.normalBias=0.03; sun.shadow.bias=-0.0007; sun.shadow.radius=1.6
   scene.add(sun)
   return {scene,sun}
 }
 export function meadow(scene:T.Object3D, yard=false) {
-  const b=new Batch(scene,3600)
-  const seed={seed:321}, rand=()=>random(seed)
-  b.add(box,'#91b951',0,-0.6,0,160,1,160)
-  for(let i=0;i<800;i++){
-    const x=(rand()-.5)*(yard?80:42), z=(rand()-.5)*(yard?56:36)
-    const edge=yard?Math.max(Math.abs(x)/25,Math.abs(z)/18)>1:Math.hypot(x,z)>9
-    const r=(0.5+rand())*(yard?2:1)
-    b.add(pebble,['#95bc50','#acd05e','#83ad49','#abc858'][i%4],x,-.14,z,r,.09,r*.8)
-    if(!edge && (!yard || i%2))continue
-    if(!yard&&z> -4)continue
-    const scale=edge?1:0.23
-    const h=scale*(0.8+rand()*2.3)
-    for(let j=-1;j<=1;j++)
-      b.add(blade,['#61983b','#7fb33b','#b7ce4b'][j+1],x+.18*j,h*.4,z,.14*scale,h,h,rand()-.5,rand(),j*.4)
-    if(i%12===0 && !yard) {
-      const y=h+.14
-      b.add(tube,'#659842',x,y/2,z,.06,y,.06)
-      for(let j=0;j<7;j++){
-        const a=2*Math.PI*j/7
-        b.add(ball,i%24?'#fff5df':'#ffd369',x+Math.sin(a)*.4,y,z+Math.cos(a)*.4,.21,.12,.36,0,a)
-      }
-      b.add(ball,'#ef9826',x,y+.08,z,.27,.2,.27)
-    }
-  }
-  b.flush()
+  if(yard)wildYard(scene)
+  else thicket(scene)
 }
-

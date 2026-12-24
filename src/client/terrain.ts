@@ -1,59 +1,236 @@
 import * as T from 'three'
-import { scale, ground } from '../sim/walk.ts'
-import { links, spots } from '../sim/board.ts'
+import { ground, profile, props, scale } from '../sim/walk.ts'
+import { hills, links, spots } from '../sim/board.ts'
 
 const loader=new T.TextureLoader()
+async function channel(name:string,kind:string,period:number){
+  const t=await loader.loadAsync('/textures/'+name+'/'+kind+'.jpg')
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  t.repeat.setScalar(scale/period);t.anisotropy=8
+  if(kind==='color')t.colorSpace=T.SRGBColorSpace
+  return t
+}
 async function surface(name:string,period:number) {
-  async function channel(kind:string){
-    const t=await loader.loadAsync('/textures/'+name+'/'+kind+'.jpg')
-    t.wrapS=t.wrapT=T.RepeatWrapping
-    t.repeat.setScalar(scale/period);t.anisotropy=4
-    if(kind==='color')t.colorSpace=T.SRGBColorSpace
-    return t
+  const [map,normalMap,roughnessMap]=await Promise.all(['color','normal','roughness'].map(k=>channel(name,k,period)))
+  return new T.MeshStandardMaterial({map,normalMap,roughnessMap,roughness:1})
+}
+const [soil,sandMat,bark,moss,worn]=await Promise.all([
+  surface('soil',18),surface('sand',12),surface('bark',20),surface('moss',28),channel('path','color',16)
+])
+export {soil,sandMat,bark}
+export function planar(g:T.BufferGeometry,dx=0,dz=0){
+  const vertices=g.getAttribute('position'),uv=g.getAttribute('uv')
+  for(let i=0;i<vertices.count;i++)uv.setXY(i,vertices.getX(i)+dx,vertices.getZ(i)+dz)
+  return g
+}
+
+const speck=(x:number,y:number)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n)}
+export const fade=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+export function noise(x:number,y:number){
+  const i=Math.floor(x),j=Math.floor(y),u=fade(0,1,x-i),v=fade(0,1,y-j)
+  const a=speck(i,j),b=speck(i,j+1)
+  return (a+(speck(i+1,j)-a)*u)*(1-v)+(b+(speck(i+1,j+1)-b)*u)*v
+}
+export const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
+export const width=104,depth=84
+const runs=links.map(([i,j])=>{
+  const a=spots[i],b=spots[j],across=a.hill!==b.hill
+  return {a,b,across,half:across?.4:.17,bridge:across&&Math.abs(a.x-b.x)>6&&(a.x-b.x)*(a.z-b.z)>0}
+})
+// Where a bridge leaves one hill and reaches the next.
+export const bridges=runs.filter(r=>r.bridge).map(({a,b})=>{
+  const out=(p:typeof a,q:typeof a)=>{
+    const h=hills[p.hill],d=Math.hypot(q.x-p.x,q.z-p.z)
+    let t=0
+    while(Math.hypot(p.x+(q.x-p.x)*t/d-h.x,p.z+(q.z-p.z)*t/d-h.z)<7.95)t+=.05
+    return new T.Vector2(p.x+(q.x-p.x)*t/d,p.z+(q.z-p.z)*t/d)
   }
-  const [map,normalMap,roughnessMap]=await Promise.all(['color','normal','roughness'].map(channel))
-  const material=new T.MeshStandardMaterial({map,normalMap,roughnessMap,roughness:1})
-  material.normalScale.set(.86,.86)
-  if(name==='moss')material.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      vec2 rotated = mat2(.39,.41,-.41,.39)*vMapUv;
-      diffuseColor *= mix(texture2D(map,vMapUv),texture2D(map,rotated),.48);
-    `)
+  return [out(a,b),out(b,a)]
+})
+const near=(x:number,z:number,ax:number,az:number,bx:number,bz:number)=>{
+  const dx=bx-ax,dz=bz-az,u=Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(x-ax-dx*u,z-az-dz*u)
+}
+// Distance to the edge of the nearest path or spot. Negative means you're on it.
+export function trail(x:number,z:number){
+  let d=99
+  for(const {a,b,half} of runs)d=Math.min(d,near(x,z,a.x,a.z,b.x,b.z)-half)
+  for(const p of Object.values(spots))d=Math.min(d,Math.hypot(x-p.x,z-p.z)-.95)
+  return d
+}
+// The lawn grows in patches. Grass, clover and the ground itself all read these.
+export const lush=(x:number,z:number)=>.62*noise(x*.13+7,z*.13)+.38*noise(x*.42,z*.42+3)
+export function bare(x:number,z:number){
+  let v=fade(.6,.76,.68*noise(x*.17+40,z*.17+9)+.32*noise(x*.7,z*.7))
+  for(const h of Object.values(hills)){
+    const d=Math.hypot(x-h.x,z-h.z)-7.9
+    v=Math.max(v,fade(1.5*noise(x*.9,z*.9)+.35,-.1,d))
+  }
+  return v
+}
+function shade(x:number,z:number){
+  let v=0
+  for(const p of props)v=Math.max(v,fade(1.5,-.2,Math.hypot(x-p.x,z-p.z)-p.r))
+  for(const h of Object.values(hills))v=Math.max(v,.6*fade(.8,0,Math.abs(Math.hypot(x-h.x,z-h.z)-7.9)))
+  return v
+}
+function patchwork(){
+  const w=width*4,h=depth*4,data=new Uint8Array(w*h*4)
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const x=(i+.5)/4-width/2,z=(j+.5)/4-depth/2
+    data.set([lush(x,z)*255,bare(x,z)*255,shade(x,z)*255,255],4*(j*w+i))
+  }
+  const t=new T.DataTexture(data,w,h);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true
+  return t
+}
+// Feet wear the paths. They're painted as soft, wandering strokes and blended into whatever they cross.
+function tracks(){
+  const k=20,c=document.createElement('canvas'),g=c.getContext('2d')!
+  c.width=width*k;c.height=depth*k
+  g.fillRect(0,0,c.width,c.height);g.translate(c.width/2,c.height/2);g.scale(k,k)
+  g.strokeStyle='#f00';g.fillStyle='#ff0';g.lineCap='round'
+  for(const {a,b,half} of runs){
+    const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)*3),px=(b.z-a.z)/n,pz=(a.x-b.x)/n
+    for(let i=0;i<n;i++){
+      const at=(j:number):[number,number]=>{
+        const u=j/n,s=(noise(a.x+j*.35,a.z)-.5)*half*.9*Math.sin(u*Math.PI)
+        return [a.x+(b.x-a.x)*u+px*3*s,a.z+(b.z-a.z)*u+pz*3*s]
+      }
+      g.lineWidth=2*half*(.72+.6*noise(b.x+i*.5,b.z))
+      g.beginPath();g.moveTo(...at(i));g.lineTo(...at(i+1));g.stroke()
+    }
+  }
+  for(const p of Object.values(spots)){g.beginPath();g.arc(p.x,p.z,.88,0,7);g.fill()}
+  const soft=document.createElement('canvas'),s=soft.getContext('2d')!
+  soft.width=c.width;soft.height=c.height;s.filter='blur(5px)';s.drawImage(c,0,0)
+  const t=new T.CanvasTexture(soft);t.flipY=false;t.anisotropy=4
+  return t
+}
+export const define=(m:T.Material,...names:string[])=>
+  Object.assign((m as T.Material&{defines:Record<string,string>}).defines,Object.fromEntries(names.map(n=>[n,''])))
+// Dry earth and wood never shine, not even with the sun low behind them.
+export const matte=(s:{fragmentShader:string},left:number)=>s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+  reflectedLight.directSpecular*=${left.toFixed(2)};reflectedLight.indirectSpecular*=${left.toFixed(2)};`)
+export const speckle=`
+  float speck(vec2 p){p=fract(p*vec2(.1031,.1097));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+  float speckle(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);
+    return mix(mix(speck(i),speck(i+vec2(1,0)),f.x),mix(speck(i+vec2(0,1)),speck(i+vec2(1,1)),f.x),f.y);}`
+const uniforms={tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
+  bridges:{value:bridges.map(([a,b])=>new T.Vector4(a.x,a.y,b.x,b.y))}}
+function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOLE'){
+  const material=from.clone()
+  define(material,kind,part)
+  material.customProgramCacheKey=()=>kind+part
+  material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,uniforms);matte(s,.3)
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround,vLocal;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;vGround=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef PLAIN\nvGround=position;\n#endif')
+    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+      varying vec3 vGround,vLocal;
+      uniform sampler2D tracks,patchwork,worn,dirt;
+      uniform vec4 bridges[${bridges.length}];${speckle}`)
+    .replace('#include <map_fragment>',`
+      #if defined(LAWN) && defined(WHOLE)
+        for(int i=0;i<${bridges.length};i++){
+          vec2 a=bridges[i].xy,d=bridges[i].zw-a,p=vGround.xz-a;
+          float u=dot(p,d)/dot(d,d);
+          if(u>0.&&u<1.&&length(p-d*u)<.66)discard;
+        }
+      #endif
+      vec2 at=vGround.xz/vec2(${width}.,${depth}.)+.5;
+      vec3 tone=mix(texture2D(map,vMapUv).rgb,texture2D(map,mat2(.39,.41,-.41,.39)*vMapUv).rgb,.45);
+      // Up close, a finer copy of the same photo keeps the ground from going blurry.
+      float close=smoothstep(5.,.6,vViewPosition.z);
+      vec3 crisp=texture2D(map,mat2(.8,.6,-.6,.8)*vMapUv*4.3).rgb;
+      tone*=mix(1.,clamp(dot(crisp,vec3(.33))/max(.02,dot(textureLod(map,vMapUv,5.).rgb,vec3(.33))),.3,2.2),close*.55);
+      float grit=dot(tone,vec3(.33)),big=speckle(vGround.xz*.8),small=speckle(vGround.xz*6.);
+      #ifdef PLAIN
+        float wear=0.;
+      #else
+        float wear=smoothstep(.3,.7,texture2D(tracks,at).r+(small-.5)*.3+(speckle(vGround.xz*2.3)-.5)*.42+(.24-grit)*.5);
+      #endif
+      float wet=0.,camp=0.;
+      #ifndef PLAIN
+        camp=texture2D(tracks,at).g*wear;
+      #endif
+      vec3 track=texture2D(worn,vMapUv*1.4).rgb;
+      #ifdef LAWN
+        vec3 land=texture2D(patchwork,at).rgb;
+        vec3 under=texture2D(dirt,vMapUv*1.5).rgb;
+        tone*=mix(vec3(1.2,1.02,.55),vec3(.5,.78,.26),land.r)*(.66+.46*big);
+        tone=mix(tone,under*(1.05+.4*big)*vec3(1.12,1.,.86),smoothstep(.32,.62,land.g+(small-.5)*.3+(grit-.25)*.4));
+        track=mix(track*vec3(1.05,.96,.8),under,.25);
+        tone=mix(tone,track,wear)*(1.-.62*land.b);
+      #else
+        float steep=1.-abs(normalize(cross(dFdx(vGround),dFdy(vGround))).y);
+        vec2 way=normalize(vLocal.xz+.0001);
+        float rill=.6*speckle(way*19.+length(vLocal.xz)*.5)+.4*speckle(way*47.+length(vLocal.xz)*1.1);
+        tone*=(.72+.56*big)*mix(1.,.62+.7*rill,min(1.,steep*2.4));
+        #ifdef DUNE
+          tone*=vec3(1.32,1.16,.92);track=tone*vec3(.86,.8,.74);
+          wet=.6*smoothstep(1.,.0,vGround.y+big*.8);
+        #else
+          tone*=mix(vec3(1.05,.93,.8),vec3(1.42,1.26,1.06),smoothstep(.6,3.6,vGround.y+rill-.5));
+          track=mix(track*vec3(.98,.87,.72),tone,.2);
+          wet=smoothstep(1.35,.0,vGround.y+big*.9);
+        #endif
+        tone=mix(tone,track,wear*.85)*mix(1.,.55,wet);
+      #endif
+      diffuseColor.rgb*=tone*(1.-.3*camp);`)
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-.3*wet;')
+    .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
+      .replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(.95-.7*wear);'))
   }
   return material
 }
-const [soil,sandMat,bark,moss,path]=await Promise.all([
-  surface('soil',18),surface('sand',12),surface('bark',20),surface('moss',28),surface('path',16)
-])
-export {soil,sandMat,bark}
-export function planar(g:T.BufferGeometry){
-  const vertices=g.getAttribute('position'),uv=g.getAttribute('uv')
-  for(let i=0;i<vertices.count;i++)uv.setXY(i,vertices.getX(i),vertices.getZ(i))
-  return g
-}
-export function landscape(scene:T.Scene){
-  const lawn=new T.Mesh(planar(new T.PlaneGeometry(100,80).rotateX(-Math.PI/2)),moss)
-  lawn.receiveShadow=true;scene.add(lawn)
-  const points:number[]=[],triangles:number[]=[]
-  for(const [i,j] of links){
-    const a=spots[i],b=spots[j]
-    const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz)
-    const steps=Math.ceil(d*8),start=points.length/3
-    const w=a.hill===b.hill ? .15 : .4
-    for(let k=0;k<=steps;k++){
-      const u=k/steps
-      for(const sign of [-1,1]){
-        const x=a.x+dx*u+sign*w*dz/d,z=a.z+dz*u-sign*w*dx/d
-        points.push(x,ground(x*scale,z*scale)/scale+.016,z)
-      }
-      const n=start+2*k
-      if(k)triangles.push(n-2,n-1,n,n,n-1,n+1)
+const lawnMat=earth(moss,'LAWN'),ditchMat=earth(moss,'LAWN','DITCH'),plainMat=earth(moss,'LAWN','PLAIN')
+const heap=earth(soil,'MOUND'),dune=earth(sandMat,'DUNE')
+ditchMat.side=T.DoubleSide
+
+// Ledges and paths are exactly ground(). Only the steep faces between them bulge a little.
+function mound(h:typeof hills.g,sand:boolean){
+  const points:T.Vector2[]=[],bulge:number[]=[]
+  for(let j=1;j<profile.length;j++){
+    const [r0,y0]=profile[j-1],[r1,y1]=profile[j],n=y0===y1?5:14
+    for(let k=j===1?0:1;k<=n;k++){
+      const u=k/n
+      points.push(new T.Vector2(r0+(r1-r0)*u,y0+(y1-y0)*u))
+      bulge.push(y0===y1?0:Math.sin(u*Math.PI))
     }
   }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2))
-  g.setIndex(triangles);g.computeVertexNormals()
-  path.side=T.DoubleSide
-  const trails=new T.Mesh(planar(g),path);trails.receiveShadow=true;scene.add(trails)
+  points.reverse();bulge.reverse()
+  const g=new T.LatheGeometry(points,150,Math.PI),v=g.getAttribute('position')
+  for(let i=0;i<v.count;i++){
+    const b=bulge[i%points.length],x=v.getX(i)+h.x,z=v.getZ(i)+h.z
+    if(b)v.setY(i,v.getY(i)+b*fade(0,.4,trail(x,z))*(.7*noise(x*1.7,z*1.7)+.3*noise(x*5,z*5)-.5)*(sand?.09:.17))
+  }
+  g.computeVertexNormals()
+  const m=new T.Mesh(planar(g,h.x*1.37,h.z*1.73),sand?dune:heap)
+  m.position.set(h.x,0,h.z);m.receiveShadow=m.castShadow=true
+  return m
+}
+// A shallow ditch under each twig bridge, so the top of the twigs is level with the ground.
+function ditch([a,b]:T.Vector2[]){
+  const d=b.clone().sub(a),n=Math.ceil(d.length()*4),shape=[[-.68,0],[-.52,-.02],[-.4,-.13],[0,-.17],[.4,-.13],[.52,-.02],[.68,0]]
+  const g=new T.PlaneGeometry(1,1,shape.length-1,n),v=g.getAttribute('position')
+  for(let i=0;i<v.count;i++){
+    const [s,y]=shape[i%shape.length],u=Math.floor(i/shape.length)/n
+    const x=a.x+d.x*u+s*d.y/d.length(),z=a.y+d.y*u-s*d.x/d.length()
+    v.setXYZ(i,x,y*(.75+.5*noise(x*3,z*3)),z)
+  }
+  g.computeVertexNormals()
+  const m=new T.Mesh(planar(g),ditchMat);m.receiveShadow=true
+  return m
+}
+export function lawn(w=140,d=110,wild=true){
+  const g=planar(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2))
+  // Duels and the lobby are seen much closer, so there the photo is stretched to match.
+  const uv=g.getAttribute('uv')
+  if(!wild)for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.36,uv.getY(i)*.36)
+  const m=new T.Mesh(g,wild?lawnMat:plainMat)
+  m.receiveShadow=true
+  return m
+}
+export function landscape(scene:T.Scene){
+  scene.add(lawn(),...bridges.map(ditch),...Object.entries(hills).map(([i,h])=>mound(h,i==='s')))
 }
