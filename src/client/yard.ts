@@ -26,7 +26,7 @@ partGrass(scene)
 meadow(scene,true)
 const troops=new Batch(scene,3000),mobile=new Batch(scene,2600)
 troops.crowd=true
-const ring=new T.TorusGeometry(.85,.032,6,48)
+const ring=new T.TorusGeometry(.85,.018,6,48)
 const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 function build(){
   landscape(scene)
@@ -34,14 +34,20 @@ function build(){
 }
 build()
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
-let lastView='',changed=-1,glideLens=42
+const haze=scene.fog instanceof T.FogExp2?scene.fog:null
+const walkingHaze=haze?.density??0
+let lastView='',changed=-1,glideLens=42,glideHaze=0
 function zoom(fov:number){
   if(Math.abs(camera.fov-fov)<.01)return
   camera.fov=fov;camera.updateProjectionMatrix()
 }
 function glide(key:string,time:number){
   if(key!==lastView){
-    changed=lastView&&key!=='menu'&&key!=='dive'&&lastView!=='dive'?time:-1
+    // A static menu frame dissolves over the next scene. Only fly between
+    // cameras in the same yard, never from the coordinates of the lobby.
+    const cut=!lastView||[key,lastView].some(v=>v==='menu'||v==='dive')
+    changed=cut?-1:time
+    glideHaze=haze?.density??0
     lastView=key
     glideStart.copy(camera.position)
     glideLens=camera.fov
@@ -184,14 +190,16 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
   }
   zoom(follow&&!dive&&!menu?glideLens+(lens-glideLens)*u:glideLens+(42-glideLens)*u)
   if(u<1){
+    // Arc above intervening hills, including when changing direction mid-flight.
+    const height=Math.min(7,camera.position.distanceTo(glideStart)*.12)
     camera.position.lerp(glideStart,1-u)
+    camera.position.y+=4*height*u*(1-u)
     camera.quaternion.slerp(glideRotation,1-u)
   }
-  scene.fog=follow?fog:null
+  if(haze)haze.density=T.MathUtils.lerp(glideHaze,follow?walkingHaze:0,u)
   renderer.render(scene,camera)
 
 }
-const fog=scene.fog
 export function project(x:number,y:number,z:number){
   v.set(x,y,z).project(camera)
   if(v.z>1||v.z< -1)return 'display:none'

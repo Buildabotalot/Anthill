@@ -49,12 +49,41 @@ function sync(node:Element,source:Element){
   }
   while(node.childNodes.length>source.childNodes.length)node.lastChild!.remove()
 }
+// Lobby and title scenes only draw on a change. Save that frame while
+// WebGL still owns it, then dissolve it over the destination without
+// delaying input or copying pixels during walking and duels.
+const stills=new Set(['menu','setup','online','room'])
+let still:HTMLCanvasElement|undefined,leaving:HTMLCanvasElement|undefined
+function crossfade(root:HTMLElement,last:string|undefined,screen:string){
+  if(last!==screen){
+    leaving?.remove()
+    if(still){
+      const layer=still
+      leaving=layer
+      root.before(layer)
+      const fade=layer.animate([{opacity:1},{opacity:0}],{
+        duration:reduced()?90:duration.screen*1000,easing:'ease-in-out',fill:'forwards'
+      })
+      fade.onfinish=()=>{layer.remove();if(leaving===layer)leaving=undefined}
+      still=undefined
+    }
+  }
+  if(!stills.has(screen))return
+  const world=document.querySelector<HTMLCanvasElement>('#world')
+  if(!world)return
+  still??=document.createElement('canvas')
+  still.style.pointerEvents='none'
+  still.setAttribute('aria-hidden','true')
+  still.width=world.width;still.height=world.height
+  still.getContext('2d')?.drawImage(world,0,0)
+}
 const staging=document.createElement('main')
 let prev=''
 export function present(root:HTMLElement,screen:string,html:string){
   const last=document.body.dataset.screen
   if(last===screen&&html===prev&&root.childElementCount)return
   prev=html
+  crossfade(root,last,screen)
   if(last===screen&&screen!=='online'&&screen!=='room'){
     for(const a of staging.getAttributeNames())staging.removeAttribute(a)
     staging.innerHTML=html
