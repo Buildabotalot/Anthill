@@ -28,7 +28,12 @@ function words(node:Node,next:string){
     return
   }
   node.textContent=next
-  if(parent.matches('.cue b,.picker h1,.picker .big.dim,.turn b,.tip,.detail'))fade(parent,'text')
+  if(parent.matches('.picker h1 span')){
+    const previous=parent.previousElementSibling!
+    previous.setAttribute('data-title',old)
+    previous.animate([{opacity:1},{opacity:0}],{duration:reduced()?90:duration.text*1000,easing:'ease-in-out'})
+    fade(parent,'text')
+  }else if(parent.matches('.cue b,.picker .big.dim,.turn b,.tip,.detail'))fade(parent,'text')
 }
 // Keep active controls, focus, and animated numbers alive across HUD refreshes.
 function sync(node:Element,source:Element){

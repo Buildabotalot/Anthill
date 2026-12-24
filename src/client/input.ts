@@ -85,6 +85,7 @@ export function stepChoice(button:HTMLElement,change:(step:number)=>void){
 }
 export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)=>boolean){
   let focus='',screen='',heldPad='',repeat=0
+  let repeatPick=0
   let opener:{screen:string;id:string}|undefined
   const id=(el:HTMLElement)=>el.dataset.cmd||el.dataset.game||el.id||el.getAttribute('href')||''
   const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')]
@@ -105,7 +106,8 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
       screen=key
     }
     const list=controls()
-    const current=list.find(e=>focus&&id(e)===focus)??list.find(e=>e.matches('[data-main]'))??
+    const main=list.find(e=>e.matches('[data-main]'))
+    const current=(document.body.dataset.screen==='picker'?main:list.find(e=>focus&&id(e)===focus))??main??
       list.find(e=>e.matches('.post.valid,.primary'))??list[0]
     if(current)select(current)
     return current
@@ -161,6 +163,11 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     if(walking.on&&(/^Key[WASD]$/.test(e.code)||!walking.choosing&&e.code.startsWith('Arrow')))return
     if(document.body.dataset.screen==='walk'&&/^Key[WASD]$/.test(e.code))return
     if(enabled()||dir==='back')e.preventDefault()
+    if(document.body.dataset.screen==='picker'){
+      // Match held arrows to the controller repeat rate. New taps always interrupt.
+      if(e.repeat&&e.timeStamp<repeatPick)return
+      repeatPick=e.timeStamp+165
+    }
     if(!e.repeat||['up','down','left','right'].includes(dir))key(dir)
   })
   return (now:number)=>{

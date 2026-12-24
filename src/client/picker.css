@@ -1,0 +1,4 @@
+/* The outgoing label shares the heading's baseline without changing its accessible name. */
+.picker h1 { position: relative; }
+.picker h1 [aria-hidden] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.picker h1 [aria-hidden]::before { content: attr(data-title); }
