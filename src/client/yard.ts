@@ -1,3 +1,6 @@
+// Yard scene, height-aware walkers and camera flights.
+import { followEye } from './follow.ts'
+import { progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { territory } from './territory.ts'
@@ -39,8 +42,7 @@ function glide(key:string,time:number){
     glideStart.copy(camera.position)
     glideRotation.copy(camera.quaternion)
   }
-  const u=Math.max(0,Math.min(1,(time-changed)*2))
-  return changed<0?1:u*u*(3-2*u)
+  return changed<0?1:progress(time-changed,'view')
 }
 const paint=territory(scene)
 const shade=contactShadows(scene,52)
@@ -110,12 +112,12 @@ let rendered=''
 export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,hill=''){
   const u=glide(menu?'menu':dive?'dive':follow?'ant':hill||'yard',time)
   const key=hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
-  const still=u===1&&!s.intro&&!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
+  const painting=paint(s,!follow&&!dive,time)
+  const still=!painting&&u===1&&!s.intro&&!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
   if(still&&rendered===key)return
   rendered=still?key:''
   camera.clearViewOffset()
 
-  paint(s,!follow&&!dive)
   updatePosts(s,follow,hill)
   mobile.clear();shade.clear()
   for(const p of s.players){
@@ -135,24 +137,21 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
       walker(p.id,tx,floor(tx,tz),tz,facing,a.walk+j,time,false,kind===undefined?'':kinds[kind].gear)
     })
   }
-  for(const c of s.crumbs)if(!c.wait)
-    mobile.add(pebble,'#ffcf48',c.x/scale,ground(c.x,c.z)/scale+.24+.05*Math.sin(3*time),c.z/scale,.135,.15,.12,0,time)
+  for(const c of s.crumbs)if(!c.wait){
+    const x=c.x/scale,z=c.z/scale,y=floor(x,z)+.21+.04*Math.sin(3*time+x)
+    mobile.add(pebble,'#e9aa50',x,y,z,.14,.12,.12,.3,time)
+    for(let i=0;i<5;i++){
+      const a=time+1.26*i
+      mobile.add(pebble,i%2?'#ffe5a1':'#bc7328',x+.078*Math.cos(a),y+.056*Math.sin(3*a),z+.078*Math.sin(a),.052,.069,.053,0,a)
+    }
+  }
   mobile.flush()
   if(follow && !dive){
     const a=s.players[+follow].ant
-    const reach=a.count?2.8:2.18
-    const x=a.x/scale,z=a.z/scale,tx=x+Math.sin(yaw)*reach,tz=z+Math.cos(yaw)*reach
-    camera.position.set(tx,Math.max(a.y/scale+(a.count?1.04:.78),ground(tx*scale,tz*scale)/scale+.4),tz)
-    v.set(x,a.y/scale+.35,z)
-    start.copy(camera.position)
-    for(let k=1;k<24;k++){
-      const u=k/24,rx=x+(tx-x)*u,rz=z+(tz-z)*u
-      if(floor(rx,rz)+.18>v.y+(start.y-v.y)*u){
-        camera.position.lerpVectors(v,start,Math.max(.12,u-.055));break
-      }
-    }
-    const ahead=a.count?.12:1.02
-    camera.lookAt(x-Math.sin(yaw)*ahead,a.y/scale+.14,z-Math.cos(yaw)*ahead)
+    const x=a.x/scale,z=a.z/scale,y=a.y/scale
+    const eye=followEye(x,y,z,yaw,a.count>0)
+    camera.position.set(eye.x,eye.y,eye.z)
+    camera.lookAt(x-Math.sin(yaw)*eye.ahead,y+.14,z-Math.cos(yaw)*eye.ahead)
     if(menu){camera.position.set(x-1.45,.43,z+.82);camera.lookAt(x+1.02,.46,z-1.12)}
   }else{
     yardCamera()

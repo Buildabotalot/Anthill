@@ -69,7 +69,7 @@ test('a score margin resolves a map duel and retains the correct number of troop
   s.posts.g2.troops=Array(6).fill(2)
   s.turn=5;s.phase='march'
   assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:5}))
-  for(let t=0;t<630;t++)tick(s)
+  for(let t=0;t<360+108+180;t++)tick(s)
   const match=s.battle!.arena!
   match.scores={0:10,3:5}
   match.tick=2100

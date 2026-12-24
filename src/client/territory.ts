@@ -1,4 +1,5 @@
 // Paint owned ground and links on the same height profile as the walkers.
+import { progress } from './motion.ts'
 import * as T from 'three'
 import { crossings, hills, ids, links, spots } from '../sim/board.ts'
 import { ground, scale } from '../sim/walk.ts'
@@ -17,9 +18,18 @@ export function territory(scene:T.Scene){
       polygonOffset:true,polygonOffsetFactor:-4
     }))
     group.add(mesh)
-    return (owner:string)=>{
+    let last:string|undefined,changed=-1
+    return (owner:string,time:number)=>{
+      if(last!==owner){
+        changed=last===undefined?-1:time
+        last=owner
+        mesh.material.color.set(color(owner||'4'))
+      }
+      const t=changed<0?1:progress(time-changed,'land')
+      const count=geometry.index!.count
+      geometry.setDrawRange(0,t===1?count:Math.floor(count*t/6)*6)
       mesh.visible=!!owner
-      if(owner)mesh.material.color.set(color(owner))
+      return mesh.visible&&t<1
     }
   }
   const disks=ids.map(id=>{
@@ -48,14 +58,16 @@ export function territory(scene:T.Scene){
     return patch(new T.PlaneGeometry(.62,Math.max(.1,d-2.38),3,Math.ceil(d*5))
       .rotateX(-Math.PI/2).rotateY(Math.atan2(dx,dz)).translate((u.x+v.x)/2,0,(u.z+v.z)/2),.64)
   })
-  return (s:World,visible:boolean)=>{
+  return (s:World,visible:boolean,time:number)=>{
     group.visible=visible
-    if(!visible)return
-    disks.forEach((set,i)=>set(s.posts[ids[i]].owner))
+    if(!visible)return false
+    let moving=false
+    disks.forEach((set,i)=>{if(set(s.posts[ids[i]].owner,time))moving=true})
     paths.forEach((set,i)=>{
       const [a,b]=links[i],owner=s.posts[a].owner
       const open=s.players.length!==3||!crossings.includes(links[i])
-      set(open&&owner===s.posts[b].owner?owner:'')
+      if(set(open&&owner===s.posts[b].owner?owner:'',time))moving=true
     })
+    return moving
   }
 }

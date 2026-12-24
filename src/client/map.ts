@@ -1,7 +1,8 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
+import { progress, ease, reduced } from './motion.ts'
+import { diveTicks, returnTicks, victoryTicks, active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -239,11 +240,17 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const id=b.game
     prepare(id)
     if(s.phase==='dive'){
-      const u=1-s.timer/90,t=Math.min(1,u/.68)
-      if(u<.68)drawYard(s,now,'',0,t*t*(3-2*t))
+      const u=1-s.timer/diveTicks,t=Math.min(1,u/.68)
+      if(reduced())drawDuel(id,b.arena,seats,0,false,1,false)
+      else if(u<.68)drawYard(s,now,'',0,t*t*(3-2*t))
       else drawDuel(id,b.arena,seats,0,false,.2+.8*(1-((1-u)/.32)**3),false)
       show('dive',`<div class="flash" style="opacity:${Math.exp(-(((u-.68)*13)**2))}"></div>`)
-    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',1,true,view.names)
+    }else if(s.phase==='result'&&s.timer<=returnTicks){
+      const u=1-s.timer/returnTicks
+      drawYard(s,now,'',0,reduced()?0:1-ease(u))
+      show('return','')
+    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',1,true,view.names,
+      progress((victoryTicks+returnTicks-s.timer)/60,'view'))
     return
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'

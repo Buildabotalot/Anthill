@@ -60,8 +60,8 @@ test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat
   s.previous='cookie'
   run(s,360)
   assert.equal(s.phase,'dive')
-  assert.equal(s.timer,90)
-  run(s,90)
+  assert.equal(s.timer,108)
+  run(s,108)
   assert.equal(s.phase,'brief')
   run(s,180)
   assert.equal(s.phase,'duel')
@@ -74,7 +74,7 @@ test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat
   assert.equal(s.posts.c1.troops.length,1)
   assert.equal(s.posts.c6.troops.length,2)
   assert.ok(!s.posts.c5.wall)
-  run(s,120)
+  run(s,192)
   assert.equal(s.phase,'regroup')
 })
 test('exiles attack only feet, then receive minimum income on their return',()=>{
@@ -125,4 +125,20 @@ test('opening camera time is free, and confirmed auto-placement uses the timeout
   assert.equal(score(s,'0').troops,18)
   assert.equal(s.phase,'build')
   assert.ok(!apply(s,'0',{type:'autoPlace'}))
+})
+test('a walking regroup needs a second press at a friendly destination',()=>{
+  const s=newWorld(8)
+  const a=s.players[0].ant
+  s.intro=0;s.phase='regroup'
+  const step=(pressed:boolean)=>update(s,['0'],{0:{x:0,y:0,a:pressed}})
+  step(true)
+  assert.equal(a.count,1)
+  a.x=spots.g2.x*6;a.z=spots.g2.z*6;a.y=spots.g2.y*6
+  step(false)
+  assert.equal(s.turn,1)
+  step(true)
+  assert.equal(s.turn,2)
+  assert.equal(s.posts.g2.troops.length,3)
+  assert.equal(s.posts.g1.troops.length,1)
+  assert.equal(a.count,0)
 })

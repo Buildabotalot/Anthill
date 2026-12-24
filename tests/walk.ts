@@ -18,7 +18,10 @@ try{
     const path=new URL(route.request().url()).pathname
     return route.fulfill({path:outDir+(path==='/'?'/index.html':path)})
   })
-  const shot=(id:string)=>page.screenshot({path:'test-results/'+id+'.png'})
+  async function shot(id:string){
+    await page.waitForTimeout(800)
+    await page.screenshot({path:'test-results/'+id+'.png'})
+  }
   await page.goto('http://ant.test/ants.html')
   await page.waitForSelector('[data-cmd=spin]')
   await page.keyboard.press('Space')

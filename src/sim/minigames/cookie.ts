@@ -50,6 +50,8 @@ export const cookie: MiniGame<Arena> = {
   howTo: 'Lunge into rivals and dodge the cracks!',
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)
+    // Extra inertia on the cookie keeps the defender planted during a lunge.
+    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.18
     s.tiles = pattern.map(t => ({...t}))
     return s
   },

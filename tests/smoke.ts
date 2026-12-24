@@ -30,7 +30,10 @@ try {
   })
   await page.goto('http://ant.test/')
   await page.waitForSelector('body[data-screen="menu"]')
-  const shot=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
+  async function shot(name:string){
+    if(!['dive','pile','map-duel'].includes(name))await page.waitForTimeout(950)
+    await page.screenshot({path:'test-results/'+name+'.png'})
+  }
   await shot('title')
   const click=async(cmd:string)=>page.click('[data-cmd="'+cmd+'"]',{timeout:60000})
   await click('walk')
@@ -73,22 +76,35 @@ try {
   await page.waitForTimeout(1050)
   const home=(await page.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
+  const phase=async(step:string)=>{
+    await page.waitForSelector('body[data-screen=yard] main[data-step^="'+step+'/"]')
+  }
   await click(home.slice(0,-1)+'6')
   await click('place')
+  await phase('1/build')
   await click('next')
+  await phase('1/march')
   await click(home)
+  await phase('1/march/'+home.slice(5))
   assert.ok(await page.locator('[data-cmd=spot-'+across+'2]').isDisabled())
   await click('next')
+  await phase('1/regroup')
   await click('pass')
   await page.keyboard.down('Space')
-  await page.waitForSelector('.post.valid[data-cmd="'+home+'"]')
+  await phase('5/harvest')
   await page.keyboard.up('Space')
   await click(home)
   await click('place')
+  await phase('5/build')
   await click('next')
+  await phase('5/march')
   await click(home)
+  await phase('5/march/'+home.slice(5))
   await click('spot-'+across+'2')
-  for(let i=0;i<4;i++)await click('less')
+  for(let i=0;i<4;i++){
+    await click('less')
+    await page.getByText(String(5-i),{exact:true}).and(page.locator('.orders b')).waitFor()
+  }
   await click('go')
   await page.waitForSelector('body[data-screen=pile]')
   await shot('pile')

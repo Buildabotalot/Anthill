@@ -1,0 +1,69 @@
+// Presentation timing in seconds. Simulation deadlines remain authoritative.
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+export const reduced=()=>reduce.matches
+export const duration={pick:.15,ant:.7,view:.9,screen:.6,pause:.25,text:.25,count:.3,land:.6}
+export function ease(u:number){
+  u=Math.max(0,Math.min(1,u))
+  return u*u*(3-2*u)
+}
+export function progress(elapsed:number,kind:keyof typeof duration){
+  return reduced()?1:ease(elapsed/duration[kind])
+}
+function fade(el:Element,kind:keyof typeof duration){
+  el.animate([{opacity:0},{}],{duration:reduced()?90:duration[kind]*1000,easing:'ease-in-out'})
+}
+const counters=new WeakMap<Node,number>()
+function words(node:Node,next:string){
+  const parent=node.parentElement!,old=node.textContent??''
+  if(old===next)return
+  if(!reduced()&&parent.matches('.who td,.post,.stock span')&&/^\d+$/.test(old)&&/^\d+$/.test(next)){
+    const start=performance.now()
+    cancelAnimationFrame(counters.get(node)??0)
+    function step(time:number){
+      const t=progress((time-start)/1000,'count')
+      node.textContent=String(Math.round(+old+(+next- +old)*t))
+      if(t<1&&parent.isConnected)counters.set(node,requestAnimationFrame(step))
+    }
+    counters.set(node,requestAnimationFrame(step))
+    return
+  }
+  node.textContent=next
+  if(parent.matches('.cue b,.picker h1,.picker .big.dim,.turn b,.tip,.detail'))fade(parent,'text')
+}
+// Keep active controls, focus, and animated numbers alive across HUD refreshes.
+function sync(node:Element,source:Element){
+  for(const name of node.getAttributeNames())if(!source.hasAttribute(name)&&name!=='class')node.removeAttribute(name)
+  for(const {name,value} of source.attributes){
+    const v=name==='class'&&node.classList.contains('picked')?value+' picked':value
+    if(node.getAttribute(name)!==v)node.setAttribute(name,v)
+  }
+  if(!source.hasAttribute('class')&&node.hasAttribute('class')&&!node.classList.contains('picked'))node.removeAttribute('class')
+  if(node.matches('.detail,#rolling,#pileTime'))return
+  for(let i=0;i<source.childNodes.length;i++){
+    const a=node.childNodes[i],b=source.childNodes[i]
+    if(!a)node.appendChild(b.cloneNode(true))
+    else if(a.nodeName!==b.nodeName||a instanceof Element&&b instanceof Element&&a.getAttribute('data-cmd')!==b.getAttribute('data-cmd')){
+      node.replaceChild(b.cloneNode(true),a)
+    }else if(a instanceof Element&&b instanceof Element)sync(a,b)
+    else words(a,b.textContent??'')
+  }
+  while(node.childNodes.length>source.childNodes.length)node.lastChild!.remove()
+}
+const staging=document.createElement('main')
+let prev=''
+export function present(root:HTMLElement,screen:string,html:string){
+  const last=document.body.dataset.screen
+  if(last===screen&&html===prev&&root.childElementCount)return
+  prev=html
+  if(last===screen&&screen!=='online'&&screen!=='room'){
+    for(const a of staging.getAttributeNames())staging.removeAttribute(a)
+    staging.innerHTML=html
+    // The target main owns its id, navigation step and delegated handlers.
+    for(const {name,value} of root.attributes)staging.setAttribute(name,value)
+    sync(root,staging)
+    return
+  }
+  document.body.dataset.screen=screen
+  root.innerHTML=html
+  if(last&&last!==screen&&!['duel','dive','brief','result'].includes(screen))fade(root,screen==='pause'?'pause':'screen')
+}

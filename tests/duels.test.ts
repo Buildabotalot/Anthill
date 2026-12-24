@@ -161,3 +161,9 @@ test('a full tumble eases around the body center with no half-radian jumps',()=>
     prev=pose.angle
   }
 })
+test('Cookie defenders dig in without altering the caste or the next Sumo match',()=>{
+  const roster=entrants.slice(0,2).map(p=>({...p,mass:1.3}))
+  assert.deepEqual(games.cookie.init(roster,5).ants.map(p=>p.mass),[1.3,1.3*1.18])
+  assert.deepEqual(games.sumo.init(roster,5).ants.map(p=>p.mass),[1.3,1.3])
+  assert.equal(roster[1].mass,1.3)
+})

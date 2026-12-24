@@ -1,3 +1,4 @@
+// Display ants in the lobby, pre-battle line-up and rotating field guide.
 import { speciesKeys } from '../sim/species.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
@@ -16,7 +17,7 @@ meadow(ground)
 scene.add(ground)
 look(scene)
 const b=new Batch(scene,3800)
-const shade=contactShadows(scene,3)
+const shade=contactShadows(scene,10)
 const fill=new T.DirectionalLight(0xd8eeff,1.15)
 fill.position.set(3,4,6)
 scene.add(fill)
@@ -54,19 +55,27 @@ export function faceoff(armies:Army[],t:number){
   aim(1.25,8.4,.73)
 }
 
-export function showcase(index:number,angle:number,gear:string,t:number,guide:boolean,zoom:number){
+export function showcase(position:number,angle:number,gear:string,t:number,guide:boolean,zoom:number,old:string,u:number){
   shade.clear();b.clear();ground.position.y=-.4;dirt.visible=true
-  for(const side of guide?[0]:[-1,0,1]){
-    const key=speciesKeys[(index+side+speciesKeys.length)%speciesKeys.length]
-    const x=side?side*4.6:guide?0:-.25,z=side?-2.8:0
-    const k=gear?1.24:side?.85:.96
-    const pose=guide?1.05:angle
-    ant(b,key,x,0,z,pose,k,.5,gear,!gear,t)
-    shade.add(x,z,pose,k*(gear?1:1.5),soilHeight)
+  const orbit=guide?1.05-angle:0
+  const rail=(offset:number,kit:string)=>{
+    for(let i=Math.floor(position)-2;i<=Math.ceil(position)+2;i++){
+      const side=i-position,d=Math.abs(side)
+      if(d>(guide?.999:1.98))continue
+      const key=speciesKeys[(i%speciesKeys.length+speciesKeys.length)%speciesKeys.length]
+      const along=side*(guide?7.8:4.6)+offset-(guide?0:.25)
+      const x=along*Math.cos(orbit),z=-along*Math.sin(orbit)-(guide?0:Math.min(1,d*d)*2.8)
+      const k=kit?1.24:.96-(guide?0:.11*Math.min(1,d))
+      const pose=guide?1.05:angle
+      ant(b,key,x,0,z,pose,k,.5,kit,!kit,t)
+      shade.add(x,z,pose,k*(kit?1:1.5),soilHeight)
+    }
   }
+  if(u<1)rail(-u*9,old)
+  rail((1-u)*9,gear)
   if(!guide){aim(1.15,6.6,.28);return}
   // Orbit the lens so all six feet stay planted while the light moves across the shell.
-  const distance=(gear==='leaf'?7.9:6.4)*Math.max(1,1.5/camera.aspect)/zoom
+  const distance=(6.4+1.5*((1-u)*Number(old==='leaf')+u*Number(gear==='leaf')))*Math.max(1,1.5/camera.aspect)/zoom
   camera.position.set(Math.sin(1.05-angle)*distance,1.65,Math.cos(1.05-angle)*distance)
   camera.lookAt(0,.22,0)
   b.flush();renderer.render(scene,camera)

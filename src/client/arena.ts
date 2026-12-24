@@ -1,3 +1,5 @@
+// Shared camera, ant renderer and HUD for all duel arenas.
+import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
 import { rollPose } from './roll.ts'
 import { look as light } from './light.ts'
@@ -6,7 +8,7 @@ import * as T from 'three'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
-import { Batch, box, colony, color, meadow, sceneBase } from './art.ts'
+import { Batch, box, pebble, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
@@ -36,10 +38,8 @@ resize()
 addEventListener('resize',resize)
 export const ui = document.querySelector('main')!
 export function show(screen:string,html:string){
-  if(document.body.dataset.screen!==screen)document.body.dataset.screen=screen
-  if(html!==prev || ui.childElementCount===0) {ui.innerHTML=html;prev=html}
+  present(ui,screen,html)
 }
-let prev=''
 function create(spec:Visuals) {
   const {scene}=sceneBase()
   light(scene,.039)
@@ -51,7 +51,7 @@ function create(spec:Visuals) {
   const shadow=new T.CylinderGeometry(1,1,.016,20)
   let angle=0
   const look=new T.Vector3(), body=new T.Matrix4()
-  return (s:Arena,zoom:number,seats:number[])=>{
+  return (s:Arena,zoom:number,seats:number[],winner:string,celebrate:number)=>{
     moving.clear()
     for (const p of s.ants) {
       if(!p.lives||p.respawn)continue
@@ -73,7 +73,7 @@ function create(spec:Visuals) {
     for (const e of s.effects.slice(-60)){
       const u=(s.tick-e.tick)/25
       if(e.kind!=='crumb')shake=Math.max(shake,(1-u)**3)
-      for(let i=0;i<9;i++)moving.add(box,i%2?'#ffbd4d':'#fff6c6',e.x+Math.sin(i*7)*u*2,
+      for(let i=0;i<9;i++)moving.add(pebble,i%2?'#ffbd4d':'#fff6c6',e.x+Math.sin(i*7)*u*2,
         1.7*Math.sin(u*Math.PI)+spec.levels[e.layer]+.2,e.y+Math.cos(i*7)*u*2,.18*(1-u),.18*(1-u),.21*(1-u),u*4,i,u*6)
     }
     moving.flush()
@@ -117,6 +117,14 @@ function create(spec:Visuals) {
       }
       camera.translateZ(extra)
     }
+    const hero=s.ants.find(p=>p.id===winner)
+    if(hero&&celebrate>0){
+      const h=hero.height+.55
+      const a=hero.facing+.72
+      const close=new T.Vector3(hero.x+4.4*Math.sin(a),h+1.2,hero.y+4.4*Math.cos(a))
+      camera.position.lerp(close,celebrate)
+      camera.lookAt(look.lerp(new T.Vector3(hero.x,h,hero.y),celebrate))
+    }
     camera.position.x+=shake*.095*Math.sin(s.tick*4)
     board(s,camera)
     renderer.render(scene,camera)
@@ -131,10 +139,11 @@ export function prepare(id:GameId) {
     cache[id]={render:create(spec),verb:spec.verb}
   })
 }
-export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zoom=1,overlay=true,names:string[]=[]) {
+export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zoom=1,overlay=true,names:string[]=[],celebrate=0) {
   const view=cache[id]
   if(!view){prepare(id);return}
-  view.render(s,zoom,seats)
+  const winner=ended?games[id].result(s).ranking[0]:''
+  view.render(s,zoom,seats,winner,celebrate)
   if(!overlay)return
   const game=games[id], verb=view.verb
   const label=(key:string)=>names[+key]||colony[+key]
@@ -142,7 +151,6 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zo
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
     ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>' : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
-  const winner=game.result(s).ranking[0]
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} wins</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
     `<h2 class="tc">${s.tick>=game.seconds*60?"Sudden death":Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' '+verb:''}</div>`))

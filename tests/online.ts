@@ -67,10 +67,26 @@ try{
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
   const enemy='spot-'+across+'2'
-  for(const key of [home.slice(0,-1)+'6','place','next','next','pass'])await click(a,key)
-  for(const key of [enemy,'place','next','next','pass'])await click(b,key)
-  await a.waitForSelector('.post.valid[data-cmd="'+home+'"]')
-  for(const key of [home,'place','next',home,enemy,'less','go'])await click(a,key)
+  // A command stays on screen until the room acknowledges it. Target the
+  // expected phase so fast clicks never use the preceding snapshot.
+  async function order(p:Page,step:string,key:string){
+    await p.click('body[data-screen=yard] main[data-step^="'+step+'/"] [data-cmd="'+key+'"]')
+  }
+  for(const [p,turn,spot] of [[a,'1',home.slice(0,-1)+'6'],[b,'2',enemy]] as const){
+    await order(p,turn+'/harvest',spot)
+    await order(p,turn+'/harvest','place')
+    await order(p,turn+'/build','next')
+    await order(p,turn+'/march','next')
+    await order(p,turn+'/regroup','pass')
+  }
+  await order(a,'5/harvest',home)
+  await order(a,'5/harvest','place')
+  await order(a,'5/build','next')
+  await order(a,'5/march',home)
+  await order(a,'5/march/'+home.slice(5),enemy)
+  await click(a,'less')
+  await a.locator('.orders b:text-is("5")').waitFor()
+  await click(a,'go')
   await Promise.all([screen(a,'duel'),screen(b,'duel')])
   if(!server){
     assert.match(await a.locator('.tl').innerText(),/Oak/)

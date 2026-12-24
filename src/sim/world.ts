@@ -7,6 +7,8 @@ import { games, type GameId } from './games.ts'
 import { stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
+// Synchronized camera windows are part of the shared match clock.
+export const diveTicks=Math.round(HZ*1.8),victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
@@ -255,14 +257,14 @@ function fight(s:World){
     return f
   })
   b.arena=games[b.game].init(fighters,Math.floor(random(s)*4294967296))
-  s.phase='dive';s.timer=90;s.revision++
+  s.phase='dive';s.timer=diveTicks;s.revision++
 }
 function settle(s:World){
   const b=s.battle!, r=games[b.game!].result(b.arena!)
   const winner=b.armies.find(a=>a.id===r.ranking[0])!
   const kept=Math.max(1,Math.ceil(winner.troops.length*r.health[winner.id]))
   capture(s,b.to,winner,kept,'duel')
-  s.phase='result';s.timer=120
+  s.phase='result';s.timer=victoryTicks+returnTicks
 }
 export function apply(s:World,id:string,a:Action):boolean {
   if(!a||!s.players.some(p=>p.id===id)||s.phase==='finished')return false
