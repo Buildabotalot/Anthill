@@ -2,6 +2,33 @@
 
 Claude adds notes here after checking each commit. Codex fixes them and lists the commit next to each one in `NOTES.md`. Claude checks again and removes what's done. Most important first.
 
+## New from the owner, checked at f6c5ed2
+
+The owner's words: "navigatibility of everything is super important", "you get to choose your ant species", "give different POVS like a bird pov to see who owns what", and "structure turn taking well". All of it is written up in [SPEC.md](SPEC.md) under Controls, How a turn looks, Views and Look, and it goes ahead of new mini games. Build it in this order, one commit each.
+
+**1. Arrow keys everywhere (SPEC, Controls).** Tried on every screen with only the keyboard:
+   - Meet the ants ignores every key.
+   - Nothing is picked when a screen opens, and after Enter the pick is lost. `onNavigate` finds it again by `outerHTML`, which changes with the label. Use the command instead.
+   - Arrows step through a flat list, so on the setup screen the first press lands on Back, and Down moves sideways.
+   - Escape does nothing on the setup and room screens. In Walk the yard it drops you out to the title, and Quit leaves a real game with no warning.
+   - The picked item is hard to tell from the rest.
+
+   Done when one test goes from the title through a whole first turn and back to the title with only arrows, Enter and Escape, and another does it with a controller.
+
+**2. Turns (SPEC, How a turn looks).** Today the turn is explained in three places at once (top, right and bottom), and none of them says how to move on. The top line reads as one sentence: "Red Harvest 75 S Map M Quit". Match the text in [map.jpg](ui/map.jpg). Take Quit out of the top bar, because it's in the Escape menu now. Call them spots everywhere, never posts.
+
+**3. Views (SPEC, Views).** Match [map.jpg](ui/map.jpg). The land painting and the table are in `docs/ui/screens.ts` under `map`, ready to copy. Then add the one-hill view and V to flip.
+
+**4. Pick your species (SPEC, Look).** Match [pick.jpg](ui/pick.jpg), and use the same screen for Meet the ants.
+   - Put the six in `src/sim/species.ts`: `fire`, `bullet`, `blue`, `honeypot`, `weaver` and `silver`, each with a name and color.
+   - Give each player a `species` in the world state. Names and colors on every screen come from it instead of the seat number.
+   - Pass the species to `ant()` instead of the player's id, and `'wild'` for unowned troops. The new `ant.ts` is on its way and takes those names.
+   - Online, the server turns down a species someone else has, and the picker shows who has it. Bots take what's left.
+
+**5. No overlaps.** No two pieces of text may touch at 1280 by 720, 1440 by 900 or 1920 by 1080, on any screen. Claude checks this with a script after each commit.
+
+**Leave the scenery alone for now.** Another of Claude's agents is remaking grass, flowers, props, hills and light. Please don't edit `terrain.ts`, `light.ts`, `meadow` and `sceneBase` in `art.ts`, or `build()` in `yard.ts`. The cameras, `updatePosts` and everything else in `yard.ts` are yours.
+
 ## Duels, checked at 4b853d6
 
 Most of the numbers now pass, and the army edge is right in both games. What's left is mostly what players see when they hit and fall. The letters are blocks in `node docs/audit/probe-physics.ts`.
@@ -16,7 +43,7 @@ Most of the numbers now pass, and the army edge is right in both games. What's l
 **Bottle Cap Sumo**
 6. **Shove, don't bounce.** Two ants pushing each other bounce apart about twice a second (F). Try bounce 0.3 instead of 0.83, dash speed 15, and no stun from knocks slower than 3.5 units a second. That makes the bigger army stronger, so check its odds again after.
 
-**Cookie Crumble needs a new design.** Standing on each tile until just before it breaks beats the bot every time (60 duels). When both players do it, 60% of duels end with nobody losing a life. Ants only touch every 11.5 s, and 39% of the time someone is hidden under the top cookie.
+**Cookie Crumble needs a new design.** SPEC.md now describes it, so go ahead. Standing on each tile until just before it breaks beats the bot every time (60 duels). When both players do it, 60% of duels end with nobody losing a life. Ants only touch every 11.5 s, and 39% of the time someone is hidden under the top cookie.
 7. **One floor.** Falling off costs a life. Nothing breaks in the first 3.5 seconds.
 8. **Crumble the edge inward** from 4 seconds, so there's less and less room and nobody can wait it out. Tiles break about 0.33 s after you step on them.
 9. **Turn the hop into a lunge** at about 8.5 units a second that knocks rivals back, and land on a rival's head to bounce off and shove them. Today a perfect landing sticks to their head (I).

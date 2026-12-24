@@ -67,6 +67,19 @@ With 3 or 4 players, round 1 is a truce: you can take wild spots, but nobody can
    You can make as many marches as you like until your duels run out.
 4. **Regroup.** Move troops once between two spots you hold that connect through your own spots.
 
+### How a turn looks
+
+Anyone watching should always know whose turn it is, what step they're on and what they can do next.
+
+1. **Start.** "Your turn" fills the screen for about a second while the camera glides to your hills. The clock starts after that.
+2. **Steps.** The four steps sit in a row at the top with the clock: Harvest, Build, March, Regroup. The one you're on is bright. Nothing else on screen repeats it.
+3. **One instruction** at the bottom, in plain words with the real numbers: "Place 5 ants on Picnic". Under it are the only keys that do something right now.
+4. **Moving on.** N goes to the next step, and on Regroup it ends your turn. Ask first if you still have a duel or ants to place. Skip any step where there's nothing you can do.
+5. **Going back.** Escape undoes your last pick, one at a time, until you confirm.
+6. **Running out of time.** The last 10 seconds count down big. At zero the rest of your ants are placed for you and the turn ends.
+7. **Other players' turns.** The bird's-eye view shows each move as it happens with one line about it: "Sam took the Birdbath crown and lost 2". Bots pause long enough to follow, about 0.8 seconds a move and 8 seconds a turn at most. Hold Space to speed bots up. You can look around while you wait.
+8. **Turn order** is the order of the names in the table at the top right, and the one playing is bright.
+
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
 2. **Overrun.** If nobody piles on, 3 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
@@ -107,18 +120,40 @@ You choose whether to use one while the pile on timer runs. It works by itself o
 
 The layout mirrors left to right and top to bottom, so all four corners are equally good. Where two paths cross there's a twig bridge, and they don't connect. With 3 players, puddles close the two paths that join corner hills (Garden to Woodpile, Picnic to Sandbox). Otherwise the one colony with no neighbor wins about 3 games in 4.
 
+## Views
+
+V flips between three views, or press 1, 2 or 3. On a controller it's Y. The camera glides between them in about half a second and you keep whatever you had picked. Walking, marching and building work in all of them.
+
+1. **Your ant.** The low camera behind your ant.
+2. **One hill.** Close enough to see its three levels and every ant on them. Left and right flip to the next hill.
+3. **Bird's-eye.** The whole yard, matching [map.jpg](ui/map.jpg). It answers two questions at a glance:
+   - **Who owns what.** Every spot is painted in its owner's color, and so is each path between two spots with the same owner. Wild spots stay bare. The number is how many ants are there.
+   - **What there is to win.** Next to each hill's name is what it makes and how many each turn. The table at the top right has every colony's spots, crowns, ants and resources.
+
+   Pick a spot to see its owner, troop types, wall and what it makes in the line at the bottom.
+
 ## Look
 
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
 - **Clean and sleek, with no boxes.** The world fills the screen and words sit straight on it. No cards, panels, pills, badges, borders, drop-down menus or button shapes, no chunky or slanted lettering, and no small all-caps labels. Menus are plain lists of words: the one you're on is bright and the rest step back. One typeface, Barlow Semi Condensed, in white. Copy [ui/ui.css](ui/ui.css).
-- **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most.
-- **Low camera, behind your own ant.** Walking and mini games both use it, so grass towers over you and rivals look their size. With several players on one screen, one low camera keeps all their ants in frame. Only the map view looks down from above.
+- **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most. The bird's-eye view is the exception, because it's where you go to look things up. Words never touch other words, and they sit over a soft shade so scenery never makes them hard to read.
+- **Low camera, behind your own ant.** Walking and mini games both use it, so grass towers over you and rivals look their size. With several players on one screen, one low camera keeps all their ants in frame. The other two views are under Views.
 - Spots are patches of trampled earth set into the ground with a thin ring in the owner's color, not raised game pieces.
 - Hills look like real mounds with ledges spiraling up, so you can read the three levels at a glance. Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
 - **Ants look real and cool, never cartoonish.** Think macro photography of real ants. They have a big head with working jaws, bent antennae that keep feeling around, a narrow waist, a glossy segmented abdomen, dark compound eyes, fine hairs, and six jointed legs that step three at a time and land on the ground they walk on. The shell is shiny and catches the sun along its edges.
-- Colonies are based on kinds of ant: red fire ants, steel blue ants, golden honey ants, and near-black carpenter ants with a purple sheen.
+- **Every colony is a different species, and you pick yours.** No two players can have the same one, so its color is also your color on the map. Each has its own body, so you'd know it from the outline alone. They all play the same for now.
+
+| Species | Color | Body |
+|---|---|---|
+| Fire ant | Red | Compact and bristly, stinger up |
+| Bullet ant | Violet | The biggest. Near-black armor with a violet sheen, thick legs, long stinger |
+| Steel blue ant | Blue | Long and sleek, slim waist, metallic, almost no hair |
+| Honeypot ant | Gold | Pale body, short legs, a huge see-through amber abdomen |
+| Weaver ant | Green | Slender, very long legs and antennae, pale green abdomen held high |
+| Silver ant | Silver | Covered in short bright hairs, on long stilt legs |
+
+- Wild ants are plain brown.
 - Troop types are built differently, like real castes. Soldiers have a huge head and jaws. Scouts are slim with long legs. Harvesters carry a cut leaf. Engineers wear bark armor. Champions are 1.5 times bigger, with battle scars and a colony mark.
-- Colony colors are red, blue, yellow and purple. Each also has its own abdomen markings (bands, spots, chevrons, plain) so color is never the only cue.
 - The signature shot is the sweep from the spot you attacked into the duel arena. It takes about 1.5 seconds and hides the scene change.
 - Build models from code first, with instancing for crowds. A downloaded model is fine if its license allows commercial use and the license file is in the repo. No generated images.
 - Every hit, fall and capture gets a sound, a small screen shake and particles.
@@ -129,7 +164,13 @@ Every mini game uses one stick and one button, so anyone can learn it from one l
 - Keyboard: WASD + Space, and arrows + Enter, for two people on one keyboard. Gamepads for everyone else.
 - Walking adds a second stick or the mouse to turn the camera, and a jump and a dash button.
 - In mini games your stick is relative to your camera, and the camera turns gently to keep your nearest rival in view.
-- The map works with mouse, keyboard and gamepad.
+- **Everything works with only arrow keys, Enter and Escape,** and the same on a controller with the stick, A and B. WASD works like the arrows in menus. The mouse works everywhere too.
+  1. Arrows go to the nearest thing in that direction on screen, not the next one in a list.
+  2. Every screen opens with its main choice already picked, and your pick stays put after you press Enter.
+  3. There's one pick at a time and it's obvious: bright and slightly bigger in menus, a white ring on the ground. Pointing with the mouse moves the same pick.
+  4. Left and right flip through choices with several values, like species, length or number of colonies.
+  5. On the map, arrows go from spot to spot. After you pick a target, left and right change how many ants you send.
+  6. Escape goes back one step. In a game with nothing picked it opens Resume, Controls and Quit. It never drops you out of a game by itself.
 
 ## Code layout
 
@@ -184,7 +225,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 ### The two mini games for milestone 1
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
-- **Cookie Crumble (survive).** Ants run on a cookie made of hex tiles. A tile cracks when stepped on and falls 0.6 seconds later. Button is a short hop. There are two cookie layers, and falling through the lower one costs a life and puts you back on what's left. Last colony with lives wins.
+- **Cookie Crumble (survive).** Ants fight on one cookie made of hex tiles. Nothing breaks for the first 3.5 seconds. Then a tile falls about 0.33 seconds after someone steps on it, and from 4 seconds the rim crumbles inward. Button is a lunge that knocks rivals back. Falling off costs a life and you drop back in after 1 second.
 
 ## Duel physics and feel
 
