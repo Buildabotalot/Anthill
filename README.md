@@ -37,11 +37,12 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Walk | WASD, Q and E or mouse drag to turn, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
 | Gather on your own spot in March | Hold Space or Enter | Hold A |
 
-Use V or Y on a controller to change views. Press 1 to follow the ant,
-2 to inspect a hill or 3 to see the yard. Left and right switch hills or
-adjust a selected army. M switches directly between walking and the yard.
-Tab or the right bumper toggles between walking and orders without
-moving the camera. N advances a step. Hold Space to speed up bot turns.
+V or Y switches between third person and bird’s-eye. Z zooms in on the
+selected hill and back out. Use left and right to switch hills or adjust
+a selected army. N or the right bumper advances a step. Hold Space on
+the map to speed up bot turns. While walking, press Space on a spot to
+place ants or finish a build. Hold Space to gather troops during March
+or Regroup, then press it again at your destination to commit the move.
 Escape or B backs out of a choice, then opens Resume, Controls and Quit.
 While walking, use Start on the controller to open that menu.
 An online game keeps running while that menu is open.

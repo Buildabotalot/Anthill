@@ -1,3 +1,4 @@
+// Authoritative turn rules, movement orders and duel resolution.
 import { defaults, type Species } from './species.ts'
 import { buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
@@ -16,6 +17,8 @@ export interface World {
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
   grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string} | null
+  report:{id:string; taken:number; lost:number}|null
+  taken:number; lost:number
   revision:number; intro:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
 }
 export type Phase = 'harvest'|'build'|'march'|'regroup'|'pile'|'dive'|'brief'|'duel'|'result'|'finished'
@@ -84,7 +87,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const n=owner?(level==='crown'?3:2):level==='crown'?4:level==='slope'?2:1
@@ -145,6 +148,8 @@ function autoPlace(s:World){
   }
 }
 function end(s:World){
+  s.report={id:s.active,taken:s.taken,lost:s.lost}
+  s.taken=s.lost=0
   if(s.turn===s.rounds*s.players.length){
     s.winner=standings(s)[0].id;s.phase='finished';s.revision++
   }else begin(s)
@@ -209,16 +214,30 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
       raid(loser.stock,winner.stock)
     }
   }
+  if(army.id===s.active&&old!==army.id)s.taken++
+  if(army.id===s.active)s.lost+=army.troops.length-kept
+  else if(s.battle)s.lost+=s.battle.armies[0].troops.length
   s.posts[to]={owner:army.id,wall:p.wall,troops:army.troops.slice(0,kept)}
   s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
   s.revision++
 }
+function lifeCount(count:number,biggest:number,defense=0){
+  return Math.max(1,Math.round(5*count/biggest))+defense
+}
+function defense(s:World,from:string,to:string){
+  return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)
+}
+// Forecast the initial two armies before a third colony or an item intervenes.
+export function forecast(s:World,from:string,to:string,count:number){
+  const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
+  if(!post.owner||count>=3*n)return {loss:Math.floor(n/2)}
+  const approach=from==='exile'?from:routes(s,from).get(to)??from
+  return {attack:lifeCount(count,biggest),defend:lifeCount(n,biggest,defense(s,approach,to))}
+}
 export function lives(s:World,army:Army) {
   const {armies,to}=s.battle!
-  const biggest=Math.max(...armies.map(a=>a.troops.length))
-  const baseLives=Math.max(1,Math.round(5*army.troops.length/biggest))
-  const uphill=spots[armies[0].approach??armies[0].from]?.y<spots[to].y
-  return baseLives+(army.from===to?Number(uphill)+Number(s.posts[to].wall):0)
+  return lifeCount(army.troops.length,Math.max(...armies.map(a=>a.troops.length)),
+    army.from===to?defense(s,armies[0].approach??armies[0].from,to):0)
 }
 function fight(s:World){
   const b=s.battle!, [a,d]=b.armies
@@ -264,7 +283,7 @@ export function apply(s:World,id:string,a:Action):boolean {
     army.item=a.index;ok=true
   }
   else if(a.type==='next'&&s.phase==='build'){s.phase='march';ok=true}
-  else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';ok=true}
+  else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';active(s).ant.from='';active(s).ant.count=0;ok=true}
   else if(a.type==='pass'&&['build','march','regroup'].includes(s.phase)){end(s);ok=true}
   else if((a.type==='march'||a.type==='regroup')&&s.phase===a.type || a.type==='join'&&s.phase==='pile')ok=move(s,id,a)
   if(ok){
@@ -313,13 +332,16 @@ export function travel(s:World,inputs:Record<string,WalkInput>){
         ant.crumbs++;c.wait=900;s.revision++
       }
     }
-    if(s.active!==id||s.phase!=='march'||ant.route.length)continue
+    if(s.active!==id||(s.phase!=='march'&&s.phase!=='regroup')||ant.route.length)continue
     const at=standing(ant)
-    if(!at)continue
-    if(input.a&&s.posts[at].owner===id){
+    if(!at||!input.a)continue
+    if(s.phase==='regroup'&&ant.count&&ant.from!==at&&s.posts[at].owner===id){
+      const count=Math.min(ant.count,cap-s.posts[at].troops.length)
+      apply(s,id,{type:'regroup',from:ant.from,to:at,count})
+    }else if(s.posts[at].owner===id){
       if(ant.from!==at){ant.from=at;ant.gather=ant.count=0}
       if(ant.gather++%12===0)ant.count=Math.min(available(s,at),ant.count+1)
-    }else if(ant.count && s.posts[at].owner!==id && destinations(s,ant.from).includes(at)){
+    }else if(s.phase==='march' && ant.count && s.posts[at].owner!==id && destinations(s,ant.from).includes(at)){
       if(apply(s,id,{type:'march',from:ant.from,to:at,count:ant.count}))ant.route=[]
     }
   }

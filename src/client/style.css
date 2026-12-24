@@ -120,5 +120,21 @@ body[data-screen=yard] .area{font-size:1.22em}
 .who{font-size:min(1em,1vw)}
 .post em{bottom:92%;line-height:1}
 @media(min-aspect-ratio:5/3){.detail{bottom:10.9%}.cue{bottom:1em}}
-.nearby{top:18%;max-height:62vh;overflow:auto;pointer-events:auto;font-size:1.14em}
-.nearby button{text-align:left}
+.views,.party{right:2.3em;bottom:1.2em;font-size:1.09em;white-space:nowrap}
+.party{bottom:3.2em}
+.views span{color:#fff9}
+.views .on{color:white;font-weight:600}
+.tip{left:2.8em;bottom:5.3em;max-width:14em;color:var(--dim)}
+.goal{margin-top:.25em}
+.goal span{font-size:1.3em}
+.price svg{width:1.15em;vertical-align:middle}
+.missing svg{filter:brightness(.55) sepia(1) saturate(15) hue-rotate(320deg)}
+.armies{display:flex;align-items:end;justify-content:space-around;gap:1em;flex-wrap:wrap}
+.army{display:grid;font-size:1.15em}
+.army b,.army strong{font-size:1.9em;line-height:1.05}
+.army strong{display:block;font-size:2.6em}
+body[data-screen=walk] .orders{right:2.3em;top:21%;gap:.45em}
+body[data-screen=walk] .stock{bottom:1em;font-size:1.15em}
+body[data-screen=walk] .tip{bottom:4em}
+#ui .post.valid{filter:drop-shadow(0 0 .34em #ffffaa)}
+#ui .post:disabled:not(.chosen){opacity:.69}

@@ -67,8 +67,8 @@ try{
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
   const enemy='spot-'+across+'2'
-  for(const key of [home.slice(0,-1)+'6','place','pass'])await click(a,key)
-  for(const key of [enemy,'place','pass'])await click(b,key)
+  for(const key of [home.slice(0,-1)+'6','place','next','next','pass'])await click(a,key)
+  for(const key of [enemy,'place','next','next','pass'])await click(b,key)
   await a.waitForSelector('.post.valid[data-cmd="'+home+'"]')
   for(const key of [home,'place','next',home,enemy,'less','go'])await click(a,key)
   await Promise.all([screen(a,'duel'),screen(b,'duel')])

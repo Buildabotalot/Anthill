@@ -1,5 +1,6 @@
+// Paint owned ground and links on the same height profile as the walkers.
 import * as T from 'three'
-import { crossings, ids, links, spots } from '../sim/board.ts'
+import { crossings, hills, ids, links, spots } from '../sim/board.ts'
 import { ground, scale } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 import { color } from './art.ts'
@@ -27,6 +28,23 @@ export function territory(scene:T.Scene){
   })
   const paths=links.map(([a,b])=>{
     const u=spots[a],v=spots[b],dx=v.x-u.x,dz=v.z-u.z,d=Math.hypot(dx,dz)
+    // Follow the foot ring. A straight chord through the mound paints
+    // unclaimed slopes and crowns in the color of their neighbors.
+    if(u.hill===v.hill&&u.level==='foot'&&v.level==='foot'){
+      const h=hills[u.hill],angle=(x:number,z:number)=>Math.atan2(x-h.x,z-h.z)
+      const start=angle(u.x,u.z),delta=angle(v.x,v.z)-start
+      const turn=Math.atan2(Math.sin(delta),Math.cos(delta))
+      const radius=(p:typeof u)=>Math.hypot(p.x-h.x,p.z-h.z)
+      const first=radius(u),last=radius(v)
+      const steps=Math.ceil(Math.abs(turn)*36)
+      const ribbon=new T.PlaneGeometry(.62,1,3,steps)
+      const pos=ribbon.getAttribute('position')
+      for(let i=0;i<pos.count;i++){
+        const t=.5-pos.getY(i),r=first+t*(last-first)+pos.getX(i),a=start+t*turn
+        pos.setXYZ(i,h.x+Math.sin(a)*r,0,h.z+Math.cos(a)*r)
+      }
+      return patch(ribbon,.64)
+    }
     return patch(new T.PlaneGeometry(.62,Math.max(.1,d-2.38),3,Math.ceil(d*5))
       .rotateX(-Math.PI/2).rotateY(Math.atan2(dx,dz)).translate((u.x+v.x)/2,0,(u.z+v.z)/2),.64)
   })

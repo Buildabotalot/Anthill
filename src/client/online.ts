@@ -1,3 +1,4 @@
+// Room setup, reconnect, snapshots and local input prediction.
 import { pickAnt, picking } from './picker.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
 import { lobby } from './stage.ts'
@@ -184,7 +185,7 @@ export const inRoom=()=>setup||playing
 export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
 export function networkFrame(now:number){
   if(!model||!target)return
-  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.roam&&!model.battle?walkInputs(assignments,localFocus(),!view.walk):{}
+  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk&&!model.battle?walkInputs(assignments,localFocus(),!view.walk):{}
   for(const id of ids){
     const v=values[id]??{x:0,y:0,a:false}
     pending[id]={...v,a:v.a||!!pending[id]?.a}
@@ -192,7 +193,7 @@ export function networkFrame(now:number){
   const predicted=prediction.advance(now,values)
   if(now-previous>=1000/30-1){
     previous=now
-    for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.roam&&held('Space'),sequence:prediction.sequence});delete pending[id]}
+    for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.walk&&held('Space'),sequence:prediction.sequence});delete pending[id]}
   }
   for(const p of model.players){
     const a=target.players[+p.id].ant

@@ -1,9 +1,9 @@
 const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, lives, newWorld as setupWorld, score, tick, type World } from '../src/sim/world.ts'
+import { apply, forecast, lives, newWorld as setupWorld, score, tick, type World } from '../src/sim/world.ts'
 import { update } from '../src/sim/bots.ts'
-import { base, ids } from '../src/sim/board.ts'
+import { base, ids, spots } from '../src/sim/board.ts'
 
 function set(s:World,i:string,id:string,n:number){s.posts[i]={owner:id,troops:Array(n).fill(1),wall:false}}
 function run(s:World,n:number){for(let i=0;i<n;i++)tick(s)}
@@ -34,6 +34,8 @@ test('march, chain wild captures, leave one behind, connected regroup',()=>{
 test('overrun after six seconds costs half, removes wall and raids home crown',()=>{
   const s=newWorld(2);s.turn=5;s.phase='march';set(s,'p4','0',10);s.posts.p6.wall=true
   s.players[1].stock=[2,5,0,7]
+  assert.deepEqual(forecast(s,'p4','p6',9),{loss:1})
+  assert.deepEqual(forecast(s,'p4','p6',5),{attack:5,defend:5})
   assert.ok(march(s,'p4','p6',9))
   run(s,359)
   assert.equal(s.posts.p6.owner,'1')
@@ -42,6 +44,8 @@ test('overrun after six seconds costs half, removes wall and raids home crown',(
   assert.equal(s.posts.p6.wall,false)
   assert.deepEqual(s.players[1].stock,[1,3,0,4])
   assert.equal(s.fights,1)
+  assert.ok(apply(s,'0',{type:'pass'}))
+  assert.deepEqual(s.report,{id:'0',taken:1,lost:1})
 })
 test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat',()=>{
   const s=newWorld(3);s.turn=5;s.phase='march'
@@ -105,7 +109,9 @@ test('walk, gather, and lead a legal march without spending the champion',()=>{
   s.phase='march';set(s,'g1','0',6)
   for(let n=0;n<60;n++)update(s,['0'],{0:{x:0,y:0,a:true}})
   assert.equal(a.count,5)
-  for(let n=0;n<240&&s.posts.c1.owner!==s.active;n++)update(s,['0'],{0:{x:1,y:0,a:false}})
+  for(let n=0;n<240&&a.x<spots.c1.x*6-1;n++)update(s,['0'],{0:{x:1,y:0,a:false}})
+  assert.equal(s.posts.c1.owner,'')
+  update(s,['0'],{0:{x:0,y:0,a:true}})
   assert.equal(s.posts.c1.owner,'0')
   assert.equal(s.posts.g1.troops.length,1)
   assert.equal(a.count,0)
