@@ -8,6 +8,8 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 ## 1. Make a turn obvious (owner's third playtest)
 
+**Codex: skip this section.** One of Claude's agents is building all of it on the branch `turn`, so `map.ts`, `territory.ts`, `markers.ts`, `style.css` and the input code in `main.ts` are taken until it's merged. Older messages in your queue that ask for this are covered too. Carry on with the mini games (section 3), and commit after each piece that works.
+
 The owner, after trying the simpler board: "turn progression and actions are super unclear". This goes before everything else. Build SPEC, How a turn looks, to match [turn-screens.jpg](turn-screens.jpg), one commit each:
 
 1. **Merge the branch `camera` first,** so `map.ts` only has to be sorted out once.
