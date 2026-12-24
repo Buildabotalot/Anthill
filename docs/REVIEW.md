@@ -55,7 +55,7 @@ Done when no change puts more than a third of itself in one frame, and holding a
 
 1. **Cookie Crumble: hanging back is still the best plan.** Waiting on tiles and stepping off late beat the bot in 67 to 80% of duels at fbc5fef, and two patient players touch just once or twice. Make going after them pay. It's done when no plan in `node docs/audit/probe-plans.ts cookie 60` beats the bot more than 60% of the time.
 2. **Keep every ant in frame** in 3 and 4 player duels, in both games.
-3. **Give the defender a slight edge** (SPEC, A duel, point 6). Sumo already has it: the defender wins 57% with equal lives, so change nothing there. Cookie Crumble is even at 49%. Making the defender about 15% harder to shove there gave 54%. The same change in Sumo gave 80%, so tune each game on its own. A head start did nothing reliable in either game.
+3. **The defender's slight edge is done** (checked at fe09d42). With equal lives the defender wins 57% in Sumo and 55% in Cookie Crumble. Keep both between 53 and 58%.
 4. **Before a duel, make the armies big enough to read.** The rows at the bottom are tiny. Match [battle.jpg](ui/battle.jpg): a huge number and a name on each side. Write "1 ant", not "1 ants".
 
 ## Extra starting troops with 4 players
