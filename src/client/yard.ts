@@ -3,6 +3,7 @@ import { look } from './light.ts'
 import { camera, renderer } from './arena.ts'
 import { ant } from './ant.ts'
 import { Batch, ball, box, color, meadow, pebble, sceneBase, tube } from './art.ts'
+import { dominant,kinds } from '../sim/content.ts'
 import { hills, ids, links, spots } from '../sim/board.ts'
 import { ground, profile, props, scale } from '../sim/walk.ts'
 import { random } from '../sim/random.ts'
@@ -85,7 +86,7 @@ function updatePosts(s:World){
     const c=p.owner?color(p.owner):'#cfb388'
     troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
-    ant(troops,p.owner||'4',x+.49,y+.035,z+.16,.85,.23,0)
+    ant(troops,p.owner||'4',x+.49,y+.035,z+.16,.85,.23,0,kinds[dominant(p.troops)].gear)
     for(let j=1;j<Math.min(4,p.troops.length);j++)
       ant(troops,p.owner||'4',x+Math.cos(j*2)*.57,y+.028,z+Math.sin(j*2)*.57,.92,.17,j)
   }

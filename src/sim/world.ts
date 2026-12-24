@@ -1,3 +1,4 @@
+import { buy, equip } from './content.ts'
 import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { games, type GameId } from './games.ts'
@@ -47,9 +48,11 @@ export function connected(s:World,from:string){
   owned.delete(from)
   return [...owned]
 }
-export function newWorld(seed:number,count=4,rounds=fullRounds):World{
+export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
-  const homes=count===2?['g','s']:corners.slice(0,count)
+  // Rotate the board, keeping two-player starts diagonally opposite.
+  const offset=origin??Math.floor(random({seed})*4)
+  const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),home,stock:[0,0,0,0],items:[],reserve:[],ant:champion(home)}))
   const s:World={seed,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
     timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
@@ -199,6 +202,7 @@ function fight(s:World){
   b.game=s.previous=pick(s,choices)
   const fighters=b.armies.map(army=>{
     const f:Fighter={id:army.id,lives:lives(s,army),speed:1,power:1,shield:0,defender:army.from===b.to,troops:army.troops.length}
+    equip(s,army,f)
     return f
   })
   b.arena=games[b.game].init(fighters,Math.floor(random(s)*4294967296))
@@ -221,6 +225,12 @@ export function apply(s:World,id:string,a:Action):boolean {
   if(s.phase!=='pile'&&id!==s.active)return false
   let ok=false
   if(s.phase==='harvest'&&a.type==='place')ok=place(s,a.to,a.count,a.kind)
+  else if(a.type==='buy'&&s.phase==='build')ok=buy(s,a)
+  else if(a.type==='item'&&s.phase==='pile'){
+    const army=s.battle!.armies.find(b=>b.id===id)
+    if(!army||!Number.isInteger(a.index)||a.index< -1||a.index>=s.players[+id].items.length)return false
+    army.item=a.index;ok=true
+  }
   else if(a.type==='next'&&s.phase==='build'){s.phase='march';ok=true}
   else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';ok=true}
   else if(a.type==='pass'&&['build','march','regroup'].includes(s.phase)){end(s);ok=true}

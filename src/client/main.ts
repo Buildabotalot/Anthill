@@ -17,11 +17,11 @@ let count=4, rounds=fullRounds
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
-const preview=newWorld(16)
+const preview=newWorld(16,4,fullRounds,0)
 preview.players[0].ant.count=3
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
 let title=true
-const opening=newWorld(16)
+const opening=newWorld(16,4,fullRounds,0)
 Object.assign(opening.players[0].ant,{x:-54,z:-30,y:0,facing:2.35,walk:.9})
 function menu(){
   if(title){

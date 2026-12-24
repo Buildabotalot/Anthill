@@ -62,7 +62,7 @@ export const cookie: MiniGame<Arena> = {
     }
     physics(s,inputs,p=>!!under(s,p.x,p.y,p.layer))
     for(const p of s.ants) {
-      if(!alive(p)||p.falling||p.hop||p.drop||p.height>-.0-2*p.layer+.08)continue
+      if(!alive(p)||p.falling||p.hop||p.drop||p.height> -2*p.layer+.08)continue
       const tile=under(s,p.x,p.y,p.layer)
       if(tile&&!tile.breaks)tile.breaks=s.tick+36
     }
@@ -74,7 +74,9 @@ export const cookie: MiniGame<Arena> = {
     const {q,r} = cell(p.x,p.y)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
-    const pursuit=rival&&noise(s,p,130,13)<.76?rival:null
+    // Behind on lives, conserve the remaining hexes and seek connected landing sites.
+    const behind=s.ants.some(other=>other.lives>p.lives)
+    const pursuit=rival&&noise(s,p,130,13)<(behind?.35:.81)?rival:null
     const turn = Math.floor(noise(s,p,35)*6)
     for (let j=0; j<6; j++) {
       const [u,v] = offsets[(turn+j)%6]
@@ -85,11 +87,16 @@ export const cookie: MiniGame<Arena> = {
         if (t.breaks) continue
         const dx = t.x-p.x, dy = t.y-p.y
         const chase=pursuit?Math.hypot(pursuit.x-t.x,pursuit.y-t.y):0
-        const score = (dx*p.vx+dy*p.vy)*0.075 - j*0.25 - k*2.4 - chase*1.32
+        let exits=0
+        if(behind)for(const [a,b] of offsets){
+          const n=index(q+u*k+a,r+v*k+b)
+          if(n>=0&&!s.tiles[n+p.layer*perLayer].breaks)exits++
+        }
+        const score = exits*.48 + (dx*p.vx+dy*p.vy)*0.075 - j*0.25 - k*2.4 - chase*1.32
         if (score > best) { best = score; x=dx; y=dy; jump=k===2 }
       }
     }
-    if (noise(s,p,65,123) < 0.18) return stick(p.vx,p.vy)
-    return stick(x,y,jump || (best === -Infinity && !p.cooldown))
+    if (noise(s,p,65,123) < (behind?.055:.21)) return stick(p.vx,p.vy)
+    return stick(x,y,jump || (!p.cooldown && (best === -Infinity || behind && p.edge>0)))
   }
 }

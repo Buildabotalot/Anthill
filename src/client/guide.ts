@@ -1,4 +1,5 @@
 import './style.css'
+import { kinds } from '../sim/content.ts'
 import * as T from 'three'
 import { ant } from './ant.ts'
 import { Batch, sceneBase } from './art.ts'
@@ -12,8 +13,8 @@ const stand=new T.Mesh(new T.CylinderGeometry(2.6,2.9,.4,80),new T.MeshStandardM
 stand.position.y=-.21;stand.receiveShadow=true;scene.add(stand)
 let id=0,kind=0,angle=1,spin=true
 const names=['Fire ant','Steel blue ant','Honey ant','Carpenter ant']
-const castes=['Champion','Harvester','Scout','Soldier','Engineer']
-const gear=['','leaf','runner','helmet','bark']
+const castes=['Champion',...kinds.map(k=>k.troop)]
+const gear=['',...kinds.map(k=>k.gear)]
 function controls(){
   show('guide',`<div class="hint" style="top:18px;bottom:auto"><a href="/">← Ant Hill</a> &nbsp; ${names.map((n,i)=>`<button data-id="${i}">${n}</button>`).join(' ')}</div>
     <section class="hint" style="text-align:center"><h2>${names[id]} · ${castes[kind]}</h2>${castes.map((n,i)=>`<button class="${i===kind?'primary':''}" data-kind="${i}">${n}</button>`).join(' ')} <button data-spin>${spin?'Pause':'Spin'}</button></section>`)

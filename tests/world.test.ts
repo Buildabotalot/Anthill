@@ -1,6 +1,7 @@
+const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, lives, newWorld, score, tick, type World } from '../src/sim/world.ts'
+import { apply, lives, newWorld as setupWorld, score, tick, type World } from '../src/sim/world.ts'
 import { update } from '../src/sim/bots.ts'
 import { base, ids } from '../src/sim/board.ts'
 

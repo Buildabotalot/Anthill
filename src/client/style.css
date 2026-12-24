@@ -65,3 +65,9 @@ body[data-screen=online] #ui:before,body[data-screen=room] #ui:before,body[data-
 body[data-screen=online] .center,body[data-screen=room] .center{font-size:1.32em}
 body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,transparent 23%,transparent 77%,#100601aa),linear-gradient(0deg,#10060199,transparent 15%,transparent 85%,#10060166)}
 @media(max-width:900px){.scores,.orders{font-size:1em}.row{gap:.7em}.big{font-size:1.3em}.orders{right:1em;width:14vw}.scores{left:1em}.post{font-size:1.3em}.hint{font-size:1em}}
+.orders button small{display:block;font-size:.69em;color:var(--dim)}
+.orders button.primary{font-weight:600;font-size:1.35em}
+.stock{gap:1em}
+.stock small{font-size:.68em}
+.stock span{pointer-events:auto}
+.player{font-weight:600}

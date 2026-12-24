@@ -37,11 +37,13 @@ try {
   await page.waitForSelector('body[data-screen=yard]')
   assert.equal(await page.locator('.post').count(),38)
   await shot('yard')
-  await click('spot-g2')
+  const home=(await page.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
+  const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
+  await click(home)
   await click('place')
   await click('next')
-  await click('spot-g2')
-  await click('spot-w2')
+  await click(home)
+  await click('spot-'+across+'2')
   await click('less')
   await click('go')
   await page.waitForSelector('body[data-screen=pile]')

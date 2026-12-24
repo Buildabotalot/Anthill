@@ -1,3 +1,4 @@
+import { affordable,targets } from './content.ts'
 import { cap, spots } from './board.ts'
 import { active, apply, available, connected, joinOptions, neighbors, placements, sources, tick, travel,
   type Action, type World } from './world.ts'
@@ -30,7 +31,23 @@ export function decision(s:World):Action {
     const kind=g.kind<0?p.stock.indexOf(Math.min(...p.stock)):g.kind
     return {type:'place',to,count:to?Math.min(g.count,cap-s.posts[to].troops.length):0,kind}
   }
-  if(s.phase==='build')return {type:'next'}
+  if(s.phase==='build'){
+    if(s.steps<8){
+      const kind=p.stock.indexOf(Math.max(...p.stock))
+      for(const build of ['rush','wall','dig','power','recruit']){
+        if(!affordable(s,build,kind))continue
+        if(build==='rush'||build==='power')return {type:'buy',build,kind,from:'',to:''}
+        const list=targets(s,build,kind)
+        if(!list.length)continue
+        const first=choose(s,list,i=>front(s,i))
+        if(build==='dig'){
+          const to=choose(s,targets(s,build,kind,first),i=>s.posts[i].owner===p.id?-9:0)
+          if(to)return {type:'buy',build,kind,from:first,to}
+        }else return {type:'buy',build,kind,from:'',to:first}
+      }
+    }
+    return {type:'next'}
+  }
   if(s.phase==='march'){
     let best=-Infinity,action:Action={type:'next'}
     for(const from of p.reserve.length?['exile']:sources(s,s.active)){
@@ -58,6 +75,7 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
   if(s.phase==='pile'&&s.timer===260){
     for(const {id} of s.players){
       if(humans.includes(id))continue
+      if(s.players[+id].items.length&&s.battle!.armies.some(a=>a.id===id))apply(s,id,{type:'item',index:0})
       const from=choose(s,joinOptions(s,id),i=>available(s,i))
       if(from && random(s)<.56)apply(s,id,{type:'join',from,to:s.battle!.to,count:available(s,from)})
     }
