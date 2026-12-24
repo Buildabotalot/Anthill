@@ -79,8 +79,13 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
 }
 type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'action'
 export const held=(code:string)=>keys.has(code)
+const steppers=new WeakMap<HTMLElement,(step:number)=>void>()
+export function stepChoice(button:HTMLElement,change:(step:number)=>void){
+  steppers.set(button,change)
+}
 export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)=>boolean){
   let focus='',screen='',heldPad='',repeat=0
+  let opener:{screen:string;id:string}|undefined
   const id=(el:HTMLElement)=>el.dataset.cmd||el.dataset.game||el.id||el.getAttribute('href')||''
   const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')]
     .filter(el=>el.offsetWidth&&el.offsetHeight)
@@ -91,7 +96,14 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   }
   function sync(){
     const key=document.body.dataset.screen+'-'+(document.querySelector('main')?.dataset.step??'')
-    if(key!==screen){screen=key;focus=''}
+    if(key!==screen){
+      // Returning from a picker or pause should restore the invoking control.
+      const overlay=document.body.dataset.screen
+      if(overlay==='picker'||overlay==='pause')opener={screen,id:focus}
+      focus=opener?.screen===key?opener.id:''
+      if(overlay!=='picker'&&overlay!=='pause')opener=undefined
+      screen=key
+    }
     const list=controls()
     const current=list.find(e=>focus&&id(e)===focus)??list.find(e=>e.matches('[data-main]'))??
       list.find(e=>e.matches('.post.valid,.primary'))??list[0]
@@ -100,6 +112,8 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   }
   function key(dir:Direction){
     const el=enabled()?sync():null
+    const adjust=el&&steppers.get(el)
+    if(adjust&&(dir==='left'||dir==='right')){adjust(dir==='left'?-1:1);return}
     if(handle(dir,el?id(el):'')||!el)return
     if(dir==='enter'){
       if(el instanceof HTMLInputElement)el.focus()
@@ -110,9 +124,11 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     if(!dx&&!dy)return
     const box=el.getBoundingClientRect()
     let best=Infinity,target:HTMLElement|undefined
-    for(const other of controls()){
+    const options=controls()
+    for(const other of options){
       if(other===el)continue
       const r=other.getBoundingClientRect()
+      if(r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth)continue
       const x=r.x-box.x+(r.width-box.width)/2,y=r.y-box.y+(r.height-box.height)/2
       const along=x*dx+y*dy,cross=Math.abs(x*dy-y*dx)
       if(along<4)continue
@@ -121,18 +137,24 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     }
     if(target)select(target)
   }
-  addEventListener('pointermove',e=>{
-    if(!enabled()||!(e.movementX||e.movementY))return
-    const el=(e.target as HTMLElement).closest<HTMLElement>('button:enabled,a,input')
+  function point(e:Event){
+    if(!enabled()||!(e.target instanceof Element))return
+    const el=e.target.closest<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')
     if(el)select(el)
-  })
+  }
+  addEventListener('pointermove',e=>{if(e.movementX||e.movementY)point(e)})
+  addEventListener('pointerdown',point)
+  addEventListener('focusin',point)
   const codes:Record<string,Direction>={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
     ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Escape:'back',Enter:'enter',KeyV:'view',KeyN:'next'}
   addEventListener('keydown',e=>{
     const target=e.target as HTMLElement
     if(target.matches('input')){
-      if(e.code==='Enter'||e.code==='Escape'){e.preventDefault();target.blur()}
-      return
+      // Leave typing and horizontal caret movement to editable names.
+      if(e.code==='Enter'||e.code==='Escape'){e.preventDefault();target.blur();return}
+      if(!target.matches('[readonly]')&&e.code!=='ArrowUp'&&e.code!=='ArrowDown')return
+      if(!e.code.startsWith('Arrow'))return
+      target.blur()
     }
     const dir=codes[e.code]
     if(!dir||e.metaKey||e.ctrlKey||e.altKey)return

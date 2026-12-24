@@ -7,6 +7,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
   args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]})
 try{
     const page=await browser.newPage({viewport:{width:1280,height:720}})
+    page.setDefaultTimeout(60000)
     const errors:string[]=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.route('http://ant.test/**',r=>{
@@ -19,6 +20,27 @@ try{
         index:0,axes:[0,0],buttons:Array.from({length:16},(_,i)=>({pressed:document.body?.dataset.pad===String(i)}))
       }]})
     })
+  // A name field keeps its horizontal caret. Vertical arrows leave the
+  // editor and continue from the field, even after the room is resized.
+  await page.goto('http://ant.test/')
+  await page.waitForSelector('[data-cmd=host].picked')
+  await page.keyboard.press('Enter')
+  await page.locator('#name3').fill('Fern')
+  await page.keyboard.press('ArrowLeft')
+  assert.ok(await page.locator('#name3:focus').count())
+  await page.keyboard.press('ArrowUp')
+  await page.waitForSelector('[data-cmd=speciesSeat-3].picked')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('body[data-screen=picker] .picked')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('[data-cmd=speciesSeat-3].picked')
+  await page.locator('[data-cmd=capacity]').focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.getByText('3 colonies',{exact:true}).waitFor()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForSelector('[data-cmd=capacity].picked')
+  assert.equal(await page.inputValue('#name3'),'Fern')
+  console.log('Room name, species return and bidirectional capacity passed')
   for(const pad of [false,true]){
     await page.goto('http://ant.test/')
     async function press(key:string){

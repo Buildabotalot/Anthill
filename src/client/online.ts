@@ -7,7 +7,7 @@ import { project } from './yard.ts'
 import { blendTilt } from './blend.ts'
 import { Prediction } from './prediction.ts'
 import { show } from './arena.ts'
-import { beginDuel, held, devices, inputs, walkInputs } from './input.ts'
+import { beginDuel, stepChoice, held, devices, inputs, walkInputs } from './input.ts'
 import { applyWalkingButton, button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
 import type { WalkInput } from '../sim/walk.ts'
@@ -67,6 +67,12 @@ function rememberNames(){
     if(field)draft[i]=field.value
   }
 }
+function resizeRoom(step:number){
+  rememberNames()
+  max=2+(max-2+step+3)%3
+  assignments=Array.from({length:max},(_,i)=>assignments[i]??0)
+  form()
+}
 function form(note=''){
   rememberNames()
   show('online',`<div class="tl"><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
@@ -76,6 +82,8 @@ function form(note=''){
     ${invite?'':`<div class="tr stack big">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}</div>`}
     <div class="bl big room-help">${escape(note)||'Choose controls for each local player. Leave open seats for friends or bots.'}</div>
     <h2 class="br">${button('connect',invite?'Join room':'Create room','primary')}</h2>`)
+  const capacity=document.querySelector<HTMLElement>('[data-cmd=capacity]')
+  if(capacity)stepChoice(capacity,resizeRoom)
 }
 function waiting(){
   show('room',`<div class="tl"><h2>Room ${code}</h2>${button('copy','Copy link','big')}</div>
@@ -164,9 +172,7 @@ export function roomCommand(cmd:string){
     form()
   }else if(cmd==='length'){rounds=rounds===fullRounds?quickRounds:fullRounds;form()}
   else if(cmd==='capacity'){
-    max=max===4?2:max+1
-    assignments=Array.from({length:max},(_,i)=>assignments[i]??0)
-    form()
+    resizeRoom(1)
   }else if(cmd==='copy'){
     const field=document.querySelector<HTMLInputElement>('#invite')!
     field.select()
