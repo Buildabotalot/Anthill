@@ -1,7 +1,8 @@
 // Free walking uses the same ground and stepped inputs as a real match.
 import test from 'node:test'
+import { PerspectiveCamera } from 'three'
 import { blend, remember } from '../src/client/blend.ts'
-import { clearAngle, frameAnt } from '../src/client/follow.ts'
+import { clearAngle, followAnt, frameAnt, lookAhead, lookAround, resetView, steer, view3 } from '../src/client/follow.ts'
 import assert from 'node:assert/strict'
 import { hills, spots } from '../src/sim/board.ts'
 import { champion, followers, ground, props, scale, walk } from '../src/sim/walk.ts'
@@ -107,4 +108,27 @@ test('drawing blends between steps, turns the short way, cuts on a respawn and l
   assert.equal(s.players[1].ant.x,now.s.players[1].ant.x)
   settle()
   assert.deepEqual({s,duel},now)
+})
+test('looking around turns the same at any frame rate, and C swings behind the ant until you look yourself',()=>{
+  const camera=new PerspectiveCamera(),a=champion('g')
+  let time=1000
+  const frames=(hz:number,seconds:number)=>{for(let i=0;i<Math.round(hz*seconds);i++)followAnt(camera,a,time+=1/hz)}
+  const turns=[60,120].map(hz=>{
+    resetView(0);frames(hz,1)
+    steer(1,1);frames(hz,1)
+    steer(0,0);frames(hz,.5)
+    return view3.yaw
+  })
+  assert.ok(turns[0]>1.9&&turns[0]<2.4&&Math.abs(turns[0]-turns[1])<.03,String(turns))
+  assert.ok(view3.tilt>.3&&view3.tilt<=.32)
+  const off=()=>Math.acos(Math.cos(a.facing+Math.PI-view3.yaw))
+  assert.ok(off()>1.9)
+  lookAhead();frames(60,.4)
+  assert.ok(off()<.1&&view3.tilt<.02)
+  resetView(2);frames(60,.1)
+  lookAhead();frames(60,.05)
+  lookAround(.1,0)
+  const held=view3.yaw
+  frames(60,.5)
+  assert.equal(view3.yaw,held)
 })

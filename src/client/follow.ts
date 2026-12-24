@@ -9,12 +9,26 @@ export const view3={yaw:0,tilt:0}
 // Wider than the map's lens, so a close camera still takes in a whole hill.
 export const lens=54
 let touched=-9,now=0,distance=0,eyeY=0,foot=0,going=0
-const aim={at:0,speed:0},lift={at:0,speed:0}
-export function resetView(yaw:number){view3.yaw=yaw;view3.tilt=0;touched=-9;distance=0}
+const aim={at:0,speed:0},lift={at:0,speed:0},swing={at:0,speed:0}
+// What the keys or the stick ask for, from -1 to 1, and how fast the view is turning so far.
+const ask={turn:0,tilt:0},pace={turn:0,tilt:0}
+let ahead=0
+export function resetView(yaw:number){view3.yaw=yaw;view3.tilt=0;touched=-9;distance=ahead=0}
 // Turn and tilt by hand. The camera leaves you alone for a second afterwards.
 export function lookAround(turn:number,tilt:number){
   if(!turn&&!tilt)return
-  view3.yaw+=turn;view3.tilt=clamp(view3.tilt+tilt,-.4,.32);touched=now
+  view3.yaw+=turn;view3.tilt=clamp(view3.tilt+tilt,-.4,.32);touched=now;ahead=0
+}
+// Turn and tilt at a steady speed while a key or stick is held.
+export function steer(turn:number,tilt:number){ask.turn=turn;ask.tilt=tilt}
+// Swing round behind the ant, quickly but not at once.
+export function lookAhead(){ahead=.4;swing.speed=0;touched=-9}
+function turnByHand(dt:number){
+  const top={turn:2.16,tilt:.84},near=(ask.tilt>0?.32-view3.tilt:view3.tilt+.4)/.1
+  const goal={turn:ask.turn*top.turn,tilt:ask.tilt*top.tilt*clamp(near,0,1)}
+  // Up to speed in .12 s, and slower over the last bit of tilt, so neither end is a jolt.
+  for(const k of ['turn','tilt'] as const)pace[k]+=clamp(goal[k]-pace[k],-top[k]*dt/.12,top[k]*dt/.12)
+  lookAround(pace.turn*dt,pace.tilt*dt)
 }
 // The lowest angle from the ant to a lens this far back that clears the ground, starting from the one asked for.
 export function clearAngle(x:number,y:number,z:number,yaw:number,distance:number,angle:number){
@@ -25,15 +39,15 @@ export function clearAngle(x:number,y:number,z:number,yaw:number,distance:number
   }
   return Math.min(1.5,angle)
 }
-// Tilt gently before a slope and stay tilted across a ledge, by asking a little ahead and behind the ant too.
+// Tilt gently before a slope and stay tilted across a ledge, by asking one and two units ahead of the ant too.
 // No hillside needs more than .92. A steeper answer is the side of a prop, which can wait until the ant is there.
 function steadyAngle(x:number,y:number,z:number,yaw:number,distance:number,angle:number){
   const here=clearAngle(x,y,z,yaw,distance,angle)
-  const [a,b,c,d]=[-2,-1,.5,1].map(k=>{
-    const px=x+k*Math.sin(yaw),pz=z+k*Math.cos(yaw),need=clearAngle(px,height(px,pz),pz,yaw,distance,angle)
+  const [near,far]=[1,2].map(k=>{
+    const px=x-k*Math.sin(yaw),pz=z-k*Math.cos(yaw),need=clearAngle(px,height(px,pz),pz,yaw,distance,angle)
     return need>.92?here:need
   })
-  return clearAngle(x,y,z,yaw,distance,(Math.max(a,b,here)+Math.max(b,here,c)+Math.max(here,c,d))/3)
+  return clearAngle(x,y,z,yaw,distance,(Math.max(here,near,far)+Math.max(here,near)+here)/3)
 }
 // How far back, how high and which way to look so the ant and the ground rising ahead of it are both in frame.
 export function frameAnt(x:number,y:number,z:number,yaw:number,party:boolean,tilt=0,room=.78){
@@ -49,9 +63,9 @@ export function frameAnt(x:number,y:number,z:number,yaw:number,party:boolean,til
 // How far in front of the lens the ant is, along the ground. The grass in between lies down.
 export const antAhead=()=>(distance||2.6)*Math.cos(lift.at)+.4
 // A spring that never overshoots. It starts gently, where plain easing starts with a jerk.
-function spring(s:{at:number;speed:number},to:number,dt:number,cut:boolean){
+function spring(s:{at:number;speed:number},to:number,rate:number,dt:number,cut:boolean){
   if(cut){s.at=to;s.speed=0;return}
-  const rate=5,off=s.at-to,push=(s.speed+rate*off)*dt,fade=Math.exp(-rate*dt)
+  const off=s.at-to,push=(s.speed+rate*off)*dt,fade=Math.exp(-rate*dt)
   s.at=to+(off+push)*fade;s.speed=(s.speed-rate*push)*fade
 }
 export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
@@ -62,18 +76,23 @@ export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
   const land=height(x,z)
   foot=cut||a.y/scale<land+.01?a.y/scale:Math.min(foot,a.y/scale)
   const y=Math.max(land,foot)
-  const pace=Math.min(1,Math.hypot(a.vx,a.vz)/14)
+  const speed=Math.min(1,Math.hypot(a.vx,a.vz)/14)
   // Keep swinging in behind for a moment after the ant stops.
-  going=Math.max(pace,going-1.2*Math.max(0,dt))
-  if(!cut&&going>.1&&time-touched>1){
-    const off=wrap(a.facing+Math.PI-view3.yaw)
+  going=Math.max(speed,going-1.2*Math.max(0,dt))
+  if(!cut)turnByHand(dt)
+  const off=wrap(a.facing+Math.PI-view3.yaw),free=clamp((time-touched-1)/.5,0,1)
+  if(ahead>0&&!cut){
+    ahead-=dt
+    swing.at=view3.yaw;spring(swing,view3.yaw+off,15,dt,false);view3.yaw=swing.at
+    view3.tilt*=Math.exp(-10*dt)
+  }else if(!cut&&going>.1){
     // Running at the lens doesn't spin it round, unless the ant is walking itself somewhere.
-    view3.yaw+=(a.route.length?clamp(off,-1,1)*2.4:Math.sin(off)*1.7)*going*dt
-    view3.tilt*=Math.exp(-2*dt)
+    view3.yaw+=(a.route.length?clamp(off,-1,1)*2.4:Math.sin(off)*1.2)*going*free*dt
+    view3.tilt*=Math.exp(-2*free*dt)
   }
   // Looking up or down by hand skips the springs, so it answers at once.
   const tilt=view3.tilt,want=frameAnt(x,y,z,view3.yaw,party,tilt)
-  spring(aim,want.aim-tilt,dt,cut);spring(lift,want.angle+tilt*.55,dt,cut)
+  spring(aim,want.aim-tilt,5,dt,cut);spring(lift,want.angle+tilt*.55,5,dt,cut)
   distance+=(want.distance-distance)*ease(2.5);eyeY+=(y-eyeY)*ease(12)
   const angle=clearAngle(x,eyeY,z,view3.yaw,distance,lift.at-tilt*.55),back=distance*Math.cos(angle),look=aim.at+tilt
   const sx=Math.sin(view3.yaw),sz=Math.cos(view3.yaw)
