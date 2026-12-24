@@ -1,3 +1,4 @@
+import { boostTicks } from './content.ts'
 import { release } from './physics.ts'
 import { DT, HZ, random, type Stream } from './random.ts'
 
@@ -39,6 +40,8 @@ export interface Tile { x: number; y: number; layer: number; breaks: number }
 export interface Arena extends Stream {
   tick: number
   ants: Ant[]
+  // Score games use lives for their starting advantage, then rank by score.
+  scores?: Record<string, number>
   radius: number
   tiles: Tile[]
   effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
@@ -48,7 +51,7 @@ export function stick(x: number, y: number, a = false): Input {
   const len = Math.max(1, Math.sqrt(x*x + y*y))
   return { x: x / len, y: y / len, a }
 }
-export function arena(fighters: Fighter[], seed: number, radius: number): Arena {
+export function arena(fighters: Fighter[], seed: number, radius: number, startScore?: (fighter:Fighter)=>number): Arena {
   if (fighters.length < 2 || fighters.length > 4 || new Set(fighters.map(f => f.id)).size !== fighters.length)
     throw new Error('Need 2–4 distinct fighters')
   const stream = { seed }
@@ -60,7 +63,9 @@ export function arena(fighters: Fighter[], seed: number, radius: number): Arena 
       height:0,vh:0,falling:false,edge:0,buffer:0, cooldown: 0, dash: 0, layer: 0, hop: 0, drop: 0, stun: 0, pressed: false,
       brain: Math.floor(random(stream) * 0x7fffffff) }
   })
-  return { seed: stream.seed, tick: 0, radius, ants, tiles: [], effects: [] }
+  const state:Arena={ seed: stream.seed, tick: 0, radius, ants, tiles: [], effects: [] }
+  if(startScore)state.scores=Object.fromEntries(fighters.map(f=>[f.id,startScore(f)]))
+  return state
 }
 export function startTick(s: Arena) {
   ++s.tick
@@ -82,27 +87,40 @@ export function loseLife(s: Arena, p: Ant) {
   p.vx = p.vy = p.dash = p.stun = p.hop = p.drop = 0
 }
 export function speed(s: Arena, p: Ant) {
-  return p.speed * (s.tick <= 8 * HZ ? p.boostSpeed ?? 1 : 1)
+  return p.speed * (s.tick <= boostTicks ? p.boostSpeed ?? 1 : 1)
+}
+export function power(s: Arena, p: Ant) {
+  return p.power * (s.tick <= boostTicks ? p.boostPower ?? 1 : 1)
 }
 export function size(s: Arena, p: Ant) {
-  return s.tick <= 8 * HZ ? p.boostSize ?? 1 : 1
+  return s.tick <= boostTicks ? p.boostSize ?? 1 : 1
 }
 export const alive = (p: Ant) => p.lives > 0 && !p.respawn
 export function over(s: Arena) {
   return s.tick >= 30 * HZ || s.ants.filter(p => p.lives > 0).length <= 1
 }
 export function result(s: Arena): Result {
-  const sorted = [...s.ants].sort((a,b) => b.lives - a.lives || b.deadAt - a.deadAt ||
-    Number(!!b.defender) - Number(!!a.defender) || (a.troops ?? a.initial) - (b.troops ?? b.initial))
-  return { ranking: sorted.map(p => p.id),
-    health: Object.fromEntries(sorted.map(p => [p.id, p.lives / p.initial])) }
+  const scores=s.scores
+  const sorted=[...s.ants].sort((a,b)=>{
+    const lead=scores ? scores[b.id]-scores[a.id] : b.lives-a.lives || b.deadAt-a.deadAt
+    return lead || Number(!!b.defender)-Number(!!a.defender) || (a.troops??a.initial)-(b.troops??b.initial)
+  })
+  const ranking=sorted.map(p=>p.id)
+  if(!scores)return {ranking,health:Object.fromEntries(sorted.map(p=>[p.id,p.lives/p.initial]))}
+  const [winner,runnerUp]=ranking
+  const best=scores[winner]
+  const margin=best>0 ? (best-scores[runnerUp])/best : 0
+  const health=Object.fromEntries(ranking.map(id=>[id,0]))
+  // The defender or smaller army can win a 0–0 tie. It keeps the minimum share.
+  health[winner]=Math.max(.2,Math.min(1,margin))
+  return {ranking,health}
 }
 // Bots sample the same snapshot as humans. Decisions stay constant for a few ticks.
 export function noise(s: Arena, p: Ant, period: number, salt = 0) {
   const stream = { seed: p.brain ^ Math.imul(Math.floor(s.tick / period), 2654435761) ^ salt }
   return random(stream)
 }
-export function stepDuel(game: MiniGame<Arena>, s: Arena, human: Record<string, Input>) {
+export function stepDuel<S extends Arena>(game: MiniGame<S>, s: S, human: Record<string, Input>) {
   if (game.over(s)) return
   const inputs: Record<string, Input> = {}
   for (const p of s.ants) inputs[p.id] = human[p.id] ?? (alive(p) ? game.bot(s, p.id) : idle)

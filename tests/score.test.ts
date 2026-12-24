@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { arena, result, stepDuel, type Arena, type MiniGame } from '../src/sim/mini.ts'
+import { games } from '../src/sim/games.ts'
+import { apply, newWorld, tick } from '../src/sim/world.ts'
+import { DT } from '../src/sim/random.ts'
+
+const entrants=[5,3,2,1].map((lives,i)=>({
+  id:String(i),lives,speed:1,power:1,shield:0,troops:lives,defender:i===1
+}))
+
+test('only the two milestone games are selectable',()=>{
+  assert.deepEqual(Object.keys(games),['sumo','cookie'])
+})
+
+test('starting points, banked crumbs and race delays use the equipped life count',()=>{
+  const points=arena(entrants,9,8,f=>Math.floor(f.lives/2))
+  assert.deepEqual(points.scores,{0:2,1:1,2:1,3:0})
+  const crumbs=arena(entrants,9,8,f=>f.lives-1)
+  assert.deepEqual(crumbs.scores,{0:4,1:2,2:1,3:0})
+  const race=arena(entrants,9,8,()=>0)
+  const first=Math.max(...race.ants.map(p=>p.initial))
+  assert.deepEqual(race.ants.map(p=>Math.round((first-p.initial)*.4/DT)),[0,48,72,96])
+  race.scores={0:12.5,1:25,2:10,3:40}
+  assert.equal(result(race).health[3],.375)
+})
+
+test('score health uses only the runner-up, clamps close wins and breaks ties deterministically',()=>{
+  const s=arena(entrants,17,8,()=>0)
+  assert.deepEqual(result(s),{ranking:['1','3','2','0'],health:{0:0,1:.2,2:0,3:0}})
+  s.scores={0:10,1:3,2:10,3:8}
+  assert.equal(result(s).ranking[0],'2')
+  assert.equal(result(s).health[2],.2)
+  s.scores[2]=9
+  assert.equal(result(s).health[0],.2)
+  s.scores={0:10,1:0,2:0,3:0}
+  assert.equal(result(s).health[0],1)
+})
+
+// Exercise the plugin boundary without registering an unfinished mini game.
+interface Probe extends Arena { held:number; released:number; choice:number }
+const probe:MiniGame<Probe>={
+  id:'probe',name:'Probe',category:'shoot',howTo:'Hold then release',seconds:1,
+  init:(fighters,seed)=>({...arena(fighters,seed,8,()=>0),held:0,released:0,choice:0}),
+  bot:()=>({x:-1,y:0,a:false}),
+  step(s,inputs){
+    s.tick++
+    if(inputs[0].a)s.held++
+    else if(s.held){s.released=s.held;s.held=0}
+    s.choice=inputs[1].x
+  },
+  over:s=>s.tick>=60,
+  result
+}
+test('the shared runner carries game-specific JSON, held buttons, releases and stick-only bots',()=>{
+  const registered:MiniGame<Arena>=probe
+  for(const n of [2,3,4]){
+    const s=probe.init(entrants.slice(0,n),123)
+    for(let i=0;i<48;i++)stepDuel(registered,s,{0:{x:0,y:-1,a:true}})
+    stepDuel(registered,s,{0:{x:0,y:-1,a:false}})
+    assert.equal(s.released,48)
+    assert.equal(s.choice,-1)
+    assert.deepEqual(JSON.parse(JSON.stringify(s)),s)
+  }
+})
+
+test('a score margin resolves a map duel and retains the correct number of troops',()=>{
+  const s=newWorld(12,4,8,0)
+  s.posts.g2.troops=Array(6).fill(2)
+  s.turn=5;s.phase='march'
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:5}))
+  for(let t=0;t<630;t++)tick(s)
+  const match=s.battle!.arena!
+  match.scores={0:10,3:5}
+  match.tick=2100
+  tick(s)
+  assert.equal(s.phase,'result')
+  assert.deepEqual(s.last,{to:'w2',id:'0',kept:3,mode:'duel'})
+})

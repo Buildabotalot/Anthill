@@ -31,7 +31,8 @@ runs Vite, with rooms proxied to the game server at port 8787.
 Use M to switch views. Escape cancels a selection or leaves practice.
 Place troops on a highlighted spot. Pick a build or advance to March.
 Select a source and a target reachable through friendly spots, adjust the
-number, then confirm. In three-player games puddles block the direct
+number, then confirm. With three or four colonies, only wild spots can be
+attacked in round one. In three-player games puddles block the direct
 paths from Garden to Woodpile and from Picnic to Sandbox.
 An attacking army leaves at least one ant at home. Regroup once or end
 the turn. Other colonies can join a contested spot for six seconds.

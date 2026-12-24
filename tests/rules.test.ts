@@ -41,7 +41,7 @@ test('harvest: a colony with room still gets 3 troops when the hill that made th
 
 test('march stops at the first rival, and the final edge sets the uphill bonus',()=>{
   const s=newWorld(12,4,8,0)
-  s.phase='march'
+  s.turn=5;s.phase='march'
   put(s,'g6','0',8)
   put(s,'c1','0',2)
   put(s,'c5','1',5)
@@ -52,6 +52,7 @@ test('march stops at the first rival, and the final edge sets the uphill bonus',
 test('puddles close both direct crossings only with three players',()=>{
   for(const count of [2,3,4]){
     const s=newWorld(19,count,8,0)
+    s.turn=count+1
     for(const [a,b] of [['g2','w2'],['p2','s2']]){
       assert.equal(neighbors(s,a).includes(b),count!==3)
       assert.equal(neighbors(s,b).includes(a),count!==3)
@@ -74,4 +75,23 @@ test('orders are seeded permutations, stable across rounds and independent of se
     }
   }
   assert.ok(orders.size>12)
+})
+
+test('truce blocks rival orders and overrun attempts only in round one for 3–4 players',()=>{
+  for(const n of [2,3,4]){
+    const s=newWorld(13,n,8,0)
+    s.phase='march'
+    put(s,'g1','0',9)
+    put(s,'c1','1',2)
+    const attack={type:'march',from:'g1',to:'c1',count:7} as const
+    assert.ok(destinations(s,'g1').includes('b3'))
+    assert.equal(destinations(s,'g1').includes('c1'),n===2)
+    assert.equal(apply(s,'0',attack),n===2)
+    if(n===2)continue
+    assert.equal(s.posts.g1.troops.length,9)
+    s.turn=n
+    assert.equal(apply(s,'0',attack),false)
+    s.turn=n+1
+    assert.ok(apply(s,'0',attack))
+  }
 })

@@ -57,7 +57,11 @@ try{
   await Promise.all([screen(a,'yard'),screen(b,'yard')])
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
-  for(const key of [home,'place','next',home,'spot-'+across+'2','less','go'])await click(a,key)
+  const enemy='spot-'+across+'2'
+  for(const key of [home.slice(0,-1)+'6','place','pass'])await click(a,key)
+  for(const key of [enemy,'place','pass'])await click(b,key)
+  await a.waitForSelector('.post.valid[data-cmd="'+home+'"]')
+  for(const key of [home,'place','next',home,enemy,'less','go'])await click(a,key)
   await Promise.all([screen(a,'duel'),screen(b,'duel')])
   if(!server){
     assert.match(await a.locator('.tl').innerText(),/Oak/)

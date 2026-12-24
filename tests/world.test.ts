@@ -32,7 +32,7 @@ test('march, chain wild captures, leave one behind, connected regroup',()=>{
   assert.equal(s.turn,2)
 })
 test('overrun after six seconds costs half, removes wall and raids home crown',()=>{
-  const s=newWorld(2);s.phase='march';set(s,'p4','0',10);s.posts.p6.wall=true
+  const s=newWorld(2);s.turn=5;s.phase='march';set(s,'p4','0',10);s.posts.p6.wall=true
   s.players[1].stock=[2,5,0,7]
   assert.ok(march(s,'p4','p6',9))
   run(s,359)
@@ -44,7 +44,7 @@ test('overrun after six seconds costs half, removes wall and raids home crown',(
   assert.equal(s.fights,1)
 })
 test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat',()=>{
-  const s=newWorld(3);s.phase='march'
+  const s=newWorld(3);s.turn=5;s.phase='march'
   set(s,'c1','0',8);set(s,'c5','1',2);set(s,'c3','2',4);set(s,'c6','3',5)
   s.posts.c5.wall=true
   assert.ok(march(s,'c1','c5',7))

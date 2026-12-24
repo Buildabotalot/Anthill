@@ -1,5 +1,6 @@
+import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
-import { alive, idle, loseLife, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
+import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
 import { DT } from './random.ts'
 
 await R.init()
@@ -11,7 +12,7 @@ function build(s:Arena){
     const body=world.createRigidBody(R.RigidBodyDesc.dynamic()
       .setTranslation(p.x,p.height,p.y).lockRotations().setCanSleep(false))
     const hull=world.createCollider(R.ColliderDesc.ball(.65*size(s,p)).setFriction(.14)
-      .setRestitution(.83).setMass((p.mass??1)*p.power*size(s,p)),body)
+      .setRestitution(.83).setMass((p.mass??1)*power(s,p)),body)
     return {body,hull}
   })
   return {world,bodies}
@@ -41,7 +42,7 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
         p.hop=25;p.vh=6.85;p.edge=0;p.cooldown=39
       }else{
         p.dash=8;p.cooldown=60
-        const thrust=14.6*Math.sqrt(p.power*(s.tick<=480?p.boostPower??1:1))
+        const thrust=14.6*Math.sqrt(power(s,p))
         p.vx=thrust*Math.sin(p.facing);p.vy=thrust*Math.cos(p.facing)
       }
       p.buffer=0
@@ -57,7 +58,7 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
 }
 
 // The vertical ground query is analytic. It casts through the footprint of
-// of the active surface, so collisions cannot snag a foot at a seam.
+// the active surface, so collisions cannot snag a foot at a seam.
 export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   let engine=engines.get(s)
   if(!engine){engine=build(s);engines.set(s,engine)}
@@ -65,9 +66,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   const {levels,solid,edgeTicks,outBelow}=course
   for(let i=0;i<s.ants.length;i++){
     const p=s.ants[i],{body,hull}=bodies[i]
+    if(s.tick===boostTicks+1 && (p.boostSize||p.boostPower)){
+      hull.setRadius(.65)
+      hull.setMass((p.mass??1)*p.power)
+    }
     if(!alive(p)){if(body.isEnabled())body.setEnabled(false);continue}
     if(!body.isEnabled())body.setEnabled(true)
-    if(s.tick===481 && p.boostSize){hull.setRadius(.65);hull.setMass((p.mass??1)*p.power)}
     hull.setSensor(!!p.safe||p.falling)
     turn(s,p,inputs[p.id]??idle,course)
     const ground=levels[p.layer]

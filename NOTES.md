@@ -40,15 +40,37 @@ heights for terrain, and supports room links. Nothing was hosted.
   separate art pass described in `docs/REVIEW.md`.
 - `4b853d6` fixed both board audit failures, closed corner crossings in
   three-player games and added crown defense. All 200 four-bot games
-  finished. Opening still confers an advantage, with 76 wins in 200.
+  finished. Before the opening truce, first movers won 76 of 200.
 - `ca79edc` added server-owned rooms and the two-browser check. The sandbox
   denies TCP listeners, so the test bridges real browser WebSocket messages
   to the room authority using Playwright. The earlier two-browser
   TCP check is recorded in `docs/REVIEW.md`. The latest client still needs
   a live check with hardware graphics and real controllers.
-- Room clients replay unacknowledged movement and buttons in a private
+- `44b63fc` added player names and seat layouts. Room clients replay unacknowledged movement and buttons in a private
   physics world. Only the local ant's pose is predicted. The host decides
   all outcomes. The room test delays the first client's controls by 120 ms.
 - Smoke screenshots and performance measurements go under `test-results/`.
   SwiftShader is the software renderer available here. The 60 fps laptop
   target and independent play review remain open.
+
+## Content and mini games
+
+The two-resource inner hills belonged to the 16-hill board in `5a57845`.
+The six-hill map in `6e5e589` replaced them with Compost Heap and Birdbath.
+Following the current harvest table, each held foot pays one resource, so
+two feet pay two. The first placement locks the resource and caste for
+that hill. Taking a home crown from its original owner raids their stock.
+
+Only games 1 and 2 are registered. The next ten fit the same stick and
+button input. A game can extend `Arena` with its own JSON fields. Pass a
+fourth argument to `arena` to initialize each player's score. The shared
+result uses the margin above second place and gives a tied winner 20%
+health, including at zero. The server still owns troop losses.
+
+| Games | What their rules supply |
+|---|---|
+| Hose Whip, Magnifying Glass, Mower Run, Bird Freeze | Hazard movement, button action, life loss and timer |
+| Berry Fight, Acid Bounce | Shot state and collisions. Track held ticks and release for charged throws |
+| Drain Climb | Height as score, 24 ticks of head start per additional life |
+| Crumb Rush, Gummy Bear | Banked crumbs or held seconds as score. Gummy Bear's starting seconds still need tuning |
+| Three Tunnels | Start with half the life count rounded down. Sample stick direction on the decision tick and set the view's button verb to an empty string |

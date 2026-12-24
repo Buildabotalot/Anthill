@@ -1,22 +1,63 @@
-import { base, cap, corners, hills, ids, links, spots } from './board.ts'
-import { pick } from './random.ts'
+import { around, base, cap, hills, ids, links, spots } from './board.ts'
+import { HZ, pick } from './random.ts'
 import type { Fighter } from './mini.ts'
-import type { World, Army, Action } from './world.ts'
+import type { World, Army, Action, Grant } from './world.ts'
 
+// Resource indices are part of the wire format. Hill positions and turn order
+// are independent of these indices.
+const [leaves,sugar,grit,sap]=[0,1,2,3]
 export const kinds=[
-  {resource:'Leaves',troop:'Harvester',gear:'leaf',perk:'Free item'},
-  {resource:'Sugar',troop:'Scout',gear:'runner',perk:'12% faster'},
-  {resource:'Grit',troop:'Soldier',gear:'helmet',perk:'25% stronger'},
-  {resource:'Sap',troop:'Engineer',gear:'bark',perk:'Blocks first hit'}
+  {resource:'Leaves',troop:'Harvester',gear:'leaf',mass:1,perk:'Free item',bonus:{randomItem:true}},
+  {resource:'Sugar',troop:'Scout',gear:'runner',mass:.85,perk:'12% faster',bonus:{speed:1.12}},
+  {resource:'Grit',troop:'Soldier',gear:'helmet',mass:1.3,perk:'25% stronger',bonus:{power:1.25}},
+  {resource:'Sap',troop:'Engineer',gear:'bark',mass:1,perk:'Blocks first hit',bonus:{shield:1}}
 ] as const
+export const kindIds=kinds.map((_,i)=>i)
+export const validKind=(k:number)=>Number.isInteger(k)&&k>=0&&k<kinds.length
+export const hillKind=(hill:string)=>kinds.findIndex(k=>k.resource.toLowerCase()===hills[hill].resource)
 export const builds=[
   {id:'recruit',name:'Recruit',cost:[],target:'spot'},
-  {id:'wall',name:'Wall',cost:[2,3],target:'spot'},
-  {id:'dig',name:'Dig',cost:[0,2],target:'route'},
-  {id:'rush',name:'Rush',cost:[3,1],target:'self'},
-  {id:'power',name:'Power-up',cost:[0,1],target:'self'}
+  {id:'wall',name:'Wall',cost:[grit,sap],target:'spot'},
+  {id:'dig',name:'Dig',cost:[leaves,grit],target:'route'},
+  {id:'rush',name:'Rush',cost:[sap,sugar],target:'self'},
+  {id:'power',name:'Power-up',cost:[leaves,sugar],target:'self'}
 ] as const
-export const items=['Honeydew','Sugar rush','Growth spurt','Bark shield']
+const maxTunnels=4, maxItems=2
+export const boostTicks=8*HZ
+const powerUps:Record<string,(f:Fighter)=>void>={
+  'Honeydew':f=>{f.lives++},
+  'Sugar rush':f=>{f.boostSpeed=1.3},
+  'Growth spurt':f=>{f.boostSize=1.3;f.boostPower=1.5},
+  'Bark shield':f=>{f.shield++}
+}
+export const items=Object.keys(powerUps)
+
+export function harvest(s:World):Grant[]{
+  const p=s.players[+s.active], grants:Grant[]=[]
+  let made=0
+  for(const hill of Object.keys(hills)){
+    const mine=around[hill].filter(i=>s.posts[i].owner===p.id)
+    if(!mine.length)continue
+    const feet=mine.filter(i=>spots[i].level==='foot').length
+    const bonus=mine.length===around[hill].length?(hills[hill].home?2:3):0
+    const space=mine.reduce((n,i)=>n+cap-s.posts[i].troops.length,0)
+    const count=Math.min(space,mine.length-feet+bonus)
+    const kind=hillKind(hill)
+    made+=count
+    if(kind>=0)p.stock[kind]+=feet
+    // The middle hill's pick pays once, even if troops are split over several posts.
+    if(count||kind<0&&feet)grants.push({hill,count,kind,resources:kind<0?feet:0})
+  }
+  if(made<3)grants.push({hill:'',count:3-made,kind:hillKind(p.home),resources:0})
+  return grants
+}
+export function raid(loser:number[],winner:number[]){
+  loser.forEach((n,k)=>{
+    const loot=Math.floor(n/2)
+    loser[k]-=loot
+    winner[k]+=loot
+  })
+}
 export const cost=(id:string,kind:number):readonly number[]=>id==='recruit'?[kind,kind]:builds.find(b=>b.id===id)?.cost??[]
 export const resourceName=(k:number)=>kinds[k].resource
 export function dominant(troops:number[]){
@@ -26,18 +67,18 @@ export function dominant(troops:number[]){
 export function affordable(s:World,id:string,kind:number){
   const p=s.players[+s.active]
   const pay=cost(id,kind)
-  return Number.isInteger(kind)&&kind>=0&&kind<kinds.length&&!!pay.length&&
+  return validKind(kind)&&!!pay.length&&
     pay.every(k=>p.stock[k]>=pay.filter(n=>n===k).length)&&
-    (id!=='rush'||!s.rush)&&(id!=='power'||p.items.length<2)&&(id!=='dig'||s.tunnels.length<4)
+    (id!=='rush'||!s.rush)&&(id!=='power'||p.items.length<maxItems)&&(id!=='dig'||s.tunnels.length<maxTunnels)
 }
 export function targets(s:World,id:string,kind:number,from=''):string[]{
   const held=ids.filter(i=>s.posts[i].owner===s.active)
   if(id==='wall')return held.filter(i=>!s.posts[i].wall)
   if(id==='recruit')return held.filter(i=>{
     const h=spots[i].hill
-    return (!hills[h].home||corners.indexOf(h)===kind)&&s.posts[i].troops.length<cap
+    return (!hills[h].home||hillKind(h)===kind)&&s.posts[i].troops.length<cap
   })
-  if(id!=='dig'||s.tunnels.length>=4)return []
+  if(id!=='dig'||s.tunnels.length>=maxTunnels)return []
   if(!from)return held.filter(i=>spots[i].level==='foot'&&targets(s,'dig',kind,i).length)
   if(!held.includes(from)||spots[from].level!=='foot')return []
   const h=spots[from].hill
@@ -66,18 +107,14 @@ export function buy(s:World,a:Extract<Action,{type:'buy'}>){
   return true
 }
 export function equip(s:World,a:Army,f:Fighter){
-  const k=dominant(a.troops)
-  f.gear=kinds[k].gear
-  if(k===1)f.speed*=1.12
-  if(k===2)f.power*=1.25
-  if(k===3)f.shield++
-  const uses:string[]=k===0?[pick(s,items)]:[]
+  const {gear,mass,bonus}=kinds[dominant(a.troops)]
+  f.gear=gear
+  f.mass=mass
+  if('speed' in bonus)f.speed*=bonus.speed
+  if('power' in bonus)f.power*=bonus.power
+  if('shield' in bonus)f.shield+=bonus.shield
+  const uses:string[]='randomItem' in bonus?[pick(s,items)]:[]
   if(a.item>=0)uses.push(...s.players[+a.id].items.splice(a.item,1))
-  for(const item of uses){
-    if(item===items[0])f.lives++
-    if(item===items[1])f.boostSpeed=1.3
-    if(item===items[2]){f.boostSize=1.3;f.boostPower=1.5}
-    if(item===items[3])f.shield++
-  }
+  for(const item of uses)powerUps[item](f)
   if(uses.length)f.item=uses.join(' + ')
 }

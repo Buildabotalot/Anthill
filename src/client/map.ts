@@ -1,6 +1,6 @@
 import { affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { active, available, connected, goal, joinOptions, lives, destinations, placements, score, sources, standings,
+import { active, available, connected, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -51,7 +51,7 @@ function orders(s:World){
   const p=active(s)
   if(s.phase==='harvest'){
     const g=s.grants[0]
-    return `<h3>${g.hill?hills[g.hill].name:'Reserves'}</h3><p>${g.count?'Place '+g.count+' troops':'Choose income'}</p>
+    return `<h3>${g.hill?hills[g.hill].name:'Reserves'}</h3><p>${g.resources?'Collect '+g.resources+' ':''}${g.count?'Place '+g.count+' troops':''}</p>
       ${g.kind<0?kindPicker(s):''}
       ${view.to?amount(s):''}
       ${button('place',!g.count||!placements(s).length?'Collect':view.to?'Place troops':'Pick a spot','primary',!view.to&&!!g.count&&!!placements(s).length)}`
@@ -90,7 +90,7 @@ function pile(s:World,seats:number[]){
     ${s.players.map(p=>!seats[+p.id]?'':joinOptions(s,p.id).map(i=>button('join-'+p.id+'-'+i,name(p.id)+' Send '+available(s,i)+' from '+spotName(i))).join('')).join('')}</div></section>`
 }
 function scoreboard(s:World,seats:number[]){
-  return `<aside class="scores stack"><div class="card"><small>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</small><br>Hold ${goal(s)} crowns</div>
+  return `<aside class="scores stack"><div class="card"><small>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</small>${truce(s)?'<br>Truce Wild posts only':''}<br>Hold ${goal(s)} crowns</div>
   ${s.order.map(id=>{
     const n=score(s,id)
     return `<div class="card player ${s.active===id?'active':''}" style="--c:${color(id)}"><div>${name(id)}${!seats[+id]&&!view.names[+id]?' Bot':''}<br><span>${n.spots} posts ${n.crowns} ♛</span></div></div>`
@@ -121,7 +121,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
     return
   }
   if(s.phase==='pile'){faceoff(s.battle!.armies,now);show('pile',pile(s,seats))
-    document.getElementById('rolling')!.textContent=Object.values(games)[Math.floor(s.timer/9)%2].name
+    const list=Object.values(games)
+    document.getElementById('rolling')!.textContent=list[Math.floor(s.timer/9)%list.length].name
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return}
   const mine=!!seats[+s.active]
