@@ -640,8 +640,9 @@ shell.onBeforeCompile=s=>{
 }
 
 // ---- Drawing ----
+type AntBatch=Pick<Batch,'bins'|'group'|'transform'>
 const look=[0,0,0]
-function put(b:Batch,g:T.BufferGeometry,m:T.Matrix4){
+function put(b:AntBatch,g:T.BufferGeometry,m:T.Matrix4){
   let bin=b.bins.get(g)
   if(!bin||bin.n===bin.mesh.instanceMatrix.count){
     const old=bin?.mesh,mesh=new T.InstancedMesh(g,shell,old?old.instanceMatrix.count*2:8)
@@ -676,7 +677,7 @@ const legs=[-1,1].flatMap(side=>[0,1,2].map(row=>({side,row,first:(row===1)===(s
   hip:hips[row],x:[.66,.8,.58][row],z:[-.72,.0,.74][row],femur:[.52,.45,.45][row],tibia:[.55,.45,.43][row],tarsus:[.33,.28,.27][row]})))
 interface Foot {x:number;z:number;fromX:number;fromZ:number;swing:number}
 interface Gait {x:number;y:number;z:number;angle:number;walk:number;phase:number;speed:number;run:number;goX:number;goZ:number;sway:number;kick:number;feet:Foot[]}
-const herds=new WeakMap<Batch,{last?:{n:number};seen:Map<string,number>;gaits:Map<string,Gait>}>()
+const herds=new WeakMap<AntBatch,{last?:{n:number};seen:Map<string,number>;gaits:Map<string,Gait>}>()
 const hold=.52 // the share of a step spent on the ground
 const wrap=(a:number)=>a-2*PI*Math.round(a/(2*PI))
 
@@ -759,7 +760,10 @@ function stance(key:string,sp:Species,c:Caste){
 const root=new T.Matrix4(),back=new T.Matrix4(),frame=new T.Matrix4(),trunk=new T.Matrix4(),skull=new T.Matrix4(),tail=new T.Matrix4(),part=new T.Matrix4(),at=new T.Matrix4(),limb=new T.Matrix4(),none=new T.Matrix4()
 
 // id is a species key, or 'wild'. pitch tips the nose down. floor gives the ground height at a point, so each foot can find its own footing.
-export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:number,walk:number,gear='',hero=false,time=0,roll=0,
+// Pass yaw in radians, or a complete local rotation about the same ground origin.
+// A quaternion replaces yaw, pitch and roll. Both Three and physics rotations work.
+export type AntRotation=Readonly<Pick<T.Quaternion,'x'|'y'|'z'|'w'>>
+export function ant(b:AntBatch,id:string,x:number,y:number,z:number,angle:number|AntRotation,k:number,walk:number,gear='',hero=false,time=0,roll=0,
   pitch=0,floor?:(x:number,z:number)=>number){
   const who=byId.get(id)??4,sp=colonies[who],c=castes[gear]??castes[hero?'champion':'worker']
   const q=hero||k>.6?1:0,s=(hero?k*1.5:k)*sp.size,leg=sp.leg*c.leg,B=c.body
@@ -770,7 +774,11 @@ export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:
   herd.seen.set(kin,nth+1)
   const seed=(who*.37+nth*.618+gear.length*.21)%1
   look[0]=who;look[1]=seed;look[2]=hero?1:0
-  root.compose(spot.set(x,y,z),quat.setFromEuler(euler.set(pitch,angle,roll,'YXZ')),size.set(s,s,s))
+  if(typeof angle==='number')quat.setFromEuler(euler.set(pitch,angle,roll,'YXZ'))
+  else quat.set(angle.x,angle.y,angle.z,angle.w).normalize()
+  root.compose(spot.set(x,y,z),quat,size.set(s,s,s))
+  // Compare local up with vertical before applying the slope of the arena.
+  const tipped=typeof angle==='number'?abs(roll)>.2:root.elements[5]<cos(.2)*s
   if(b.transform)root.premultiply(b.transform) // the caller may lay the ant on a slope
   back.copy(root).invert()
   const g=pace(herd.gaits.get(kin+nth),root,s,walk,stance(who+gear+hero,sp,c),!hero),e=root.elements
@@ -779,7 +787,7 @@ export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:
   const under=(x:number,z:number)=>floor?floor(x,z):e[5]>.3*s?e[13]-(e[4]*(x-e[12])+e[6]*(z-e[14]))/e[5]:e[13]
 
   const t=(time||performance.now()/1000)+seed*40,run=g.run,beat=g.phase
-  const tumble=abs(roll)>.2||!!floor&&e[13]-floor(e[12],e[14])>.35*s,flail=tumble?1:0
+  const tumble=tipped||!!floor&&e[13]-floor(e[12],e[14])>.35*s,flail=tumble?1:0
   const tall=sp.tall+c.tall+.43*(1-B)-.025*run+.012*sin(t*1.7)*(1-run),bob=.02*cos(beat*2+.6)*run
   place(frame,none,.018*sin(beat)*run,tall+bob,0,.02*sin(beat*2)*run+g.kick*.25,.035*sin(beat)*run,.03*cos(beat)*run,B)
   const [hw,hh,hl]=sp.head,[cw,ch,cl]=sp.chest
@@ -811,11 +819,10 @@ export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:
   legs.forEach((l,i)=>{
     const f=g.feet[i],hip=point(trunk,l.side*l.hip[0],l.hip[1],l.hip[2])
     const lift=f.swing>=0?sin(PI*min(1,f.swing)):0
-    const foot=point(back,f.x,under(f.x,f.z),f.z)
-    if(!floor)foot[1]=0
-    if(tumble){
-      foot[0]=l.side*l.x*.8;foot[1]=.12+.2*sin(t*17+i*2.1);foot[2]=l.z*.85+.16*cos(t*17+i*2.1)
-    }
+    const foot:V=tumble
+      ?[l.side*l.x*.8,.12+.2*sin(t*17+i*2.1),l.z*.85+.16*cos(t*17+i*2.1)]
+      :point(back,f.x,under(f.x,f.z),f.z)
+    if(!tumble&&!floor)foot[1]=0
     foot[1]+=.012+lift*(.13+.05*run)
     const thigh=l.femur*leg,shin=l.tibia*leg,toe=l.tarsus*mix(1,leg,.7)
     let ox=foot[0]-hip[0],oz=foot[2]-hip[2],far=hypot(ox,oz)||1
