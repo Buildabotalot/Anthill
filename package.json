@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -11,11 +13,13 @@
     "smoke": "node tests/smoke.ts"
   },
   "dependencies": {
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "ws": "8.23.4"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
     "@types/three": "0.180.0",
+    "@types/ws": "8.18.2",
     "playwright": "1.61.1",
     "typescript": "5.9.3",
     "vite": "7.3.8"
