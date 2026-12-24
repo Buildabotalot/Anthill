@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { ground, profile, props, scale } from '../sim/walk.ts'
 import { hills, links, spots } from '../sim/board.ts'
+import { grounds } from './hills/grounds.ts'
 
 const loader=new T.TextureLoader()
 async function channel(name:string,kind:string,period:number){
@@ -14,10 +15,16 @@ async function surface(name:string,period:number) {
   const [map,normalMap,roughnessMap]=await Promise.all(['color','normal','roughness'].map(k=>channel(name,k,period)))
   return new T.MeshStandardMaterial({map,normalMap,roughnessMap,roughness:1})
 }
-const [soil,sandMat,bark,moss,worn]=await Promise.all([
-  surface('soil',18),surface('sand',12),surface('bark',20),surface('moss',28),channel('path','color',16)
+async function plain(name:string,period:number,photo=name){
+  const [map,normalMap]=await Promise.all([channel(photo,'color',period),channel(name,'normal',period)])
+  return new T.MeshStandardMaterial({map,normalMap,roughness:.95})
+}
+const [soil,sandMat,bark,moss,worn,litter,stone,cloth,pine,plank]=await Promise.all([
+  surface('soil',18),surface('sand',12),surface('bark',20),surface('moss',28),channel('path','color',16),
+  plain('litter',22),plain('stone',26),plain('cloth',5,'path'),plain('pine',14),plain('plank',30)
 ])
-export {soil,sandMat,bark}
+export {soil,bark,pine,plank}
+const photos={soil,sand:sandMat,litter,stone,cloth}
 export function planar(g:T.BufferGeometry,dx=0,dz=0){
   const vertices=g.getAttribute('position'),uv=g.getAttribute('uv')
   for(let i=0;i<vertices.count;i++)uv.setXY(i,vertices.getX(i)+dx,vertices.getZ(i)+dz)
@@ -115,20 +122,26 @@ export const speckle=`
   float speck(vec2 p){p=fract(p*vec2(.1031,.1097));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
   float speckle(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);
     return mix(mix(speck(i),speck(i+vec2(1,0)),f.x),mix(speck(i+vec2(0,1)),speck(i+vec2(1,1)),f.x),f.y);}`
+export const bumpy=`
+  vec3 bumpy(vec3 at,vec3 n,float h,float k){vec3 a=dFdx(at),b=dFdy(at),p=cross(b,n),q=cross(n,a);float d=dot(a,p);
+    return normalize(abs(d)*n-k*sign(d)*(dFdx(h)*p+dFdy(h)*q));}`
 const uniforms={tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
   bridges:{value:bridges.map(([a,b])=>new T.Vector4(a.x,a.y,b.x,b.y))}}
-function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOLE'){
+// Lawn and hills share one shader. A hill's own look comes from hills/grounds.ts.
+function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
+  const hill=grounds[kind]
   const material=from.clone()
-  define(material,kind,part)
+  define(material,hill?'MOUND':kind,part)
   material.customProgramCacheKey=()=>kind+part
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,uniforms);matte(s,.08)
+    Object.assign(s.uniforms,uniforms);matte(s,hill?.shine??.08)
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround,vLocal;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;vGround=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef PLAIN\nvGround=position;\n#endif')
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vGround,vLocal;
       uniform sampler2D tracks,patchwork,worn,dirt;
-      uniform vec4 bridges[${bridges.length}];${speckle}`)
+      uniform vec4 bridges[${bridges.length}];${speckle}${bumpy}
+      float relief=0.;`)
     .replace('#include <map_fragment>',`
       #if defined(LAWN) && defined(WHOLE)
         for(int i=0;i<${bridges.length};i++){
@@ -162,33 +175,30 @@ function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOL
         track=mix(track*vec3(1.05,.96,.8),under,.25);
         tone=mix(tone,track,wear)*(1.-.62*land.b);
       #else
-        float steep=1.-abs(normalize(cross(dFdx(vGround),dFdy(vGround))).y);
-        vec2 way=normalize(vLocal.xz+.0001);
-        float rill=.6*speckle(way*19.+length(vLocal.xz)*.5)+.4*speckle(way*47.+length(vLocal.xz)*1.1);
-        tone*=(.72+.56*big)*mix(1.,.62+.7*rill,min(1.,steep*2.4));
-        #ifdef DUNE
-          tone*=vec3(1.32,1.16,.92);track=tone*vec3(.86,.8,.74);
-          wet=.6*smoothstep(1.,.0,vGround.y+big*.8);
+        #ifdef SKIRT
+          float steep=0.;
         #else
-          tone*=mix(vec3(1.05,.93,.8),vec3(1.42,1.26,1.06),smoothstep(.6,3.6,vGround.y+rill-.5));
-          track=mix(track*vec3(.98,.87,.72),tone,.2);
-          wet=smoothstep(1.35,.0,vGround.y+big*.9);
+          float steep=1.-abs(normalize(cross(dFdx(vGround),dFdy(vGround))).y);
         #endif
+        float row=length(vLocal.xz);
+        vec2 way=normalize(vLocal.xz+.0001);
+        float rill=.6*speckle(way*19.+row*.5)+.4*speckle(way*47.+row*1.1);
+        ${hill?.look??''}
         tone=mix(tone,track,wear*.85)*mix(1.,.55,wet);
       #endif
       diffuseColor.rgb*=tone*(1.-.3*camp);`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-.3*wet;')
     .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
-      .replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(.8-.55*wear);'))
+      .replace('mapN.xy *= normalScale;',`mapN.xy *= normalScale*(.8-.55*wear)*${(hill?.rough??1).toFixed(2)};`)+(hill?'\nnormal=bumpy(-vViewPosition,normal,relief,1.);':''))
   }
   return material
 }
 const lawnMat=earth(moss,'LAWN'),ditchMat=earth(moss,'LAWN','DITCH'),plainMat=earth(moss,'LAWN','PLAIN')
-const heap=earth(soil,'MOUND'),dune=earth(sandMat,'DUNE')
+const covers=Object.fromEntries(Object.entries(grounds).map(([id,g])=>[id,earth(photos[g.photo],id)]))
 ditchMat.side=T.DoubleSide
 
 // Ledges and paths are exactly ground(). Only the steep faces between them bulge a little.
-function mound(h:typeof hills.g,sand:boolean){
+function mound(id:string,h:typeof hills.g){
   const points:T.Vector2[]=[],bulge:number[]=[]
   for(let j=1;j<profile.length;j++){
     const [r0,y0]=profile[j-1],[r1,y1]=profile[j],n=y0===y1?5:14
@@ -202,10 +212,10 @@ function mound(h:typeof hills.g,sand:boolean){
   const g=new T.LatheGeometry(points,150,Math.PI),v=g.getAttribute('position')
   for(let i=0;i<v.count;i++){
     const b=bulge[i%points.length],x=v.getX(i)+h.x,z=v.getZ(i)+h.z
-    if(b)v.setY(i,v.getY(i)+b*fade(0,.4,trail(x,z))*(.7*noise(x*1.7,z*1.7)+.3*noise(x*5,z*5)-.5)*(sand?.09:.17))
+    if(b)v.setY(i,v.getY(i)+b*fade(0,.4,trail(x,z))*(.7*noise(x*1.7,z*1.7)+.3*noise(x*5,z*5)-.5)*grounds[id].bulge)
   }
   g.computeVertexNormals()
-  const m=new T.Mesh(planar(g,h.x*1.37,h.z*1.73),sand?dune:heap)
+  const m=new T.Mesh(planar(g,h.x*1.37,h.z*1.73),covers[id])
   m.position.set(h.x,0,h.z);m.receiveShadow=m.castShadow=true
   return m
 }
@@ -231,6 +241,17 @@ export function lawn(w=140,d=110,wild=true){
   m.receiveShadow=true
   return m
 }
+// Cloth or sand that carries on past the foot of a hill. at() gives a point's place, or nothing to leave a gap.
+export function skirt(id:string,half:number,at:(x:number,z:number)=>[number,number,number]|undefined){
+  const h=hills[id],n=90,g=new T.PlaneGeometry(2*half,2*half,n,n).rotateX(-Math.PI/2),v=g.getAttribute('position'),index:number[]=[],gone=new Set<number>()
+  for(let i=0;i<v.count;i++){const p=at(v.getX(i),v.getZ(i));if(p)v.setXYZ(i,...p);else gone.add(i)}
+  const old=g.index!
+  for(let i=0;i<old.count;i+=3){const t=[0,1,2].map(k=>old.getX(i+k));if(!t.some(k=>gone.has(k)))index.push(...t)}
+  g.setIndex(index);g.computeVertexNormals()
+  const m=new T.Mesh(planar(g,h.x*1.37,h.z*1.73),earth(photos[grounds[id].photo],id,'SKIRT'))
+  m.position.set(h.x,0,h.z);m.receiveShadow=true
+  return m
+}
 export function landscape(scene:T.Scene){
-  scene.add(lawn(),...bridges.map(ditch),...Object.entries(hills).map(([i,h])=>mound(h,i==='s')))
+  scene.add(lawn(),...bridges.map(ditch),...Object.entries(hills).map(([id,h])=>mound(id,h)))
 }

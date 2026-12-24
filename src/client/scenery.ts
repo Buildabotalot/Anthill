@@ -1,232 +1,13 @@
 import * as T from 'three'
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { antAhead } from './follow.ts'
-import { hills, links, spots } from '../sim/board.ts'
+import { hills } from '../sim/board.ts'
 import { props, scale, stems } from '../sim/walk.ts'
-import { random } from '../sim/random.ts'
-import { bare, bark, bridges, define, depth, fade, floor, lawn, lush, matte, noise, speckle, trail, width } from './terrain.ts'
+import { bare, bark, bridges, fade, floor, lawn, lush, noise, speckle, trail } from './terrain.ts'
+import { blade, bud, clods, clover, daisy, far, Field, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, reed, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
+import { barkTones, covered, deadTones, earthTones, inHill, inProp, outside, roof, sandTones, stoneTones } from './hills/place.ts'
+import { dress } from './hills/index.ts'
 
-type Point=[number,number,number]
-type Shader=T.WebGLProgramParametersWithUniforms
-type Rand=()=>number
-const stream=(seed:number):Rand=>{const s={seed};return ()=>random(s)}
-const pick=<K>(r:Rand,list:K[])=>list[Math.floor(r()*list.length)]
-const dummy=new T.Object3D(),tint=new T.Color();dummy.rotation.order='YXZ'
-const wind={value:0},lane={value:new T.Vector4()},parting={value:0}
-
-// ---- Shapes ----
-// Every leaf, petal, stem and wall is a sheet. u runs -1 to 1 across it and t runs 0 to 1 along it.
-function sheet(rows:number,cols:number,at:(u:number,t:number)=>Point){
-  const g=new T.PlaneGeometry(2,1,cols,rows),p=g.getAttribute('position'),uv=g.getAttribute('uv')
-  for(let i=0;i<p.count;i++){
-    const u=p.getX(i),t=p.getY(i)+.5
-    p.setXYZ(i,...at(u,t));uv.setXY(i,u/2+.5,t)
-  }
-  g.computeVertexNormals()
-  return g
-}
-const tube=(rows:number,sides:number,at:(t:number)=>[number,number,number,number])=>sheet(rows,sides,(u,t)=>{
-  const [x,y,z,r]=at(t)
-  return [x+r*Math.cos(u*Math.PI),y,z-r*Math.sin(u*Math.PI)]
-})
-const dyed=(g:T.BufferGeometry,at:(i:number)=>T.Color)=>{
-  const c=new Float32Array(g.getAttribute('position').count*3)
-  for(let i=0;i<c.length/3;i++)at(i).toArray(c,3*i)
-  g.setAttribute('color',new T.BufferAttribute(c,3))
-  return g.index?g.toNonIndexed():g
-}
-// A lump of soil or a pebble: a ball pushed in and out until no two sides match, then chipped flat in places.
-function lump(detail:number,seed:number,rough:number,chips=0){
-  let g:T.BufferGeometry=new T.IcosahedronGeometry(1,detail)
-  g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g,.001)
-  const p=g.getAttribute('position'),v=new T.Vector3(),r=stream(seed)
-  const faces=Array.from({length:chips},()=>new T.Vector3(r()-.5,r()-.5,r()-.5).normalize())
-  for(let i=0;i<p.count;i++){
-    v.fromBufferAttribute(p,i)
-    const n=(k:number)=>noise(v.x*k+seed*9.1+v.z*k*.7,v.y*k+v.z*k*.8+seed*3.7)-.5
-    v.multiplyScalar(1+rough*(n(1.3)*1.3+n(3.1)*.6+(detail>2?n(7)*.16:0)))
-    for(const f of faces)v.addScaledVector(f,-Math.max(0,v.dot(f)-.5))
-    p.setXYZ(i,v.x,v.y,v.z)
-  }
-  g.computeVertexNormals()
-  return g
-}
-const reed=(rows:number)=>{
-  const g=sheet(rows,1,(u,t)=>[u*.5*(.6+.4*Math.sin(Math.min(1,t*2.2)*Math.PI/2))*(1-t**2.4),t,0]),n=g.getAttribute('normal'),p=g.getAttribute('position')
-  // Rounded across, so one flat strip catches light like a folded blade.
-  for(let i=0;i<n.count;i++)n.setXYZ(i,Math.sign(p.getX(i))*.34,0,.94)
-  return g
-}
-const blade=reed(7),far=reed(4)
-const twigs=[1,2,3].map(s=>tube(9,6,q=>{
-  const end=q<.01||q>.99,t=Math.min(1,Math.max(0,(q*9-1)/7)),knot=1+.35*Math.max(0,Math.sin(t*17+s*2)-.8)*5*.4
-  return [1.8*(noise(t*3,s*9)-.5),t,1.8*(noise(t*3,s*5+40)-.5),end?0:(1-.42*t)*knot]
-}))
-const leafShape=(lobes:number,curl:number)=>sheet(14,6,(u,t)=>{
-  const w=(Math.sin(Math.PI*t**.85)**.8+.02)*(.3+(lobes?.09*Math.sin(t*lobes*Math.PI*2):0))
-  return [u*w,curl*(u*u*w*1.5+.35*(t-.45)**2+.09*Math.sin(t*7+u*2)),t-.5]
-})
-const leaves=[leafShape(0,.5),leafShape(4,.4),leafShape(0,1)].map(g=>g.scale(1,1,-1))
-const spoon=sheet(7,2,(u,t)=>{
-  const w=t<.35?.05:.05+.2*Math.sin(Math.PI*((t-.35)/.65)**.8)
-  return [u*w,.3*Math.sin(t*2.6)-.12*t+u*u*.05,t]
-})
-const clover=(()=>{
-  const parts:T.BufferGeometry[]=[]
-  for(let j=0;j<3;j++)parts.push(sheet(4,2,(u,t)=>{
-    const w=.5*Math.sin(Math.PI*(.06+.8*t))**.8
-    return [u*w,1+.13*Math.abs(u)*w*2-.1*t*t,(t-.17*(1-Math.abs(u))*t**5)*.92+.03]
-  }).rotateY(j*2.094+.3))
-  const stem=tube(2,3,t=>[.1*Math.sin(t*2),t,0,.03]),uv=stem.getAttribute('uv')
-  for(let i=0;i<uv.count;i++)uv.setXY(i,.5,0)
-  return mergeGeometries([...parts,stem])
-})()
-const daisy=(()=>{
-  const parts:T.BufferGeometry[]=[],white=new T.Color('#fffaf0'),base=new T.Color('#dfe0b8'),r=stream(5)
-  for(let j=0;j<38;j++){
-    const a=j*2.39996,low=j%2,len=.93+.12*r(),wide=.075+.02*r(),droop=.1+.16*r()+low*.06,twist=(r()-.5)*.5
-    const g=sheet(5,2,(u,t)=>{
-      const w=wide*(.45+.55*Math.sin(Math.PI*Math.min(1,.12+t*.8))),tip=.05*(1-Math.abs(u))*t**8
-      return [u*w,.05-low*.03+.12*Math.sin(t*2)-droop*t*t-u*u*.022+u*w*twist,.2+(len-.2)*(t-tip)]
-    }).rotateY(a)
-    parts.push(dyed(g,i=>tint.copy(base).lerp(white,fade(0,.4,g.getAttribute('uv').getY(i)))))
-  }
-  // The yellow middle is a spiral of tiny florets, still green and sunken at the center.
-  for(let i=0;i<150;i++){
-    const k=Math.sqrt((i+.5)/150),a=i*2.39996
-    const y=.07+.13*Math.sqrt(1-.8*k*k)-.075*Math.exp(-((k/.34)**2)),s=.021+.008*k
-    const g=new T.OctahedronGeometry(1).scale(s,s*1.7,s).translate(Math.cos(a)*k*.27,y,Math.sin(a)*k*.27)
-    parts.push(dyed(g,()=>tint.set('#b9b13a').lerp(new T.Color('#f7ab0c'),fade(.1,.55,k))))
-  }
-  const cup=new T.SphereGeometry(.27,14,6,0,6.284,0,1.6).scale(1,.62,1).translate(0,.03,0)
-  const sepals=new T.SphereGeometry(.3,12,5,0,6.284,1.5,1.64).scale(1,.5,1).translate(0,.05,0)
-  parts.push(dyed(cup,()=>tint.set('#c98f10')),dyed(sepals,()=>tint.set('#5f7f35')))
-  return mergeGeometries(parts)
-})()
-// A daisy still closed, for stems whose open flower would hide a path from above.
-const bud=mergeGeometries([
-  dyed(new T.SphereGeometry(.2,10,8).scale(.8,1.1,.8),()=>tint.set('#64843a')),
-  ...Array.from({length:9},(_,j)=>dyed(sheet(3,2,(u,t)=>[u*.06*(1-t*.6),.1+t*.3,.1-.05*t]).rotateY(j*.7),()=>tint.set('#fff2ec')))
-])
-const stalk=tube(7,6,t=>[.05*Math.sin(t*Math.PI*2),t,.06*Math.sin(t*Math.PI),.05-.016*t])
-const grains=[1,2,3].map(s=>lump(0,s,.8)),clods=[4,5,6].map(s=>lump(1,s,.55,7)),stones=[7,8,9].map(s=>lump(4,s,.45))
-
-// ---- Materials ----
-const solid=speckle+`
-  float speckle3(vec3 p){float k=floor(p.z);vec2 o=vec2(37.,17.);
-    return mix(speckle(p.xy+o*k),speckle(p.xy+o*(k+1.)),smoothstep(0.,1.,fract(p.z)));}
-  vec3 bumpy(vec3 at,vec3 n,float h,float k){vec3 a=dFdx(at),b=dFdy(at),p=cross(b,n),q=cross(n,a);float d=dot(a,p);
-    return normalize(abs(d)*n-k*sign(d)*(dFdx(h)*p+dFdy(h)*q));}`
-// Thin things let light through, so a blade with the sun behind it glows.
-const glow=(s:Shader,amount:number)=>s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',`
-  #include <lights_physical_pars_fragment>
-  void leafLight(const in IncidentLight sun,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 c,const in PhysicalMaterial m,inout ReflectedLight r){
-    RE_Direct_Physical(sun,p,n,v,c,m,r);
-    float through=.75*saturate(-dot(n,sun.direction))+.8*pow(saturate(-dot(v,sun.direction)),6.);
-    r.directDiffuse+=${amount.toFixed(2)}*through*sun.color*BRDF_Lambert(m.diffuseColor*vec3(1.15,1.1,.45));
-  }
-  #undef RE_Direct
-  #define RE_Direct leafLight`)
-function bends(s:Shader){
-  Object.assign(s.uniforms,{wind,lane,parting})
-  s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-    attribute vec2 curl;uniform float wind,parting;uniform vec4 lane;
-    vec2 root(){return (modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz;}
-    float arc(){return curl.x+.06*sin(wind*1.3+curl.y+root().x*.5)+.03*sin(wind*3.7+curl.y*3.);}
-    float stand(){ // Grass between the camera and your ant lies down.
-      vec2 p=root()-lane.xy,d=lane.zw-lane.xy;
-      float near=length(p-d*clamp(dot(p,d)/max(.01,dot(d,d)),0.,1.));
-      return mix(1.,smoothstep(.3,.85,near),parting);}`)
-  .replace('#include <beginnormal_vertex>',`float bow=arc()*position.y;
-    vec3 objectNormal=vec3(normal.x,-sin(bow)*normal.z,cos(bow)*normal.z);`)
-  .replace('#include <begin_vertex>',`float lean=arc()*position.y;
-    vec3 transformed=vec3(position.x,sin(lean)/arc(),(1.-cos(lean))/arc())*stand();`)
-}
-function plant(name:string,amount:number,paint:string,options:T.MeshStandardMaterialParameters={},bending=false){
-  const m=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.55,...options})
-  define(m,'USE_UV');m.customProgramCacheKey=()=>name
-  m.onBeforeCompile=s=>{
-    if(bending)bends(s)
-    glow(s,amount)
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+speckle)
-      .replace('#include <color_fragment>','#include <color_fragment>\nfloat t=vUv.y,side=abs(vUv.x-.5)*2.;vec3 c=diffuseColor.rgb;'+paint+'diffuseColor.rgb=c;')
-  }
-  return m
-}
-const grassMat=plant('grass',1.1,`
-  float near=1.-smoothstep(.02,.09,fwidth(vUv.x));
-  c*=mix(.26,1.12,smoothstep(0.,.6,t));
-  c=mix(c,vec3(.42,.36,.12),.45*smoothstep(.86,1.,t));
-  c*=1.+near*(.1*sin(vUv.x*50.)+.4*(1.-smoothstep(.03,.16,side)));`,{roughness:.72,envMapIntensity:.7},true)
-const grassDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
-grassDepth.onBeforeCompile=bends
-const greenMat=plant('green',.8,`
-  c*=1.+.45*smoothstep(.09,.02,abs(t-.36-.3*side))*step(.01,t);
-  c*=.85+.3*t;`,{roughness:.7,envMapIntensity:.6})
-const leafMat=plant('leaf',.5,`
-  float rib=abs(fract(t*7.-side*2.2)-.5),near=1.-smoothstep(.02,.07,fwidth(t)*9.);
-  c*=.62+.75*speckle(vUv*vec2(7.,12.)+c.r*90.);
-  c=mix(c,c*1.7+.02,near*max(smoothstep(.07,.02,side),.6*smoothstep(.1,.02,rib)));`,{roughness:.9,envMapIntensity:.45})
-const petalMat=plant('petal',.8,'c*=1.;',{vertexColors:true,roughness:.62})
-function stony(name:string,freq:number,stretch:number,low:number,high:number,bump:number,options:T.MeshStandardMaterialParameters={},paint=''){
-  const m=new T.MeshStandardMaterial({roughness:.93,...options});m.customProgramCacheKey=()=>name
-  m.onBeforeCompile=s=>{
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;')
-      .replace('#include <begin_vertex>',`#include <begin_vertex>
-        vSpot=position*vec3(1.,${stretch.toFixed(3)},1.)*${freq.toFixed(2)};
-        #ifdef USE_INSTANCING
-          vSpot+=instanceMatrix[3].xyz*7.;
-        #endif`)
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;'+solid)
-      .replace('#include <color_fragment>',`#include <color_fragment>
-        // Fine grain fades out before it gets smaller than a pixel.
-        float px=length(fwidth(vSpot)),shape=.5*speckle3(vSpot)+.3*(1.-smoothstep(.1,.35,px))*(speckle3(vSpot*2.9)-.5),spot=.25+shape+.2*(1.-smoothstep(.03,.11,px))*(speckle3(vSpot*8.3)-.5);
-        diffuseColor.rgb*=mix(${low.toFixed(2)},${high.toFixed(2)},spot);${paint}`)
-      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-        normal=bumpy(-vViewPosition,normal,shape,${bump.toFixed(3)});`)
-    if(!options.metalness&&!options.roughness)matte(s,.35)
-  }
-  return m
-}
-const soilMat=stony('crumb',2.4,1,.5,1.5,.02),stoneMat=stony('stone',2.2,1,.55,1.4,.03,{roughness:.8})
-const twigMat=stony('twig',2.6,.9,.45,1.4,.007)
-const stemMat=stony('stem',9,.3,.8,1.2,.004,{roughness:.6})
-
-// ---- Placing thousands of things ----
-// Each kind of thing is sorted into tiles, so tiles that are off screen aren't drawn.
-class Field{
-  tiles=new Map<string,{m:number[];c:number[];curl:number[]}>()
-  geo:T.BufferGeometry;material:T.Material;size:number;shadow:boolean
-  constructor(geo:T.BufferGeometry,material:T.Material,shadow=true,size=200){
-    this.geo=geo;this.material=material;this.shadow=shadow;this.size=size
-  }
-  add(x:number,y:number,z:number,w:number,h:number,d:number,rx:number,ry:number,rz:number,color:T.Color|string,curl=0,phase=0){
-    dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix()
-    const key=Math.round(x/this.size)+','+Math.round(z/this.size)
-    let t=this.tiles.get(key)
-    if(!t)this.tiles.set(key,t={m:[],c:[],curl:[]})
-    t.m.push(...dummy.matrix.elements);tint.set(color);t.c.push(tint.r,tint.g,tint.b);t.curl.push(curl,phase)
-  }
-  build(parent:T.Object3D){
-    const bending=this.material===grassMat
-    for(const {m,c,curl} of this.tiles.values()){
-      const g=bending?new T.BufferGeometry():this.geo
-      if(bending){
-        g.index=this.geo.index;g.attributes={...this.geo.attributes,curl:new T.InstancedBufferAttribute(new Float32Array(curl),2)}
-        g.boundingSphere=new T.Sphere(new T.Vector3(0,.4,.2),1)
-      }
-      const mesh=new T.InstancedMesh(g,this.material,m.length/16)
-      mesh.instanceMatrix.array.set(m);mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(c),3)
-      mesh.castShadow=this.shadow;mesh.receiveShadow=true
-      if(bending){mesh.customDepthMaterial=grassDepth;mesh.onBeforeRender=()=>{wind.value=performance.now()/1000}}
-      parent.add(mesh)
-    }
-  }
-}
-const trio=(geos:T.BufferGeometry[],material:T.Material,shadow=true,size=200)=>{
-  const fields=geos.map(g=>new Field(g,material,shadow,size))
-  return {add:(r:Rand,...a:Parameters<Field['add']>)=>pick(r,fields).add(...a),build:(p:T.Object3D)=>fields.forEach(f=>f.build(p))}
-}
 const green=new T.Color('#4d8a22'),olive=new T.Color('#7f8f2e'),straw=new T.Color('#c4a865'),shoot=new T.Color()
 function tuft(f:Field,r:Rand,x:number,y:number,z:number,n:number,h:number,w:number,wet:number,cap:(x:number,z:number)=>number=()=>99){
   for(let i=0;i<n;i++){
@@ -241,29 +22,6 @@ function tuft(f:Field,r:Rand,x:number,y:number,z:number,n:number,h:number,w:numb
     f.add(bx,y-.03,bz,w*(.6+.7*r())*Math.min(1,.5+tall*.5),tall,tall,lean,a,(r()-.5)*.25,shoot,curl,r()*6.3)
   }
 }
-// The map's camera looks down from here. roof() is how tall something can be before it hides a path or a spot from it.
-const eye=new T.Vector3(0,50,25),cell=4
-const roofs=new Float32Array(width*cell*depth*cell).fill(99)
-const slot=(x:number,z:number)=>Math.floor((z+depth/2)*cell)*width*cell+Math.floor((x+width/2)*cell)
-{
-  const guard=(x:number,z:number)=>{
-    const y=floor(x,z)
-    for(let k=0;k<7;k+=.2){
-      const u=k/(eye.y-y),i=slot(x+(eye.x-x)*u,z+(eye.z-z)*u)
-      if(i>=0&&i<roofs.length)roofs[i]=Math.min(roofs[i],y+k)
-    }
-  }
-  for(const [i,j] of links){
-    const a=spots[i],b=spots[j],d=Math.hypot(b.x-a.x,b.z-a.z),half=a.hill===b.hill?.22:.5
-    for(let k=0;k<=d;k+=.2)for(let s=-half;s<=half;s+=.2)guard(a.x+(b.x-a.x)*k/d+s*(b.z-a.z)/d,a.z+(b.z-a.z)*k/d-s*(b.x-a.x)/d)
-  }
-  for(const p of Object.values(spots))for(let x=-1.2;x<=1.2;x+=.2)for(let z=-1.2;z<=1.2;z+=.2)if(x*x+z*z<1.45)guard(p.x+x,p.z+z)
-}
-const roof=(x:number,z:number)=>Math.abs(x)<width/2&&Math.abs(z)<depth/2?roofs[slot(x,z)]:99
-const inHill=(x:number,z:number,gap=0)=>Object.values(hills).some(h=>Math.hypot(x-h.x,z-h.z)<7.9+gap)
-const inProp=(x:number,z:number,gap=0)=>props.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+gap)
-const outside=(x:number,z:number)=>Math.max(Math.abs(x)/28.5,Math.abs(z)/21.5)
-
 // ---- The yard ----
 export function wildYard(scene:T.Object3D){
   const r=stream(321),tall=new Field(blade,grassMat,true,13),edge=new Field(far,grassMat,false,26),low=new Field(far,grassMat,false,26)
@@ -285,15 +43,14 @@ export function wildYard(scene:T.Object3D){
   }
   for(const f of [tall,edge,low])f.build(scene)
 }
-const earthTones=['#5b412a','#7a583a','#4a3423','#8f6d4a','#6b4b30'],sandTones=['#cdb58a','#b89c6f','#e2d0aa','#93805f','#d6c3a2']
-const barkTones=['#6b4a30','#83603f','#59402b','#97765a'],deadTones=['#855527','#a07035','#6a4221','#ab803e','#78411d']
-const stoneTones=['#8f8a80','#a89c8a','#76716b','#b5a58c','#8b7d70']
 // Loose soil, roots and twigs that ants have dug out and carried up. Paths and spots stay clear.
 function rubble(scene:T.Object3D){
   const r=stream(809),fine=trio(grains.slice(1),soilMat,false,20),lumps=trio(clods.slice(1),soilMat,true,20),wood=trio(twigs,twigMat)
   const dead=trio(leaves,leafMat),sprigs=new Field(blade,grassMat,true,40)
+  // How much loose soil each hill has, and its color.
+  const loose:Record<string,[number,string[]]>={g:[.8,['#3f2c1d','#4f3826','#33231a','#604630']],c:[.4,['#2f2119','#4a3423','#5d4228','#3a2a1d']],p:[.03,earthTones],w:[.3,['#c79a63','#8f6843','#6b4a30','#dbb27a']],b:[.05,earthTones],s:[.8,sandTones]}
   for(const [id,h] of Object.entries(hills)){
-    const sand=id==='s',tones=sand?sandTones:earthTones
+    const sand=id==='s',[amount,tones]=loose[id],natural=amount>.2,wild=id==='g'||id==='c'
     const at=(d:number,a=r()*6.283)=>{
       const x=h.x+d*Math.sin(a),z=h.z+d*Math.cos(a)
       return {x,z,y:floor(x,z),clear:inProp(x,z,.1)?-1:trail(x,z),a}
@@ -304,30 +61,30 @@ function rubble(scene:T.Object3D){
       const s=size*(p.clear<.1?.5:1),turn=[r()*6.3,r()*6.3,r()*6.3] as const
       ;(big&&size>.062?lumps:fine).add(r,p.x,p.y+s*(big?.08:.25),p.z,s,s*(.55+.35*r()),s*(.75+.5*r()),...turn,pick(r,tones))
     }
-    for(let i=0;i<1000;i++)drop(8.3*Math.sqrt(r()),.012+.035*r()**2)
+    for(let i=0;i<1000*amount;i++)drop(8.3*Math.sqrt(r()),.012+.035*r()**2)
     // Steep faces carry the most, and crumbs pile up where a face meets a ledge.
     for(const [d,spread,n] of [[1.9,1,90],[4.7,1.1,150],[7.35,1,190],[2.5,.25,70],[5.4,.3,110],[8,.55,220]] as const)
-      for(let i=0;i<n;i++)drop(d+(r()-.5)*spread,(sand?.02:.03)+(sand?.05:.11)*r()**2.6,true)
+      for(let i=0;i<n*amount;i++)drop(d+(r()-.5)*spread,(sand?.02:.03)+(sand?.05:.11)*r()**2.6,true)
     // Broken rims.
     for(const [d,n] of [[1.33,50],[4.12,130],[6.82,200]] as const)
-      for(let i=0;i<n;i++)drop(d+(r()-.5)*.13,(sand?.02:.03)+(sand?.03:.055)*r(),true)
-    if(!sand)for(let i=0;i<26;i++){
+      for(let i=0;i<n*amount;i++)drop(d+(r()-.5)*.13,(sand?.02:.03)+(sand?.03:.055)*r(),true)
+    if(wild)for(let i=0;i<26;i++){
       const p=at(pick(r,[1.9,4.7,7.3])+(r()-.5)*.8)
       if(p.clear>.4)wood.add(r,p.x,p.y-.08,p.z,.012+.012*r(),.35+.5*r(),.012+.012*r(),.9+.8*r(),p.a+(r()-.5)*2,0,'#a98660')
     }
-    for(let i=0;i<9;i++){
+    if(natural)for(let i=0;i<9;i++){
       const p=at(pick(r,[4.7,7.4,8.2])+(r()-.5)*.6),len=.7+1.1*r()
       if(p.clear>len*.55)wood.add(r,p.x,p.y+.06,p.z,.025+.025*r(),len,.03+.02*r(),1.45+.2*r(),p.a+1.57+(r()-.5),0,pick(r,barkTones))
     }
-    for(let i=0;i<5;i++){
+    if(natural)for(let i=0;i<5;i++){
       const p=at(pick(r,[4.7,7.3])+(r()-.5)*.5)
       if(p.clear>.5)dead.add(r,p.x,p.y+.05,p.z,.38,.3,.4+.25*r(),.62,p.a,(r()-.5)*.5,pick(r,deadTones))
     }
     for(let i=0;i<90;i++){
-      const p=at(7.3+1.1*r())
-      if(p.clear>.25)tuft(sprigs,r,p.x,p.y,p.z,3,.5+1*r(),.06+.03*r(),.7,roof)
+      const p=at((wild?7.3:7.95)+1.1*r())
+      if(p.clear>.25&&!covered(p.x,p.z))tuft(sprigs,r,p.x,p.y,p.z,3,.5+1*r(),.06+.03*r(),.7,roof)
     }
-    burrow(scene,h,sand,r,fine,lumps,tones)
+    burrow(scene,h,sand,r,fine,lumps,natural?tones:earthTones)
   }
   for(const f of [fine,lumps,wood,dead,sprigs])f.build(scene)
 }
@@ -433,16 +190,6 @@ function crossing(scene:T.Object3D){
 }
 
 // ---- The can, the bucket and the stump ----
-function paper(w:number,h:number,draw:(g:CanvasRenderingContext2D)=>void){
-  const c=document.createElement('canvas');c.width=w;c.height=h
-  draw(c.getContext('2d')!)
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8
-  return t
-}
-const solo=(scene:T.Object3D,g:T.BufferGeometry,m:T.Material,x=0,y=0,z=0)=>{
-  const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
-  return mesh
-}
 const tin=stony('tin',3,.4,.75,1.1,.002,{color:'#cfd2d3',metalness:.95,roughness:.34})
 function can(scene:T.Object3D,{x,z,r,h}:typeof props[0]){
   const label=paper(2048,1024,g=>{
@@ -570,7 +317,7 @@ function stump(scene:T.Object3D,{x,z,r,h}:typeof props[0]){
   solo(scene,top,new T.MeshStandardMaterial({map:face,bumpMap:face,bumpScale:3,roughness:.88}),x,0,z)
 }
 export function furnish(scene:T.Object3D){
-  rubble(scene);flowers(scene);litter(scene);crossing(scene)
+  rubble(scene);flowers(scene);litter(scene);crossing(scene);dress(scene)
   for(const p of props)(p.kind==='can'?can:p.kind==='bucket'?bucket:stump)(scene,p)
 }
 // Draw everything once while the page loads, even what the camera can't see, so nothing stalls the first time it comes into view.
@@ -587,6 +334,7 @@ export function partGrass(scene:T.Scene){
     update.apply(scene,a)
     const camera=a[2],reach=antAhead();camera.getWorldDirection(ahead).setY(0).normalize()
     lane.value.set(camera.position.x,camera.position.z,camera.position.x+ahead.x*reach,camera.position.z+ahead.z*reach)
+    hero.value.set(camera.position.x+ahead.x*(reach-.4),0,camera.position.z+ahead.z*(reach-.4));hero.value.y=floor(hero.value.x,hero.value.z)+.25
     parting.value=1-fade(3,9,camera.position.y-floor(camera.position.x,camera.position.z))
   }
   scene.onAfterRender=()=>{parting.value=0}
