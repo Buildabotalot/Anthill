@@ -13,23 +13,33 @@ export function progress(elapsed:number,kind:keyof typeof duration){
 function fade(el:Element,kind:keyof typeof duration){
   el.animate([{opacity:0},{}],{duration:reduced()?90:duration[kind]*1000,easing:'ease-in-out'})
 }
-const counters=new WeakMap<Node,number>()
+const counters=new WeakMap<Node,{target:string;frame:number}>()
 function words(node:Node,next:string){
   const parent=node.parentElement!,old=node.textContent??''
+  // A camera move can refresh the HUD every frame. Keep the original
+  // deadline unless the actual target changes, even during a reversal.
+  const pending=counters.get(node)
+  if(pending){
+    if(next===pending.target&&!reduced())return
+    cancelAnimationFrame(pending.frame)
+    counters.delete(node)
+  }
   if(old===next)return
   if(!reduced()&&parent.matches('.who td,.post,.stock span')&&/^\d+$/.test(old)&&/^\d+$/.test(next)){
     const start=performance.now()
-    cancelAnimationFrame(counters.get(node)??0)
+    const counter={target:next,frame:0}
     function step(time:number){
       const t=progress((time-start)/1000,'count')
       node.textContent=String(Math.round(+old+(+next- +old)*t))
-      if(t<1&&parent.isConnected)counters.set(node,requestAnimationFrame(step))
+      if(t<1&&parent.isConnected)counter.frame=requestAnimationFrame(step)
+      else counters.delete(node)
     }
-    counters.set(node,requestAnimationFrame(step))
+    counters.set(node,counter)
+    counter.frame=requestAnimationFrame(step)
     return
   }
   node.textContent=next
-  if(parent.matches('.picker h1 span')){
+  if(parent.matches('[data-caption]')){
     const previous=parent.previousElementSibling!
     previous.setAttribute('data-title',old)
     previous.animate([{opacity:1},{opacity:0}],{duration:reduced()?90:duration.text*1000,easing:'ease-in-out'})
@@ -38,6 +48,8 @@ function words(node:Node,next:string){
 }
 // Keep active controls, focus, and animated numbers alive across HUD refreshes.
 function sync(node:Element,source:Element){
+  // During a name change an unrelated caste change can refresh the same row.
+  if(source.hasAttribute('data-outgoing'))return
   for(const name of node.getAttributeNames())if(!source.hasAttribute(name)&&name!=='class')node.removeAttribute(name)
   for(const {name,value} of source.attributes){
     const v=name==='class'&&node.classList.contains('picked')?value+' picked':value

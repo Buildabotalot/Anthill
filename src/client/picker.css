@@ -1,4 +1,5 @@
-/* The outgoing label shares the heading's baseline without changing its accessible name. */
-.picker h1 { position: relative; }
-.picker h1 [aria-hidden] { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
-.picker h1 [aria-hidden]::before { content: attr(data-title); }
+/* Outgoing words share a baseline with the accessible label. */
+.picker h1, .picker .big.dim { position: relative; }
+[data-outgoing] { position: absolute; inset: 0; opacity: 0; white-space: nowrap; pointer-events: none; }
+[data-outgoing]::before { content: attr(data-title); }
+[data-cmd=caste] [data-outgoing] { left: auto; }

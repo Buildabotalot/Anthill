@@ -51,6 +51,9 @@ addEventListener('pointermove',e=>{
   const cmd=e.target instanceof Element?e.target.closest('button')?.dataset.cmd:undefined
   if(cmd?.startsWith('species-'))pickerCommand(cmd)
 })
+function caption(text:string){
+  return `<span data-outgoing aria-hidden="true"></span><span data-caption>${text}</span>`
+}
 export function drawPicker(time:number,guide=false){
   const key=speciesKeys[line.index],current=species[key]
   if(guide&&spinning&&previous)angle+=Math.min(.3,time-previous)*.32
@@ -58,9 +61,9 @@ export function drawPicker(time:number,guide=false){
   showcase(line.sample(time).at,angle,gear,castes.sample(time).at,time,guide,zoom)
   show('picker',`<div class="tl"><h2>${guide?'Meet the ants':'Pick your ant'}</h2><button class="big" data-cmd="back">Back</button></div>
     ${guide?'<div class="tc keys"><button data-cmd="farther">−</button><button data-cmd="spin">'+(spinning?'Pause rotation':'Rotate')+'</button><button data-cmd="closer">+</button></div>':''}
-    <button class="tr big" data-cmd="caste">${troops[castes.index]} ↕</button>
-    <section class="bc picker"><h1><span aria-hidden="true"></span><span>${current.name}</span></h1>
-    <div class="big dim">${current.description}</div>
+    <button class="tr big" data-cmd="caste">${caption(troops[castes.index]+' ↕')}</button>
+    <section class="bc picker"><h1>${caption(current.name)}</h1>
+    <div class="big dim">${caption(current.description)}</div>
     <div class="row big">${speciesKeys.map((k,i)=>`<button class="${i===line.index?'on':''} ${taken[k]?'taken':''}" data-cmd="species-${i}" ${i===line.index?'data-main':''}>${species[k].name.replace(' ant','')}${taken[k]?'<small>'+taken[k]+'</small>':''}</button>`).join('')}</div>
     <div class="keys dim"><span>← → Species</span><span>↑ ↓ Troop type</span>
     <button data-cmd="pick" ${taken[key]?'disabled':''}>${guide?'Return to title':taken[key]?'Taken':'Enter to pick'}</button></div></section>`)

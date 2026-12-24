@@ -62,6 +62,19 @@ try{
       const step=()=>document.querySelector('main')?.dataset.step
       window.advanceFrame()
       press('ArrowDown');press('Enter')
+      if(plan==='overhead'){
+        document.querySelector<HTMLButtonElement>('[data-cmd=ant-0]')!.click()
+        window.advanceFrame()
+        const title=()=>document.querySelector('.picker h1')?.textContent
+        const original=title()
+        press('ArrowRight');window.advanceFrame()
+        const next=title()
+        press('ArrowDown');window.advanceFrame()
+        const outgoing=document.querySelector<HTMLElement>('.picker h1 [data-outgoing]')
+        if(!original||!next||original===next||title()!==next||outgoing?.dataset.title!==original)
+          throw Error('Changing caste interrupted the species transition')
+        press('Escape');window.advanceFrame()
+      }
       document.querySelector<HTMLButtonElement>('[data-cmd^=rounds-]')!.click()
       document.querySelector<HTMLButtonElement>('[data-cmd=start]')!.click()
       const turns=new Set<number>()
