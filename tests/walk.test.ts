@@ -1,10 +1,12 @@
 // Free walking uses the same ground and stepped inputs as a real match.
 import test from 'node:test'
+import { blend, remember } from '../src/client/blend.ts'
 import { clearAngle, frameAnt } from '../src/client/follow.ts'
 import assert from 'node:assert/strict'
 import { hills, spots } from '../src/sim/board.ts'
 import { champion, followers, ground, props, scale, walk } from '../src/sim/walk.ts'
-import { idle } from '../src/sim/mini.ts'
+import { arena, idle } from '../src/sim/mini.ts'
+import { newWorld } from '../src/sim/world.ts'
 
 test('all six hills meet their spots at map height and props can be climbed',()=>{
   assert.equal(Object.keys(hills).length,6)
@@ -57,4 +59,20 @@ test('turning on the slopes keeps the lens clear of the ground and the shell',()
       }
     }
   }
+})
+test('drawing blends between steps, turns the short way, cuts on a respawn and leaves the game as it was',()=>{
+  const s=newWorld(3),a=s.players[0].ant,duel=arena(['0','1'].map(id=>({id,lives:3,speed:1,power:1,shield:0})),5,7)
+  const [p,q]=duel.ants
+  a.facing=3;q.respawn=1
+  remember(s,duel)
+  a.x+=.2;a.facing=-3;p.x+=.1;q.x+=.1;q.respawn=0;s.players[1].ant.x+=30
+  const now=structuredClone({s,duel})
+  const settle=blend(.5,s,duel)
+  assert.ok(Math.abs(a.x-now.s.players[0].ant.x+.1)<1e-9)
+  assert.ok(Math.cos(a.facing)<-.999)
+  assert.ok(Math.abs(p.x-now.duel.ants[0].x+.05)<1e-9)
+  assert.equal(q.x,now.duel.ants[1].x)
+  assert.equal(s.players[1].ant.x,now.s.players[1].ant.x)
+  settle()
+  assert.deepEqual({s,duel},now)
 })

@@ -3,6 +3,8 @@
 import * as T from 'three'
 import { hills } from '../../src/sim/board.ts'
 import { champion, ground, scale, walk, type Champion } from '../../src/sim/walk.ts'
+import type { World } from '../../src/sim/world.ts'
+import { blend, remember } from '../../src/client/blend.ts'
 import { followAnt, lens, resetView, view3 } from '../../src/client/follow.ts'
 
 const camera=new T.PerspectiveCamera(lens,1.6,.1,180), v=new T.Vector3(), forward=new T.Vector3(), old=new T.Vector3()
@@ -36,3 +38,11 @@ const flat=()=>put(0,16.5,Math.PI/2)
 { const a=flat(); let t=0; while(Math.hypot(a.vx,a.vz)<12.6&&t<200){step(a,0,-1);t++} console.log(`Start: 90% of top speed in ${(t/60).toFixed(2)} s`); let d=0,x=a.x,z=a.z; for(t=0;Math.hypot(a.vx,a.vz)>.2&&t<200;t++)step(a,0,0); d=Math.hypot(a.x-x,a.z-z)/scale; console.log(`Stop: ${(t/60).toFixed(2)} s, sliding ${d.toFixed(2)} units`) }
 { const a=flat(); for(let i=0;i<60;i++)step(a,0,-1); const f=a.facing; let worst=0,t=0; for(;t<200&&Math.cos(a.facing-f)>-.98;t++){const b=a.facing;step(a,0,1);worst=Math.max(worst,Math.abs(Math.atan2(Math.sin(a.facing-b),Math.cos(a.facing-b))))} console.log(`U-turn: ${(t/60).toFixed(2)} s, biggest turn in one frame ${(worst*57.3).toFixed(0)} degrees`) }
 { const a=flat(); for(let i=0;i<60;i++)step(a,0,-1); let t=0; const off=()=>Math.abs(Math.atan2(Math.sin(a.facing+Math.PI-view3.yaw),Math.cos(a.facing+Math.PI-view3.yaw)))*57.3; for(let i=0;i<30;i++)step(a,1,0); const start=off(); for(;t<300&&off()>20;t++)step(a,0,-1); console.log(`Quarter turn, then straight on: camera ${start.toFixed(0)} degrees off, back behind the ant in ${(t/60).toFixed(2)} s`) }
+// How much each frame's movement differs from the average on a steady run, with browser times rounded to 0.1 ms like the real loop gets.
+function uneven(hz:number,blended:boolean) {
+  const a=champion('g'), s={players:[{ant:a}]} as World, moves:number[]=[]; Object.assign(a,{x:-70,z:0,y:0,facing:Math.PI/2})
+  let last=0,bank=0,x=a.x
+  for(let n=1;n<=340;n++){ const now=Math.round(n*1e4/hz)/10; bank+=(now-last)/1000*60; last=now; while(bank>=1){bank--;remember(s);walk(a,{x:1,y:0,a:false})} const settle=blend(blended?bank:1,s); if(n>100)moves.push(a.x-x); x=a.x; settle() }
+  const mean=moves.reduce((p,m)=>p+m)/moves.length; return (100*Math.sqrt(moves.reduce((p,m)=>p+(m-mean)**2,0)/moves.length)/mean).toFixed(0)+'%'
+}
+console.log(`Unevenness from frame to frame: ${uneven(60,true)} at 60 Hz, ${uneven(120,true)} at 120 Hz (${uneven(60,false)} and ${uneven(120,false)} without blending)`)

@@ -12,6 +12,7 @@ import { apply, goal, newWorld, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
+import { blend, remember } from './blend.ts'
 import { lookAround, resetView } from './follow.ts'
 import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
@@ -219,6 +220,7 @@ function frame(time:number){
   nav(time)
   while(bank>=1){
     bank--
+    if(!inRoom())remember(world,practice?.s)
     if(paused||lesson>=0)continue
     if(practice){
       const game=games[practice.id]
@@ -248,10 +250,12 @@ function frame(time:number){
     if(world.turn!==view.round)changeView(world,3)
     skipEmpty(world,send)
   }
+  const settle=blend(bank,world,practice?.s)
   if(picking())drawPicker(time/1000)
   else if(paused)pauseScreen()
   else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s),1,true,[],progress((120-practice.ending)/60,'view'))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active,world===preview)
+  settle()
   requestAnimationFrame(frame)
 }
 if(invite)hostRoom()
