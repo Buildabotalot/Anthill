@@ -1,10 +1,11 @@
+import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { games, type GameId } from './games.ts'
 import { stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { around, base, cap, corners, feet, fullRounds, hills, ids, quickRounds, spots } from './board.ts'
 
 export interface Post { owner:string; troops:number[]; wall:boolean }
-export interface Player { id:string; home:string; stock:number[]; items:string[]; reserve:number[] }
+export interface Player { id:string; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; troops:number[]; item:number }
 interface Battle { to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 interface Grant { hill:string; count:number; kind:number; resources:number }
@@ -13,13 +14,14 @@ export interface World {
   rounds:number; turn:number; active:string; remaining:number; phase:Phase; timer:number
   grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
   winner:string; last:{to:string; id:string; kept:number; mode:string} | null
-  revision:number; botDelay:number; steps:number
+  revision:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
 }
 export type Phase = 'harvest'|'build'|'march'|'regroup'|'pile'|'dive'|'brief'|'duel'|'result'|'finished'
 export type Action =
   | { type:'place'; to:string; count:number; kind:number }
   | { type:'buy'; build:string; from:string; to:string; kind:number }
   | { type:'march'|'regroup'|'join'; from:string; to:string; count:number }
+  | { type:'trade'; kind:number }
   | { type:'item'; index:number }
   | { type:'next'|'pass' }
 export const own=(s:World,id:string)=>ids.filter(i=>s.posts[i].owner===id)
@@ -48,9 +50,9 @@ export function connected(s:World,from:string){
 export function newWorld(seed:number,count=4,rounds=fullRounds):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   const homes=count===2?['g','s']:corners.slice(0,count)
-  const players=homes.map((home,i)=>({id:String(i),home,stock:[0,0,0,0],items:[],reserve:[]}))
+  const players=homes.map((home,i)=>({id:String(i),home,stock:[0,0,0,0],items:[],reserve:[],ant:champion(home)}))
   const s:World={seed,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,botDelay:0,steps:0}
+    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const n=owner?(level==='crown'?3:2):level==='crown'?4:level==='slope'?2:1
@@ -61,6 +63,10 @@ export function newWorld(seed:number,count=4,rounds=fullRounds):World{
 }
 function begin(s:World){
   s.turn++
+  for(const {ant} of s.players){
+    ant.count=ant.gather=0;ant.from=''
+    if((s.turn-1)%s.players.length===0)ant.trades=0
+  }
   s.active=String((s.turn-1)%s.players.length)
   s.remaining=75*HZ; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.botDelay=30
   s.revision++
@@ -147,6 +153,10 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string}>){
     return true
   }
   if(!neighbors(s,from).includes(to)||post.owner===id||s.fights<=0||(!post.owner&&count<=post.troops.length))return false
+  if(!exile){
+    player.ant.route=standing(player.ant)===from?[to]:[from,to]
+    player.ant.count=0;player.ant.from=''
+  }
   const troops=exile?player.reserve.splice(0):s.posts[from].troops.splice(-count)
   const attack={id,from,troops,item:-1}
   if(!post.owner) {
@@ -203,6 +213,11 @@ function settle(s:World){
 }
 export function apply(s:World,id:string,a:Action):boolean {
   if(!a||!s.players.some(p=>p.id===id)||s.phase==='finished')return false
+  if(a.type==='trade'){
+    const p=s.players[+id]
+    if(!Number.isInteger(a.kind)||a.kind<0||a.kind>=4||p.ant.crumbs<3||p.ant.trades>=2)return false
+    p.ant.crumbs-=3;p.ant.trades++;p.stock[a.kind]++;s.revision++;return true
+  }
   if(s.phase!=='pile'&&id!==s.active)return false
   let ok=false
   if(s.phase==='harvest'&&a.type==='place')ok=place(s,a.to,a.count,a.kind)
@@ -239,5 +254,29 @@ export function tick(s:World,inputs:Record<string,Input>={}){
         }
         end(s)
       }
+  }
+}
+
+export function travel(s:World,inputs:Record<string,WalkInput>){
+  for(const c of s.crumbs)if(c.wait)c.wait--
+  for(const {id,ant} of s.players){
+    const input=inputs[id]
+    if(!input&&!ant.route.length)continue
+    walk(ant,input??{x:0,y:0,a:false})
+    if(!input)continue
+    for(const c of s.crumbs){
+      if(!c.wait&&Math.hypot(c.x-ant.x,c.z-ant.z)<2){
+        ant.crumbs++;c.wait=900;s.revision++
+      }
+    }
+    if(s.active!==id||s.phase!=='march'||ant.route.length)continue
+    const at=standing(ant)
+    if(!at)continue
+    if(input.a&&s.posts[at].owner===id){
+      if(ant.from!==at){ant.from=at;ant.gather=ant.count=0}
+      if(ant.gather++%12===0)ant.count=Math.min(available(s,at),ant.count+1)
+    }else if(ant.count && s.posts[at].owner!==id && neighbors(s,ant.from).includes(at)){
+      if(apply(s,id,{type:'march',from:ant.from,to:at,count:ant.count}))ant.route=[]
+    }
   }
 }

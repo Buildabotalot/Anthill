@@ -15,7 +15,7 @@ export const tube = new T.CylinderGeometry(1,1,1,12)
 export const oct = new T.CylinderGeometry(1,1.08,1,8)
 export const blade = new T.ConeGeometry(1,1,4)
 const lit = new T.MeshStandardMaterial({ roughness:0.77, flatShading:true })
-const smooth = new T.MeshStandardMaterial({ roughness:0.54 })
+const smooth = new T.MeshStandardMaterial({ roughness:0.285, metalness:0.19 })
 const mat = new T.Matrix4(), rgb = new T.Color(), tool = new T.Object3D()
 
 // One instanced draw per shape. Static scenery is built once.
@@ -92,34 +92,3 @@ export function meadow(scene:T.Object3D, yard=false) {
   b.flush()
 }
 
-const root = new T.Object3D()
-export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:number,walk:number,gear=''){
-  const c=color(id), dark='#402936', cream='#fff7d8'
-  root.position.set(x,y+.02*Math.abs(Math.sin(walk)),z)
-  root.rotation.set(0,angle,.055*Math.sin(walk))
-  root.scale.setScalar(k);root.updateMatrix()
-  const part=(geo:T.BufferGeometry,tint:string,x:number,y:number,z:number,w:number,h=w,d=w,rx=0,ry=0,rz=0)=>
-    b.add(geo,tint,x,y,z,w,h,d,rx,ry,rz,root.matrix)
-  part(ball,c,0,.42,-.46,.44,.4,.52)
-  part(ball,dark,0,.35,.02,.32,.29,.33)
-  part(ball,c,0,.58,.44,.52,.47,.45)
-  for (const side of [-1,1]){
-    for(let i=-1;i<=1;i++){
-      const lift=.06*Math.sin(walk+i*2)*side
-      part(ball,dark,.38*side,.18+lift,i*.34,.27,.098,.105,0,-.4*i*side,.42*side)
-      part(ball,dark,.54*side,.11+lift,i*.39,.105,.13,.14)
-    }
-    part(ball,cream,.22*side,.66,.78,.193,.222,.145)
-    part(ball,'#231825',.228*side,.676,.89,.114,.153,.074)
-    part(ball,'#ffffff',.228*side-.03,.734,.948,.04)
-    part(tube,dark,side*.266,1.054,.42,.029,.43,.029,.05,0,-.47*side)
-    part(ball,dark,side*.36,1.25,.44,.076)
-    if(id==='0') part(ball,cream,0,.78,-.48+side*.13,.29,.054,.052)
-    if(id==='1') part(ball,cream,side*.14,.784,-.46,.096,.056,.1)
-    if(id==='2') part(ball,dark,side*.12,.788,-.49,.17,.055,.057,0,-side*.58)
-  }
-  if(gear==='helmet')part(ball,'#657380',0,.933,.42,.52,.22,.43)
-  if(gear==='leaf')part(ball,'#a4d83b',0,1,-.42,.22,.068,.44,.32,.6)
-  if(gear==='bark')part(oct,'#955135',-.52,.54,.03,.36,.12,.36,0,0,1.4)
-  if(gear==='runner')part(ball,cream,0,.88,.43,.48,.075,.39)
-}

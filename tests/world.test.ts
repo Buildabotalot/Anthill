@@ -92,3 +92,13 @@ test('equal bots finish short and full games from all seat counts',()=>{
     for(const post of Object.values(s.posts))assert.ok(post.troops.length>0&&post.troops.length<=12)
   }
 })
+test('walk, gather, and lead a legal march without spending the champion',()=>{
+  const s=newWorld(3),a=s.players[0].ant
+  s.phase='march';set(s,'g1','0',6)
+  for(let n=0;n<60;n++)update(s,['0'],{0:{x:0,y:0,a:true}})
+  assert.equal(a.count,5)
+  for(let n=0;n<240&&s.posts.c1.owner!==s.active;n++)update(s,['0'],{0:{x:1,y:0,a:false}})
+  assert.equal(s.posts.c1.owner,'0')
+  assert.equal(s.posts.g1.troops.length,1)
+  assert.equal(a.count,0)
+})

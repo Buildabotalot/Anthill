@@ -1,5 +1,5 @@
 import { cap, spots } from './board.ts'
-import { active, apply, available, connected, joinOptions, neighbors, placements, sources, tick,
+import { active, apply, available, connected, joinOptions, neighbors, placements, sources, tick, travel,
   type Action, type World } from './world.ts'
 import { random } from './random.ts'
 import type { Input } from './mini.ts'
@@ -65,5 +65,6 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
     const a=decision(s)
     if(!apply(s,s.active,a))throw new Error('Invalid bot action '+JSON.stringify(a))
   }
+  if(['harvest','build','march','regroup'].includes(s.phase))travel(s,input)
   tick(s,input)
 }

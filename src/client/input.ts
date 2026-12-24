@@ -27,3 +27,58 @@ export function inputs(seats:number[]){
   seats.forEach((d,i)=>{if(d)values[i]=device(d)})
   return values
 }
+
+export let yaw=0
+export function resetYaw(angle:number){yaw=angle}
+export function rotate(delta:number){yaw+=delta}
+export function walkInputs(seats:number[],follow:string) {
+  const out:Record<string,import('../sim/walk.ts').WalkInput>={}
+  seats.forEach((d,i)=>{
+    if(!d)return
+    const pad=d>=3?navigator.getGamepads?.()[d-3]:null
+    const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:keys.has(code)
+    if(String(i)===follow){
+      const axis=pad?.axes[2]??0
+      yaw-=.046*(Math.abs(axis)>.18?axis:Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))
+    }
+    const v=device(d)
+    out[i]={x:v.x*Math.cos(yaw)+v.y*Math.sin(yaw),y:v.y*Math.cos(yaw)-v.x*Math.sin(yaw),a:v.a,
+      jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
+  })
+  return out
+}
+export function onNavigate(enabled:()=>boolean){
+  let focus='',last=0
+  function key(dir:string){
+    const choices=[...document.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),a')]
+    if(!choices.length)return
+    let i=choices.findIndex(e=>e===document.activeElement||focus&&focus===e.outerHTML)
+    if(dir==='enter'&&i>=0){
+      const el=choices[i]
+      if(el instanceof HTMLSelectElement){
+        el.selectedIndex=(el.selectedIndex+1)%el.options.length
+        el.dispatchEvent(new Event('change',{bubbles:true}))
+      }else el.click()
+      return
+    }
+    i=i<0?0:(i+(dir==='back'?-1:1)+choices.length)%choices.length
+    choices[i].focus();focus=choices[i].outerHTML
+  }
+  addEventListener('keydown',e=>{
+    if(!enabled()||(e.target as HTMLElement).matches('input,select'))return
+    if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Enter','Space'].includes(e.code)){
+      e.preventDefault()
+      key(['Enter','Space'].includes(e.code)?'enter':['ArrowUp','ArrowLeft'].includes(e.code)?'back':'forward')
+    }
+  })
+  return (now:number)=>{
+    if(!enabled()||now-last<215)return
+    for(const pad of navigator.getGamepads?.()??[]){
+      if(!pad)continue
+      const v=device(pad.index+3)
+      if(v.a||Math.max(Math.abs(v.x),Math.abs(v.y))>.55){
+        key(v.a?'enter':v.x+v.y<0?'back':'forward');last=now;break
+      }
+    }
+  }
+}
