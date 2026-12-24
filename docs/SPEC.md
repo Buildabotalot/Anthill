@@ -10,36 +10,39 @@ Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md)
 
 ### Setup
 1. 2 to 4 colonies. Each starts on a corner hill (its queen hill) with 5 troops. Two players take opposite corners.
-2. The other hills are held by wild ants: 1 each, or 3 on the four inner hills.
+2. The other hills are held by wild ants: 1 each, or 3 on the four inner hills. Inner hills are special: they make 2 resources a turn, so the middle is worth fighting over.
 3. Before the game, the host picks which mini game categories are on, and a length: quick (6 rounds) or full (10 rounds).
 
 ### What hills make
-On your turn, each hill you hold makes 1 resource and 1 troop. The queen hill makes 1 extra troop. Holding all four hills in an area makes 2 extra troops of its type. A hill holds 12 troops at most.
+On your turn, each hill you hold makes 1 resource (2 on inner hills) and 1 troop. The queen hill makes 1 extra troop. Holding all four hills in an area makes 2 extra troops of its type. A hill holds 12 troops at most.
 
 | Area | Resource | Troop | Perk in a duel |
 |---|---|---|---|
-| Garden | Leaves | Forager | Starts with a random power-up |
+| Garden | Leaves | Harvester | Starts with a random power-up |
 | Picnic | Sugar | Scout | Moves 12% faster |
 | Sandbox | Grit | Soldier | Pushes and shoots 25% harder |
-| Woodpile | Sap | Guard | Ignores the first hit |
+| Woodpile | Sap | Engineer | Wears a bark shield that ignores the first hit |
 
 The most common troop type in your group sets your perk.
 
 ### A turn (45 second timer)
 1. **Harvest.** Automatic.
-2. **Build.** Buy any of these:
+2. **Build.** Buy any of these. Each resource is used in two of the four builds, so every area matters.
    - Recruit: 2 of one resource for 1 troop of that type, on a hill you hold in that area.
    - Wall: 1 grit and 1 sap. Defenders on that hill get 1 extra life. Lost when the hill changes hands.
-   - Power-up: 1 leaf and 1 sugar. One-use duel item. Hold 2 at most.
-3. **March.** One attack per turn, into a neighboring hill. Pick how many troops go. At least 1 stays behind. Marching onto wild ants is not an attack and has no limit: if you send more than they have, you take the hill and lose that many.
+   - Dig: 1 leaf and 1 grit. Dig a tunnel from a hill you hold to any hill two steps away. It stays for the rest of the game and every colony can use it. 6 tunnels at most on the map.
+   - Rush: 1 sap and 1 sugar. Make a second attack this turn. Once per turn.
+   - Power-up: 1 leaf and 1 sugar. Draw a random one-use duel item. Hold 2 at most.
+3. **March.** One attack per turn (two with a rush), into a connected hill. Pick how many troops go. At least 1 stays behind. Marching onto wild ants is not an attack and has no limit: if you send more than they have, you take the hill and lose that many.
 4. **Regroup.** Move troops once between two connected hills you hold.
 
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a hill next to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the hill whoever they are.
-2. **Overrun.** With only two armies, 4 to 1 odds or better skips the mini game. The attacker wins and loses as many troops as the defender had.
-3. **Pick a game.** A wheel lands on a random mini game from the categories that are on. Never the same game twice in a row.
+2. **Overrun.** With only two armies, 4 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
+3. **Pick a game.** A wheel lands on a random mini game from the categories that are on. Never the same game twice in a row, unless only one is on.
 4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. A wall adds 1 for the defender. Games without lives use the same number as a head start (see MINIGAMES.md).
 5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the hill. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
+6. **Raids.** Taking a rival's queen hill steals half of each resource they hold, rounded down.
 
 ### Winning
 Hold 9 of the 16 hills at the start of your turn, or hold the most hills when the rounds run out. Ties go to total troops.
@@ -47,7 +50,17 @@ Hold 9 of the 16 hills at the start of your turn, or hold the most hills when th
 Nobody is knocked out. A colony with no hills becomes exiles: each turn it gets 3 random troops and can attack any hill on the edge of the yard.
 
 ### Length
-Full game with 4 players: 40 turns. At about 35 seconds per duel and 20 seconds of map play per turn, that's roughly 37 minutes. Quick mode is about 22.
+Full game with 4 players: 40 turns, before any rushes. At about 35 seconds per duel and 20 seconds of map play per turn, that's roughly 37 minutes. Quick mode is about 22.
+
+### Power-ups
+You choose whether to use one while the pile on timer runs. It works by itself once the duel starts.
+
+| Item | What it does |
+|---|---|
+| Honeydew | 1 extra life |
+| Sugar rush | 30% faster for the first 8 seconds |
+| Growth spurt | Bigger, and pushes 50% harder, for the first 8 seconds |
+| Bark shield | Ignores the first hit |
 
 ## Map
 
@@ -72,12 +85,13 @@ Coordinates are on the ground plane (x, z). The yard is about 40 by 40.
 | w3 | Birdhouse | Woodpile | -5, 14 | w1, w4, s3 |
 | w4 | Fire Pit | Woodpile | -6, 6 | w2, w3, g4, s4 |
 
-Corner hills (g1, p1, s1, w1) are the queen hills. Inner hills are g4, p4, s4, w4. Edge hills are all the others plus the corners.
+Corner hills (g1, p1, s1, w1) are the queen hills. Inner hills are g4, p4, s4, w4. The Connects to column is the starting set, and digging adds to it. Edge hills are all the others plus the corners.
 
 ## Look
 
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
-- Ants are chunky and cute: three round body parts, big eyes, stubby legs, a wobbly walk. Hats or gear show troop type.
+- Panels and cards look like dark, rich soil with cream lettering and big numbers. Each hill sits on an eight-sided dirt pad.
+- Ants are chunky and cute: three round body parts, big eyes, stubby legs, a wobbly walk. Gear shows troop type: a leaf on the back, running stripes, a helmet or a bark shield.
 - Colony colors are red, blue, yellow and purple. Each also has its own abdomen pattern (stripes, dots, chevrons, solid) so color is never the only cue.
 - The signature shot is the dive from the yard down into the duel. It takes about 1.5 seconds and hides the scene change.
 - Build models from code (simple shapes, instancing for crowds). No generated images and no downloaded assets without a license file.
@@ -136,7 +150,11 @@ Online play: a Node server runs the sim and owns the state, clients send inputs 
 
 ## Checks
 
-1. `npm test` covers the rules: harvest, marching, pile on, overrun, lives, losses, winning and exiles.
+1. `npm test` covers the rules: harvest, each build, marching, pile on, overrun, lives, losses, raids, winning and exiles.
 2. `npm run sim -- --games 200` plays full bot games with no browser and prints: finished games, average turns, how often each seat wins, and how often the bigger army wins a duel. Targets: every game finishes, no seat wins more than 35% with four equal bots, and the bigger army wins 60% to 75%.
 3. A browser smoke test starts a game, plays a duel and saves screenshots with no console errors.
 4. 60 frames per second on a laptop.
+
+## Where ideas came from
+
+Digging, special tiles, the 1-for-2 loss rule, the troop names, eight-sided tiles and the dark soil look come from Kobe's two-player Ant Hill board game prototype (v0.4). Its deckbuilding is left out because drawing and buying cards would slow down a party game.
