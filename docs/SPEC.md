@@ -166,7 +166,7 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 - **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most, in every view. Words never touch other words, and they sit over a soft shade so scenery never makes them hard to read.
 - **Low camera, behind your own ant.** Walking and mini games both use it, so grass towers over you and rivals look their size. With several players on one screen, one low camera keeps all their ants in frame. The other two views are under Views.
 - Spots are patches of trampled earth set into the ground with a thin ring in the owner's color, not raised game pieces.
-- Hills look like real mounds with ledges spiraling up, so you can read the three levels at a glance. Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
+- Hills keep three ledges, so you can read the levels at a glance, but each one is built from what it's named after (What each hill is made of, below). Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
 - **Ants look real and cool, never cartoonish.** Think macro photography of real ants. They have a big head with working jaws, bent antennae that keep feeling around, a narrow waist, a glossy segmented abdomen, dark compound eyes, fine hairs, and six jointed legs that step three at a time and land on the ground they walk on. The shell is shiny and catches the sun along its edges.
 - **Every colony is a different species, and you pick yours.** No two players can have the same one, so its color is also your color on the map. Each has its own body, so you'd know it from the outline alone. They all play the same for now.
 
@@ -184,6 +184,26 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 - The signature shot is the sweep from the spot you attacked into the duel arena. It takes about 1.8 seconds and hides the scene change.
 - Build models from code first, with instancing for crowds. A downloaded model is fine if its license allows commercial use and the license file is in the repo. No generated images.
 - Every hit, fall and capture gets a sound, a small screen shake and particles.
+
+### What each hill is made of
+
+**Cover the names and anyone can still say which hill is which,** from the bird's-eye view and from the ground. The ground, the edge and the big things on it all change. Only the ants' digging is the same everywhere.
+
+Sizes are real: 1 map unit is about 4 cm, so a hill is half a meter wide, a strawberry comes up to your ant's head several times over, and a sugar cube is a boulder.
+
+| Hill | Ground | What's on it | From above |
+|---|---|---|---|
+| Garden | Dark, damp, freshly dug soil raked into furrows | Rows of lettuce and radish seedlings, a tipped terracotta pot, a wooden plant label, a trowel stuck in the side | Dark brown with bright green rows |
+| Compost Heap | Rotting layers: brown leaves, coffee grounds, straw | Banana peel, eggshell halves, an apple core, orange rind, carrot tops, a few mushrooms, a little steam | Patchy orange, yellow and near-black |
+| Picnic | A checked cloth draped over the mound, creased and grass stained at the hem | A sandwich with a bite out of it, strawberries, spilled sugar cubes, a cookie, a paper plate, a fork | Cream and faded red checks |
+| Woodpile | Bark chips and sawdust | Split logs and branches stacked up the ledges with the cut ends showing, moss, bracket fungus, beads of amber sap | Pale log ends and dark bark |
+| Birdbath | Worn gray stone in round tiers, mossy in the joints | Shallow water in the rings and a damp rim, a feather, a floating leaf, pebbles | A gray stone ring with bright water |
+| Sandbox | Pale raked sand, damp and darker low down | Sandcastle towers with a shell and a twig flag, a plastic spade, a wooden frame along one side | Pale sand with towers |
+
+1. **Spots and paths stay clear.** Nothing taller than an ant within 1.4 units of a spot or 0.8 of a path, and nothing hides a spot from the bird's-eye view.
+2. **Big things are solid** or sit where nobody walks.
+3. Owner colors have to read on every hill, so nothing on a hill is as strong a color as a colony.
+4. It still runs at 60 frames a second and loads in under 2 seconds.
 
 ## Motion
 

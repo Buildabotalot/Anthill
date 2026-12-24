@@ -22,6 +22,8 @@ Done when a turn in round 1 shows five things at most, `node docs/audit/play.mjs
 
 **Claude is doing the third person camera and movement right now.** Leave these alone until it's merged: `follow.ts`, `walkInputs` and the camera variables in `input.ts`, `walk()` in `src/sim/walk.ts`, and the part of `drawYard` that places the camera when `follow` is set.
 
+**Leave alone:** `terrain.ts`, `scenery.ts` and `light.ts`. One of Claude's agents is giving each hill its own look (SPEC, What each hill is made of).
+
 ## 2. Smooth motion everywhere (checked at c214419)
 
 The owner: "the transition here is too fast", about flipping species, and "make sure throughout the game that transitions and interactions are smooth". SPEC.md has a new Motion section with a time for each change.
