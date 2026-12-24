@@ -24,7 +24,8 @@ The owner's words: "navigatibility of everything is super important", "you get t
 **4. Pick your species (SPEC, Look).** Match [pick.jpg](ui/pick.jpg), and use the same screen for Meet the ants.
    - Put the six in `src/sim/species.ts`: `fire`, `bullet`, `blue`, `honeypot`, `weaver` and `silver`, each with a name and color.
    - Give each player a `species` in the world state. Names and colors on every screen come from it instead of the seat number.
-   - Pass the species to `ant()` instead of the player's id, and `'wild'` for unowned troops. The new `ant.ts` is on its way and takes those names.
+   - Pass the species to `ant()` instead of the player's id, and `'wild'` for unowned troops. The new `ant.ts` is in main and takes those names. It also exports its own `species` list: once `src/sim/species.ts` exists, have `ant.ts` read names and colors from there, so there's one list. Those lines are the only ones to change in `ant.ts`.
+   - On the full map, troops are only about 15 pixels wide, too small to tell species apart. Draw them about twice as big in the bird's-eye view, and fewer if they crowd the number.
    - Online, the server turns down a species someone else has, and the picker shows who has it. Bots take what's left.
 
 **5. No overlaps.** No two pieces of text may touch at 1280 by 720, 1440 by 900 or 1920 by 1080, on any screen. Claude checks this with a script after each commit.
@@ -33,9 +34,9 @@ The owner's words: "navigatibility of everything is super important", "you get t
 
 ## Duels, checked at 4b853d6 and e60edb7
 
-At e60edb7 falls no longer sink through the cap (0 of 1,421, was 39%), Sumo knocks over 4 ants a duel instead of 17, and army odds hold at 61%, 69% and 84%. Notes 1 to 6 look done in the numbers, and Claude still has to watch them on screen. **Cookie Crumble, notes 7 to 10, is what's left.**
+At e60edb7 falls no longer sink through the cap (0 of 1,421, was 39%), Sumo knocks over 4 ants a duel instead of 17, and army odds hold at 61%, 69% and 84%. Notes 1 to 6 look done in the numbers, and Claude still has to watch them on screen. Notes 7 and 8 are what's left.
 
-Most of the numbers now pass, and the army edge is right in both games. What's left is mostly what players see when they hit and fall. The letters are blocks in `node docs/audit/probe-physics.ts`.
+The letters are blocks in `node docs/audit/probe-physics.ts`.
 
 **Both games**
 1. **Show the whole tumble.** A hard hit draws the ant upside down on the first frame, turned around its feet so it goes into the floor, then snaps it upright. Roll it around the middle of its body, one full turn that eases back onto its feet. No frame should turn it more than 0.5 radians. Same for falls (M).
@@ -47,11 +48,11 @@ Most of the numbers now pass, and the army edge is right in both games. What's l
 **Bottle Cap Sumo**
 6. **Shove, don't bounce.** Two ants pushing each other bounce apart about twice a second (F). Try bounce 0.3 instead of 0.83, dash speed 15, and no stun from knocks slower than 3.5 units a second. That makes the bigger army stronger, so check its odds again after.
 
-**Cookie Crumble needs a new design.** SPEC.md now describes it, so go ahead. Standing on each tile until just before it breaks beats the bot every time (60 duels). When both players do it, 60% of duels end with nobody losing a life. Ants only touch every 11.5 s, and 39% of the time someone is hidden under the top cookie.
-7. **One floor.** Falling off costs a life. Nothing breaks in the first 3.5 seconds.
-8. **Crumble the edge inward** from 4 seconds, so there's less and less room and nobody can wait it out. Tiles break about 0.33 s after you step on them.
-9. **Turn the hop into a lunge** at about 8.5 units a second that knocks rivals back, and land on a rival's head to bounce off and shove them. Today a perfect landing sticks to their head (I).
-10. **It's done when** rivals touch at least every 4 seconds, two patient players lose at least 3 lives between them, and no plan in `node docs/audit/probe-plans.ts cookie 60` beats all the others.
+**Cookie Crumble, checked again at fbc5fef.** The one-floor version is a real game now. Rivals touch every 3.2 seconds (was 11.8), nobody falls in the first 3.3 seconds, two patient players lose 8.5 lives between them, and army odds are 59%, 73% and 88%. Two things left:
+7. **Hanging back is still the best plan.** Someone who only waits on tiles and steps off late beats the bot in 67 to 80% of duels, and two of them touch just once or twice in 17 seconds. Make going after them pay. Try letting a lunge crack the tile it lands on, and have the bot lunge at anyone standing still. It's done when no plan in `node docs/audit/probe-plans.ts cookie 60` beats the bot more than 60% of the time.
+8. **Keep every ant in frame.** In a 4-player Sumo duel, two of the ants were half off the left edge of the screen. Pull the camera back or turn it until everyone alive fits, in both games.
+
+**Title screen.** The new ant is bigger than the old one and its legs are cut off at the bottom. Move the camera back until it matches [title.jpg](ui/title.jpg).
 
 ## Board rules, checked at 4b853d6
 
@@ -82,7 +83,7 @@ Good: third person walking works at 60 frames a second, 18 tests pass, and the a
 1. **Tilt ants to the ground.** On slopes they stay level, so legs sink in on one side and float on the other. Line the body up with the slope and put each foot on the ground.
 2. **Make running feel physical.** Ants hit full speed and stop in a single step. Use the same leg limits as the duels: about a fifth of a second to top speed, a short slide to stop, a wider turn at full speed, slower uphill.
 3. **Make things solid.** The champion walks through troops, pads and flowers. Push small things aside and stop at big ones.
-4. **Real ants.** One of Claude's agents is remaking `src/client/ant.ts` from commit 55a2574 so the ants look like macro photos. Please leave that file alone from here. Its arguments stay the same. You do the lighting: `ACESFilmicToneMapping`, the garden photo as `scene.environment`, and the hedge backdrop, all copied from `look` and `hedge` in `docs/ui/screens.ts`.
+4. **Real ants.** Done. The new `ant.ts` is in main.
 5. **Real ground.** Flat orange and green read as a toy. Soil, sand, moss and bark textures are coming to `public/textures/`. Turn off flat shading on hills, round off the ledges, and make the grass bent, thin blades instead of cones.
 6. **Set the spots into the hill.** The eight-sided platforms float off the slope and block the camera. See Look in SPEC.md.
 7. **Keep the camera out of things.** It clips into pads and hills. Pull it in when something is between it and the ant.
