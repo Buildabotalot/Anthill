@@ -39,26 +39,31 @@ test('sumo dash, cooldown, ring loss and one second recovery', () => {
   assert.equal(g.result(s).health[0],0.8)
   assert.equal(g.result(s).ranking[0],'1')
 })
-test('cookie cracks for 36 ticks, drops through both layers and respawns on safe ground', () => {
+test('cookie holds for 3.5 seconds, then cracks, loses its rim and respawns grounded ants', () => {
   const g=games.cookie, s=g.init(entrants,10), p=s.ants[0]
+  assert.ok(s.tiles.every(t=>t.layer===0))
+  for(let i=0;i<190;i++)g.step(s,{},DT)
+  assert.equal(under(s,p.x,p.y,0)?.breaks,210)
+  for(let i=0;i<19;i++)g.step(s,{},DT)
+  assert.ok(s.tiles.every(t=>!t.breaks||t.breaks>s.tick))
   g.step(s,{},DT)
-  assert.equal(under(s,p.x,p.y,0)?.breaks,37)
-  for(let i=0;i<35;i++)g.step(s,{},DT)
-  assert.equal(p.layer,0)
-  g.step(s,{},DT)
-  for(let i=0;i<9;i++)g.step(s,{},DT)
-  assert.equal(p.layer,1)
-  while(!p.respawn && s.tick<180)g.step(s,{},DT)
+  assert.equal(under(s,p.x,p.y,0),undefined)
+  while(!p.respawn && s.tick<300)g.step(s,{},DT)
   assert.equal(p.lives,4)
+  assert.equal(s.tiles.filter(t=>t.breaks===260).length,30)
   for(let i=0;i<60;i++)g.step(s,{},DT)
+  assert.equal(p.respawn,0)
   assert.ok(under(s,p.x,p.y,p.layer))
+  release(s)
 })
-test('cookie hop clears a collapsing hex',()=>{
+test('cookie lunge clears a collapsing hex in the requested direction',()=>{
   const g=games.cookie, s=g.init(entrants,11), p=s.ants[0]
-  for(let i=0;i<35;i++)g.step(s,{},DT)
+  for(let i=0;i<207;i++)g.step(s,{},DT)
+  g.step(s,{0:{x:1,y:0,a:true}},DT)
+  assert.ok(p.vx>8&&p.hop)
   for(let i=0;i<10;i++)g.step(s,{0:{x:1,y:0,a:true}},DT)
-  assert.equal(p.layer,0)
-  assert.ok(p.hop)
+  assert.ok(p.height>.4&&!p.falling)
+  release(s)
 })
 test('mass, impact speed and a glancing contact change physical momentum',()=>{
   function hit(mass:number,v:number,offset:number){

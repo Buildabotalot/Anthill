@@ -121,6 +121,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
     return
   }
   if(s.phase==='pile'){faceoff(s.battle!.armies,now);show('pile',pile(s,seats))
+    for(const id of Object.keys(games))prepare(id as keyof typeof games)
     const list=Object.values(games)
     document.getElementById('rolling')!.textContent=list[Math.floor(s.timer/9)%list.length].name
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))

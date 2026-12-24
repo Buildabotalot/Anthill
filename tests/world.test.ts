@@ -54,7 +54,14 @@ test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat
   }
   assert.deepEqual(s.battle!.armies.map(a=>lives(s,a)),[5,3,2,2])
   s.previous='cookie'
-  run(s,630)
+  run(s,360)
+  assert.equal(s.phase,'dive')
+  assert.equal(s.timer,90)
+  run(s,90)
+  assert.equal(s.phase,'brief')
+  run(s,180)
+  assert.equal(s.phase,'duel')
+  assert.equal(s.battle!.arena!.tick,0)
   assert.equal(s.battle!.game,'sumo')
   for(const p of s.battle!.arena!.ants)p.lives=Number(p.id==='2')
   tick(s)

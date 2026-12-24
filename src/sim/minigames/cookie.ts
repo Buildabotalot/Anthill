@@ -4,8 +4,11 @@ import { alive, arena, idle, loseLife, noise, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
 
 export const HEX = 0.86
-export const HOP = 25
 const N = 5
+const crackTicks = 20
+// First break at 3.5 seconds. Then shed the outer rings.
+const opening = 210 - crackTicks
+const rings: number[][] = Array.from({length:N+1},()=>[])
 const width = Math.sqrt(3) * HEX
 const offsets = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]
 const key = (q: number, r: number) => (q+N)*(2*N+1) + r+N
@@ -14,6 +17,7 @@ const pattern: Tile[] = []
 for (let q=-N; q<=N; q++) for (let r=-N; r<=N; r++) {
   if (Math.abs(q+r)>N) continue
   lookup.set(key(q,r), pattern.length)
+  rings[Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r))].push(pattern.length)
   pattern.push({x:width*(q+r/2), y:1.5*HEX*r, layer:0, breaks:0})
 }
 export const perLayer = pattern.length
@@ -38,15 +42,15 @@ export function under(s: Arena, x: number, y: number, layer: number) {
   const tile = s.tiles[i + layer*perLayer]
   if (!tile.breaks || tile.breaks > s.tick) return tile
 }
-const course:Course={speed:4.8,button:'hop',bounce:.83,minImpact:.6,edgeTicks:9,levels:[0,-2],outBelow:3.45,
+const course:Course={speed:4.8,button:'lunge',dashSpeed:8.5,bounce:.83,minImpact:.6,edgeTicks:9,levels:[0],outBelow:3.45,
   solid:(s,x,y,layer)=>!!under(s,x,y,layer)
 }
 export const cookie: MiniGame<Arena> = {
   id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,
-  howTo: 'Run before the cookie cracks. Hop over gaps to stay on top!',
+  howTo: 'Lunge into rivals and dodge the cracks!',
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)
-    s.tiles = [0,1].flatMap(layer => pattern.map(t => ({...t,layer})))
+    s.tiles = pattern.map(t => ({...t}))
     return s
   },
   step(s, inputs) {
@@ -59,15 +63,23 @@ export const cookie: MiniGame<Arena> = {
         if (--p.respawn) continue
         const fresh = s.tiles.filter(t => !t.breaks)
         if (!fresh.length) { loseLife(s,p); continue }
-        const t = pick(s,fresh)
-        p.x = t.x; p.y = t.y; p.layer = t.layer;p.height=-2*p.layer+.5;p.safe=12
+        const nearby = fresh.filter(t=>s.ants.some(a=>a!==p && alive(a) && !a.falling &&
+          a.layer===t.layer && Math.abs(Math.hypot(a.x-t.x,a.y-t.y)-2.8)<1))
+        const outmatched = s.ants.some(a=>a.lives>p.lives+1)
+        const t = pick(s,nearby.length&&!outmatched?nearby:fresh)
+        p.x = t.x; p.y = t.y; p.layer = t.layer;p.height=.5;p.safe=12
       }
     }
     physics(s,inputs,course)
+    if(s.tick<opening)return
+    const ring=N-(s.tick-240)/300
+    if(ring>0&&rings[ring]){
+      for(const i of rings[ring])s.tiles[i].breaks ||= s.tick+crackTicks
+    }
     for(const p of s.ants) {
-      if(!alive(p)||p.falling||p.hop||p.drop||p.height> -2*p.layer+.08)continue
+      if(!alive(p)||p.falling||p.hop||p.drop||p.height>.08)continue
       const tile=under(s,p.x,p.y,p.layer)
-      if(tile&&!tile.breaks)tile.breaks=s.tick+36
+      if(tile&&!tile.breaks)tile.breaks=s.tick+crackTicks
     }
   },
   over(s) {
@@ -83,31 +95,58 @@ export const cookie: MiniGame<Arena> = {
     const {q,r} = cell(p.x,p.y)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
-    // Behind on lives, conserve the remaining hexes and seek connected landing sites.
     const deficit=Math.max(...s.ants.map(other=>other.lives))-p.lives
     const behind=deficit>0
-    const pursuit=rival&&noise(s,p,130,13)<(behind?.35:.81)?rival:null
+    if(behind && s.tick>=opening){
+      // Save fresh hexes and keep an escape route while chasing the lead.
+      const here=under(s,p.x,p.y,0)
+      if(here&&(!here.breaks||here.breaks-s.tick>15))
+        return stick((here.x-p.x)*4,(here.y-p.y)*4)
+      for(const [u,v] of offsets){
+        const t=s.tiles[index(q+u,r+v)]
+        if(!t||t.breaks)continue
+        let exits=0
+        for(const [a,b] of offsets){
+          const next=s.tiles[index(q+u+a,r+v+b)]
+          if(next&&!next.breaks)exits++
+        }
+        const room=rival?Math.min(3,Math.hypot(t.x-rival.x,t.y-rival.y)):0
+        const score=exits+room*.55
+        if(score>best){best=score;x=t.x-p.x;y=t.y-p.y}
+      }
+      if(best>-Infinity)return stick(x,y)
+      let nearest=Infinity
+      for(const t of s.tiles){
+        if(t.breaks)continue
+        const d=Math.hypot(t.x-p.x,t.y-p.y)
+        if(d<nearest){nearest=d;x=t.x-p.x;y=t.y-p.y}
+      }
+      return stick(x,y,!p.cooldown)
+    }
+    if(rival&&!rival.falling){
+      const dx=rival.x-p.x,dy=rival.y-p.y,d=Math.hypot(dx,dy)
+      if(s.tick<opening||d<3.1 && noise(s,p,57,18)<.97){
+        const aim=.14
+        return stick(dx+rival.vx*aim,dy+rival.vy*aim,!p.cooldown&&d<3&&d>1.4&&s.tick>160)
+      }
+    }
+    // With room to take risks, intercept the rival.
+    const pursuit=rival&&noise(s,p,130,13)<.81?rival:null
     const turn = Math.floor(noise(s,p,35)*6)
     for (let j=0; j<6; j++) {
       const [u,v] = offsets[(turn+j)%6]
       for (let k=1; k<=2; k++) {
         const i = index(q+u*k,r+v*k)
         if (i < 0 || (k === 2 && p.cooldown)) continue
-        const t = s.tiles[i + p.layer*perLayer]
+        const t = s.tiles[i]
         if (t.breaks) continue
         const dx = t.x-p.x, dy = t.y-p.y
         const chase=pursuit?Math.hypot(pursuit.x-t.x,pursuit.y-t.y):0
-        let exits=0
-        if(behind)for(const [a,b] of offsets){
-          const n=index(q+u*k+a,r+v*k+b)
-          if(n>=0&&!s.tiles[n+p.layer*perLayer].breaks)exits++
-        }
-        const score = exits*.48 + (dx*p.vx+dy*p.vy)*0.075 - j*0.25 - k*2.4 - chase*1.32
+        const score = (dx*p.vx+dy*p.vy)*0.075 - j*0.25 - k*2.4 - chase*1.32
         if (score > best) { best = score; x=dx; y=dy; jump=k===2 }
       }
     }
-    if (noise(s,p,65,123) < (behind?.055:.21)) return stick(p.vx,p.vy)
-    const conserve=deficit>=2 && !p.cooldown && !p.hop && !!under(s,p.x,p.y,p.layer)
-    return stick(x,y,conserve || jump || (!p.cooldown && (best === -Infinity || behind && p.edge>0)))
+    if (noise(s,p,65,123) < .27) return stick(p.vx,p.vy)
+    return stick(x,y,jump||(!p.cooldown&&best===-Infinity))
   }
 }

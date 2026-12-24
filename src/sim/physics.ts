@@ -22,7 +22,9 @@ export function release(s:Arena){
   engines.get(s)?.world.free()
   engines.delete(s)
 }
-export type Course = ({button:'hop'} | {button:'dash';dashSpeed:number}) & {
+export type Course = {
+  button:'lunge'|'dash'
+  dashSpeed:number
   speed:number
   bounce:number
   minImpact:number
@@ -40,8 +42,9 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
   if(p.buffer>0){
     p.buffer--
     if(!p.cooldown&&!p.stun&&!p.falling){
-      if(course.button==='hop'){
+      if(course.button==='lunge'){
         p.hop=25;p.vh=6.85;p.edge=0;p.cooldown=39
+        p.vx=course.dashSpeed*Math.sin(p.facing);p.vy=course.dashSpeed*Math.cos(p.facing)
       }else{
         p.dash=8;p.cooldown=60
         const thrust=course.dashSpeed*Math.sqrt(power(s,p))
@@ -100,7 +103,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   world.step()
   // A centered landing on two round colliders can balance indefinitely.
   // Redirect part of the vertical impact along the slope of the lower ant.
-  if(course.button==='hop')for(let i=0;i<s.ants.length;i++){
+  if(course.button==='lunge')for(let i=0;i<s.ants.length;i++){
     const p=s.ants[i],body=bodies[i].body
     if(!alive(p)||p.safe||p.falling||p.vh>=-.5||body.linvel().y-p.vh<.6)continue
     for(let j=0;j<s.ants.length;j++){

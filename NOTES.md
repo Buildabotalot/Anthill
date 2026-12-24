@@ -88,6 +88,11 @@ health, including at zero. The server still owns troop losses.
   Leaving practice releases the physics world. Empty rooms keep theirs for
   the reconnect window and release them on expiry. The memory probe that
   drops a state reference without calling the exit handler skips cleanup.
-- Cookie Crumble retains the two layers, 0.6-second cracks and short hop in
-  SPEC.md. The single-floor redesign proposed in REVIEW.md would change
-  these rules. An idle player still loses a life about 2.27 seconds in.
+- The new spec at d61d280 replaces the original two cookie layers. The
+  first tile falls at 3.5 seconds, the rim starts cracking at 4 seconds,
+  then another ring cracks every 5 seconds. Each crack lasts 20 ticks.
+  Lunges launch at 8.5 units per second. A trailing bot conserves tiles.
+  In the 150-seed sample, exchanges averaged 3.3 seconds apart. Further
+  tuning is needed for large life gaps.
+- The dive lasts 90 ticks. Load both arena modules during pile-on so the
+  camera can switch scenes at the peak of the flash on a slow connection.
