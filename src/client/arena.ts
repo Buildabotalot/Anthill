@@ -100,6 +100,22 @@ function create(spec:Visuals) {
     backdrop.rotation.y=angle
     aimCamera(angle)
     camera.lookAt(look)
+    // Back up along the viewing axis until every living ant and its legs
+    // fit inside the safe part of the frustum, including on narrow screens.
+    if(zoom===1&&s.ants.length>2){
+      camera.updateMatrixWorld()
+      const tan=Math.tan(camera.fov*Math.PI/360)
+      let extra=0
+      const center=new T.Vector3()
+      for(const p of s.ants){
+        if(!p.lives||p.respawn)continue
+        center.set(p.x,p.height+.5,p.y).applyMatrix4(camera.matrixWorldInverse)
+        const margin=1.45*size(s,p)
+        extra=Math.max(extra,center.z+(Math.abs(center.x)+margin)/(tan*camera.aspect*.9),
+          center.z+(Math.abs(center.y)+margin)/(tan*.84))
+      }
+      camera.translateZ(extra)
+    }
     camera.position.x+=shake*.095*Math.sin(s.tick*4)
     board(s,camera)
     renderer.render(scene,camera)

@@ -89,3 +89,23 @@ body[data-screen=pause] #ui:before{background:#150b05a6}
 .cue .keys{gap:1.2em;font-size:.98em}
 body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}
 body[data-screen=turn] #ui:before{background:#130e0866}
+.hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; } .hill .any svg { margin: 0 .05em; } .hill .any { margin: 0 .2em 0 .4em; }
+.who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
+body[data-screen=yard] .orders{top:26%;right:1.8em;gap:.48em}
+body[data-screen=yard] .steps{font-size:min(1.29em,1.43vw);gap:1.2em}
+.who{font-size:min(1em,1.05vw);right:2.2em;white-space:nowrap}
+.who td{padding-left:.84em}
+.who td:first-child{max-width:10em;text-overflow:ellipsis;overflow:hidden}
+.hill{white-space:nowrap;text-shadow:0 2px 4px #281904,0 0 8px #1b0a01}
+.hill-name{top:13%;left:50%;transform:translateX(-50%);font-size:1.6em}
+.hill-name button{padding:0 .7em}
+.post,.post:disabled,.post:hover:enabled,.post.chosen{color:white;line-height:1;transform:translate(-50%,-50%);width:2em;height:1.72em;font-size:1.63em;padding:0;text-shadow:0 1px 4px #211107,0 1px 7px #281707}
+.post em{left:0;right:0;bottom:78%;font-size:.63em}
+.post i{position:absolute;font-size:.58em;top:85%;left:0;right:0;font-style:normal}
+.post.valid:after,.post.chosen:after{display:none}
+.post.wild{color:#ffefd5;font-size:1.42em}
+.post:enabled{font-weight:600}
+.post.valid,.post.chosen{text-decoration:underline;text-underline-offset:.2em}
+#ui .post.picked,.post.chosen{outline:2px solid white;border-radius:50%}
+.detail{left:50%;transform:translateX(-50%);bottom:10.2%;white-space:nowrap;text-shadow:0 1px 5px #140901,0 0 10px #221100}
+body[data-screen=yard] .area{font-size:1.22em}

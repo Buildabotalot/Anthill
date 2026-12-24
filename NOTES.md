@@ -106,3 +106,6 @@ health, including at zero. The server still owns troop losses.
   controller controls and the pause menu. Turn introductions use the
   first second before the 75-second clock. Automatic placement shares
   the timeout rule. A middle hill with no chosen type defaults to leaves.
+- `f12d33a` added the turn indicators, bot pacing, action prompts,
+  confirmation, timers and automatic placement. Tiny workers use a
+  simplified body at full-yard zoom. The one-hill view shows the army.

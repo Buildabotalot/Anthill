@@ -46,7 +46,20 @@ try {
   await click('start')
   await page.waitForSelector('body[data-screen=yard]')
   assert.equal(await page.locator('.post').count(),38)
+  const hidden=await page.locator('.post').evaluateAll(nodes=>nodes.filter(n=>{
+    const b=n.getBoundingClientRect()
+    return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('.post')!==n
+  }).map(n=>n.getAttribute('aria-label')))
+  assert.deepEqual(hidden,[])
   await shot('yard')
+  await page.keyboard.press('2')
+  await page.waitForSelector('.hill-name')
+  await page.waitForTimeout(650)
+  await shot('hill')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('3')
+  await page.waitForSelector('.area')
+  await page.waitForTimeout(650)
   const home=(await page.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
   await click(home.slice(0,-1)+'6')

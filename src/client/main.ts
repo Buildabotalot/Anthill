@@ -9,7 +9,7 @@ import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { beginDuel, held, devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
 import { color, colony } from './art.ts'
-import { button, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { button, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 
@@ -60,7 +60,7 @@ function home(){
   title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
 }
 function toggle(){
-  if(world&&!world.battle)view.walk=!view.walk
+  if(world)changeView(world,view.mode%3+1)
 }
 ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
@@ -91,7 +91,9 @@ ui.onclick=e=>{
 }
 addEventListener('keydown',e=>{
   if(e.repeat)return
-  if(e.code==='KeyM')toggle()
+  if(!world||paused)return
+  if(e.code==='KeyM')changeView(world,view.walk?3:1)
+  if(/^Digit[123]$/.test(e.code))changeView(world,+e.code.slice(-1))
 })
 addEventListener('pointermove',e=>{if(view.walk&&e.buttons)rotate(-e.movementX*.006)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
@@ -121,6 +123,9 @@ const nav=onNavigate(()=>paused||!practice&&!view.walk&&!world?.battle?.arena,(d
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
     return true
+  }
+  if((dir==='left'||dir==='right')&&world&&view.mode===2&&!world.battle){
+    changeHill(dir==='left'?-1:1);return true
   }
   if((dir==='left'||dir==='right')&&['count','capacity','length'].includes(cmd)){
     if(dir==='left'&&cmd==='count'){count=count===2?4:count-1;menu()}

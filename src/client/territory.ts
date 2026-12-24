@@ -1,0 +1,43 @@
+import * as T from 'three'
+import { crossings, ids, links, spots } from '../sim/board.ts'
+import { ground, scale } from '../sim/walk.ts'
+import type { World } from '../sim/world.ts'
+import { color } from './art.ts'
+
+// Draped meshes are static. Captures only change ownership and visibility.
+export function territory(scene:T.Scene){
+  const group=new T.Group()
+  scene.add(group)
+  function patch(geometry:T.BufferGeometry,opacity:number){
+    const p=geometry.getAttribute('position')
+    for(let i=0;i<p.count;i++)p.setY(i,ground(p.getX(i)*scale,p.getZ(i)*scale)/scale+.06)
+    const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({
+      side:T.DoubleSide,transparent:true,opacity,toneMapped:false,depthWrite:false,
+      polygonOffset:true,polygonOffsetFactor:-4
+    }))
+    group.add(mesh)
+    return (owner:string)=>{
+      mesh.visible=!!owner
+      if(owner)mesh.material.color.set(color(owner))
+    }
+  }
+  const disks=ids.map(id=>{
+    const p=spots[id]
+    return patch(new T.RingGeometry(0,1.24,36,6).rotateX(-Math.PI/2).translate(p.x,0,p.z),.78)
+  })
+  const paths=links.map(([a,b])=>{
+    const u=spots[a],v=spots[b],dx=v.x-u.x,dz=v.z-u.z,d=Math.hypot(dx,dz)
+    return patch(new T.PlaneGeometry(.62,Math.max(.1,d-2.38),3,Math.ceil(d*5))
+      .rotateX(-Math.PI/2).rotateY(Math.atan2(dx,dz)).translate((u.x+v.x)/2,0,(u.z+v.z)/2),.64)
+  })
+  return (s:World,visible:boolean)=>{
+    group.visible=visible
+    if(!visible)return
+    disks.forEach((set,i)=>set(s.posts[ids[i]].owner))
+    paths.forEach((set,i)=>{
+      const [a,b]=links[i],owner=s.posts[a].owner
+      const open=s.players.length!==3||!crossings.includes(links[i])
+      set(open&&owner===s.posts[b].owner?owner:'')
+    })
+  }
+}
