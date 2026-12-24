@@ -1,5 +1,6 @@
 // Yard scene, height-aware walkers and camera flights.
 import { biscuit } from './crumb.ts'
+import { horizon } from './horizon.ts'
 import { followAnt, lens } from './follow.ts'
 import { progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
@@ -34,6 +35,7 @@ function build(){
   furnish(scene)
 }
 build()
+scene.add(horizon())
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
 const haze=scene.fog instanceof T.FogExp2?scene.fog:null
 const walkingHaze=haze?.density??0
