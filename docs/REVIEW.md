@@ -6,25 +6,20 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **New scenery is in main.** `scenery.ts`, `terrain.ts` and `light.ts` draw the yard now, and `yard.ts` calls them. Keep `warmUp`, which stops the first view change from freezing. Still too plain next to it: the flat-sided yellow crumbs, the thick rings around spots, and the cube confetti in duels.
 
-## From the owner's first playtest
+## 1. Make the board simple (owner's second playtest, at 40993ee)
 
-"There should be clear progression and gameplay and toggle between 3rd person vs birds eye view." SPEC.md has it under Knowing how the game is going and Views. In order:
+The owner: "there is a lot going on on the board and its not clear what to do each turn and how things work". This goes before everything else. SPEC.md is rewritten for it: A turn, How a turn looks, What's on screen in the bird's-eye view, and Learning the game.
 
-1. **Two views, one key.** V flips between third person and bird's-eye, with a switch at the bottom right that shows which one you're in. Drop the one-hill view from the cycle (it's Z now) and drop Tab: walking and giving orders at the same time shouldn't need a mode. A whole turn works in either view.
-2. **Goal, odds and why.** The crowns to win, the odds before you commit, what you're short of, and the announcements.
-3. **One way forward.** The Build step shows "March" with an arrow, "End turn" and "N next step" all at once. Keep only the one after the steps.
-4. **Tips in the first two turns.**
-5. **Map bug: land looks owned when it isn't.** The path from one Compost Heap foot to the other is drawn straight over the crown, so two wild spots and the crown looked like Honeypot's. Draw paths between feet around the base, on every hill.
-6. Small things in the same screenshot: "2 Of A Kind" should be "2 of a kind", costs should be icons, and a scroll bar shows at the right edge.
+The screenshot had eleven separate pieces of text and 34 numbers during a step where only 6 spots could be picked. In order, one commit each:
 
-## 1. Nobody can get stuck (checked at c214419)
+1. **Clear the board.** Numbers only where you can act, no painted paths, one short line per colony, no hill names or resources until you point or hold Tab. Remove the side list ("Pick a spot", "Auto-place"), the tip at the bottom left and "Hold 3 crowns to win" at the top left.
+2. **Pick a good move for the player** when each step opens, using `decision()`. Enter alone should play a whole sensible turn.
+3. **Three steps, then four.** Rename Harvest, March and Regroup to Place, Attack and Move on screen. Build opens in round 3, in the sim too, so bots follow it.
+4. **The opening shot and one line a round.**
 
-The owner is playtesting now, so this goes first. Pressing Enter on a bot's turn picked "V Change view" and dropped the camera to the ground. When the player's turn came, the screen gave no instruction, and Enter and N did nothing.
-   - Every turn of yours opens in the bird's-eye view.
-   - Enter does nothing on someone else's turn.
-   - Third person shows the same instruction line as the map, and N works there.
+Done when a turn in round 1 shows five things at most, `node docs/audit/play.mjs` finishes a game, and pressing only Enter and N gets through a full turn in both views.
 
-A small patch for this is on the local branch `playtest` (458e96d). Use it or do better, and skip whatever 3d75615 already covers. Done when `node docs/audit/play.mjs` reports no stuck turns.
+**Claude is doing the third person camera and movement right now.** Leave these alone until it's merged: `follow.ts`, `walkInputs` and the camera variables in `input.ts`, `walk()` in `src/sim/walk.ts`, and the part of `drawYard` that places the camera when `follow` is set.
 
 ## 2. Smooth motion everywhere (checked at c214419)
 

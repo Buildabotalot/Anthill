@@ -53,45 +53,54 @@ The most common troop type in a group sets its perk. A spot holds 12 troops at m
 ### A turn (75 second timer)
 With 3 or 4 players, round 1 is a truce: you can take wild spots, but nobody can attack a rival until round 2.
 
-1. **Harvest.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold.
-2. **Build.** Buy any of these. Each resource is used in two of the four builds, so every hill matters.
+The game opens up as it goes. Rounds 1 and 2 have three steps: Place, Attack and Move. Resources pile up from the start, and Build joins the row in round 3.
+
+1. **Place.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold.
+2. **Build,** from round 3, and only when you can afford something. Buy any of these. Each resource is used in two of the four builds, so every hill matters.
    - Recruit: 2 of one resource for 1 troop of that type, on a hill that makes that type.
    - Wall: 1 grit and 1 sap. Defenders on that spot get 1 extra life. Lost when the spot changes hands. One per spot.
    - Dig: 1 leaf and 1 grit. Tunnel from a foot you hold to a slope of a hill next door, skipping its feet. It stays for the rest of the game and every colony can use it. 4 tunnels at most on the map.
    - Rush: 1 sap and 1 sugar. Fight one more duel this turn. Once per turn.
    - Power-up: 1 leaf and 1 sugar. Draw a random one-use duel item. Hold 2 at most.
-3. **March.** Send troops from one spot along connected spots, leaving at least 1 behind. After you take a spot, leave at least 1 there and keep going with the rest if you like. Every enemy spot on the way has to be beaten:
+3. **Attack.** Send troops from one spot along connected spots, leaving at least 1 behind. After you take a spot, leave at least 1 there and keep going with the rest if you like. Every enemy spot on the way has to be beaten:
    - Wild ants: send more than they have and you take the spot, losing 1 troop for every 2 of theirs, rounded down.
    - A weakly held spot: 3 to 1 odds or better is an overrun (below).
    - Anything else is a duel. You get 1 duel per turn, or 2 with a rush. When you've used it, the march stops.
    You can make as many marches as you like until your duels run out.
-4. **Regroup.** Move troops once between two spots you hold that connect through your own spots.
+4. **Move.** Move troops once between two spots you hold that connect through your own spots.
 
 ### How a turn looks
 
-Anyone watching should always know whose turn it is, what step they're on and what they can do next.
+Someone who has never played should get through a whole turn without asking what to do.
 
 1. **Start.** "Your turn" fills the screen for about a second while the camera glides to your hills. The clock starts after that.
-2. **Steps.** The four steps sit in a row at the top with the clock: Harvest, Build, March, Regroup. The one you're on is bright. Nothing else on screen repeats it.
-3. **One instruction** at the bottom, in plain words with the real numbers: "Place 5 ants on Picnic". Under it are the only keys that do something right now.
-4. **Moving on.** There's one way forward, and it's always in the same place, right after the four steps: "Next: March". N does the same. On Regroup it says "End turn". Ask first if you still have a duel or ants to place. Skip any step where there's nothing you can do.
-5. **Going back.** Escape undoes your last pick, one at a time, until you confirm.
-6. **Running out of time.** The last 10 seconds count down big. At zero the rest of your ants are placed for you and the turn ends.
-7. **Other players' turns.** The bird's-eye view shows each move as it happens with one line about it: "Sam took the Birdbath crown and lost 2". Bots pause long enough to follow, about 0.8 seconds a move and 8 seconds a turn at most. Hold Space to speed bots up. You can look around while you wait.
-8. **Turn order** is the order of the names in the table at the top right, and the one playing is bright.
+2. **One instruction,** big, at the bottom center. It says what to do and why, with the real numbers: "Place 5 new ants. They hold the spot and attack from it." Nothing else on screen tells you what to do: no side list, no tip in a corner.
+3. **A good move is already picked.** When a step opens, the spot, the target and the number of ants a good bot would choose are selected (`decision()` in `bots.ts`). So Enter, Enter, Enter plays a sensible turn, and arrows change it.
+4. **The steps** sit in a row at the top with the clock: Place, Attack, Move, and Build from round 3. The one you're on is bright. "N Next" sits right after them. On Move it says "End turn". Ask first if you still have a duel or ants to place. Skip any step where there's nothing you can do.
+5. **What you pick shows where you pick it.** The number of ants floats by the spot with left and right arrows. An arrow on the ground runs to the target, with what will happen next to it: "Easy win, lose 1" or "Duel, 5 lives against 3".
+6. **Going back.** Escape undoes your last pick, one at a time, until you confirm.
+7. **Running out of time.** The last 10 seconds count down big. At zero the rest of your ants are placed for you and the turn ends.
+8. **Other players' turns.** The bird's-eye view shows each move as it happens with one line about it: "Sam took the Birdbath crown and lost 2". Bots pause long enough to follow, about 0.8 seconds a move and 8 seconds a turn at most. Hold Space to speed bots up. You can look around while you wait.
 
-### Knowing how the game is going
+### What's on screen in the bird's-eye view
 
-A new player should always be able to answer three questions: what am I trying to do, what can I do now, and who's winning.
+Five things: the steps with the clock, who's winning, your spots, the instruction, and the view switch. Everything else waits until you ask.
 
-1. **The goal is always on screen.** "Hold 3 crowns to win", with a crown for each one that fills with your color as you take it.
-2. **Each step says why it's there.** Harvest: "Place 5 new ants on Picnic". Build: "Spend what you gathered". March: "Send ants to take new spots". Regroup: "Move ants once to guard what you hold".
-3. **What you can do glows.** Spots you can pick are bright and the rest step back. Pick where your ants leave from and every spot they can reach lights up.
-4. **You see the odds before you commit.** Next to the target: "Easy win, lose 1 ant", or "Duel, your 5 lives against 3".
+1. **Numbers only where you can act.** Place: your spots. Attack: your spots that can attack, then the ones the picked spot can reach. Move: your spots. Every other spot keeps its owner's color and has no number.
+2. **Color, not lines.** Each owned spot is a soft patch of its owner's color. Paths aren't painted. Only the picked spot shows where it leads.
+3. **Who's winning** is one short line per colony at the top right: its color, its name and its crowns, as in "Fire ant" and two crowns out of three. Yours is bright.
+4. **Pointing at a hill or spot** shows one line about it above the instruction: its name, who holds it and what it makes.
+5. **Hold Tab to see everything:** every number, every hill name with what it makes, and the full table of spots, crowns, ants and resources. Let go and it fades.
+6. **Resources** show from round 3, next to Build, and only yours.
+7. **Keys:** show Enter and N, and Tab in your first two turns. The rest are under Controls in the Escape menu.
+
+### Learning the game
+
+1. **The opening shot explains it,** in your first game. The camera flies up to a crown: "Every hill has a crown on top. Hold 3 to win." It comes down on your hill: "This hill is yours. It makes new ants every turn." Then: "Each turn, place ants, attack, then move." About 3 seconds each, and Enter skips ahead.
+2. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
+3. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
+4. **Every turn ends with one line:** "You took 3 spots and lost 2 ants".
 5. **Things you can't afford say what's missing.** Costs are resource icons, and the ones you're short of are red.
-6. **The game has a shape,** and it's announced as it happens: round 1, "Truce: grab wild spots". Round 2, "The truce is over". When a colony is one crown from winning, "Honeypot needs 1 more crown". Then "Last 2 rounds".
-7. **Every turn ends with one line:** "You took 3 spots and lost 2 ants".
-8. **Your first game teaches you.** One short tip at each step of your first two turns. Escape turns the tips off, and they don't come back.
 
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
@@ -144,19 +153,17 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
    - March: press the button on a spot you hold and its ants fall in behind you. Walk to the next spot and press it again to take the spot or attack.
    - Regroup: the same, between your own spots.
    - Spots you can use glow, and a faint scent trail on the ground leads to the nearest one.
-2. **Bird's-eye.** The whole yard, matching [map.jpg](ui/map.jpg). It answers two questions at a glance:
-   - **Who owns what.** Every spot is painted in its owner's color, and so is each path between two spots with the same owner. Wild spots stay bare. The number is how many ants are there.
-   - **What there is to win.** Next to each hill's name is what it makes and how many each turn. The table at the top right has every colony's spots, crowns, ants and resources.
+   - **The camera** follows behind your ant as it turns, and pulls back and tilts up near a hill so you can see the crown on top. Look around with the arrow keys, by dragging the mouse, or with the right stick. It swings back behind you once you walk on.
+   - **Moving** goes where you push, as seen on screen. The ant turns in a smooth curve and never snaps around.
+2. **Bird's-eye.** The whole yard. It answers two questions at a glance: who owns what, by color, and what you can do now. What's on screen is under What's on screen in the bird's-eye view.
 
-   Paths between two feet of the same hill go around its base. They never cross a slope or the crown.
-
-   Z zooms in on the hill you're pointing at and back out. Pick a spot to see its owner, troop types, wall and what it makes in the line at the bottom.
+   Z zooms in on the hill you're pointing at and back out.
 
 ## Look
 
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
 - **Clean and sleek, with no boxes.** The world fills the screen and words sit straight on it. No cards, panels, pills, badges, borders, drop-down menus or button shapes, no chunky or slanted lettering, and no small all-caps labels. Menus are plain lists of words: the one you're on is bright and the rest step back. One typeface, Barlow Semi Condensed, in white. Copy [ui/ui.css](ui/ui.css).
-- **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most. The bird's-eye view is the exception, because it's where you go to look things up. Words never touch other words, and they sit over a soft shade so scenery never makes them hard to read.
+- **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most, in every view. Words never touch other words, and they sit over a soft shade so scenery never makes them hard to read.
 - **Low camera, behind your own ant.** Walking and mini games both use it, so grass towers over you and rivals look their size. With several players on one screen, one low camera keeps all their ants in frame. The other two views are under Views.
 - Spots are patches of trampled earth set into the ground with a thin ring in the owner's color, not raised game pieces.
 - Hills look like real mounds with ledges spiraling up, so you can read the three levels at a glance. Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
