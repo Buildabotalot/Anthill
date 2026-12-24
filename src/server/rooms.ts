@@ -75,7 +75,9 @@ export class Rooms {
     const r=this.rooms.get(p.code)
     if(!r||r.peers.get(p.token)!==p)return
     if(m.type==='start'&&!r.game&&p.token===r.host){
-      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species)
+      const first=m.tutorial===true?Object.keys(r.seats).find(id=>r.seats[id].token===p.token):undefined
+      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first)
+      if(first)r.game.intro+=9*60
       this.publish(r)
       return
     }

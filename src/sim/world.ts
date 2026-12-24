@@ -77,7 +77,7 @@ export function destinations(s:World,from:string){
 }
 // Four-player games compensate for moving earlier in each round.
 export const headStart=[5,5,2,0] as const
-export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults):World{
+export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults,first?:string):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
   const draw={seed}
@@ -88,6 +88,8 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
     const j=i+Math.floor(random(draw)*(count-i))
     const saved=order[i];order[i]=order[j];order[j]=saved
   }
+  // Give the first lesson a playable opening without changing seats or homes.
+  if(first&&order.includes(first))order.unshift(...order.splice(order.indexOf(first),1))
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',

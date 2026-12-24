@@ -7,7 +7,7 @@ import { project } from './yard.ts'
 import { Prediction } from './prediction.ts'
 import { show } from './arena.ts'
 import { beginDuel, held, devices, inputs, walkInputs } from './input.ts'
-import { button, view } from './map.ts'
+import { applyWalkingButton, button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
@@ -170,7 +170,11 @@ export function roomCommand(cmd:string){
     const field=document.querySelector<HTMLInputElement>('#invite')!
     field.select()
     navigator.clipboard?.writeText(field.value).catch(()=>{})
-  }else if(cmd==='launch')send({type:'start'})
+  }else if(cmd==='launch'){
+    let tutorial=false
+    try{tutorial=!localStorage.getItem('yardTour')}catch{}
+    send({type:'start',tutorial})
+  }
   else if(cmd==='connect'){
     const used=assignments.filter(Boolean)
     if(!used.length||new Set(used).size!==used.length)form('Give each local player their own controls.')
@@ -186,6 +190,7 @@ export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
 export function networkFrame(now:number){
   if(!model||!target)return
   const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk&&!model.battle?walkInputs(assignments,localFocus(),!view.walk):{}
+  if(view.walk)applyWalkingButton(model,values)
   for(const id of ids){
     const v=values[id]??{x:0,y:0,a:false}
     pending[id]={...v,a:v.a||!!pending[id]?.a}

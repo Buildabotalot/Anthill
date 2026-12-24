@@ -70,6 +70,7 @@ try {
   await shot('yard')
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=walk]')
+  await shot('orders-walk')
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=yard]')
   await page.keyboard.press('z')
@@ -103,6 +104,7 @@ try {
   await click(home)
   await phase('5/march/'+home.slice(5))
   await click('spot-'+across+'2')
+  await page.waitForSelector('.route line')
   for(let i=0;i<4;i++){
     await click('less')
     await page.getByText(String(5-i),{exact:true}).and(page.locator('.orders b')).waitFor()

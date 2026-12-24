@@ -48,7 +48,7 @@ select option{color:#211c13}
 .scores{left:2em}
 .orders{right:2em;text-align:right;width:12vw;gap:.55em}
 .orders button{font-size:1.16em;text-align:right}
-.orders h3,.orders small{font-size:1.3em;font-weight:600;text-transform:capitalize}
+.orders h3,.orders small{font-size:1.3em;font-weight:600}
 .orders p,.player span{font-size:.94em;color:var(--dim)}
 .player{color:var(--c);text-shadow:0 1px 5px #221100,0 0 6px #221100}
 .active{font-weight:600}
@@ -149,3 +149,6 @@ body[data-screen=walk] .stock{bottom:1em;font-size:1.15em}
 #ui .post:empty{opacity:0}
 body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
 .cue .big{display:inline-block;white-space:normal;max-width:55vw;font-size:min(1.48em,1.6vw)}
+
+.price.missing{color:#ffb19a;font-weight:600}
+.route{inset:0;pointer-events:none;filter:drop-shadow(0 1px 3px #311801)}

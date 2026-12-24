@@ -95,3 +95,17 @@ test('holding fast-forward shortens only bot planning in a room',()=>{
   hub.step()
   assert.equal(s.remaining,time-1)
 })
+
+test('a first-time host opens on their own seat and gets time for the tour',()=>{
+  const hub=new Rooms(),host=peer(()=>{})
+  hub.seed=()=>0
+  hub.receive(host,JSON.stringify({type:'host',max:4,rounds:8,seats:[{id:'3',name:'Blue'}]}))
+  hub.receive(host,JSON.stringify({type:'start',tutorial:true}))
+  const s=hub.rooms.get(host.code)!.game!
+  assert.equal(s.active,'3')
+  assert.equal(s.posts[s.players[3].home+'6'].troops.length,8)
+  for(let i=0;i<600;i++)hub.step()
+  assert.equal(s.remaining,4500)
+  hub.step()
+  assert.equal(s.remaining,4499)
+})

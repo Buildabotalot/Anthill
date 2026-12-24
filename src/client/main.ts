@@ -15,7 +15,7 @@ import { drawDuel, show, ui } from './arena.ts'
 import { lookAround, resetView } from './follow.ts'
 import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { button, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 
@@ -137,7 +137,11 @@ ui.onclick=e=>{
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
-  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetView(0);startLesson()}
+  }else if(cmd==='start'){
+    startLesson()
+    world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined)
+    resetView(0)
+  }
   else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
@@ -180,8 +184,8 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
     mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
     return true
   }
-  if(dir==='enter'&&world&&world!==preview&&view.walk&&!world.battle&&!world.winner&&!view.confirm&&!view.to&&!view.build){
-    mapCommand(world,'suggest',send)
+  if(dir==='enter'&&world&&world!==preview&&view.walk&&!world.battle&&!world.winner&&!view.confirm&&!view.to&&(world.phase!=='build'||!!view.build)){
+    useSpot(world,send)
     return true
   }
   if(world&&world!==preview&&view.walk&&!world.battle&&dir==='action'){
@@ -228,6 +232,7 @@ function frame(time:number){
       update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=4500
     }else if(world){
       const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active,!view.walk):{}
+      if(view.walk)applyWalkingButton(world,values)
       const briefing=world.phase==='brief'
       const humans=connectedSeats()
       update(world,humans,values)

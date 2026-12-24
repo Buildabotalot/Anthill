@@ -34,7 +34,7 @@ runs Vite, with rooms proxied to the game server at port 8787.
 |---|---|---|
 | Map and menus | Click, or arrows and Enter | Left stick or D-pad, A |
 | Duel | WASD and Space, or arrows and Enter | Left stick and A |
-| Walk | WASD, Q and E or mouse drag to turn, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
+| Walk | WASD, arrows or mouse drag to look around, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
 | Gather on your own spot in Attack | Hold Space or Enter | Hold A |
 
 V or Y switches between third person and bird’s-eye. Z zooms in on the

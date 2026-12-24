@@ -170,7 +170,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
       }
     }else if(s.intro&&!dive&&!s.battle){
       const home=hills[s.players[+s.active].home]
-      const w=.52*(s.intro/60)**2
+      const w=.52*Math.min(1,s.intro/60)**2
       camera.position.lerp(v.set(home.x,23,home.z+14),w)
       camera.lookAt(v.set(home.x*w,1,home.z*w))
     }

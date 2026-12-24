@@ -1,13 +1,14 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { guideTrail, orderArrow } from './markers.ts'
 import { decision } from '../sim/bots.ts'
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { progress, ease, reduced } from './motion.ts'
 import { storesOpen, canBuild, headStart, diveTicks, returnTicks, victoryTicks, active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
   type World, type Action } from '../sim/world.ts'
-import { standing } from '../sim/walk.ts'
+import { standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
-import { drawDuel, prepare, show, ui } from './arena.ts'
+import { camera, drawDuel, prepare, show, ui } from './arena.ts'
 import { drawYard, project } from './yard.ts'
 import { faceoff } from './stage.ts'
 import { games } from '../sim/games.ts'
@@ -72,7 +73,7 @@ function orders(s:World){
     return builds.map(b=>{
       const can=(k:number)=>affordable(s,b.id,k)&&(b.target==='self'||targets(s,b.id,k).length>0)
       const label=b.id==='recruit'?'2 of a kind':cost(b.id,0).map(k=>
-        '<span class="price '+(p.stock[k]?'':'missing')+'" title="'+resourceName(k)+'">'+Object.values(icon)[k]+'</span>').join(' ')
+        '<span class="price '+(p.stock[k]?'':'missing')+'" title="'+resourceName(k)+'">'+Object.values(icon)[k]+(p.stock[k]?'':' '+resourceName(k))+'</span>').join(' ')
       return button('buy-'+b.id,b.name+'<small>'+label+'</small>','',!kinds.some((_,k)=>can(k)))
     }).join('')
   }
@@ -144,7 +145,7 @@ function odds(s:World,from:string,to:string,n:number){
 function suggestion(s:World){
   return decision({...s})
 }
-export function preferred(s:World){
+function preferred(s:World){
   if(view.confirm)return 'confirm'
   if(view.to)return s.phase==='harvest'?'place':'go'
   const a=suggestion(s)
@@ -236,6 +237,12 @@ function orderMenu(s:World){
   return '<aside class="orders stack">'+contents+'</aside>'
 }
 // Walking uses the same commands and legality checks as the overhead map.
+let tap=false
+export function applyWalkingButton(s:World,values:Record<string,WalkInput>){
+  const value=values[s.active]
+  if(value&&view.walk&&(s.phase==='march'||s.phase==='regroup'))value.a=value.a||held('Enter')||tap
+  tap=false
+}
 export function useSpot(s:World,send:(id:string,a:Action)=>void){
   if(view.confirm||s.battle||s.winner||s.intro)return
   const a=active(s).ant,at=standing(a)
@@ -249,7 +256,7 @@ export function useSpot(s:World,send:(id:string,a:Action)=>void){
   else if((s.phase==='march'||s.phase==='regroup')&&view.from&&options(s).includes(at)){
     view.to=at;view.n=maxSend(s)
     mapCommand(s,'go',send)
-  }
+  }else if(s.phase==='march'||s.phase==='regroup')tap=true
 }
 export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
   if(s.turn!==view.round||s.phase!==view.phase){
@@ -260,6 +267,15 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       if(a.type==='place')view.kind=a.kind
     }
   }
+  const mine=!!seats[+s.active]
+  const choices=mine&&!view.confirm&&!s.winner&&!s.battle?options(s):[]
+  const a=s.players[+follow].ant
+  let glowing=choices
+  if(view.walk&&a.count&&a.from){
+    if(s.phase==='march')glowing=destinations(s,a.from).filter(i=>s.posts[i].owner||s.posts[i].troops.length<a.count)
+    else if(s.phase==='regroup')glowing=connected(s,a.from).filter(i=>s.posts[i].troops.length<cap)
+  }
+  guideTrail(a,view.walk&&mine&&!exploring&&!s.battle&&!s.winner&&!view.confirm?glowing:[],now)
   const b=s.battle
   if(b?.arena&&b.game){
     const id=b.game
@@ -292,8 +308,6 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     document.getElementById('rolling')!.textContent=list[Math.floor(s.timer/9)%list.length].name
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return}
-  const mine=!!seats[+s.active]
-  const choices=mine&&!view.confirm?options(s):[]
   if(s.intro>0&&s.remaining===4500&&!walking){
     show('turn',announcement(s,seats))
     return
@@ -309,13 +323,13 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     }).join('')
     let line=instruction(s,mine)
     if(mine&&!view.confirm){
-      if(s.phase==='harvest'&&choices.includes(at))line='Space '+line
-      if(s.phase==='build'&&view.build&&choices.includes(at))line='Space Build here'
+      if(s.phase==='harvest'&&choices.length)line=choices.includes(at)?'Space '+line:'Walk to a glowing spot to place your ants.'
+      if(s.phase==='build'&&view.build)line=choices.includes(at)?'Space Build here':'Walk to a glowing spot to build.'
       if(s.phase==='march'||s.phase==='regroup'){
         if(a.count&&at&&s.phase==='march'&&destinations(s,a.from).includes(at)){
           line=!s.posts[at].owner&&a.count<=s.posts[at].troops.length?'Gather more ants': 'Space '+odds(s,a.from,at,a.count)
         }else if(a.count)line='Lead '+ants(a.count)+' to a spot and press Space'
-        else if(!view.from)line='Hold Space on your spot to gather ants'
+        else if(!view.from)line=choices.includes(at)?'Hold Space or Enter to gather ants':'Walk to a glowing spot to gather ants.'
       }
     }
     const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Arrows Look '+button('pause','Esc Menu')+'</div>'+switcher():cue(s,mine,line)
@@ -334,7 +348,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const inspected=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)
   const detail=inspected
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
-  show('yard',top+trade+areas+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine)+'<span class="detail"></span>')
+  const selected=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
+  const arrow=orderArrow(view.from,view.to||(choices.includes(selected)?selected:''),camera)
+  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine)+'<span class="detail"></span>')
   const label=ui.querySelector('.detail')!
   const region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
   const text=detail?describe(s,detail):region?hills[region].name+' '+(hillKind(region)<0?'Any resource':resourceName(hillKind(region))):''
@@ -358,12 +374,6 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   if(key==='item'){
     const army=s.battle?.armies.find(a=>a.id===i)
     send(i,{type:'item',index:army?.item===+j?-1:+j});return
-  }
-  if(key==='suggest'){
-    const a=suggestion(s)
-    if(a.type==='next'||a.type==='pass')mapCommand(s,a.type,send)
-    else send(id,a)
-    return
   }
   if(key==='buy'){
     reset()

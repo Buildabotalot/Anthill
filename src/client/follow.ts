@@ -32,7 +32,7 @@ export function frameAnt(x:number,y:number,z:number,yaw:number,party:boolean,til
     let top=-1
     for(let t=.6;t<13;t+=.4)top=Math.max(top,Math.atan2(height(x-dx*t,z-dz*t)+.35-eye,back+t))
     const low=Math.atan2(y+.1-eye,back)
-    if(top-low<room||d>5.6)return {distance:d,angle,aim:clamp(top-.38,low+.24,low+.4)+tilt}
+    if(top-low<(party?.65:room)||d>5.6)return {distance:d,angle,aim:(party?clamp(top-.41,low+.09,low+.21):clamp(top-.38,low+.24,low+.4))+tilt}
   }
 }
 // How far in front of the lens the ant is, along the ground. The grass in between lies down.
