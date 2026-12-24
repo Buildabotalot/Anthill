@@ -11,6 +11,7 @@ export const props=[
 const level=(name:string)=>spots[ids.find(i=>spots[i].level===name)!].y
 const crown=level('crown'),slope=level('slope'),foot=level('foot')
 export const profile=[[0,crown],[1.32,crown],[2.45,slope],[4.1,slope],[5.3,foot],[6.8,foot],[7.9,0]]
+const steepest=Math.max(...profile.slice(1).map(([r,y],i)=>(profile[i][1]-y)/(r-profile[i][0])))
 export function ground(x:number,z:number){
   x/=scale;z/=scale
   for(const v of props){
@@ -30,7 +31,7 @@ export interface WalkInput extends Input { jump?:boolean; dash?:boolean; yaw?:nu
 export function champion(home:string) {
   const start=spots[home+'1']
   return {x:start.x*scale,z:start.z*scale,y:start.y*scale,vx:0,vz:0,vy:0,facing:Math.PI,walk:0,
-    dash:0,cool:0,jumping:false,gather:0,from:'',count:0,trail:[] as [number,number][],route:[] as string[],crumbs:0,trades:0}
+    dash:0,cool:0,jumping:false,press:0,air:0,gather:0,from:'',count:0,trail:[] as [number,number][],route:[] as string[],crumbs:0,trades:0}
 }
 export type Champion=ReturnType<typeof champion>
 export function crumb(seed:number){
@@ -99,9 +100,13 @@ export function walk(p:Champion,input:WalkInput) {
   p.vx+=ax*blend;p.vz+=az*blend
   if(target&&Math.hypot(target.x*scale-p.x,target.z*scale-p.z)<1.25){p.vx=x*6;p.vz=z*6}
   const speed=DT*Math.hypot(p.vx,p.vz)
-  const y=ground(p.x,p.z)
-  if(input.jump&&!p.jumping&&p.y<=y+.02)p.vy=12
+  const y=ground(p.x,p.z),x0=p.x,z0=p.z
+  let landed=p.vy<=0&&p.y<=y+.02
+  p.air=landed?0:p.air+1
+  // A press waits up to 8 steps for a landing, and still works 6 steps after running off an edge.
+  p.press=input.jump&&!p.jumping?8:Math.max(0,p.press-1)
   p.jumping=!!input.jump
+  if(p.press&&p.air<=6){p.vy=12;p.press=0;p.air=7;landed=false}
   const nx=Math.min(167,Math.max(-167,p.x+DT*p.vx)),nz=Math.min(125,Math.max(-125,p.z+DT*p.vz))
   const change=ground(nx,nz)-y
   const fraction=change>0?speed/Math.hypot(speed,change*1.1):1
@@ -115,8 +120,13 @@ export function walk(p:Champion,input:WalkInput) {
   }
   p.walk+=speed*fraction*2.1
   const floor=ground(p.x,p.z)
-  p.vy-=32*DT
-  p.y=Math.max(floor,p.y+p.vy*DT)
+  // Stay on the ground down any hillside, but fall off the props. Idea from SnapToGround (MIT-0):
+  // https://catlikecoding.com/unity/tutorials/movement/surface-contact/
+  if(landed&&y-floor<=1.01*steepest*Math.hypot(p.x-x0,p.z-z0))p.y=floor
+  else {
+    p.vy-=32*DT
+    p.y=Math.max(floor,p.y+p.vy*DT)
+  }
   if(p.y===floor)p.vy=0
 }
 

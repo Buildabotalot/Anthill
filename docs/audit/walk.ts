@@ -18,14 +18,16 @@ function step(a:Champion,x:number,y:number,more={}) {
   walk(a,{x:x*c+y*s,y:y*c-x*s,a:false,...more}); followAnt(camera,a,time+=1/60); camera.updateMatrixWorld()
 }
 function put(x:number,z:number,yaw:number) { const a=champion('g'); Object.assign(a,{x:x*scale,z:z*scale,y:ground(x*scale,z*scale),facing:yaw+Math.PI}); resetView(yaw); time+=5; followAnt(camera,a,time); camera.updateMatrixWorld(); return a }
-const sum={frames:0,ant:0,hidden:0,top:0,near:0,swing:0,size:0,far:0}
+const sum={frames:0,ant:0,hidden:0,top:0,near:0,swing:0,size:0,far:0,slope:0,air:0,tilt:0}
 for(const h of Object.values(hills))for(let k=0;k<8;k++){
   const yaw=k*Math.PI/4, a=put(h.x+Math.sin(yaw)*11,h.z+Math.cos(yaw)*11,yaw)
   for(let i=0;i<540;i++){
     step(a,0,-1); const x=a.x/scale,y=a.y/scale,z=a.z/scale,d=Math.hypot(x-h.x,z-h.z)
     sum.frames++; sum.ant+=+seen(x,y+.15,z); sum.hidden+=+!clear(x,y+.2,z)
     if(i>30&&d>3&&d<11&&(h.x-x)*Math.sin(yaw)+(h.z-z)*Math.cos(yaw)<0){ sum.near++; sum.top+=+seen(h.x,3.9,h.z) }
-    camera.getWorldDirection(forward); if(i)sum.swing=Math.max(sum.swing,forward.angleTo(old)*60*57.3); old.copy(forward)
+    camera.getWorldDirection(forward); const past=(h.x-x)*Math.sin(yaw)+(h.z-z)*Math.cos(yaw)>0
+    if(past&&d<7.9){ sum.slope++; sum.air+=+(y>height(x,z)+.003); sum.tilt+=Math.abs(Math.asin(forward.y)-Math.asin(old.y))*57.3 }
+    if(i)sum.swing=Math.max(sum.swing,forward.angleTo(old)*60*57.3); old.copy(forward)
     sum.far=Math.max(sum.far,camera.position.distanceTo(v.set(x,y,z)))
   }
 }
@@ -34,6 +36,11 @@ console.log(`Over 6 hills from 8 sides, ${sum.frames} frames`)
 console.log(`  ant on screen ${pc(sum.ant,sum.frames)}, hidden behind ground ${pc(sum.hidden,sum.frames)}, farthest camera ${sum.far.toFixed(1)} units`)
 console.log(`  hilltop on screen while walking up to it ${pc(sum.top,sum.near)}`)
 console.log(`  fastest camera swing ${sum.swing.toFixed(0)} degrees a second`)
+console.log(`On the way down from the top: ${pc(sum.air,sum.slope)} of the time in the air, the view tilts ${(sum.tilt/48).toFixed(0)} degrees in total`)
+{ let works=0,rise=0; const h=hills.c
+  for(let at=20;at<200;at++){ const a=put(h.x,h.z,0); let up=false; for(let i=0;i<at+9;i++){walk(a,{x:0,y:-1,a:false,jump:i>=at&&i<at+3}); up||=i>=at&&a.vy>9} works+=+up }
+  const a=put(0,16.5,Math.PI/2), from=camera.position.y; for(let i=0;i<60;i++){step(a,0,0,{jump:i<3}); rise=Math.max(rise,camera.position.y-from)}
+  console.log(`Jump presses on the way down that work: ${pc(works,180)}. A jump on flat ground lifts the camera ${rise.toFixed(2)} units`) }
 const flat=()=>put(0,16.5,Math.PI/2)
 { const a=flat(); let t=0; while(Math.hypot(a.vx,a.vz)<12.6&&t<200){step(a,0,-1);t++} console.log(`Start: 90% of top speed in ${(t/60).toFixed(2)} s`); let d=0,x=a.x,z=a.z; for(t=0;Math.hypot(a.vx,a.vz)>.2&&t<200;t++)step(a,0,0); d=Math.hypot(a.x-x,a.z-z)/scale; console.log(`Stop: ${(t/60).toFixed(2)} s, sliding ${d.toFixed(2)} units`) }
 { const a=flat(); for(let i=0;i<60;i++)step(a,0,-1); const f=a.facing; let worst=0,t=0; for(;t<200&&Math.cos(a.facing-f)>-.98;t++){const b=a.facing;step(a,0,1);worst=Math.max(worst,Math.abs(Math.atan2(Math.sin(a.facing-b),Math.cos(a.facing-b))))} console.log(`U-turn: ${(t/60).toFixed(2)} s, biggest turn in one frame ${(worst*57.3).toFixed(0)} degrees`) }
