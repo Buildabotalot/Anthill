@@ -153,7 +153,7 @@ function updatePosts(s:World,follow:string,hill:string){
   troops.flush()
 }
 function yardCamera() {
-  const d=Math.max(55,95/camera.aspect)
+  const d=Math.max(60,95/camera.aspect)
   camera.position.set(0,1+d*.89,d*.456)
   camera.lookAt(focus)
 }

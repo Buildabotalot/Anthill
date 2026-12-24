@@ -97,10 +97,13 @@ export const cookie: MiniGame<Arena> = {
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
     const deficit=Math.max(...s.ants.map(other=>other.lives))-p.lives
     const behind=deficit>0
-    if(behind && s.tick>=opening){
+    const distance=rival?Math.hypot(p.x-rival.x,p.y-rival.y):Infinity
+    const closing=rival&&((p.x-rival.x)*rival.vx+(p.y-rival.y)*rival.vy)>distance*2
+    const conserve=rival&&p.lives===rival.lives&&(distance>3.3||!closing&&noise(s,p,65,19)<.86)
+    if(s.tick>=opening&&(behind||conserve)){
       // Save fresh hexes and keep an escape route while chasing the lead.
       const here=under(s,p.x,p.y,0)
-      if(here&&(!here.breaks||here.breaks-s.tick>15))
+      if(here&&(!here.breaks||here.breaks-s.tick>(deficit>=2?18:15)))
         return stick((here.x-p.x)*4,(here.y-p.y)*4)
       for(const [u,v] of offsets){
         const t=s.tiles[index(q+u,r+v)]

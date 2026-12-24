@@ -32,9 +32,12 @@ runs Vite, with rooms proxied to the game server at port 8787.
 Use V or Y on a controller to change views. Press 1 to follow the ant,
 2 to inspect a hill or 3 to see the yard. Left and right switch hills or
 adjust a selected army. M switches directly between walking and the yard.
-N advances a step. Hold Space during local bot turns to speed them up.
+Tab or the right bumper toggles between walking and orders without
+moving the camera. N advances a step. Hold Space to speed up bot turns.
 Escape or B backs out of a choice, then opens Resume, Controls and Quit.
+While walking, use Start on the controller to open that menu.
 An online game keeps running while that menu is open.
+
 Place troops on a highlighted spot. Pick a build or advance to March.
 Select a source and a target reachable through friendly spots, adjust the
 number, then confirm. With three or four colonies, only wild spots can be
@@ -51,6 +54,8 @@ the turn. Other colonies can join a contested spot for six seconds.
   `npm run smoke` saves screenshots to `test-results/`.
 - `npm run navigation` plays a first turn using only the keyboard and
   repeats with simulated controller input.
+- `npm run layout` checks the title, setup, species picker and both overhead
+  views for overlapping text at 1280×720, 1440×900 and 1920×1080.
 - `npm run online` runs two Chromium clients against the room authority using
   Playwright's WebSocket transport. After the rejoin it scripts legal orders
   to finish the match. For a live check, start

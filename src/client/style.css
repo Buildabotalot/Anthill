@@ -115,3 +115,10 @@ body[data-screen=yard] .area{font-size:1.22em}
 .picker .taken{text-decoration:line-through}
 .room-seat .species{white-space:nowrap;font-size:1.3em}
 .picker .row .on,.picker .row .picked{font-weight:600;color:white}
+.tl h2,.battle h2,.tc h2,.picker h1{margin-bottom:.22em}
+.who td:first-child{max-width:none}
+.who{font-size:min(1em,1vw)}
+.post em{bottom:92%;line-height:1}
+@media(min-aspect-ratio:5/3){.detail{bottom:10.9%}.cue{bottom:1em}}
+.nearby{top:18%;max-height:62vh;overflow:auto;pointer-events:auto;font-size:1.14em}
+.nearby button{text-align:left}

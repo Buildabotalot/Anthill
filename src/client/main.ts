@@ -64,7 +64,7 @@ function home(){
   title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
 }
 function toggle(){
-  if(world)changeView(world,view.mode%3+1)
+  if(world){changeView(world,view.mode%3+1);if(world===preview)view.roam=true}
 }
 ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
@@ -112,6 +112,7 @@ addEventListener('keydown',e=>{
   if(!world||paused)return
   if(e.code==='KeyM')changeView(world,view.walk?3:1)
   if(/^Digit[123]$/.test(e.code))changeView(world,+e.code.slice(-1))
+  if(world===preview)view.roam=true
 })
 addEventListener('pointermove',e=>{if(view.walk&&e.buttons)rotate(-e.movementX*.006)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
@@ -130,10 +131,13 @@ function pauseScreen(){
     ${help?'<p class="big">Arrows to choose · Enter to confirm · Esc to go back<br>WASD to walk · F to jump · Shift to dash<br>Space or Enter to gather and fight</p>':''}
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
 }
-const nav=onNavigate(()=>paused||!practice&&!view.walk&&!world?.battle?.arena,(dir,cmd)=>{
+const nav=onNavigate(()=>paused||!practice&&(!view.roam||!!world?.battle||!!world?.winner)&&!world?.battle?.arena,(dir,cmd)=>{
   if(picking())return pickerKey(dir)
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
+  if(dir==='roam'&&world===preview)return true
+  if(dir==='roam'&&world&&!world.battle&&!world.winner){view.roam=!view.roam;return true}
+  if(view.roam&&!world?.battle&&dir!=='view')return false
   if(dir==='next'&&world&&!world.battle&&seats[+world.active]&&!view.confirm){
     mapCommand(world,world.phase==='regroup'?'pass':'next',send)
     return true
@@ -169,13 +173,13 @@ function frame(time:number){
       else if(!--practice.ending)home()
     }else if(inRoom()){continue}
     else if(world===preview){
-      update(world,['0'],walkInputs([1],'0'));world.remaining=4500
+      update(world,['0'],walkInputs([1],'0',!view.walk));world.remaining=4500
     }else if(world){
-      const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active):{}
+      const values=world.phase==='duel'?inputs(seats):view.roam?walkInputs(seats,world.active,!view.walk):{}
       const briefing=world.phase==='brief'
       const humans=connectedSeats()
       update(world,humans,values)
-      for(let i=0;i<6&&held('Space')&&!seats[+world.active]&&!world.battle&&!world.winner;i++)
+      for(let i=0;i<6&&!view.roam&&held('Space')&&!seats[+world.active]&&!world.battle&&!world.winner;i++)
         update(world,humans)
       if(briefing&&world.phase==='duel')beginDuel(seats)
     }
@@ -185,7 +189,7 @@ function frame(time:number){
   if(picking())drawPicker(time/1000)
   else if(paused)pauseScreen()
   else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
-  else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active)
+  else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active,world===preview)
   requestAnimationFrame(frame)
 }
 if(invite)hostRoom()

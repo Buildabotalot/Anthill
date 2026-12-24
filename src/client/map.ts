@@ -24,7 +24,7 @@ function stock(s:World,id:string){
     return trade?button('trade-'+p.id+'-'+k,html):'<span title="'+resourceName(k)+'">'+html+'</span>'
   }).join('')+(trade?'<small>Trade 3 crumbs</small>':'')+'</div>'
 }
-export const view={mode:3,hill:'',get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',round:0,phase:'',names:[] as string[]}
+export const view={mode:3,hill:'',roam:false,get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3;this.roam=on},confirm:'',from:'',to:'',kind:0,n:1,build:'',round:0,phase:'',names:[] as string[]}
 export const name=(id:string)=>view.names[+id]||colony[+id]
 export const button=(cmd:string,label:string,cls='',disabled=false)=>
   `<button data-cmd="${cmd}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
@@ -117,7 +117,7 @@ export function changeView(s:World,mode:number){
     const selected=view.to||view.from||ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)
     view.hill=spots[selected??'']?.hill??active(s).home
   }
-  view.mode=mode
+  view.mode=mode;view.roam=mode===1
 }
 export function changeHill(dir:number){
   const list=Object.keys(hills).sort((a,b)=>hills[a].z-hills[b].z||hills[a].x-hills[b].x)
@@ -171,9 +171,9 @@ function hud(s:World,mine:boolean){
 }
 function cue(s:World,mine:boolean){
   const keys=[view.to?'← → Amount':mine?'Arrows to choose':'Hold Space to speed up',mine?'Enter to select':'',mine?'N '+(s.phase==='regroup'?'end turn':'next step'):'']
-  return '<div class="bc cue"><b class="big">'+instruction(s,mine)+'</b><div class="keys dim">'+keys.filter(Boolean).map(k=>'<span>'+k+'</span>').join('')+button('map','V Change view')+button('pause','Esc Menu')+'</div></div>'
+  return '<div class="bc cue"><b class="big">'+instruction(s,mine)+'</b><div class="keys dim">'+keys.filter(Boolean).map(k=>'<span>'+k+'</span>').join('')+button('roam','Tab Walk')+button('map','V View')+button('pause','Esc Menu')+'</div></div>'
 }
-export function renderMap(s:World,seats:number[],now:number,follow:string){
+export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
   if(s.turn!==view.round||s.phase!==view.phase){
     reset();view.round=s.turn;view.phase=s.phase
     if(s.phase==='march'&&active(s).reserve.length)view.from='exile'
@@ -210,28 +210,29 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
     show('turn','<h1 class="center">'+(mine?'Your turn':name(s.active)+'’s turn')+'</h1>')
     return
   }
-  const top=hud(s,mine)
-  if(walking){
+  const top=exploring?'':hud(s,mine)
+  if(view.roam){
     const a=s.players[+follow].ant,at=standing(a)
-    const close=ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9).map(i=>{
+    const close=ids.filter(i=>!walking?(!hill||spots[i].hill===hill):Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9).map(i=>{
       const {x,y,z}=spots[i]
       return '<span class="at big" style="'+project(x,y+.56,z)+'">'+s.posts[i].troops.length+'</span>'
     }).join('')
     const left=Math.min(1,Math.max(0,(s.remaining-4050)/90))
-    show('walk',top+button('map','V Change view','bc')+stock(s,follow)+close+`<div class="br big">${at?spotName(at)+' ':''}${a.count} following ${a.crumbs} crumbs</div><div class="tc" style="top:6em;opacity:${left}">F jump Shift dash Q and E turn Hold Space to gather</div>`)
+    show('walk',top+'<div class="bc keys">'+button('map','V View')+(exploring?button('pause','Esc Menu'):button('roam','Tab Orders'))+'</div>'+stock(s,follow)+close+`<div class="br big">${at?spotName(at)+' ':''}${a.count} following ${a.crumbs} crumbs</div><div class="tc" style="top:6em;opacity:${left}">F jump Shift dash Q and E turn Hold Space to gather</div>`)
     return
   }
   ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build,view.confirm].join('/')
-  const labels=(hill?around[hill]:ids).map(i=>{
+  const labels=walking?'<div class="tl nearby stack">'+choices.map(i=>button('spot-'+i,spotName(i)+' · '+i+' · '+s.posts[i].troops.length,'valid')).join('')+'</div>':
+    (hill?around[hill]:ids).map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}" title="${spotName(i)} ${p.owner?name(p.owner):'Wild'}"
       class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.13,z)};--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${level==='crown'?'<em>♛</em>':''}${p.wall?'<i>▥</i>':''}${p.troops.length}</button>`
   }).join('')
-  const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
+  const areas=walking?'':hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
     Object.entries(hills).map(([id,h])=>`<span class="area hill" style="${project(h.x,.3,h.z+(h.z<0?-6.7:4.85))}">${production(id)}</span>`).join('')
   const ordersHtml=mine?`<aside class="card orders stack">${orders(s)}${view.confirm?'':s.phase!=='harvest'?button('pass','End turn'):button('next','Auto-place')}</aside>`:''
-  const inspected=ui.querySelector<HTMLElement>('.post:hover,.post.picked')?.dataset.cmd?.slice(5)
+  const inspected=ui.querySelector<HTMLElement>('.post:hover,.post.picked,.nearby .picked')?.dataset.cmd?.slice(5)
   const detail=inspected||view.to
   const trade=s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   show('yard',top+trade+areas+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine)+'<span class="detail"></span>')
@@ -242,6 +243,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   const [key,i,j]=cmd.split('-'),id=s.active
+  if(key==='roam'){view.roam=!view.roam;return}
   if(key==='nextHill'||key==='prevHill'){changeHill(key==='nextHill'?1:-1);return}
   if(key==='keep'){view.confirm='';return}
   if(key==='confirm'&&view.confirm){

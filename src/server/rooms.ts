@@ -7,7 +7,7 @@ import { fullRounds, quickRounds } from '../sim/board.ts'
 import { idle, stick } from '../sim/mini.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
-interface Seat { species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
+interface Seat { fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
 interface Room {
   code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
   max:number; rounds:number; game:World|null; frame:number; empty:number
@@ -88,6 +88,7 @@ export class Rooms {
       const v=m.value
       if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.max(Math.abs(v.x),Math.abs(v.y))<=1){
         seat.input={...stick(v.x,v.y,!!v.a),jump:!!v.jump,dash:!!v.dash}
+        seat.fast=m.fast===true
         seat.frame=r.frame
         if(Number.isSafeInteger(m.sequence)&&m.sequence>=0)seat.sequence=m.sequence
       }
@@ -129,6 +130,9 @@ export class Rooms {
         inputs[id]=r.frame-seat.frame<12?seat.input:idle
       }
       update(r.game,humans,inputs)
+      const fast=humans.some(id=>r.seats[id].fast&&r.frame-r.seats[id].frame<12)
+      for(let i=0;i<6&&fast&&!humans.includes(r.game.active)&&!r.game.battle&&!r.game.winner;i++)
+        update(r.game,humans)
       if(r.frame%3===0||r.game.winner)this.publish(r)
     }
   }

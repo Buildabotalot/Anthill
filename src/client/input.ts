@@ -48,23 +48,24 @@ export function inputs(seats:number[]){
 export let yaw=0
 export function resetYaw(angle:number){yaw=angle}
 export function rotate(delta:number){yaw+=delta}
-export function walkInputs(seats:number[],follow:string) {
+export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
   seats.forEach((d,i)=>{
     if(!d)return
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
     const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:keys.has(code)
-    if(String(i)===follow){
+    if(!overhead&&String(i)===follow){
       const axis=pad?.axes[2]??0
       yaw-=.046*(Math.abs(axis)>.18?axis:Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))
     }
     const v=device(d)
-    out[i]={x:v.x*Math.cos(yaw)+v.y*Math.sin(yaw),y:v.y*Math.cos(yaw)-v.x*Math.sin(yaw),a:v.a,
+    const heading=overhead?0:yaw
+    out[i]={x:v.x*Math.cos(heading)+v.y*Math.sin(heading),y:v.y*Math.cos(heading)-v.x*Math.sin(heading),a:v.a,
       jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
   return out
 }
-type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'
+type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'roam'
 export const held=(code:string)=>keys.has(code)
 export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)=>boolean){
   let focus='',screen='',heldPad='',repeat=0
@@ -74,6 +75,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   function select(el:HTMLElement){
     const old=document.querySelector('.picked')
     if(old!==el){old?.classList.remove('picked');el.classList.add('picked')}
+    if(old!==el&&el.closest('.nearby'))el.scrollIntoView({block:'nearest'})
     focus=id(el)
   }
   function sync(){
@@ -114,7 +116,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     if(el)select(el)
   })
   const codes:Record<string,Direction>={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
-    ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Escape:'back',Enter:'enter',KeyV:'view',KeyN:'next'}
+    ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Escape:'back',Enter:'enter',KeyV:'view',KeyN:'next',Tab:'roam'}
   addEventListener('keydown',e=>{
     const target=e.target as HTMLElement
     if(target.matches('input')){
@@ -123,7 +125,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     }
     const dir=codes[e.code]
     if(!dir||e.metaKey||e.ctrlKey||e.altKey)return
-    if(enabled()||dir==='back')e.preventDefault()
+    if(enabled()||dir==='back'||dir==='roam')e.preventDefault()
     if(!e.repeat||['up','down','left','right'].includes(dir))key(dir)
   })
   return (now:number)=>{
@@ -132,8 +134,9 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     for(const pad of navigator.getGamepads?.()??[]){
       if(!pad)continue
       const v=device(pad.index+3)
-      if(pad.buttons[3]?.pressed)dir='view'
-      else if(pad.buttons[1]?.pressed)dir='back'
+      if(pad.buttons[5]?.pressed)dir='roam'
+      else if(pad.buttons[3]?.pressed)dir='view'
+      else if(pad.buttons[9]?.pressed||pad.buttons[1]?.pressed&&document.body.dataset.screen!=='walk')dir='back'
       else if(v.a)dir='enter'
       else if(Math.max(Math.abs(v.x),Math.abs(v.y))>.55)
         dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?'left':'right':v.y<0?'up':'down'

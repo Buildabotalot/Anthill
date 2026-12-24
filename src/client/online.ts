@@ -5,7 +5,7 @@ import { color, colony, lineup as speciesList, setLineup } from './art.ts'
 import { project } from './yard.ts'
 import { Prediction } from './prediction.ts'
 import { show } from './arena.ts'
-import { beginDuel, devices, inputs, walkInputs } from './input.ts'
+import { beginDuel, held, devices, inputs, walkInputs } from './input.ts'
 import { button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
 import type { WalkInput } from '../sim/walk.ts'
@@ -184,7 +184,7 @@ export const inRoom=()=>setup||playing
 export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
 export function networkFrame(now:number){
   if(!model||!target)return
-  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk&&!model.battle?walkInputs(assignments,localFocus()):{}
+  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.roam&&!model.battle?walkInputs(assignments,localFocus(),!view.walk):{}
   for(const id of ids){
     const v=values[id]??{x:0,y:0,a:false}
     pending[id]={...v,a:v.a||!!pending[id]?.a}
@@ -192,7 +192,7 @@ export function networkFrame(now:number){
   const predicted=prediction.advance(now,values)
   if(now-previous>=1000/30-1){
     previous=now
-    for(const id of ids){send({type:'input',id,value:pending[id],sequence:prediction.sequence});delete pending[id]}
+    for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.roam&&held('Space'),sequence:prediction.sequence});delete pending[id]}
   }
   for(const p of model.players){
     const a=target.players[+p.id].ant

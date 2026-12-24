@@ -114,3 +114,15 @@ health, including at zero. The server still owns troop losses.
   targets and visits the hill view. Select the name above the device in
   setup to change species. Bots take remaining species. Guests inspect
   the room before joining and the server validates the final choice.
+- `c214419` added the shared picker, species assignment and lobby checks.
+  The map uses the colony's species while its keyboard or controller
+  remains attached to its seat. The room test picks Silver and verifies
+  that it remains reserved across a reconnect.
+- Tab or the right bumper changes control mode without changing the view.
+  In the low camera, the orders list can target spots beyond the field
+  of view. The room authority only speeds up bot planning. The turn timer
+  and duel clock for human players still use normal speed.
+- Cookie bots now conserve tiles against distant rivals when tied, and
+  intercept incoming attackers. In 60 runs per plan the two waiting
+  strategies won 60% and 53%. The 1,000-seed army sample was 60%,
+  70%, 86% for 5 against 4, 3, 2 lives. The last is above the 85% goal.

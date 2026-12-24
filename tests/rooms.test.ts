@@ -73,3 +73,25 @@ test('lobby reveals available species without tokens and assigns unique species 
   assert.deepEqual(all.slice(0,2),['weaver','fire'])
   assert.equal(new Set(all).size,4)
 })
+
+test('holding fast-forward shortens only bot planning in a room',()=>{
+  const hub=new Rooms(),host=peer(()=>{})
+  hub.seed=()=>1
+  const send=(m:object)=>hub.receive(host,JSON.stringify(m))
+  send({type:'host',max:4,rounds:8,seats:[{id:'0',name:'Red'}]})
+  send({type:'start'})
+  const s=hub.rooms.get(host.code)!.game!
+  assert.equal(s.active,'0')
+  send({type:'input',id:'0',fast:true,value:{x:0,y:0,a:false}})
+  hub.step()
+  assert.equal(s.intro,59)
+  send({type:'action',id:'0',turn:1,phase:'harvest',action:{type:'autoPlace'}})
+  send({type:'action',id:'0',turn:1,phase:'build',action:{type:'pass'}})
+  assert.notEqual(s.active,'0')
+  hub.step()
+  assert.equal(s.intro,53)
+  for(let i=0;i<12;i++)hub.step()
+  const time=s.remaining
+  hub.step()
+  assert.equal(s.remaining,time-1)
+})
