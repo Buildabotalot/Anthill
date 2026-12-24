@@ -80,3 +80,12 @@ body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,tra
 #ui button:focus-visible:not(.picked){text-decoration:none}
 body[data-screen=pause] #ui:before{background:#150b05a6}
 .pause .menu>*{margin:auto}
+.steps { display: flex; justify-content: center; align-items: baseline; gap: 1.5em; font-size: 1.35em; color: rgb(255 255 255 / .62); } .steps b { color: #fff; font-size: 1.3em; } .steps .clock { color: #fff; margin-left: 1em; }
+.keys { display: flex; justify-content: center; gap: 2em; margin-top: .35em; }
+.scores,.orders{top:19%}
+.urgent{font-size:1.65em;color:#ffae7c!important}
+.turn,.cue,.steps{white-space:nowrap}
+.cue{bottom:1.2em}
+.cue .keys{gap:1.2em;font-size:.98em}
+body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}
+body[data-screen=turn] #ui:before{background:#130e0866}

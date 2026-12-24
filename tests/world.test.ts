@@ -110,3 +110,13 @@ test('walk, gather, and lead a legal march without spending the champion',()=>{
   assert.equal(s.posts.g1.troops.length,1)
   assert.equal(a.count,0)
 })
+test('opening camera time is free, and confirmed auto-placement uses the timeout rules',()=>{
+  const s=newWorld(13)
+  for(let i=0;i<60;i++)update(s,['0'])
+  assert.equal(s.remaining,4500)
+  assert.equal(s.intro,0)
+  assert.ok(apply(s,'0',{type:'autoPlace'}))
+  assert.equal(score(s,'0').troops,18)
+  assert.equal(s.phase,'build')
+  assert.ok(!apply(s,'0',{type:'autoPlace'}))
+})

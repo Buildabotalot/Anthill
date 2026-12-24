@@ -7,9 +7,9 @@ import { apply, newWorld, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
-import { beginDuel, devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
+import { beginDuel, held, devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
 import { color, colony } from './art.ts'
-import { button, mapCommand, renderMap, reset, view } from './map.ts'
+import { button, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 
@@ -66,6 +66,7 @@ ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
+  if(cmd==='pause'){paused=true;return}
   if(cmd==='resume'){paused=help=false;return}
   if(cmd==='controls'){help=true;return}
   if(cmd==='local'){title=false;menu();return}
@@ -98,6 +99,7 @@ function back(){
   if(help){help=false;return}
   if(paused){paused=false;return}
   if(!world&&!practice){if(!title||inRoom())home();return}
+  if(view.confirm){view.confirm='';return}
   if(view.to){view.to='';return}
   if(view.from&&view.from!=='exile'){view.from='';return}
   if(view.build){reset();return}
@@ -111,6 +113,10 @@ function pauseScreen(){
 const nav=onNavigate(()=>paused||!practice&&!view.walk&&!world?.battle?.arena,(dir,cmd)=>{
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
+  if(dir==='next'&&world&&!world.battle&&seats[+world.active]&&!view.confirm){
+    mapCommand(world,world.phase==='regroup'?'pass':'next',send)
+    return true
+  }
   if(dir==='view'){toggle();return true}
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
@@ -143,11 +149,15 @@ function frame(time:number){
     }else if(world){
       const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active):{}
       const briefing=world.phase==='brief'
-      update(world,connectedSeats(),values)
+      const humans=connectedSeats()
+      update(world,humans,values)
+      for(let i=0;i<6&&held('Space')&&!seats[+world.active]&&!world.battle&&!world.winner;i++)
+        update(world,humans)
       if(briefing&&world.phase==='duel')beginDuel(seats)
     }
   }
   if(inRoom())networkFrame(time)
+  if(!paused&&world&&world!==preview&&seats[+world.active])skipEmpty(world,send)
   if(paused)pauseScreen()
   else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active)

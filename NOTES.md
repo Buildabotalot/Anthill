@@ -102,3 +102,7 @@ health, including at zero. The server still owns troop losses.
 - `npm run navigation` plays an opening turn with arrows, Enter and
   Escape, then repeats with a simulated controller. The pause menu
   freezes a local match only. Online play continues for the room.
+- `40fcab7` added directional navigation, persistent command focus,
+  controller controls and the pause menu. Turn introductions use the
+  first second before the 75-second clock. Automatic placement shares
+  the timeout rule. A middle hill with no chosen type defaults to leaves.

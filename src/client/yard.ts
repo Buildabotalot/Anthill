@@ -114,7 +114,11 @@ function updatePosts(s:World,follow:string){
         const dx=tx-a.x/scale,dz=tz-a.z/scale,d=Math.hypot(dx,dz)
         if(d<.54){tx+=dx*(.54-d)/Math.max(.01,d);tz+=dz*(.54-d)/Math.max(.01,d)}
       }
-      ant(troops,p.owner||'4',tx,floor(tx,tz)+.025,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear)
+      const ty=floor(tx,tz)+.025
+      // These workers cover only a few pixels on the whole-yard map.
+      if(!follow) {
+        for(const k of [-1,0,1])troops.add(pebble,c,tx+k*.085,ty+.055,tz+k*.076,k?.071:.046,.06,.068)
+      }else ant(troops,p.owner||'4',tx,ty,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear,false,0,0,0,floor)
     }
   }
   if(s.players.length===3)for(const [a,b] of crossings){

@@ -82,6 +82,7 @@ export function decision(s:World):Action {
   return {type:'pass'}
 }
 export function update(s:World,humans:string[],input:Record<string,Input>={}){
+  if(s.intro>0&&!s.battle&&!s.winner){s.intro--;travel(s,input);return}
   if(s.phase==='pile'&&s.timer===260){
     for(const {id} of s.players){
       if(humans.includes(id))continue
