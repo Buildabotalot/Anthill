@@ -1,4 +1,5 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { decision } from '../sim/bots.ts'
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { progress, ease, reduced } from './motion.ts'
@@ -10,6 +11,7 @@ import { drawDuel, prepare, show, ui } from './arena.ts'
 import { drawYard, project } from './yard.ts'
 import { faceoff } from './stage.ts'
 import { games } from '../sim/games.ts'
+import { held } from './input.ts'
 
 const icon: Record<string, string> = {
   leaf: '<svg viewBox="0 0 20 20"><path d="M3 17C2 8 8 2 18 2c0 10-5 16-13 14z" fill="#8ed04b"/><path d="M3 18 13 7" stroke="#4b7f22" stroke-width="1.3" fill="none"/></svg>',
@@ -36,7 +38,8 @@ function options(s:World){
   if(s.phase==='build')return targets(s,view.build,view.kind,view.from)
   if(s.phase==='harvest')return placements(s)
   if(s.phase!=='march'&&s.phase!=='regroup')return []
-  if(!view.from)return sources(s,s.active)
+  if(!view.from)return sources(s,s.active).filter(i=>s.phase==='regroup'?connected(s,i).some(j=>s.posts[j].troops.length<cap):
+    destinations(s,i).some(j=>s.posts[j].owner||s.posts[j].troops.length<available(s,i)))
   return s.phase==='regroup'?connected(s,view.from).filter(i=>s.posts[i].troops.length<cap):
     destinations(s,view.from).filter(i=>s.posts[i].owner||s.posts[i].troops.length<available(s,view.from))
 }
@@ -56,7 +59,7 @@ function orders(s:World){
     return `
       ${g.kind<0?kindPicker(s):''}
       ${view.to?amount(s):''}
-      ${button('place',!g.count||!placements(s).length?'Collect':view.to?'Place ants':'Pick a spot','primary',!view.to&&!!g.count&&!!placements(s).length)}`
+      ${!g.count||!placements(s).length?button('place','Collect','primary'):view.to?button('place','Place ants','primary'):''}`
   }
   if(s.phase==='build'){
     if(view.build){
@@ -92,6 +95,12 @@ function pile(s:World,seats:number[]){
     ${s.players.map(p=>!seats[+p.id]?'':joinOptions(s,p.id).map(i=>button('join-'+p.id+'-'+i,name(p.id)+' Send '+available(s,i)+' from '+spotName(i))).join('')).join('')}</div></section>`
 }
 function scoreboard(s:World,seats:number[]){
+  if(!held('Tab'))return '<div class="tr leaders">'+s.order.map(id=>{
+    const crowns=score(s,id).crowns
+    const title=name(id)+(!seats[+id]&&!view.names[+id]?' Bot':'')
+    return '<div class="'+(seats[+id]?'mine':'')+'" style="--c:'+color(id)+'"><i></i>'+title+
+      '<span aria-label="'+crowns+' crowns"><b>'+'♛'.repeat(crowns)+'</b>'+'♛'.repeat(Math.max(0,goal(s)-crowns))+'</span></div>'
+  }).join('')+'</div>'
   return `<table class="tr who"><tr><td></td><td>Spots</td><td>Crowns</td><td>Ants</td>${Object.values(icon).map(v=>'<td>'+v+'</td>').join('')}</tr>
   ${s.order.map(id=>{
     const n=score(s,id)
@@ -130,6 +139,25 @@ function odds(s:World,from:string,to:string,n:number){
   const r=forecast(s,from,to,n)
   if(r.loss!==undefined)return 'Easy win, lose '+ants(r.loss)
   return 'Duel, your '+r.attack+' lives against '+r.defend
+}
+// Bot choice uses seeded tie-breaks. Sample on a copy to leave the real draw intact.
+function suggestion(s:World){
+  return decision({...s})
+}
+export function preferred(s:World){
+  if(view.confirm)return 'confirm'
+  if(view.to)return s.phase==='harvest'?'place':'go'
+  const a=suggestion(s)
+  if(a.type==='place')return a.to?'spot-'+a.to:'place'
+  if(a.type==='buy')return !view.build?'buy-'+a.build:'spot-'+(a.from&&!view.from?a.from:a.to)
+  if(a.type==='march'||a.type==='regroup')return 'spot-'+(view.from?a.to:a.from)
+  return a.type
+}
+function highlight(s:World){
+  const pick=preferred(s)
+  ui.querySelector('[data-main]')?.removeAttribute('data-main')
+  const target=ui.querySelector('[data-cmd="'+pick+'"]:enabled')
+  if(target)target.setAttribute('data-main','')
 }
 function instruction(s:World,mine:boolean){
   if(!mine){
@@ -174,31 +202,17 @@ function hud(s:World,mine:boolean){
     clock.textContent=time;clock.classList.toggle('urgent',sec<=10)
   }
   const steps=['Harvest','Build','March','Regroup'].map(n=>n.toLowerCase()===s.phase?'<b>'+n+'</b>':'<span>'+n+'</span>').join('')
-  const n=goal(s),taken=score(s,s.active).crowns
-  const crowns=Array.from({length:n},(_,i)=>'<span style="color:'+(i<taken?color(s.active):'#fff6')+'">♛</span>').join('')
+  const next=s.phase==='regroup'?'End turn':'Next'
+  const advance=mine&&!view.confirm?button(s.phase==='regroup'?'pass':'next','N '+next,s.phase==='build'&&!view.build?'primary':''):''
   return '<div class="tl turn"><b class="big">'+(mine?'Your turn':name(s.active)+'’s turn')+'</b><br>Round '+Math.ceil(s.turn/s.players.length)+' of '+s.rounds+
-    (truce(s)?' Truce':'')+'<div class="goal">'+crowns+' Hold '+n+' crowns to win</div></div><div class="tc steps">'+steps+'<span class="clock">'+time+'</span></div>'
+    '</div><div class="tc steps">'+steps+'<span class="clock">'+time+'</span>'+advance+'</div>'
 }
 function switcher(){
   return '<div class="br views">'+button('map','V <span class="'+(view.walk?'on':'')+'">Third person</span> <span class="'+(!view.walk?'on':'')+'">Bird’s-eye</span>')+'</div>'
 }
-const tips:Record<string,string>={
-  harvest:'Reinforce a foot near the next hill.',
-  build:'Recruit with two of the same resource.',
-  march:'Send more ants than a wild spot holds.',
-  regroup:'Leave extra ants on a crown to defend it.'
-}
-let tipsOn=true
-try{tipsOn=!localStorage.getItem('hideTips')}catch{}
-export function hideTips(){
-  tipsOn=false
-  try{localStorage.setItem('hideTips','1')}catch{}
-}
 function cue(s:World,mine:boolean,line=instruction(s,mine)){
-  const tip=tipsOn&&mine&&!view.confirm&&s.turn<=s.players.length*2?tips[s.phase]:''
-  const keys=view.walk?'F Jump Shift Dash Arrows Look':mine?(view.to?'← → Amount':'Arrows to choose')+' Enter to select Z Zoom':'Hold Space to speed up'
-  return '<div class="bc cue"><b class="big">'+line+'</b><div class="keys dim"><span>'+keys+'</span>'+button('pause','Esc Menu')+'</div></div>'+
-    (tip?'<span class="tip">'+tip+'</span>':'')+switcher()
+  const keys=!mine||s.turn>s.players.length*2?[]:view.walk?['WASD Walk','Arrows Look','Space Act','N Next']:['Enter Select','N Next','Hold Tab for details']
+  return '<div class="bc cue"><b class="big">'+line+'</b><div class="keys dim">'+keys.map(k=>'<span>'+k+'</span>').join('')+'</div></div>'+switcher()
 }
 function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
@@ -211,9 +225,13 @@ function announcement(s:World,seats:number[]){
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){
-  const next=s.phase==='harvest'?'Auto-place':s.phase==='build'?'March':s.phase==='march'?'Regroup':'End turn'
-  const advance=view.confirm?'':button(s.phase==='regroup'?'pass':'next','N '+next+' →',s.phase==='build'&&!view.build?'primary':'')
-  return '<aside class="card orders stack">'+orders(s)+advance+'</aside>'
+  const contents=orders(s).trim()
+  if(!contents)return ''
+  if(!view.walk&&view.to&&!view.confirm){
+    const {x,y,z}=spots[view.to]
+    return '<aside class="orders selection" style="'+project(x,y+.13,z)+'">'+contents+'</aside>'
+  }
+  return '<aside class="orders stack">'+contents+'</aside>'
 }
 // Walking uses the same commands and legality checks as the overhead map.
 export function useSpot(s:World,send:(id:string,a:Action)=>void){
@@ -235,6 +253,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(s.turn!==view.round||s.phase!==view.phase){
     reset();view.round=s.turn;view.phase=s.phase
     if(s.phase==='march'&&active(s).reserve.length)view.from='exile'
+    if(s.phase==='harvest'&&s.grants[0].kind<0){
+      const a=suggestion(s)
+      if(a.type==='place')view.kind=a.kind
+    }
   }
   const b=s.battle
   if(b?.arena&&b.game){
@@ -300,20 +322,22 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }
   const labels=(hill?around[hill]:ids).map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from
-    return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}" title="${spotName(i)} ${p.owner?name(p.owner):'Wild'}"
+    const visible=held('Tab')||focus||choices.includes(i)
+    return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
       class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.13,z)};--c:${color(p.owner||'4')}"
-      ${choices.includes(i)?'':'disabled'}>${level==='crown'?'<em>♛</em>':''}${p.wall?'<i>▥</i>':''}${p.troops.length}</button>`
+      ${choices.includes(i)?'':'disabled'}>${visible?(level==='crown'?'<em>♛</em>':'')+(p.wall?'<i>▥</i>':'')+p.troops.length:''}</button>`
   }).join('')
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
-    Object.entries(hills).map(([id,h])=>`<span class="area hill" style="${project(h.x,.3,h.z+(h.z<0?-6.7:4.85))}">${production(id)}</span>`).join('')
-  const inspected=ui.querySelector<HTMLElement>('.post:hover,.post.picked')?.dataset.cmd?.slice(5)
-  const detail=inspected||view.to
+    Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?-6.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
+  const inspected=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)
+  const detail=inspected
   const trade=s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   show('yard',top+trade+areas+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine)+'<span class="detail"></span>')
   const label=ui.querySelector('.detail')!
-  const text=detail?describe(s,detail):''
+  const region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
+  const text=detail?describe(s,detail):region?hills[region].name+' '+(hillKind(region)<0?'Any resource':resourceName(hillKind(region))):''
   if(text!==label.textContent)label.textContent=text
-  if(view.to)ui.querySelector('.primary')?.setAttribute('data-main','')
+  if(mine)highlight(s)
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   const [key,i,j]=cmd.split('-'),id=s.active
@@ -333,6 +357,12 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
     const army=s.battle?.armies.find(a=>a.id===i)
     send(i,{type:'item',index:army?.item===+j?-1:+j});return
   }
+  if(key==='suggest'){
+    const a=suggestion(s)
+    if(a.type==='next'||a.type==='pass')mapCommand(s,a.type,send)
+    else send(id,a)
+    return
+  }
   if(key==='buy'){
     reset()
     if(i==='rush'||i==='power')send(id,{type:'buy',build:i,to:'',from:'',kind:0})
@@ -348,7 +378,11 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
     return
   }
   if(key==='spot'){
-    if(s.phase==='harvest'||view.from){view.to=i;view.n=maxSend(s)}
+    if(s.phase==='harvest'||view.from){
+      view.to=i;view.n=maxSend(s)
+      const a=suggestion(s)
+      if((a.type==='march'||a.type==='regroup')&&a.from===view.from&&a.to===i)view.n=a.count
+    }
     else view.from=i
   }else if(key==='kind')view.kind=+i
   else if(key==='less')view.n--

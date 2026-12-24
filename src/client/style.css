@@ -124,9 +124,6 @@ body[data-screen=yard] .area{font-size:1.22em}
 .party{bottom:3.2em}
 .views span{color:#fff9}
 .views .on{color:white;font-weight:600}
-.tip{left:2.8em;bottom:5.3em;max-width:14em;color:var(--dim)}
-.goal{margin-top:.25em}
-.goal span{font-size:1.3em}
 .price svg{width:1.15em;vertical-align:middle}
 .missing svg{filter:brightness(.55) sepia(1) saturate(15) hue-rotate(320deg)}
 .armies{display:flex;align-items:end;justify-content:space-around;gap:1em;flex-wrap:wrap}
@@ -135,6 +132,18 @@ body[data-screen=yard] .area{font-size:1.22em}
 .army strong{display:block;font-size:2.6em}
 body[data-screen=walk] .orders{right:2.3em;top:21%;gap:.45em}
 body[data-screen=walk] .stock{bottom:1em;font-size:1.15em}
-body[data-screen=walk] .tip{bottom:4em}
 #ui .post.valid{filter:drop-shadow(0 0 .34em #ffffaa)}
 #ui .post:disabled:not(.chosen){opacity:.69}
+.leaders{display:grid;gap:.2em;min-width:13em;text-align:left;color:#fffc;font-size:1.08em}
+.leaders .mine{color:white;font-weight:600}
+.leaders i{display:inline-block;background:var(--c);height:.78em;width:.78em;border-radius:50%;margin-right:.55em}
+.leaders span{float:right;margin-left:1em;color:#ffffff59}
+.leaders b{color:var(--c)}
+.steps button{color:white;font-size:.88em}
+#ui .steps{font-size:min(1.15em,1.25vw);gap:1.1em}
+#ui .selection{display:flex;gap:.7em;align-items:center;transform:translate(-50%,1.35em);white-space:nowrap;width:max-content;right:auto;z-index:2;text-shadow:0 1px 5px #130801,0 0 8px #140801}
+.selection .row{gap:.3em}
+.selection .row button{min-width:1.5em}
+.selection button.primary{font-size:1.15em}
+#ui .area:empty{width:12vw;height:6vh;pointer-events:auto}
+#ui .post:empty{opacity:0}

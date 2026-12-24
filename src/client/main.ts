@@ -15,7 +15,7 @@ import { drawDuel, show, ui } from './arena.ts'
 import { lookAround, resetView } from './follow.ts'
 import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { button, hideTips, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { button, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 
@@ -122,6 +122,7 @@ ui.onclick=e=>{
 addEventListener('keydown',e=>{
   if(e.repeat)return
   if(!world||paused)return
+  if(e.code==='Tab')e.preventDefault()
   if(e.code==='KeyM')changeView(world,view.walk?3:1)
   if(/^Digit[123]$/.test(e.code))changeView(world,+e.code.slice(-1))
   if(e.code==='KeyZ')changeView(world,view.mode===2?3:2)
@@ -133,7 +134,6 @@ function back(){
   if(help){help=false;return}
   if(paused){paused=false;return}
   if(!world&&!practice){if(!title||inRoom())home();return}
-  if(world&&world!==preview)hideTips()
   if(view.confirm){view.confirm='';return}
   if(view.to){view.to='';return}
   if(view.from&&view.from!=='exile'){view.from='';return}
@@ -152,6 +152,10 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
   if(dir==='next'&&world&&world!==preview&&!world.battle&&seats[+world.active]){
     mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
+    return true
+  }
+  if(dir==='enter'&&world&&world!==preview&&view.walk&&!world.battle&&!world.winner&&!view.confirm&&!view.to&&!view.build){
+    mapCommand(world,'suggest',send)
     return true
   }
   if(world&&world!==preview&&view.walk&&!world.battle&&dir==='action'){

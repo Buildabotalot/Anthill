@@ -56,6 +56,12 @@ try {
   await click('start')
   await page.waitForSelector('body[data-screen=yard]')
   assert.equal(await page.locator('.post').count(),38)
+  assert.equal(await page.locator('.post:not(:empty)').count(),6)
+  await page.keyboard.down('Tab')
+  await page.waitForSelector('.who')
+  assert.equal(await page.locator('.post:not(:empty)').count(),38)
+  await page.keyboard.up('Tab')
+  await page.waitForSelector('.leaders')
   const hidden=await page.locator('.post').evaluateAll(nodes=>nodes.filter(n=>{
     const b=n.getBoundingClientRect()
     return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('.post')!==n
@@ -84,8 +90,8 @@ try {
   await phase('1/build')
   await click('next')
   await phase('1/march')
-  await click(home)
-  await phase('1/march/'+home.slice(5))
+  await click(home.slice(0,-1)+'4')
+  await phase('1/march/'+home.slice(5,-1)+'4')
   assert.ok(await page.locator('[data-cmd=spot-'+across+'2]').isDisabled())
   await click('next')
   await phase('1/regroup')

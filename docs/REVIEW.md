@@ -16,10 +16,13 @@ The screenshot had eleven separate pieces of text and 34 numbers during a step w
 2. **Pick a good move for the player** when each step opens, using `decision()`. Enter alone should play a whole sensible turn.
 3. **Three steps, then four.** Rename Harvest, March and Regroup to Place, Attack and Move on screen. Build opens in round 3, in the sim too, so bots follow it.
 4. **The opening shot and one line a round.**
+5. **Third person never leaves you guessing** (checked on the new camera). Step off a spot and "Place 5 ants on Picnic" stays up, but Space does nothing and nothing says where to go. Show the glow and the scent trail from SPEC, and change the line to "Walk to a glowing spot". Enter there opens the pause menu, because "Esc Menu" is the picked item. Enter should do the same as Space.
 
 Done when a turn in round 1 shows five things at most, `node docs/audit/play.mjs` finishes a game, and pressing only Enter and N gets through a full turn in both views.
 
 **Claude is doing the third person camera and movement right now.** Leave these alone until it's merged: `follow.ts`, `walkInputs` and the camera variables in `input.ts`, `walk()` in `src/sim/walk.ts`, and the part of `drawYard` that places the camera when `follow` is set.
+
+**Leave alone:** `terrain.ts`, `scenery.ts` and `light.ts`. One of Claude's agents is giving each hill its own look (SPEC, What each hill is made of).
 
 ## 2. Smooth motion everywhere (checked at c214419)
 
