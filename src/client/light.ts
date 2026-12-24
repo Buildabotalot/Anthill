@@ -8,7 +8,7 @@ const sky=hasSky?await new HDRLoader().loadAsync('/light/garden.hdr'):null
 if(sky)sky.mapping=T.EquirectangularReflectionMapping
 // A real garden photo lights everything, so shells catch believable reflections. Both photos turn until their sun is where ours is.
 export const look=(s:T.Scene,haze=.05)=>{
-  s.fog=new T.FogExp2('#7f7a38',haze*.5)
+  s.fog=new T.FogExp2('#75803c',haze*.5)
   s.background=backdrop;s.backgroundIntensity=.95
   if(sky)s.environment=sky
   s.environmentIntensity=.72
@@ -24,8 +24,11 @@ export const look=(s:T.Scene,haze=.05)=>{
 export function sunFollows(scene:T.Scene,sun:T.DirectionalLight){
   const from=sun.position.clone().normalize(),ahead=new T.Vector3(),c=sun.shadow.camera
   const right=new T.Vector3(0,1,0).cross(from).normalize(),up=from.clone().cross(right)
+  // The map has no fog. Fog too thin to see keeps the shaders that are already loaded, so opening the map doesn't stall.
+  const clear=new T.FogExp2('#75803c',0)
   scene.add(sun.target)
   scene.onBeforeRender=(_r,_s,camera)=>{
+    scene.fog??=clear
     const high=T.MathUtils.smoothstep(camera.position.y,7,40),half=T.MathUtils.lerp(12,36,high)
     camera.getWorldDirection(ahead).setY(0).normalize().multiplyScalar(8).add(camera.position).setY(0).multiplyScalar(1-high)
     // Move in whole shadow pixels, or edges crawl as you walk.

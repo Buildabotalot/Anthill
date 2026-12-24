@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { landscape } from './terrain.ts'
-import { furnish, partGrass } from './scenery.ts'
+import { furnish, partGrass, warmUp } from './scenery.ts'
 import { look, sunFollows } from './light.ts'
 import { camera, renderer } from './arena.ts'
 import { ant } from './ant.ts'
@@ -27,6 +27,7 @@ function build(){
   furnish(scene)
 }
 build()
+warmUp(scene,camera,renderer)
 const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
 function updatePosts(s:World,follow:string){

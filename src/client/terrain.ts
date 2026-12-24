@@ -6,7 +6,7 @@ const loader=new T.TextureLoader()
 async function channel(name:string,kind:string,period:number){
   const t=await loader.loadAsync('/textures/'+name+'/'+kind+'.jpg')
   t.wrapS=t.wrapT=T.RepeatWrapping
-  t.repeat.setScalar(scale/period);t.anisotropy=8
+  t.repeat.setScalar(scale/period);t.anisotropy=16
   if(kind==='color')t.colorSpace=T.SRGBColorSpace
   return t
 }
@@ -122,7 +122,7 @@ function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOL
   define(material,kind,part)
   material.customProgramCacheKey=()=>kind+part
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,uniforms);matte(s,.3)
+    Object.assign(s.uniforms,uniforms);matte(s,.08)
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround,vLocal;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;vGround=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef PLAIN\nvGround=position;\n#endif')
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
@@ -142,7 +142,7 @@ function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOL
       // Up close, a finer copy of the same photo keeps the ground from going blurry.
       float close=smoothstep(5.,.6,vViewPosition.z);
       vec3 crisp=texture2D(map,mat2(.8,.6,-.6,.8)*vMapUv*4.3).rgb;
-      tone*=mix(1.,clamp(dot(crisp,vec3(.33))/max(.02,dot(textureLod(map,vMapUv,5.).rgb,vec3(.33))),.3,2.2),close*.55);
+      tone*=mix(1.,clamp(dot(crisp,vec3(.33))/max(.02,dot(textureLod(map,vMapUv,5.).rgb,vec3(.33))),.3,2.2),close*.45);
       float grit=dot(tone,vec3(.33)),big=speckle(vGround.xz*.8),small=speckle(vGround.xz*6.);
       #ifdef PLAIN
         float wear=0.;
@@ -158,7 +158,7 @@ function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOL
         vec3 land=texture2D(patchwork,at).rgb;
         vec3 under=texture2D(dirt,vMapUv*1.5).rgb;
         tone*=mix(vec3(1.2,1.02,.55),vec3(.5,.78,.26),land.r)*(.66+.46*big);
-        tone=mix(tone,under*(1.05+.4*big)*vec3(1.12,1.,.86),smoothstep(.32,.62,land.g+(small-.5)*.3+(grit-.25)*.4));
+        tone=mix(tone,under*(1.05+.4*big)*vec3(.92,.88,.78),smoothstep(.4,.72,land.g+(small-.5)*.3+(grit-.25)*.4));
         track=mix(track*vec3(1.05,.96,.8),under,.25);
         tone=mix(tone,track,wear)*(1.-.62*land.b);
       #else
@@ -179,7 +179,7 @@ function earth(from:T.MeshStandardMaterial,kind:'LAWN'|'MOUND'|'DUNE',part='WHOL
       diffuseColor.rgb*=tone*(1.-.3*camp);`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-.3*wet;')
     .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
-      .replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(.95-.7*wear);'))
+      .replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(.8-.55*wear);'))
   }
   return material
 }
