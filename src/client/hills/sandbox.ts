@@ -1,15 +1,15 @@
 // Sandcastles from a toy bucket, in a wooden box.
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { clearView, greenMat, leafShape, solo, stony, stream, tube } from '../kit.ts'
+import { clearView, Field, leafMat, leafShape, solo, stony, stream, tube } from '../kit.ts'
 import { noise, plank, skirt } from '../terrain.ts'
 import { note, polar } from './place.ts'
 import { scan } from './scans.ts'
 
-const packed=clearView(stony('packed sand',16,1,.72,1.22,.006,{color:'#cda66c'}))
+const packed=clearView(stony('packed sand',16,1,.72,1.22,.006,{color:'#c69d66'}))
 // What a bucket leaves behind: straight sides, a stepped rim and battlements, crumbling at the edges.
 function tower(r:number,h:number,seed:number,teeth=7){
-  const wall=new T.LatheGeometry([[r*1.12,0],[r*1.02,h*.06],[r*.93,h*.62],[r*1.03,h*.65],[r*1.01,h*.8],[r*.98,h*.81],[r*.72,h*.8],[0,h*.78]].map(q=>new T.Vector2(q[0],q[1])),40)
+  const wall=new T.LatheGeometry([[r*1.5,0],[r*1.22,h*.05],[r*1.03,h*.12],[r*.93,h*.62],[r*1.03,h*.65],[r*1.01,h*.8],[r*.98,h*.81],[r*.72,h*.8],[0,h*.78]].map(q=>new T.Vector2(q[0],q[1])),40)
   const parts=[wall]
   for(let i=0;i<teeth;i++){
     const w=r*2.4/teeth,b=new T.BoxGeometry(w,h*.22,r*.3,3,2,2);b.translate(0,h*.89,r*.85).rotateY(i*6.283/teeth);parts.push(b as unknown as T.LatheGeometry)
@@ -35,12 +35,12 @@ export function sandbox(scene:T.Object3D){
   build(20,6.05,.72,1.7);build(-8,6.05,.66,1.4);build(47,6.05,.7,1.6);build(8,3.3,.5,1.1)
   // A twig with a leaf for a flag.
   const pole=solo(scene,tube(6,6,t=>[.05*Math.sin(t*4),t*2.4,0,.05-.02*t]),clearView(stony('pole',6,.3,.6,1.3,.003,{color:'#7a5736'})),keep.x,keep.y+2.4,keep.z)
-  const flag=solo(scene,leafShape(0,.5),greenMat,pole.position.x+.55,keep.y+4.35,keep.z);flag.scale.set(1.3,1,1.2);flag.rotation.set(1.5,0,1.57,'YXZ')
+  const flag=new Field(leafShape(0,.5),leafMat);flag.add(pole.position.x+.55,keep.y+4.35,keep.z,1.3,1,1.2,1.5,0,1.57,'#6f8f35');flag.build(scene)
   const shell=scan('shell'),s=polar('s',74,6.1),o=solo(scene,shell.geometry,shell.material,s.x,s.y,s.z);o.scale.setScalar(.55);o.rotation.y=.5
   note('s','shell',s.x,s.z,.9,s.y+.7)
 
   // A toy spade, left standing.
-  const plastic=clearView(stony('toy',5,1,.9,1.05,.002,{color:'#e39aa0',roughness:.42}))
+  const plastic=clearView(stony('toy',5,1,.9,1.05,.002,{color:'#cf7f86',roughness:.38}))
   const blade=new T.Shape();blade.moveTo(-.62,0);blade.lineTo(.62,0);blade.lineTo(.6,-1.1);blade.quadraticCurveTo(.4,-1.75,0,-1.9);blade.quadraticCurveTo(-.4,-1.75,-.6,-1.1)
   const dish=new T.ExtrudeGeometry(blade,{depth:.07,bevelSize:.04,bevelThickness:.03,bevelSegments:2}),q=dish.getAttribute('position')
   for(let i=0;i<q.count;i++)q.setZ(i,q.getZ(i)+.3*q.getX(i)**2)

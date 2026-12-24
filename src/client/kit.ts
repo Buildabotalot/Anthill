@@ -23,6 +23,15 @@ export function sheet(rows:number,cols:number,at:(u:number,t:number)=>Point){
   g.computeVertexNormals()
   return g
 }
+// A leaf or a peel growing out from the middle. It leans by from at its base and by to at its tip, in radians from upright.
+// wide() is half its width at t, and lift() raises a point off the flat of the leaf.
+export function frond(rows:number,cols:number,long:number,from:number,to:number,wide:(t:number)=>number,lift:(u:number,t:number)=>number){
+  const q=Math.abs(to-from)<.01?.01:to-from
+  return sheet(rows,cols,(u,t)=>{
+    const a=from+q*t,up=lift(u,t)
+    return [u*wide(t),long*(Math.sin(a)-Math.sin(from))/q+up*Math.sin(a),long*(Math.cos(from)-Math.cos(a))/q-up*Math.cos(a)]
+  })
+}
 export const tube=(rows:number,sides:number,at:(t:number)=>[number,number,number,number])=>sheet(rows,sides,(u,t)=>{
   const [x,y,z,r]=at(t)
   return [x+r*Math.cos(u*Math.PI),y,z-r*Math.sin(u*Math.PI)]
