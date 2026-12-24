@@ -181,6 +181,17 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
 - **Cookie Crumble (survive).** Ants run on a cookie made of hex tiles. A tile cracks when stepped on and falls 0.6 seconds later. Button is a short hop. There are two cookie layers, and falling through the lower one costs a life and puts you back on what's left. Last colony with lives wins.
 
+## Duel physics and feel
+
+1. **Real physics.** Every duel runs on the Rapier engine (`@dimforge/rapier3d-deterministic-compat`) at 60 steps a second. Ants have mass, momentum and gravity. Knockback comes from the hit itself: how heavy, how fast and from what angle. No fixed pushes.
+2. **Legs do the work.** Ants speed up, brake and turn with leg force. A hard hit loosens their grip for a moment, so they slide. A very hard one bowls them over. Control is back in under a second.
+3. **Falling is something you see.** An ant pushed past an edge scrabbles with its legs for up to half a second and can pull itself back. If it can't, it tips over and falls. The life is lost when it lands out of play.
+4. **Buttons always work.** A press counts on the next step. Jumps pressed slightly early or late still happen.
+5. **Made for two first.** Most duels are one on one, so every game has to be good with two ants, who can get in each other's way the whole time. Three and four have to work too.
+6. **Nothing is done until it passes [AUDIT.md](AUDIT.md),** checked by someone who didn't build it.
+
+Still open: how to get three or four armies into more duels. Today that only happens through pile on.
+
 ## Checks
 
 1. `npm test` covers the rules: harvest, placing troops, each build, marching through several spots, uphill lives, pile on, overrun, losses, raids, winning and exiles.

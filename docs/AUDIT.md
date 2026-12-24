@@ -1,0 +1,33 @@
+# Ant Hill: what a mini game has to pass
+
+Whoever checks a game didn't build it. Run `node docs/audit/duels.ts <game>`, then play it in the browser with two players. Numbers are for two ants with equal bots unless it says otherwise.
+
+## Physics
+1. Heavier ants get knocked less far, and faster hits knock further. A glancing hit turns or deflects the other ant.
+2. An ant reaches 90% of top speed in 0.1 to 0.35 seconds and stops within one body length.
+3. No teleporting, sinking, jittering or getting stuck. Falls and tumbles are visible from start to finish.
+4. Control comes back within 0.9 seconds of any hit.
+
+## A good duel for two
+5. Rivals affect each other (a bump, a shot, a steal, a block) at least once every 4 seconds on average.
+6. It lasts 12 to 35 seconds, and nobody loses a life in the first 3 seconds just by standing still.
+7. Seats are fair: over 1,000 duels each seat wins 46% to 54%.
+8. The bigger army has an edge, not a lock: 5 lives beat 4 in 55% to 65% of duels, beat 3 in 60% to 75%, and beat 2 in 70% to 85%.
+9. Skill wins. Doing nothing, sitting still in the best spot and mashing buttons each beat the bot under 10% of the time. A bot that reacts 0.25 seconds late wins under 35%.
+10. Comebacks happen: the winner was behind at some point in at least 25% of duels.
+11. No boring winning plan. Try to find one: camping, running away, spamming the button.
+
+## In the browser
+12. You can always tell which ant is yours, where the danger is, and why you lost a life.
+13. 60 frames a second and no console errors, with keyboard and controller.
+14. Works on one screen for two people.
+
+## Last word
+Bots and scripts can't tell if it's fun. A game is finished when Kobe has played it against someone and wants another go.
+
+## Results
+
+| Game | Date | Passed | Failed |
+|---|---|---|---|
+| Bottle Cap Sumo, first version | 2026-12-24 | 5, 6, 7, 9, 10 | 1 and 3: fixed pushes, and ants vanish at the rim with no fall. 8: 5 beats 4 in 56% and 2 in 70%, at the low end |
+| Cookie Crumble, first version | 2026-12-24 | 6, 7, 9, 10 | 5: ants pass through each other. 1 and 2: full speed in one step, no slide. 8: 5 beats 3 in 88% and 2 in 96% |
