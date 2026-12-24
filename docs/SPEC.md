@@ -97,10 +97,11 @@ Five things: the steps with the clock, who's winning, your spots, the instructio
 ### Learning the game
 
 1. **The opening shot explains it,** in your first game. The camera flies up to a crown: "Every hill has a crown on top. Hold 3 to win." It comes down on your hill: "This hill is yours. It makes new ants every turn." Then: "Each turn, place ants, attack, then move." About 3 seconds each, and Enter skips ahead.
-2. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
-3. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
-4. **Every turn ends with one line:** "You took 3 spots and lost 2 ants".
-5. **Things you can't afford say what's missing.** Costs are resource icons, and the ones you're short of are red.
+2. **You go first in your first game,** so there's wild land to grab. Going last, the wild spots next to you can be gone before your first turn, and Attack gets skipped.
+3. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
+4. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
+5. **Every turn ends with one line:** "You took 3 spots and lost 2 ants".
+6. **Things you can't afford say what's missing.** Costs are resource icons, and the ones you're short of are red.
 
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.

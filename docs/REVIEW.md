@@ -17,6 +17,7 @@ The screenshot had eleven separate pieces of text and 34 numbers during a step w
 3. **Three steps, then four.** Rename Harvest, March and Regroup to Place, Attack and Move on screen. Build opens in round 3, in the sim too, so bots follow it.
 4. **The opening shot and one line a round.**
 5. **Third person never leaves you guessing** (checked on the new camera). Step off a spot and "Place 5 ants on Picnic" stays up, but Space does nothing and nothing says where to go. Show the glow and the scent trail from SPEC, and change the line to "Walk to a glowing spot". Enter there opens the pause menu, because "Esc Menu" is the picked item. Enter should do the same as Space.
+6. **Checked at 32ec2b2 with the new camera:** items 1 and 2 work, and Enter alone plays a turn in 8 presses. Still open: "2 Of A Kind" should be "2 of a kind", and the red cost dots under Wall, Dig, Rush and Power-up don't say what's missing. When you play last, Attack is skipped in round 1 because no wild land is left (SPEC, Learning the game, point 2). The branch `camera` now includes 32ec2b2 with the conflict in `map.ts` settled, so merge it as it is.
 
 Done when a turn in round 1 shows five things at most, `node docs/audit/play.mjs` finishes a game, and pressing only Enter and N gets through a full turn in both views.
 
