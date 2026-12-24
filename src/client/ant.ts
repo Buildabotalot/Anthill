@@ -7,11 +7,11 @@ const root=new T.Object3D(),joint=new T.Object3D(),matrix=new T.Matrix4()
 const up=new T.Vector3(0,1,0),dir=new T.Vector3()
 type Point=[number,number,number]
 // Local +z points forward. Each leg is a coxa, femur, tibia and short tarsus.
-export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:number,walk:number,gear='',hero=false,time=0){
+export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:number,walk:number,gear='',hero=false,time=0,roll=0){
   const c=shell[+id]??'#67412a', edge=amber[+id]??'#946344', dark='#351716'
   const scout=gear==='runner',soldier=gear==='helmet',w=scout?.8:1
   const close=hero||k>.6
-  root.position.set(x,y,z);root.rotation.set(0,angle,0)
+  root.position.set(x,y,z);root.rotation.set(0,angle,roll)
   root.scale.setScalar(hero?k*1.5:k);root.updateMatrix()
   const part=(geo:T.BufferGeometry,tint:string,x:number,y:number,z:number,w:number,h=w,d=w,rx=0,ry=0,rz=0)=>
     b.add(geo,tint,x,y,z,w,h,d,rx,ry,rz,root.matrix)

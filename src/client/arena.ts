@@ -2,7 +2,7 @@ import { ant } from './ant.ts'
 import * as T from 'three'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
-import { HOP } from '../sim/minigames/cookie.ts'
+
 import { Batch, badge, box, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices } from './input.ts'
 import { sumoView } from './minigames/sumo.ts'
@@ -38,16 +38,16 @@ function create(id:GameId) {
     board(s)
     moving.clear()
     for (const p of s.ants) {
-      if(!p.lives && s.tick-p.deadAt>=24 || p.respawn && p.respawn<36)continue
-      const fall=p.respawn?((60-p.respawn)/12)**2:0
-      const height=-2*p.layer + (p.drop?2*(p.drop/14)**.6:0) + (p.hop?1.28*Math.sin(Math.PI*p.hop/HOP):0) - fall
+      if(!p.lives||p.respawn)continue
+      const fall=p.falling
+      const height=p.height
       const k=size(s,p)* (p.dash?1.17:1) * (p.safe && s.tick%8<4?.86:1)
-      const walk=Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
+      const walk=p.edge?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(!fall){
         moving.add(shadow,'#503728',p.x,-2*p.layer+.026,p.y,.65*k,1,.65*k)
         moving.add(shadow,color(p.id),p.x,-2*p.layer+.04,p.y,.6*k,1,.6*k)
       }
-      ant(moving,p.id,p.x,height+.055,p.y,p.facing,k,walk,p.gear)
+      ant(moving,p.id,p.x,height+.055,p.y,p.facing,k,walk,p.gear,false,s.tick/60,fall?height*2:p.stun>12?p.stun*.13:0)
       if(p.dash)for(let i=1;i<5;i++)moving.add(box,'#fff2c8',p.x-p.vx*i*.025,.26,p.y-p.vy*i*.025,.19,.15,.36,0,p.facing)
     }
     let shake=0

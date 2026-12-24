@@ -1,5 +1,6 @@
+import { physics } from '../physics.ts'
 import { pick } from '../random.ts'
-import { alive, arena, idle, loseLife, noise, over, result, speed, startTick, stick,
+import { alive, arena, idle, loseLife, noise, over, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
 
 export const HEX = 0.86
@@ -45,7 +46,7 @@ export const cookie: MiniGame<Arena> = {
     s.tiles = [0,1].flatMap(layer => pattern.map(t => ({...t,layer})))
     return s
   },
-  step(s, inputs, dt) {
+  step(s, inputs) {
     startTick(s)
     for (const t of s.tiles) if (t.breaks === s.tick)
       s.effects.push({ kind:'crumb', x:t.x, y:t.y, tick:s.tick, layer:t.layer })
@@ -56,25 +57,14 @@ export const cookie: MiniGame<Arena> = {
         const fresh = s.tiles.filter(t => !t.breaks)
         if (!fresh.length) { loseLife(s,p); continue }
         const t = pick(s,fresh)
-        p.x = t.x; p.y = t.y; p.layer = t.layer
+        p.x = t.x; p.y = t.y; p.layer = t.layer;p.height=-2*p.layer+.5;p.safe=12
       }
-      const raw = inputs[p.id] ?? idle
-      const { x, y, a } = stick(raw.x,raw.y,raw.a)
-      if (a && !p.pressed && !p.cooldown && !p.drop) {
-        p.hop = HOP; p.cooldown = 39
-      }
-      p.pressed = a
-      const rate = speed(s,p) * 4.8
-      p.vx = x * rate; p.vy = y * rate
-      p.x += p.vx*dt; p.y += p.vy*dt
-      if (x || y) p.facing = Math.atan2(x,y)
-      if (p.hop || p.drop) continue
-      const tile = under(s,p.x,p.y,p.layer)
-      if (tile) {
-        if (!tile.breaks) tile.breaks = s.tick + 36
-      } else if (!p.layer) {
-        p.layer = 1; p.drop = 14
-      } else loseLife(s,p)
+    }
+    physics(s,inputs,p=>!!under(s,p.x,p.y,p.layer))
+    for(const p of s.ants) {
+      if(!alive(p)||p.falling||p.hop||p.drop||p.height>-.0-2*p.layer+.08)continue
+      const tile=under(s,p.x,p.y,p.layer)
+      if(tile&&!tile.breaks)tile.breaks=s.tick+36
     }
   },
   over, result,
@@ -83,6 +73,8 @@ export const cookie: MiniGame<Arena> = {
     if (!alive(p)) return idle
     const {q,r} = cell(p.x,p.y)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
+    const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
+    const pursuit=rival&&noise(s,p,130,13)<.76?rival:null
     const turn = Math.floor(noise(s,p,35)*6)
     for (let j=0; j<6; j++) {
       const [u,v] = offsets[(turn+j)%6]
@@ -92,11 +84,12 @@ export const cookie: MiniGame<Arena> = {
         const t = s.tiles[i + p.layer*perLayer]
         if (t.breaks) continue
         const dx = t.x-p.x, dy = t.y-p.y
-        const score = (dx*p.vx+dy*p.vy)*0.11 - j*0.35 - k*3
+        const chase=pursuit?Math.hypot(pursuit.x-t.x,pursuit.y-t.y):0
+        const score = (dx*p.vx+dy*p.vy)*0.075 - j*0.25 - k*2.4 - chase*1.32
         if (score > best) { best = score; x=dx; y=dy; jump=k===2 }
       }
     }
-    if (noise(s,p,49,123) < 0.17) return stick(p.vx,p.vy)
+    if (noise(s,p,65,123) < 0.18) return stick(p.vx,p.vy)
     return stick(x,y,jump || (best === -Infinity && !p.cooldown))
   }
 }
