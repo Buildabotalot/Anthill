@@ -1,4 +1,5 @@
 // Shared camera, ant renderer and HUD for all duel arenas.
+import './faceoff.css'
 import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
