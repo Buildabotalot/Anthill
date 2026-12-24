@@ -1,6 +1,6 @@
 # Ant Hill: mini games
 
-Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games. This list has 36, and boring ones get cut and replaced. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each lasts 25 to 35 seconds and uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
+Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games. This list has 36, and boring ones get cut and replaced. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
 
 ## Rules for every mini game
 
@@ -13,53 +13,55 @@ Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games.
 
 ## The list
 
-| # | Game | Category | What you do | Button | What more troops give you |
-|---|---|---|---|---|---|
-| 1 | Bottle Cap Sumo | Survive | Shove rivals off a shrinking cap | Dash | Lives |
-| 2 | Cookie Crumble | Survive | Stay on a cookie that falls apart | Hop | Lives |
-| 3 | Hose Whip | Survive | Jump a garden hose that spins faster and faster | Jump | Lives |
-| 4 | Magnifying Glass | Survive | Outrun a burning spot of sunlight | Dash | Lives |
-| 5 | Berry Fight | Shoot | Throw berries across a picnic plate | Hold to aim far, let go to throw | Lives |
-| 6 | Acid Bounce | Shoot | Fire shots that bounce off pebble walls | Shoot | Lives |
-| 7 | Drain Climb | Race | Climb a drainpipe ahead of rising water | Jump | Head start |
-| 8 | Mower Run | Race | Weave through grass with a mower behind you | Dash | Lives |
-| 9 | Crumb Rush | Grab | Carry crumbs home, and bump rivals to spill theirs | Bump | Starting crumbs |
-| 10 | Gummy Bear | Grab | Hold the gummy bear longest while everyone chases you | Tackle | Starting seconds |
-| 11 | Bird Freeze | Outsmart | Sneak up on the pie, but freeze when the bird looks | Poke a rival so they twitch | Lives |
-| 12 | Three Tunnels | Outsmart | Pick a tunnel nobody else picks | None | Starting points |
-| 13 | Domino Wall | Survive | Slip through the gaps in walls of dominoes that sweep the table | Jump | Lives |
-| 14 | Picnic Scramble | Race | Run an obstacle course of rolling cans, spinning forks and swinging spoons | Jump | Head start |
+**Full** games are small arenas you run around in for 25 to 35 seconds. **Quick** games are one simple thing done well, over in 8 to 20 seconds: one flick, one jump, one good moment of timing. Mix them so two heavy ones rarely come back to back.
 
-| 15 | Lily Pad | Survive | Balance on a floating leaf that tips with everyone's weight | Stomp | Lives |
-| 16 | Sprinkler | Survive | Hide behind pebbles from sweeping jets, and shove rivals out of cover | Shove | Lives |
-| 17 | Spoon Catapult | Shoot | Fling peas to knock down a rival's sugar cube wall | Hold and let go | Extra cubes |
-| 18 | Marble Alley | Shoot | Roll marbles to knock rivals off a sloping board | Push | Lives |
-| 19 | Water Pistol | Shoot | Push rivals off a wet leaf with a stream of water | Spray | Lives |
-| 20 | Pea Pod | Shoot | Reach the one loaded pea pod first, then fire it | Fire | Lives |
-| 21 | Rubber Band | Shoot | Fling yourself into a rival's stack of bottle caps | Hold and let go | Extra caps |
-| 22 | Gutter Boats | Race | Steer a leaf boat down a gutter and bump rivals into the sides | Paddle | Head start |
-| 23 | Spider Web | Race | Cross a bouncy web while the spider chases whoever shakes it most | Leap | Head start |
-| 24 | Bark Slide | Race | Slide down a wet slide on a piece of bark | Jump | Head start |
-| 25 | Grass Swing | Race | Swing from one blade of grass to the next | Let go | Head start |
-| 26 | Beetle Derby | Race | Ride a beetle around a flowerpot | Charge | Head start |
-| 27 | Egg Rescue | Grab | Carry eggs out of a tunnel that's flooding | Grab or drop | Starting eggs |
-| 28 | Tug of Worm | Grab | Pull a gummy worm until your rival lands in the puddle | Pull in rhythm | Starting pull |
-| 29 | Pea Soccer | Grab | Push a pea into your rival's goal | Kick | Starting goals |
-| 30 | King of the Lid | Grab | Hold the middle of a jam jar lid the longest | Shove | Starting seconds |
-| 31 | Jam Tracks | Grab | Cover the most toast in your color of jam | Splash | Starting patch |
-| 32 | Copycat | Outsmart | Repeat a pattern of steps that keeps getting longer | None | Lives |
-| 33 | Fireflies | Outsmart | Remember which stones were lit once the lights go out | Hop | Lives |
-| 34 | Sugar Tower | Outsmart | Stack cubes on a shared tower without being the one who topples it | Drop | Lives |
-| 35 | Quick Draw | Outsmart | Strike the moment the leaf drops, but never early | Strike | Lives |
-| 36 | Lost in the Crowd | Outsmart | Work out which ant is yours among 30 lookalikes, then tackle your rival | Tackle | Lives |
+| # | Game | Category | Size | What you do | Button | What more troops give you |
+|---|---|---|---|---|---|---|
+| 1 | Bottle Cap Sumo | Survive | Full | Shove rivals off a shrinking cap | Dash | Lives |
+| 2 | Cookie Crumble | Survive | Full | Stay on a cookie that falls apart | Hop | Lives |
+| 3 | Hose Whip | Survive | Quick | Jump a garden hose that spins faster and faster | Jump | Lives |
+| 4 | Magnifying Glass | Survive | Full | Outrun a burning spot of sunlight | Dash | Lives |
+| 5 | Berry Fight | Shoot | Full | Throw berries across a picnic plate | Hold to aim far, let go to throw | Lives |
+| 6 | Acid Bounce | Shoot | Full | Fire shots that bounce off pebble walls | Shoot | Lives |
+| 7 | Drain Climb | Race | Full | Climb a drainpipe ahead of rising water | Jump | Head start |
+| 8 | Mower Run | Race | Full | Weave through grass with a mower behind you | Dash | Lives |
+| 9 | Crumb Rush | Grab | Full | Carry crumbs home, and bump rivals to spill theirs | Bump | Starting crumbs |
+| 10 | Gummy Bear | Grab | Full | Hold the gummy bear longest while everyone chases you | Tackle | Starting seconds |
+| 11 | Bird Freeze | Outsmart | Full | Sneak up on the pie, but freeze when the bird looks | Poke a rival so they twitch | Lives |
+| 12 | Three Tunnels | Outsmart | Quick | Pick a tunnel nobody else picks | None | Starting points |
+| 13 | Domino Wall | Survive | Full | Slip through the gaps in walls of dominoes that sweep the table | Jump | Lives |
+| 14 | Picnic Scramble | Race | Full | Run an obstacle course of rolling cans, spinning forks and swinging spoons | Jump | Head start |
+
+| 15 | Lily Pad | Survive | Full | Balance on a floating leaf that tips with everyone's weight | Stomp | Lives |
+| 16 | Twig Roll | Survive | Quick | Stay on a rolling twig longer than your rival | Jump | Lives |
+| 17 | Spoon Catapult | Shoot | Full | Fling peas to knock down a rival's sugar cube wall | Hold and let go | Extra cubes |
+| 18 | Marble Alley | Shoot | Full | Roll marbles to knock rivals off a sloping board | Push | Lives |
+| 19 | Acorn Hoops | Shoot | Quick | Flick acorns through a hoop made from a bent twig | Hold and let go | Extra shots |
+| 20 | Cap Toss | Shoot | Quick | Throw a bottle cap like a disc and land it nearest the target | Hold and let go | Extra throws |
+| 21 | Crumb Curling | Shoot | Quick | Slide crumbs to the middle and knock your rival's away | Hold and let go | Extra crumbs |
+| 22 | Gutter Boats | Race | Full | Steer a leaf boat down a gutter and bump rivals into the sides | Paddle | Head start |
+| 23 | Long Jump | Race | Quick | Run up, take off at the edge and fly the furthest | Jump | Extra tries |
+| 24 | Bark Slide | Race | Full | Slide down a wet slide on a piece of bark | Jump | Head start |
+| 25 | Leaf Sprint | Race | Quick | Go on the signal and hit each step in rhythm | Step | Head start |
+| 26 | Snail Derby | Race | Quick | Poke your snail along, but not so often that it hides | Poke | Head start |
+| 27 | Bubble Pop | Grab | Quick | Pop the most bubbles before they drift away | Jump | Starting points |
+| 28 | Tug of Worm | Grab | Quick | Pull a gummy worm until your rival lands in the puddle | Pull in rhythm | Starting pull |
+| 29 | Pea Soccer | Grab | Full | Push a pea into your rival's goal | Kick | Starting goals |
+| 30 | King of the Lid | Grab | Quick | Hold the middle of a jam jar lid the longest | Shove | Starting seconds |
+| 31 | Jam Tracks | Grab | Full | Cover the most toast in your color of jam | Splash | Starting patch |
+| 32 | Copycat | Outsmart | Quick | Repeat a pattern of steps that keeps getting longer | None | Lives |
+| 33 | Fireflies | Outsmart | Quick | Remember which stones were lit once the lights go out | Hop | Lives |
+| 34 | Sugar Tower | Outsmart | Quick | Stack cubes on a shared tower without being the one who topples it | Drop | Lives |
+| 35 | Quick Draw | Outsmart | Quick | Strike the moment the leaf drops, but never early | Strike | Lives |
+| 36 | Lost in the Crowd | Outsmart | Full | Work out which ant is yours among 30 lookalikes, then tackle your rival | Tackle | Lives |
 
 That's 7 each for Survive, Shoot, Grab and Outsmart, and 8 for Race.
 
 ## How to get to 36
 
 1. **Get two right.** Bottle Cap Sumo and Cookie Crumble pass [AUDIT.md](AUDIT.md), and Kobe has played both against someone.
-2. **Make a kit.** One game is one file of rules, one file of visuals and one line in the list. Movement, hits, falls, jumps, lives, scores, cameras and bot basics are shared. Test the kit by building 5, 7, 9 and 12, so every category has at least one game.
-3. **Build in batches of six.** One agent builds each game in its own copy of the repo, and a different one audits it. Only games that pass get merged.
+2. **Make a kit.** One game is one file of rules, one file of visuals and one line in the list. Movement, hits, falls, jumps, lives, scores, cameras and bot basics are shared. Test the kit by building 5, 7, 9 and 12, so every category has at least one game, plus 19 and 20. Those two share one control: aim with the stick, hold for power, let go to throw. With a mouse you drag back and flick. The other throwing games reuse it.
+3. **Build in batches of six.** One agent builds each full game, or two or three quick ones, in its own copy of the repo, and a different one audits it. Only games that pass get merged.
 4. **Cut.** After each batch Kobe plays them all and drops the weakest. Better to have 30 good ones than 40 with filler.
 5. **Keep it light.** A duel loads only its own game, so the 36th doesn't slow down the first.
 

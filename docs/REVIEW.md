@@ -8,6 +8,14 @@ A full audit is coming. One thing to fix first, because the game will have 30 to
 
 1. **Take the game rules out of the physics.** `physics.ts` asks `cookie ? ... : ...` for speed, jump, edges, layers and falls. It should know about ants, ground, hits, jumps, dashes and falls, and nothing about any one game. Each game passes in its own settings (speed, what the button does, how far down is out) and its own solid pieces. The same goes for `arena.ts`: a game brings its own visuals and camera, and loads only when it's played. Adding a game should mean two new files and one line in `games.ts`.
 
+## Walking and menus, checked at e591a0c
+
+The title and menu match the new look. Still to fix:
+
+1. **Lower the walking camera.** It looks down on the ants from high above. Match [walk.jpg](ui/walk.jpg): just behind and above your ant, with the hedge and the next hill in view. Keep the high view for the map.
+2. **Clean up the text.** No middle dots or slashes between items; use space. Show the controls only for the first few seconds of a turn, then fade them out.
+3. **Use the real ground.** `public/textures` now has soil, path, moss, bark and sand, and `public/light/garden.hdr` is the garden light. Repeat each about every 18, 16, 28, 20 and 12 units. Hills get soil with path on the trails, and the ground between them gets moss. Mix in a second, larger, turned copy of the moss, because its brown patch shows as a grid from above. Sources are in `public/ASSETS.md`.
+
 ## Yard and ants, checked at 7abcde6
 
 Good: third person walking works at 60 frames a second, 18 tests pass, and the ants have real anatomy.

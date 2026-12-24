@@ -176,7 +176,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 0. **Walk the yard.** One realistic ant running around all six hills with a follow camera, jump, dash, and a few troops trailing behind. Plus `/ants.html`, a turntable that shows every colony and troop type up close. This is the first thing Kobe sees, so it comes before everything else.
 1. **A full game with friends.** Map, turns, bots, the dive, Bottle Cap Sumo and Cookie Crumble, on one screen and online. Done when two browsers in one room and two bots finish a full game.
-2. **Six mini games and the category filter.** Plus sound, power-ups and the look above.
+2. **Eight mini games and the category filter.** Plus sound, power-ups and the look above.
 3. **On a public link.** Hosted, with reconnects tested on two different networks.
 4. **30 to 40 mini games,** built and audited in batches of six (see MINIGAMES.md), and balance.
 

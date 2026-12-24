@@ -17,6 +17,8 @@ Whoever checks a game didn't build it. Run `node docs/audit/duels.ts <game>`, th
 10. Comebacks happen: the winner was behind at some point in at least 25% of duels.
 11. No boring winning plan. Try to find one: camping, running away, spamming the button.
 
+Quick games (see MINIGAMES.md) swap 5 and 6 for these: it lasts 8 to 20 seconds, you can always see how your rival is doing, and either player can still win until the last throw, jump or beat.
+
 ## In the browser
 12. You can always tell which ant is yours, where the danger is, and why you lost a life.
 13. 60 frames a second and no console errors, with keyboard and controller.
