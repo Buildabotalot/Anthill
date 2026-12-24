@@ -78,7 +78,7 @@ function create(spec:Visuals) {
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
   const shadow=new T.CylinderGeometry(1,1,.016,20)
-  let angle=0,clearance=0
+  let angle=0,clearance=0,near=0,lastTick=-1
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
   return (s:Arena,zoom:number,seats:number[],winner:string,celebrate:number)=>{
     moving.clear()
@@ -120,23 +120,31 @@ function create(spec:Visuals) {
         1.7*Math.sin(u*Math.PI)+spec.levels[e.layer]+.2-(e.kind==='fall'?3.45:0),e.y+Math.cos(i*7)*u*2,.18*(1-u),.18*(1-u),.21*(1-u),u*4,i,u*6)
     }
     moving.flush()
+    const elapsed=Math.min(4,Math.max(0,s.tick-lastTick))
+    lastTick=s.tick
     const local=s.ants.filter(a=>seats[+a.id])
     const me=local[0]
     const direction=me&&s.ants.filter(p=>p!==me&&p.lives&&!p.respawn)
       .sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0]
     if(local.length===1&&me.lives&&!me.respawn){
       const rival=direction??{x:0,y:0}
-      const desired=Math.atan2(me.x-rival.x,me.y-rival.y)
+      // Move to the shoulder as a rival closes in. Straight behind, the
+      // local ant obscures its opponent exactly when the hit connects.
+      const gap=Math.hypot(me.x-rival.x,me.y-rival.y)
+      const target=direction?T.MathUtils.smoothstep(6-gap,0,4.5):0
+      near=s.tick?T.MathUtils.lerp(near,target,1-Math.exp(-.14*elapsed)):target
+      const desired=Math.atan2(me.x-rival.x,me.y-rival.y)+.65*near
       const delta=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle))
       if(!s.tick)angle=desired
-      else if(Math.hypot(me.x-rival.x,me.y-rival.y)>2.6)
-        angle+=Math.min(.033,Math.max(-.033,delta*.036))
+      else if(gap>2.6||Math.abs(delta)<1.1)
+        angle+=T.MathUtils.clamp(delta*(1-Math.exp(-.06*elapsed)),-.033*elapsed,.033*elapsed)
       const offset=6.3*zoom*Math.max(1,1/camera.aspect)
       const h=spec.levels[me.layer]
-      camera.position.set(me.x+Math.sin(angle)*offset,h+offset*(spec.elevation),me.y+Math.cos(angle)*offset)
-      look.set(me.x-Math.sin(angle)*2.6,h+.15,me.y-Math.cos(angle)*2.6)
+      camera.position.set(me.x+Math.sin(angle)*offset,h+offset*(spec.elevation+.22*near),me.y+Math.cos(angle)*offset)
+      const ahead=2.6-.85*near
+      look.set(me.x-Math.sin(angle)*ahead,h+.15,me.y-Math.cos(angle)*ahead)
     }else{
-      angle=0
+      angle=near=0
       const distance=(spec.distance)*Math.max(1,1.5/camera.aspect)*zoom
       camera.position.set(0,distance*.58,distance*.815)
       look.set(0,spec.at,0)
@@ -159,7 +167,7 @@ function create(spec:Visuals) {
           center.z+(Math.abs(center.y)+margin)/(tan*.84))
       }
       // Fit a fast-moving ant immediately and ease back after a fall.
-      clearance=Math.max(extra,s.tick?clearance*.94:0)
+      clearance=Math.max(extra,s.tick?clearance*.94**elapsed:0)
       camera.translateZ(clearance)
     }
     const hero=s.ants.find(p=>p.id===winner)
