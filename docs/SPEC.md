@@ -40,13 +40,13 @@ There are 6 hills and 38 spots. Every spot is on one of three levels:
 | Picnic | Corner | Sugar | Scout | Moves 12% faster |
 | Sandbox | Corner | Grit | Soldier | Pushes and shoots 25% harder |
 | Woodpile | Corner | Sap | Engineer | Wears a bark shield that ignores the first hit |
-| Compost Heap | Middle | Your choice each turn | Your choice each turn | |
-| Birdbath | Middle | Your choice each turn | Your choice each turn | |
+| Compost Heap | Middle | Your pick each turn | The troop that goes with your pick | |
+| Birdbath | Middle | Your pick each turn | The troop that goes with your pick | |
 
 The most common troop type in a group sets its perk. A spot holds 12 troops at most.
 
 ### Setup
-1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners.
+1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game.
 2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
@@ -71,7 +71,7 @@ The most common troop type in a group sets its perk. A spot holds 12 troops at m
 3. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
 4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
 5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the spot. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
-6. **Raids.** Taking the crown of a rival's starting hill steals half of each resource they hold, rounded down.
+6. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
 
 ### Winning
 Hold 3 crowns at the start of your turn (4 crowns in a two player game). If the rounds run out first, the most points wins: 1 for each spot and 3 more for each crown. Ties go to total troops.
@@ -103,7 +103,7 @@ You choose whether to use one while the pile on timer runs. It works by itself o
  Woodpile ------- Birdbath ------- Sandbox
 ```
 
-The layout mirrors left to right and top to bottom, so all four corners are equally good. Where two paths cross there's a twig bridge, and they don't connect.
+The layout mirrors left to right and top to bottom, so all four corners are equally good. Where two paths cross there's a twig bridge, and they don't connect. With 3 players, puddles close the two paths that join corner hills (Garden to Woodpile, Picnic to Sandbox). Otherwise the one colony with no neighbor wins about 3 games in 4.
 
 ## Look
 

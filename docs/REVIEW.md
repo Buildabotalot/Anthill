@@ -8,6 +8,18 @@ A full audit is coming. One thing to fix first, because the game will have 30 to
 
 1. **Take the game rules out of the physics.** `physics.ts` asks `cookie ? ... : ...` for speed, jump, edges, layers and falls. It should know about ants, ground, hits, jumps, dashes and falls, and nothing about any one game. Each game passes in its own settings (speed, what the button does, how far down is out) and its own solid pieces. The same goes for `arena.ts`: a game brings its own visuals and camera, and loads only when it's played. Adding a game should mean two new files and one line in `games.ts`.
 
+## Board rules, checked at 679a35d
+
+`node --test docs/audit/rules.test.ts` fails on 1 and 2 today. Move it into `tests/` once it passes.
+
+1. **Let troops march through your own spots.** Today every step has to land on an enemy or wild spot, so an army on a slope can't get past its own foot. One march order should reach any spot that connects through spots you hold.
+2. **Always hand out 3 troops.** Troops from a full hill are thrown away before the 3 troop minimum is worked out. Count what can really be placed, then top it up to 3 on any spot with room.
+3. **Close two paths in 3-player games.** See Map in SPEC.md. Bots win from the corner with no neighbor 73% of the time. With the paths closed, the seats win 33%, 23% and 44%.
+4. **Deal turn order at random.** With 4 bots, the first two seats win 64% of games. Turning the board doesn't change that, because the order still runs the same way around it.
+5. **Smarter bots.** They never hold back to defend, which is probably part of why going early wins. I tried three rule changes for this and none held up, so leave the rules alone until bots defend their crowns.
+
+Check the board with `node docs/audit/rules.ts` (about a minute).
+
 ## Walking and menus, checked at e591a0c
 
 The title and menu match the new look. Still to fix:
