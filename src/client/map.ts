@@ -11,7 +11,7 @@ import { drawDuel, prepare, show, ui } from './arena.ts'
 import { drawYard, project } from './yard.ts'
 import { faceoff } from './stage.ts'
 import { games } from '../sim/games.ts'
-import { held, yaw } from './input.ts'
+import { held } from './input.ts'
 
 const icon: Record<string, string> = {
   leaf: '<svg viewBox="0 0 20 20"><path d="M3 17C2 8 8 2 18 2c0 10-5 16-13 14z" fill="#8ed04b"/><path d="M3 18 13 7" stroke="#4b7f22" stroke-width="1.3" fill="none"/></svg>',
@@ -211,8 +211,8 @@ function switcher(){
   return '<div class="br views">'+button('map','V <span class="'+(view.walk?'on':'')+'">Third person</span> <span class="'+(!view.walk?'on':'')+'">Bird’s-eye</span>')+'</div>'
 }
 function cue(s:World,mine:boolean,line=instruction(s,mine)){
-  const keys=mine&&s.turn<=s.players.length*2?'Enter Select N Next Hold Tab for details':''
-  return '<div class="bc cue"><b class="big">'+line+'</b><div class="keys dim">'+keys+'</div></div>'+switcher()
+  const keys=!mine||s.turn>s.players.length*2?[]:view.walk?['WASD Walk','Arrows Look','Space Act','N Next']:['Enter Select','N Next','Hold Tab for details']
+  return '<div class="bc cue"><b class="big">'+line+'</b><div class="keys dim">'+keys.map(k=>'<span>'+k+'</span>').join('')+'</div></div>'+switcher()
 }
 function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
@@ -267,12 +267,12 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     if(s.phase==='dive'){
       const u=1-s.timer/diveTicks,t=Math.min(1,u/.68)
       if(reduced())drawDuel(id,b.arena,seats,0,false,1,false)
-      else if(u<.68)drawYard(s,now,'',0,t*t*(3-2*t))
+      else if(u<.68)drawYard(s,now,'',t*t*(3-2*t))
       else drawDuel(id,b.arena,seats,0,false,.2+.8*(1-((1-u)/.32)**3),false)
       show('dive',`<div class="flash" style="opacity:${Math.exp(-(((u-.68)*13)**2))}"></div>`)
     }else if(s.phase==='result'&&s.timer<=returnTicks){
       const u=1-s.timer/returnTicks
-      drawYard(s,now,'',0,reduced()?0:1-ease(u))
+      drawYard(s,now,'',reduced()?0:1-ease(u))
       show('return','')
     }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',1,true,view.names,
       progress((victoryTicks+returnTicks-s.timer)/60,'view'))
@@ -280,7 +280,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'
   const hill=view.mode===2?view.hill:''
-  if(s.phase!=='pile')drawYard(s,now,walking?follow:'',yaw,0,false,hill)
+  if(s.phase!=='pile')drawYard(s,now,walking?follow:'',0,false,hill)
   if(s.phase==='finished'){
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
@@ -318,7 +318,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
         else if(!view.from)line='Hold Space on your spot to gather ants'
       }
     }
-    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Q E Turn '+button('pause','Esc Menu')+'</div>'+switcher():cue(s,mine,line)
+    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Arrows Look '+button('pause','Esc Menu')+'</div>'+switcher():cue(s,mine,line)
     show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
     return
   }

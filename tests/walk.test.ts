@@ -1,6 +1,6 @@
 // Free walking uses the same ground and stepped inputs as a real match.
 import test from 'node:test'
-import { followEye } from "../src/client/follow.ts"
+import { clearAngle, frameAnt } from '../src/client/follow.ts'
 import assert from 'node:assert/strict'
 import { hills, spots } from '../src/sim/board.ts'
 import { champion, followers, ground, props, scale, walk } from '../src/sim/walk.ts'
@@ -45,7 +45,9 @@ test('turning on the slopes keeps the lens clear of the ground and the shell',()
     for(const radius of [1.4,2.2,4.3,4.9,6.9,7.5,8]){
       const px=x+radius,y=ground(px*scale,z*scale)/scale
       for(let i=0;i<24;i++){
-        const eye=followEye(px,y,z,i*Math.PI/12,true)
+        const yaw=i*Math.PI/12,{distance,angle}=frameAnt(px,y,z,yaw,true),back=distance*Math.cos(angle)
+        const eye={x:px+Math.sin(yaw)*back,y:y+.22+distance*Math.sin(angle),z:z+Math.cos(yaw)*back}
+        assert.equal(clearAngle(px,y,z,yaw,distance,angle),angle)
         assert.ok(Math.hypot(eye.x-px,eye.y-y,eye.z-z)>2.8)
         for(let j=1;j<=32;j++){
           const t=j/32,rx=px+t*(eye.x-px),rz=z+t*(eye.z-z)

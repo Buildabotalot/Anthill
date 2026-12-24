@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { antAhead } from './follow.ts'
 import { hills, links, spots } from '../sim/board.ts'
 import { props, scale, stems } from '../sim/walk.ts'
 import { random } from '../sim/random.ts'
@@ -584,8 +585,8 @@ export function partGrass(scene:T.Scene){
   const update=scene.onBeforeRender,ahead=new T.Vector3()
   scene.onBeforeRender=(...a)=>{
     update.apply(scene,a)
-    const camera=a[2];camera.getWorldDirection(ahead).setY(0).normalize()
-    lane.value.set(camera.position.x,camera.position.z,camera.position.x+ahead.x*2.5,camera.position.z+ahead.z*2.5)
+    const camera=a[2],reach=antAhead();camera.getWorldDirection(ahead).setY(0).normalize()
+    lane.value.set(camera.position.x,camera.position.z,camera.position.x+ahead.x*reach,camera.position.z+ahead.z*reach)
     parting.value=1-fade(3,9,camera.position.y-floor(camera.position.x,camera.position.z))
   }
   scene.onAfterRender=()=>{parting.value=0}

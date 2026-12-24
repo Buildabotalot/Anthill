@@ -12,7 +12,8 @@ import { apply, goal, newWorld, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
-import { beginDuel, held, devices, inputs, onNavigate, resetYaw, rotate, walkingDevice, walkInputs } from './input.ts'
+import { lookAround, resetView } from './follow.ts'
+import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
 import { button, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
@@ -32,7 +33,7 @@ function explore(){
   const x=-36,z=-21
   Object.assign(a,{x,z,y:ground(x,z),vx:0,vz:0,vy:0,walk:0,facing:2.35,count:3,
     trail:[[x-2,z+1],[x-4,z+1.2],[x-6,z+.8],[x-8,z]]})
-  resetYaw(-.65)
+  resetView(-.65)
 }
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
 let title=true,paused=false,help=false
@@ -41,7 +42,7 @@ Object.assign(opening.players[0].ant,{x:-36,z:-21,y:0,facing:2.35,walk:.9})
 function menu(){
   setLineup(choices)
   if(title){
-    drawYard(opening,.4,'0',0,0,true)
+    drawYard(opening,.4,'0',0,true)
     show('menu',`<h1 class="tl">Ant Hill</h1><nav class="bl menu">
       ${button('host','Play with friends')}${button('local','Play on this screen')}
       ${button('walk','Walk the yard')}<a href="/ants.html">Meet the ants</a></nav>`)
@@ -80,7 +81,7 @@ function tour(s:World,time:number){
   const lines=['Every hill has a crown on top. Hold '+goal(s)+' to win.',
     'This hill is yours. It makes new ants every turn.',
     'Each turn, place ants, attack, then move.']
-  drawYard(s,time/1000,'',0,0,false,lesson===2?'':home,lesson===0)
+  drawYard(s,time/1000,'',0,false,lesson===2?'':home,lesson===0)
   show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+button('continue','Enter Continue','primary big')+'</div>')
   if(time-lessonAt>=3000)advanceLesson()
 }
@@ -136,7 +137,7 @@ ui.onclick=e=>{
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
-  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetYaw(0);startLesson()}
+  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetView(0);startLesson()}
   else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
@@ -152,7 +153,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyZ')changeView(world,view.mode===2?3:2)
   if(view.walk&&world!==preview&&seats[+world.active]&&e.code==='Space')useSpot(world,send)
 })
-addEventListener('pointermove',e=>{if(view.walk&&e.buttons)rotate(-e.movementX*.006)})
+addEventListener('pointermove',e=>{if(view.walk&&e.buttons)lookAround(-e.movementX*.006,-e.movementY*.004)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
@@ -209,6 +210,8 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
 let last=performance.now(),bank=0
 function frame(time:number){
   bank+=Math.min(.25,(time-last)/1000)*60;last=time
+  walking.on=view.walk&&!paused&&!practice&&!!world&&!world.battle&&!world.winner
+  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to)
   nav(time)
   while(bank>=1){
     bank--

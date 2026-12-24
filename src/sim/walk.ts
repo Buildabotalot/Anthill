@@ -83,13 +83,21 @@ export function walk(p:Champion,input:WalkInput) {
   if(p.dash)p.dash--
   if(input.dash&&!p.cool){if(x||z)p.facing=Math.atan2(x,z);p.dash=11;p.cool=54}
   if(p.dash){x=Math.sin(p.facing);z=Math.cos(p.facing)}
+  else if(x||z){
+    // Turn in a curve, slower the sharper it is, instead of snapping round.
+    const off=Math.atan2(x,z)-p.facing,turn=Math.atan2(Math.sin(off),Math.cos(off)),step=Math.max(-9*DT,Math.min(9*DT,turn))
+    p.facing+=step
+    if(!target){
+      const push=Math.hypot(x,z)*Math.max(.15,Math.cos(turn-step))
+      x=Math.sin(p.facing)*push;z=Math.cos(p.facing)*push
+    }
+  }
   const top=p.dash?35:14
   const ax=x*top-p.vx,az=z*top-p.vz
   const acceleration=DT*(p.dash?260:70)
   const blend=Math.min(1,acceleration/Math.max(.001,Math.hypot(ax,az)))
   p.vx+=ax*blend;p.vz+=az*blend
   if(target&&Math.hypot(target.x*scale-p.x,target.z*scale-p.z)<1.25){p.vx=x*6;p.vz=z*6}
-  if(p.vx||p.vz)p.facing=Math.atan2(p.vx,p.vz)
   const speed=DT*Math.hypot(p.vx,p.vz)
   const y=ground(p.x,p.z)
   if(input.jump&&!p.jumping&&p.y<=y+.02)p.vy=12
