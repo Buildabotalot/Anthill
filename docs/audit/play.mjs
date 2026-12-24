@@ -1,0 +1,24 @@
+// Plays whole games with only the keyboard, the way a person would, and reports errors and any turn that gets stuck.
+// Run npm run build and npm start first, then: node docs/audit/play.mjs [seconds] [folder for screenshots]
+import { chromium } from 'playwright'
+const secs = +process.argv[2] || 70, out = process.argv[3]
+const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] })
+const run = async (n, curious) => {
+  const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(), errs = [], log = [], shots = {}; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()))
+  await p.goto('http://127.0.0.1:8787/'); await p.waitForSelector('.picked'); const t0 = Date.now(), k = async (key, ms = 140) => { await p.keyboard.press(key); await p.waitForTimeout(ms) }
+  await k('ArrowDown'); await k('Enter', 600); await k('Enter', 600); let same = 0, last = '', stuck = 0, turns = 0, duels = 0, prev = ''
+  while (Date.now() - t0 < secs * 1000) {
+    const s = await p.evaluate(() => ({ screen: document.body.dataset.screen, pick: document.querySelector('.picked')?.dataset.cmd ?? '', cue: document.querySelector('.cue b')?.innerText ?? '', turn: document.querySelector('.turn b')?.innerText ?? '', step: document.querySelector('.steps b')?.innerText ?? '' }))
+    if (s.screen === 'finished') { log.push('FINISHED'); if (out) await p.screenshot({ path: `${out}/b${n}-finished.png` }); break }
+    if (!shots[s.screen]) { shots[s.screen] = 1; if (out) await p.screenshot({ path: `${out}/b${n}-${s.screen}.png` }) }
+    const mine = s.turn === 'Your turn', now = s.screen + s.turn + s.step + s.cue; if (now !== last) { last = now; same = Date.now() } else if (mine && Date.now() - same > 9000) { stuck++; log.push('STUCK: ' + JSON.stringify(s)); same = Date.now(); if (out) await p.screenshot({ path: `${out}/b${n}-stuck${stuck}.png` }) }
+    if (s.screen !== prev) { if (s.screen === 'turn' && prev !== 'turn') turns++; if (/duel|dive/.test(s.screen) && !/duel|dive|brief/.test(prev)) duels++; prev = s.screen }
+    if (/duel|play/.test(s.screen)) { const d = 'wasd'[Math.floor(Math.random() * 4)]; await p.keyboard.down(d); await p.waitForTimeout(250); await p.keyboard.up(d); await k('Space', 60) }
+    else if (s.screen === 'pile' || s.screen === 'turn' || s.screen === 'dive') await p.waitForTimeout(250)
+    else if (!mine) { if (curious) await k(['Enter', 'v', 'ArrowLeft', 'Enter'][Math.floor(Math.random() * 4)], 300); else { await p.keyboard.down('Space'); await p.waitForTimeout(500); await p.keyboard.up('Space') } }
+    else if (Math.random() < .3) await k(['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'][Math.floor(Math.random() * 4)])
+    else if (/^(next|confirm)/.test(s.pick) || Math.random() < .8) await k('Enter', 220); else await k('n', 220)
+  }
+  console.log(`game ${n}${curious ? ', pressing keys on other turns' : ''}: ${turns} turns started, ${duels} duels, stuck ${stuck}, errors ${errs.length}`, errs.slice(0, 2), log.slice(0, 4).join(' | ').slice(0, 500), 'screens:', Object.keys(shots).join(' ')); await p.close()
+}
+await Promise.all([run(1, false), run(2, true)]); await b.close()

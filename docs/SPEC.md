@@ -1,6 +1,6 @@
 # Ant Hill: game spec
 
-Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and the screens to match are in [ui/](ui/), drawn in the real engine. The older drawings in [sketches/](sketches/) only show ideas for the map and mini games: ignore their panels, cards and cartoon ants.
+Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and the screens to match are in [ui/](ui/), drawn in the real engine.
 
 **The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
 
@@ -74,11 +74,24 @@ Anyone watching should always know whose turn it is, what step they're on and wh
 1. **Start.** "Your turn" fills the screen for about a second while the camera glides to your hills. The clock starts after that.
 2. **Steps.** The four steps sit in a row at the top with the clock: Harvest, Build, March, Regroup. The one you're on is bright. Nothing else on screen repeats it.
 3. **One instruction** at the bottom, in plain words with the real numbers: "Place 5 ants on Picnic". Under it are the only keys that do something right now.
-4. **Moving on.** N goes to the next step, and on Regroup it ends your turn. Ask first if you still have a duel or ants to place. Skip any step where there's nothing you can do.
+4. **Moving on.** There's one way forward, and it's always in the same place, right after the four steps: "Next: March". N does the same. On Regroup it says "End turn". Ask first if you still have a duel or ants to place. Skip any step where there's nothing you can do.
 5. **Going back.** Escape undoes your last pick, one at a time, until you confirm.
 6. **Running out of time.** The last 10 seconds count down big. At zero the rest of your ants are placed for you and the turn ends.
 7. **Other players' turns.** The bird's-eye view shows each move as it happens with one line about it: "Sam took the Birdbath crown and lost 2". Bots pause long enough to follow, about 0.8 seconds a move and 8 seconds a turn at most. Hold Space to speed bots up. You can look around while you wait.
 8. **Turn order** is the order of the names in the table at the top right, and the one playing is bright.
+
+### Knowing how the game is going
+
+A new player should always be able to answer three questions: what am I trying to do, what can I do now, and who's winning.
+
+1. **The goal is always on screen.** "Hold 3 crowns to win", with a crown for each one that fills with your color as you take it.
+2. **Each step says why it's there.** Harvest: "Place 5 new ants on Picnic". Build: "Spend what you gathered". March: "Send ants to take new spots". Regroup: "Move ants once to guard what you hold".
+3. **What you can do glows.** Spots you can pick are bright and the rest step back. Pick where your ants leave from and every spot they can reach lights up.
+4. **You see the odds before you commit.** Next to the target: "Easy win, lose 1 ant", or "Duel, your 5 lives against 3".
+5. **Things you can't afford say what's missing.** Costs are resource icons, and the ones you're short of are red.
+6. **The game has a shape,** and it's announced as it happens: round 1, "Truce: grab wild spots". Round 2, "The truce is over". When a colony is one crown from winning, "Honeypot needs 1 more crown". Then "Last 2 rounds".
+7. **Every turn ends with one line:** "You took 3 spots and lost 2 ants".
+8. **Your first game teaches you.** One short tip at each step of your first two turns. Escape turns the tips off, and they don't come back.
 
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
@@ -122,15 +135,21 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 
 ## Views
 
-V flips between three views, or press 1, 2 or 3. On a controller it's Y. The camera glides between them in about half a second and you keep whatever you had picked. Walking, marching and building work in all of them.
+**V flips between two views,** third person and bird's-eye. On a controller it's Y. The switch is always at the bottom right, with the view you're in bright: "Third person  Bird's-eye". The camera flies between them, and you keep whatever you had picked. You can play a whole turn in either one, and there are no other modes to learn.
 
-1. **Your ant.** The low camera behind your ant.
-2. **One hill.** Close enough to see its three levels and every ant on them. Left and right flip to the next hill.
-3. **Bird's-eye.** The whole yard, matching [map.jpg](ui/map.jpg). It answers two questions at a glance:
+1. **Third person.** The low camera behind your ant. You play by walking.
+   - Harvest: stand on a spot you hold and press the button to drop new ants there.
+   - Build: stand where you want it, then choose from what you can afford.
+   - March: press the button on a spot you hold and its ants fall in behind you. Walk to the next spot and press it again to take the spot or attack.
+   - Regroup: the same, between your own spots.
+   - Spots you can use glow, and a faint scent trail on the ground leads to the nearest one.
+2. **Bird's-eye.** The whole yard, matching [map.jpg](ui/map.jpg). It answers two questions at a glance:
    - **Who owns what.** Every spot is painted in its owner's color, and so is each path between two spots with the same owner. Wild spots stay bare. The number is how many ants are there.
    - **What there is to win.** Next to each hill's name is what it makes and how many each turn. The table at the top right has every colony's spots, crowns, ants and resources.
 
-   Pick a spot to see its owner, troop types, wall and what it makes in the line at the bottom.
+   Paths between two feet of the same hill go around its base. They never cross a slope or the crown.
+
+   Z zooms in on the hill you're pointing at and back out. Pick a spot to see its owner, troop types, wall and what it makes in the line at the bottom.
 
 ## Look
 
@@ -154,9 +173,36 @@ V flips between three views, or press 1, 2 or 3. On a controller it's Y. The cam
 
 - Wild ants are plain brown.
 - Troop types are built differently, like real castes. Soldiers have a huge head and jaws. Scouts are slim with long legs. Harvesters carry a cut leaf. Engineers wear bark armor. Champions are 1.5 times bigger, with battle scars and a colony mark.
-- The signature shot is the sweep from the spot you attacked into the duel arena. It takes about 1.5 seconds and hides the scene change.
+- The signature shot is the sweep from the spot you attacked into the duel arena. It takes about 1.8 seconds and hides the scene change.
 - Build models from code first, with instancing for crowds. A downloaded model is fine if its license allows commercial use and the license file is in the repo. No generated images.
 - Every hit, fall and capture gets a sound, a small screen shake and particles.
+
+## Motion
+
+**Nothing in this game ever jumps.** Cameras, ants, land, numbers and words all move from where they are to where they're going.
+
+| What changes | How it moves | Time |
+|---|---|---|
+| Your pick | The bright word or the ring slides to the next one | 0.15 s |
+| Flipping species | The whole line of ants walks along on its own legs until the next one stands in front. The name cross-fades | 0.7 s |
+| Flipping troop type | The ant walks off as the next one walks in | 0.7 s |
+| Changing view or hill | The camera flies there in one curve | 0.9 s |
+| Going to another screen | The camera moves if it's the same place. Otherwise a soft cross-fade | 0.6 s |
+| Opening the Escape menu | The world dims and the words fade in | 0.25 s |
+| Next step, new instruction, any text | Old words fade out as new ones fade in, in the same spot | 0.25 s |
+| Resources and troop counts | Count up or down | 0.3 s |
+| A spot changing hands | The new color spreads out from the spot and along its paths | 0.6 s |
+| Into a duel | The dive | 1.8 s |
+| End of a duel | The camera swings in close on the winner, holds, then climbs back out to the same spot on the map | 2 s, then 1.2 s |
+
+1. Start and stop gently. No bounce and no constant speed.
+2. **Never make anyone wait.** A new press takes over from wherever things are, at the speed they're moving. Holding an arrow keeps the line walking. Presses never pile up.
+3. The clock stops while the camera is flying to your turn.
+4. It takes the same time at 60 and 120 frames a second.
+5. If the computer asks for reduced motion, use short fades.
+6. Mini games stay instant. Your ant reacts to a press right away, as in Duel physics and feel.
+
+One small helper, `src/client/motion.ts`, does all of it, so times live in one place. Text has to change in place: replacing the whole screen's HTML restarts every fade.
 
 ## Controls
 

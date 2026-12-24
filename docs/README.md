@@ -1,0 +1,28 @@
+# Ant Hill docs
+
+| File | What it's for |
+|---|---|
+| [SPEC.md](SPEC.md) | The game: rules, map, views, look, motion, controls, code layout and milestones. Start here |
+| [MINIGAMES.md](MINIGAMES.md) | All 36 planned mini games and how they get built |
+| [ui/](ui/) | Pictures of each screen to match, and the code that draws them |
+| [AUDIT.md](AUDIT.md) | What a mini game has to pass, with results |
+| [REVIEW.md](REVIEW.md) | What still needs fixing, in order |
+| [map.json](map.json) | Every hill, spot and path. The game loads it. [make-map.py](make-map.py) generates it |
+
+## Checks in audit/
+
+Run these from the main folder. The ones marked browser need Chrome and the game running.
+
+| Command | What it tells you |
+|---|---|
+| `node docs/audit/play.mjs` | Browser. Plays full games by keyboard and reports errors and stuck turns |
+| `node docs/audit/motion.mjs` | Browser. Films each transition and finds the ones that jump |
+| `node docs/audit/duels.ts` | Whether a mini game is fair, lively and long enough |
+| `node docs/audit/probe-plans.ts` | Whether one boring plan always wins a mini game |
+| `node docs/audit/probe-physics.ts` | How hits, falls and stops behave, frame by frame |
+| `node docs/audit/probe-memory.ts` | Whether duels leak memory |
+| `node docs/audit/rules.ts` | Whether the board game is fair, from 3,600 bot games |
+
+## Who does what
+
+Codex writes the game. Claude writes these docs, checks each commit and pushes it. The rules for both are in [AGENTS.md](../AGENTS.md).
