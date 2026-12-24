@@ -109,3 +109,8 @@ health, including at zero. The server still owns troop losses.
 - `f12d33a` added the turn indicators, bot pacing, action prompts,
   confirmation, timers and automatic placement. Tiny workers use a
   simplified body at full-yard zoom. The one-hill view shows the army.
+- `49f7143` added the painted territory, production icons, live table,
+  gliding camera and one-hill view. The browser test checks all 38 hit
+  targets and visits the hill view. Select the name above the device in
+  setup to change species. Bots take remaining species. Guests inspect
+  the room before joining and the server validates the final choice.

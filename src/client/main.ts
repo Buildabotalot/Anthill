@@ -1,3 +1,5 @@
+import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker.ts'
+import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendOrder } from './online.ts'
 import './style.css'
@@ -8,12 +10,13 @@ import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { beginDuel, held, devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
-import { color, colony } from './art.ts'
+import { color, colony, lineup, setLineup } from './art.ts'
 import { button, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 
 const seats=[1,0,0,0]
+const choices=defaults.slice()
 let count=4, rounds=fullRounds
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
@@ -25,6 +28,7 @@ let title=true,paused=false,help=false
 const opening=newWorld(16,4,fullRounds,0)
 Object.assign(opening.players[0].ant,{x:-54,z:-30,y:0,facing:2.35,walk:.9})
 function menu(){
+  setLineup(choices)
   if(title){
     drawYard(opening,.4,'0',0,0,true)
     show('menu',`<h1 class="tl">Ant Hill</h1><nav class="bl menu">
@@ -36,7 +40,7 @@ function menu(){
   show('setup',`<div class="tl"><h2>On this screen</h2>${button('home','Back')}</div>
     <div class="tr big">${button('count',count+' colonies')}</div>
     ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
-      <b class="big" style="color:${color(String(i))}">${colony[i]}</b><br>${button('seat-'+i,devices[d])}</div>`).join('')}
+      <button class="big" data-cmd="ant-${i}" style="color:${color(String(i))}">${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
     <div class="bl big"><div class="row"><span class="label">Practice</span>
       ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
@@ -66,6 +70,20 @@ ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
+  if(picking()){pickerCommand(cmd);return}
+  if(cmd.startsWith('ant-')){
+    const i=Number(cmd.slice(4))
+    const locked=Object.fromEntries(choices.slice(0,count).flatMap((key,j)=>j===i||!seats[j]?[]:[[key,devices[seats[j]]]]))
+    pickAnt(choices[i],locked,key=>{
+      if(key){
+        const old=choices.indexOf(key)
+        if(old>=0)choices[old]=choices[i]
+        choices[i]=key
+      }
+      menu()
+    })
+    return
+  }
   if(cmd==='pause'){paused=true;return}
   if(cmd==='resume'){paused=help=false;return}
   if(cmd==='controls'){help=true;return}
@@ -82,7 +100,7 @@ ui.onclick=e=>{
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
-  }else if(cmd==='start'){world=newWorld(seed(),count,rounds);resetYaw(0)}
+  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetYaw(0)}
   else if(cmd==='walk'){world=preview;view.walk=true;resetYaw(-1.1)}
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
@@ -113,6 +131,7 @@ function pauseScreen(){
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
 }
 const nav=onNavigate(()=>paused||!practice&&!view.walk&&!world?.battle?.arena,(dir,cmd)=>{
+  if(picking())return pickerKey(dir)
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
   if(dir==='next'&&world&&!world.battle&&seats[+world.active]&&!view.confirm){
@@ -163,7 +182,8 @@ function frame(time:number){
   }
   if(inRoom())networkFrame(time)
   if(!paused&&world&&world!==preview&&seats[+world.active])skipEmpty(world,send)
-  if(paused)pauseScreen()
+  if(picking())drawPicker(time/1000)
+  else if(paused)pauseScreen()
   else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active)
   requestAnimationFrame(frame)

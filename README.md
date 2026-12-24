@@ -7,8 +7,9 @@ runs Vite, with rooms proxied to the game server at port 8787.
 ## Play
 
 - **Play on this screen** defaults to one keyboard player and three bots.
-  Select the colony count, click the control name under each ant to cycle
-  devices, pick a length and select **Start**. Pick either practice game to
+  Select the colony count, choose a species by selecting its name, then
+  select the control name under each ant to cycle devices. Pick a length
+  and select **Start**. Pick either practice game to
   skip the map.
 - **Play with friends** creates a room. Enter names, assign controls on this
   device and leave remaining seats open. Copy the link for the second
@@ -17,7 +18,7 @@ runs Vite, with rooms proxied to the game server at port 8787.
   Room links only work where the server is reachable. No public hosting
   is configured.
 - **Walk the yard** is free movement. **Meet the ants** opens the turntable.
-  Drag to rotate it or select another colony or caste.
+  Drag to rotate it. Left and right change species and up and down change caste.
 
 ## Controls
 
@@ -28,7 +29,12 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Walk | WASD, Q and E or mouse drag to turn, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
 | Gather on your own spot in March | Hold Space or Enter | Hold A |
 
-Use M to switch views. Escape cancels a selection or leaves practice.
+Use V or Y on a controller to change views. Press 1 to follow the ant,
+2 to inspect a hill or 3 to see the yard. Left and right switch hills or
+adjust a selected army. M switches directly between walking and the yard.
+N advances a step. Hold Space during local bot turns to speed them up.
+Escape or B backs out of a choice, then opens Resume, Controls and Quit.
+An online game keeps running while that menu is open.
 Place troops on a highlighted spot. Pick a build or advance to March.
 Select a source and a target reachable through friendly spots, adjust the
 number, then confirm. With three or four colonies, only wild spots can be
@@ -43,6 +49,8 @@ the turn. Other colonies can join a contested spot for six seconds.
 - `npm run sim -- --games 200` runs seeded full matches on the same rules.
 - Install the browser once with `npx playwright install chromium`.
   `npm run smoke` saves screenshots to `test-results/`.
+- `npm run navigation` plays a first turn using only the keyboard and
+  repeats with simulated controller input.
 - `npm run online` runs two Chromium clients against the room authority using
   Playwright's WebSocket transport. After the rejoin it scripts legal orders
   to finish the match. For a live check, start

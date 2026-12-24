@@ -43,12 +43,21 @@ try{
   await a.goto(origin)
   await click(a,'host')
   await a.fill('#name0','Oak')
+  await click(a,'speciesSeat-0')
+  await screen(a,'picker')
+  await a.keyboard.press('ArrowLeft')
+  await a.getByText('Silver ant',{exact:true}).waitFor()
+  await a.keyboard.press('Enter')
+  await screen(a,'online')
+  assert.equal(await a.inputValue('#name0'),'Oak')
   await click(a,'connect')
   await screen(a,'room')
   const link=a.url()
   await a.screenshot({path:'test-results/host-room.png'})
   await b.goto(link)
   await b.fill('#name1','Fern')
+  assert.ok(await b.locator('[data-cmd=speciesSeat-0]').isDisabled())
+  assert.equal(await b.locator('[data-cmd=speciesSeat-0]').textContent(),'Silver ant')
   await click(b,'connect')
   await screen(b,'room')
   await a.getByText('Fern',{exact:true}).first().waitFor()
@@ -82,6 +91,7 @@ try{
   if(!server){
     const r=[...hub.rooms.values()][0],s=r.game!
     assert.equal(r.peers.size,2)
+    assert.equal(s.players[0].species,'silver')
     fast=true
     for(let t=0;t<500000&&!s.winner;t++){
       const p=r.peers.get(r.seats[s.active]?.token)

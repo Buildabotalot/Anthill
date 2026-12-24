@@ -1,3 +1,4 @@
+import { speciesOf } from './art.ts'
 import { rollPose } from './roll.ts'
 import { look as light } from './light.ts'
 import { ant } from './ant.ts'
@@ -64,7 +65,7 @@ function create(spec:Visuals) {
       }
       const pose=rollPose(s.tick-p.rollStart,k)
       moving.transform=body.makeRotationY(p.facing).setPosition(p.x,height+.055,p.y)
-      ant(moving,p.id,pose.x,pose.y,0,0,k,walk,p.gear,false,s.tick/60,pose.angle)
+      ant(moving,speciesOf(p.id),pose.x,pose.y,0,0,k,walk,p.gear,false,s.tick/60,pose.angle)
       moving.transform=null
       if(p.dash)for(let i=1;i<5;i++)moving.add(box,'#fff2c8',p.x-p.vx*i*.025,.26,p.y-p.vy*i*.025,.19,.15,.36,0,p.facing)
     }

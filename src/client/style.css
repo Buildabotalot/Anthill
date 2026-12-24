@@ -109,3 +109,9 @@ body[data-screen=yard] .steps{font-size:min(1.29em,1.43vw);gap:1.2em}
 #ui .post.picked,.post.chosen{outline:2px solid white;border-radius:50%}
 .detail{left:50%;transform:translateX(-50%);bottom:10.2%;white-space:nowrap;text-shadow:0 1px 5px #140901,0 0 10px #221100}
 body[data-screen=yard] .area{font-size:1.22em}
+.picker .row { justify-content: center; margin-top: .9em; color: rgb(255 255 255 / .66); } .picker .row > span { position: relative; } .picker .on { color: #fff; font-weight: 600; } .picker .taken { color: rgb(255 255 255 / .45); } .picker small { position: absolute; left: 0; right: 0; top: 2.15em; font-size: .62em; } .picker .keys { margin-top: 1.7em; }
+.picker .row button{position:relative}
+.picker h1{font-size:4.2em}
+.picker .taken{text-decoration:line-through}
+.room-seat .species{white-space:nowrap;font-size:1.3em}
+.picker .row .on,.picker .row .picked{font-weight:600;color:white}

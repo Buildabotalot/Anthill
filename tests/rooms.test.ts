@@ -56,3 +56,20 @@ test('an abandoned duel retains physics for reconnects and frees its world on ex
   assert.equal(free.mock.callCount(),1)
   assert.equal(hub.rooms.size,0)
 })
+test('lobby reveals available species without tokens and assigns unique species to bots',()=>{
+  const hub=new Rooms()
+  const messages:string[]=[]
+  const host=peer(()=>{}),guest=peer(text=>messages.push(text))
+  hub.receive(host,JSON.stringify({type:'host',max:4,rounds:8,seats:[{id:'0',species:'weaver'}]}))
+  hub.receive(guest,JSON.stringify({type:'inspect',code:host.code}))
+  assert.equal(JSON.parse(messages.at(-1)!).available.species[0],'weaver')
+  assert.ok(!messages.at(-1)!.includes(host.token))
+  for(const species of ['weaver','wild','fire']){
+    hub.receive(guest,JSON.stringify({type:'join',code:host.code,seats:[{id:'1',species}]}))
+    assert.equal(!!guest.code,species==='fire')
+  }
+  hub.receive(host,JSON.stringify({type:'start'}))
+  const all=hub.rooms.get(host.code)!.game!.players.map(p=>p.species)
+  assert.deepEqual(all.slice(0,2),['weaver','fire'])
+  assert.equal(new Set(all).size,4)
+})

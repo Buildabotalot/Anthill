@@ -1,3 +1,4 @@
+import { defaults, type Species } from './species.ts'
 import { buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
@@ -6,7 +7,7 @@ import { stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
 export interface Post { owner:string; troops:number[]; wall:boolean }
-export interface Player { id:string; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
+export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
 interface Battle { to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 export interface Grant { hill:string; count:number; kind:number; resources:number }
@@ -69,7 +70,7 @@ export function destinations(s:World,from:string){
   const targets=from==='exile'?feet:[...routes(s,from).keys()]
   return targets.filter(n=>canAttack(s,n))
 }
-export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):World{
+export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
   const draw={seed}
@@ -81,7 +82,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):W
     const saved=order[i];order[i]=order[j];order[j]=saved
   }
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
-  const players=homes.map((home,i)=>({id:String(i),home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
+  const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
     timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){

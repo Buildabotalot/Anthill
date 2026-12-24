@@ -1,3 +1,4 @@
+import { speciesOf } from './art.ts'
 import { territory } from './territory.ts'
 import * as T from 'three'
 import { landscape, planar, soil, sandMat, bark } from './terrain.ts'
@@ -109,7 +110,7 @@ const paint=territory(scene)
 const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
 function updatePosts(s:World,follow:string,hill:string){
-  const key=ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+Number(s.posts[i].wall)).join('|')+s.tunnels.length
+  const key=s.players.map(p=>p.species).join()+ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+Number(s.posts[i].wall)).join('|')+s.tunnels.length
   const walkKey=hill+follow+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
   if(lastKey===key+walkKey)return
   lastKey=key+walkKey;troops.clear()
@@ -133,7 +134,7 @@ function updatePosts(s:World,follow:string,hill:string){
       // These workers cover only a few pixels on the whole-yard map.
       if(!follow&&hill!==spots[i].hill) {
         for(const k of [-1,0,1])troops.add(pebble,c,tx+k*.085,ty+.055,tz+k*.076,k?.071:.046,.06,.068)
-      }else ant(troops,p.owner||'4',tx,ty,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear,false,0,0,0,floor)
+      }else ant(troops,speciesOf(p.owner||'4'),tx,ty,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear,false,0,0,0,floor)
     }
   }
   if(s.players.length===3)for(const [a,b] of crossings){
@@ -180,11 +181,11 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
     const normal=new T.Vector3(floor(px-e,pz)-floor(px+e,pz),2*e,floor(px,pz-e)-floor(px,pz+e)).normalize()
     mobile.transform=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal))
     mobile.transform.setPosition(px,y+.014,pz)
-    ant(mobile,p.id,0,0,0,a.facing,1/scale,a.walk,'',true,time)
+    ant(mobile,speciesOf(p.id),0,0,0,a.facing,1/scale,a.walk,'',true,time)
     mobile.transform=null
     for(let j=1;j<=a.count;j++){
       const x=a.x-2.2*j*Math.sin(a.facing)+.3*Math.cos(j),z=a.z-2.2*j*Math.cos(a.facing)
-      ant(mobile,p.id,x/scale,ground(x,z)/scale+.05,z/scale,a.facing,.145,a.walk+j)
+      ant(mobile,speciesOf(p.id),x/scale,ground(x,z)/scale+.05,z/scale,a.facing,.145,a.walk+j)
     }
   }
   for(const c of s.crumbs)if(!c.wait)

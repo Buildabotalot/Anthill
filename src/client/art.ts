@@ -1,9 +1,19 @@
+import { defaults, species, type Species } from '../sim/species.ts'
 import * as T from 'three'
 import { random } from '../sim/random.ts'
 
-export const palette = ['#f4533e','#429fff','#ffcb37','#bd81ff']
-export const colony = ['Red','Blue','Gold','Violet']
-
+export const lineup=defaults.slice()
+export const colony:string[]=[]
+export const palette:string[]=[]
+export function setLineup(keys:Species[]){
+  keys.forEach((key,i)=>{
+    lineup[i]=key
+    colony[i]=species[key].name
+    palette[i]=species[key].color
+  })
+}
+setLineup(defaults)
+export const speciesOf=(id:string)=>lineup[+id]??'wild'
 export const color = (id:string) => palette[Number(id)] ?? '#cdad80'
 export const ball = new T.SphereGeometry(1,14,10)
 export const pebble = new T.IcosahedronGeometry(1,0)
