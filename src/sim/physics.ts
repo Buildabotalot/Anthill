@@ -1,6 +1,6 @@
 import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
-import { alive, idle, loseLife, power, rollTicks, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
+import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
 import { DT } from './random.ts'
 
 await R.init()
@@ -13,7 +13,7 @@ function build(s:Arena,course:Course){
       .setTranslation(p.x,p.height,p.y).lockRotations().setCanSleep(false))
     const hull=world.createCollider(R.ColliderDesc.ball(.65*size(s,p)).setFriction(.14)
       .setRestitution(course.bounce).setMass((p.mass??1)*power(s,p)),body)
-    return {body,hull}
+    return {body,hull,rotating:false}
   })
   return {world,bodies}
 }
@@ -62,6 +62,45 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
   }
 }
 
+const upright={x:0,y:0,z:0,w:1}
+const rest={x:0,y:0,z:0}
+
+// The legs brace a walking body, catch the rim and right it after a roll.
+// Let Rapier integrate the angular velocity during the hit and the fall.
+function rotate(p:Ant,body:R.RigidBody){
+  const q=p.tilt??upright
+  const loose=p.falling||p.roll>0||p.edge>0
+  const len=Math.hypot(q.x,q.y,q.z)
+  const free=loose||len>.003
+  body.lockRotations(!free,true)
+  if(!free){
+    if(p.tilt){body.setRotation(upright,true);body.setAngvel(rest,true)}
+    p.tilt=p.spin=null
+    return false
+  }
+  body.setRotation(q,true)
+  let w=p.spin
+  if(!loose){
+    // Take the short way up. Cap the correction to avoid snapping after a hard hit.
+    const angle=2*Math.atan2(len,Math.abs(q.w))
+    const k=(q.w<0?1:-1)*Math.min(21,angle*26)/len
+    w={x:q.x*k,y:q.y*k,z:q.z*k}
+  }else if(p.edge&&!p.falling&&!p.roll){
+    // Reach down toward the last foothold as the body tips over the lip.
+    const speed=Math.hypot(p.vx,p.vy)
+    const gain=7*Math.exp(-p.edge/6)
+    const x=speed>.1?p.vx/speed:Math.sin(p.facing)
+    const z=speed>.1?p.vy/speed:Math.cos(p.facing)
+    w={x:z*gain,y:0,z:-x*gain}
+  }else if(p.falling&&(!w||Math.hypot(w.x,w.z)<5)){
+    const speed=Math.hypot(p.vx,p.vy)
+    const k=Math.min(16,6+speed*.7)
+    w={x:k*(speed>.1?p.vy/speed:Math.cos(p.facing)),y:0,z:-k*(speed>.1?p.vx/speed:Math.sin(p.facing))}
+  }
+  body.setAngvel(w??rest,true)
+  return true
+}
+
 // The vertical ground query is analytic. It casts through the footprint of
 // the active surface, so collisions cannot snag a foot at a seam.
 export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
@@ -75,7 +114,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       hull.setRadius(.65)
       hull.setMass((p.mass??1)*p.power)
     }
-    if(!alive(p)){if(body.isEnabled())body.setEnabled(false);continue}
+    if(!alive(p)){
+      if(body.isEnabled()){
+        body.setRotation(upright,true);body.setAngvel(rest,true);body.setEnabled(false)
+      }
+      continue
+    }
     if(!body.isEnabled())body.setEnabled(true)
     hull.setSensor(!!p.safe||p.falling)
     turn(s,p,inputs[p.id]??idle,course)
@@ -96,9 +140,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     }
     body.setTranslation({x:p.x,y:p.height,z:p.y},true)
     body.setLinvel({x:p.vx,y:p.vh,z:p.vy},true)
-    const tumble=p.falling||p.stun>12
-    body.setEnabledRotations(tumble,false,tumble,true)
-    if(tumble)body.setAngvel({x:p.vy*.65,y:0,z:-p.vx*.65},true)
+    bodies[i].rotating=rotate(p,body)
   }
   world.step()
   // A centered landing on two round colliders can balance indefinitely.
@@ -126,7 +168,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     const p=s.ants[i]
     if(!alive(p))continue
     const body=bodies[i].body, pos=body.translation(),v=body.linvel()
-    const impulse=Math.hypot(v.x-p.vx,v.z-p.vy)
+    if(bodies[i].rotating){
+      const q=body.rotation(),w=body.angvel()
+      p.tilt={x:q.x,y:q.y,z:q.z,w:q.w}
+      p.spin={x:w.x,y:w.y,z:w.z}
+    }
+    const dx=v.x-p.vx,dz=v.z-p.vy,impulse=Math.hypot(dx,dz)
     const oldX=p.x,oldY=p.y,oldHeight=p.height
     p.x=pos.x;p.y=pos.z;p.height=pos.y;p.vh=v.y
     const hit=impulse>=course.minImpact
@@ -137,7 +184,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       p.vx=v.x;p.vy=v.z
       if(hit){
         p.stun=Math.min(25,Math.round(impulse*.93));p.dash=0
-        if(p.stun>12 && s.tick-p.rollStart>=rollTicks)p.rollStart=s.tick
+        if(p.stun>12){
+          // Off-center force at leg height pitches the thorax along the impulse.
+          p.roll=13
+          const k=Math.min(1.38,23/impulse)
+          p.spin={x:dz*k,y:0,z:-dx*k}
+        }
       }
     }
     // Land on a ledge from above. Below its surface the side of the
@@ -158,7 +210,6 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       else p.falling=true
     }
     if(p.falling){
-      if(s.tick-p.rollStart>=rollTicks && p.height>h-.15)p.rollStart=s.tick
       if(p.height<h-outBelow)loseLife(s,p)
     }
   }

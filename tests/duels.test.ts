@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
 import { DT } from '../src/sim/random.ts'
-import { rollPose } from '../src/client/roll.ts'
+import { blend, remember } from '../src/client/blend.ts'
 import { release } from '../src/sim/physics.ts'
-import { rollTicks, stepDuel } from '../src/sim/mini.ts'
+import { stepDuel } from '../src/sim/mini.ts'
 import { under } from '../src/sim/minigames/cookie.ts'
 const entrants = Array.from({length:4}, (_,i) => ({
   id: String(i), lives: 5, speed: 1, power: 1, shield: 0, defender:i===1
@@ -150,20 +150,55 @@ test('a direct cookie landing separates the two ants and returns both to the flo
   release(s)
 })
 
-test('a full tumble eases around the body center with no half-radian jumps',()=>{
-  let prev=0
-  for(let i=0;i<=rollTicks;i++){
-    const pose=rollPose(i,1)
-    const change=Math.atan2(Math.sin(pose.angle-prev),Math.cos(pose.angle-prev))
-    assert.ok(change>=-1e-8&&change<.5)
-    assert.ok(pose.y+.46*Math.cos(pose.angle)>=.459)
-    if(i===rollTicks/2)assert.equal(pose.angle,Math.PI)
-    prev=pose.angle
+test('a head-on dash rolls around the impact axis and rights the body without a snap',()=>{
+  const s=games.sumo.init(entrants.slice(0,2),7),[a,b]=s.ants
+  a.x=-3;b.x=3;a.y=b.y=0
+  let inverted=false,previous={x:0,y:0,z:0,w:1}
+  for(let i=0;i<55;i++){
+    remember(null,s)
+    games.sumo.step(s,i<14?{0:{x:1,y:0,a:i===4},1:{x:-1,y:0,a:i===4}}:{},DT)
+    const raw=a.tilt
+    const restore=blend(.5,null,s)
+    if(a.tilt)assert.ok(Math.abs(Math.hypot(...Object.values(a.tilt))-1)<1e-5)
+    restore()
+    assert.equal(a.tilt,raw)
+    const q=raw??{x:0,y:0,z:0,w:1}
+    const dot=previous.x*q.x+previous.y*q.y+previous.z*q.z+previous.w*q.w
+    assert.ok(Math.abs(dot)>Math.cos(.5/2))
+    if(Math.abs(q.z)>.94)inverted=true
+    previous=q
   }
+  assert.ok(inverted)
+  assert.equal(a.tilt,null)
+  assert.equal(a.stun,0)
+  release(s)
+})
+test('a rolling ant can be drawn from JSON without any Rapier objects',()=>{
+  const s=games.sumo.init(entrants.slice(0,2),3),p=s.ants[0]
+  p.x=6.98;p.y=0
+  for(let i=0;i<6;i++)games.sumo.step(s,{0:{x:1,y:0,a:false}},DT)
+  assert.ok(p.edge&&p.tilt)
+  const before=JSON.parse(JSON.stringify(s))
+  assert.deepEqual(before.ants[0].tilt,p.tilt)
+  for(let i=0;i<40&&!p.respawn;i++)games.sumo.step(s,{0:{x:1,y:0,a:false}},DT)
+  assert.equal(p.lives,4)
+  assert.equal(p.tilt,null)
+  release(s)
+})
+test('even on an exhausted cookie each life buys a real landing',()=>{
+  const s=games.cookie.init(entrants.slice(0,2),12),p=s.ants[0]
+  s.tick=900
+  for(const tile of s.tiles)tile.breaks=200
+  p.respawn=1
+  games.cookie.step(s,{},DT)
+  assert.equal(p.lives,p.initial)
+  assert.equal(p.respawn,0)
+  assert.ok(under(s,p.x,p.y,p.layer))
+  release(s)
 })
 test('Cookie defenders dig in without altering the caste or the next Sumo match',()=>{
   const roster=entrants.slice(0,2).map(p=>({...p,mass:1.3}))
-  assert.deepEqual(games.cookie.init(roster,5).ants.map(p=>p.mass),[1.3,1.3*1.18])
+  assert.deepEqual(games.cookie.init(roster,5).ants.map(p=>p.mass),[1.3,1.3*1.17])
   assert.deepEqual(games.sumo.init(roster,5).ants.map(p=>p.mass),[1.3,1.3])
   assert.equal(roster[1].mass,1.3)
 })

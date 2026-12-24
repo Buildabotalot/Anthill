@@ -1,7 +1,6 @@
 // Shared camera, ant renderer and HUD for all duel arenas.
 import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
-import { rollPose } from './roll.ts'
 import { look as light } from './light.ts'
 import { ant } from './ant.ts'
 import * as T from 'three'
@@ -40,6 +39,34 @@ export const ui = document.querySelector('main')!
 export function show(screen:string,html:string){
   present(ui,screen,html)
 }
+// Behind the far lip of the cap or a cookie tile, keep the falling ant
+// visible in its colony color. Test against the board before drawing ants.
+function fallingBody(scene:T.Scene){
+  const silhouette=new T.Group(),body=new Batch(scene,8)
+  scene.add(silhouette)
+  silhouette.renderOrder=1;body.group.renderOrder=2
+  const tint=new T.MeshBasicMaterial({depthFunc:T.GreaterDepth,depthWrite:false})
+  const copies=new Map<T.BufferGeometry,T.InstancedMesh>()
+  return {
+    body,
+    hide(){silhouette.visible=body.group.visible=false},
+    show(id:string){
+      silhouette.visible=body.group.visible=true
+      tint.color.set(color(id)).multiplyScalar(.2)
+      body.flush()
+      for(const [geo,{mesh,n}] of body.bins){
+        let copy=copies.get(geo)
+        if(!copy){
+          copy=new T.InstancedMesh(geo,tint,mesh.instanceMatrix.count)
+          copy.frustumCulled=false
+          copies.set(geo,copy);silhouette.add(copy)
+        }
+        copy.instanceMatrix=mesh.instanceMatrix
+        copy.count=n
+      }
+    }
+  }
+}
 function create(spec:Visuals) {
   const {scene}=sceneBase()
   light(scene,.039)
@@ -48,25 +75,41 @@ function create(spec:Visuals) {
   backdrop.position.y=-4;backdrop.scale.y=2.5
   scene.add(backdrop)
   const board=spec.create(scene), moving=new Batch(scene,768)
+  moving.group.renderOrder=2
+  const falling=new Map<string,ReturnType<typeof fallingBody>>()
   const shadow=new T.CylinderGeometry(1,1,.016,20)
-  let angle=0
-  const look=new T.Vector3(), body=new T.Matrix4()
+  let angle=0,clearance=0
+  const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
   return (s:Arena,zoom:number,seats:number[],winner:string,celebrate:number)=>{
     moving.clear()
+    for(const model of falling.values())model.hide()
     for (const p of s.ants) {
       if(!p.lives||p.respawn)continue
       const fall=p.falling
       const height=p.height
-      const k=size(s,p)* (p.dash?1.17:1) * (p.safe && s.tick%8<4?.86:1)
-      const walk=p.edge?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
-      if(!fall){
+      const k=size(s,p)
+      const walk=p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
+      if(!fall&&!p.edge){
         moving.add(shadow,'#503728',p.x,spec.levels[p.layer]+.026,p.y,.65*k,1,.65*k)
-        moving.add(shadow,color(p.id),p.x,spec.levels[p.layer]+.04,p.y,.6*k,1,.6*k)
+        moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),p.x,spec.levels[p.layer]+.04,p.y,.6*k,1,.6*k)
       }
-      const pose=rollPose(s.tick-p.rollStart,k)
-      moving.transform=body.makeRotationY(p.facing).setPosition(p.x,height+.055,p.y)
-      ant(moving,speciesOf(p.id),pose.x,pose.y,0,0,k,walk,p.gear,false,s.tick/60,pose.angle)
-      moving.transform=null
+      // Rotate about the thorax, keeping the feet clear during a roll.
+      // When hanging by the rim the legs reach down instead.
+      rotation.setFromAxisAngle(up,p.facing)
+      if(p.tilt)rotation.premultiply(tilt.copy(p.tilt))
+      const pivot=.46*k
+      offset.set(0,pivot,0).applyQuaternion(rotation)
+      const lean=1-offset.y/pivot
+      const lift=fall||p.edge?-.12*Math.min(1,lean*6):.58*lean*(2-lean)
+      let model
+      if(fall){
+        model=falling.get(p.id)
+        if(!model){model=fallingBody(scene);falling.set(p.id,model)}
+        model.body.clear()
+      }
+      ant(model?.body??moving,speciesOf(p.id),p.x-offset.x,height+.055+pivot-offset.y+k*lift,p.y-offset.z,
+        rotation,k,walk,p.gear,false,s.tick/60)
+      model?.show(p.id)
       if(p.dash)for(let i=1;i<5;i++)moving.add(box,'#fff2c8',p.x-p.vx*i*.025,.26,p.y-p.vy*i*.025,.19,.15,.36,0,p.facing)
     }
     let shake=0
@@ -74,7 +117,7 @@ function create(spec:Visuals) {
       const u=(s.tick-e.tick)/25
       if(e.kind!=='crumb')shake=Math.max(shake,(1-u)**3)
       for(let i=0;i<9;i++)moving.add(pebble,i%2?'#ffbd4d':'#fff6c6',e.x+Math.sin(i*7)*u*2,
-        1.7*Math.sin(u*Math.PI)+spec.levels[e.layer]+.2,e.y+Math.cos(i*7)*u*2,.18*(1-u),.18*(1-u),.21*(1-u),u*4,i,u*6)
+        1.7*Math.sin(u*Math.PI)+spec.levels[e.layer]+.2-(e.kind==='fall'?3.45:0),e.y+Math.cos(i*7)*u*2,.18*(1-u),.18*(1-u),.21*(1-u),u*4,i,u*6)
     }
     moving.flush()
     const local=s.ants.filter(a=>seats[+a.id])
@@ -103,7 +146,7 @@ function create(spec:Visuals) {
     camera.lookAt(look)
     // Back up along the viewing axis until every living ant and its legs
     // fit inside the safe part of the frustum, including on narrow screens.
-    if(zoom===1&&s.ants.length>2){
+    if(zoom===1){
       camera.updateMatrixWorld()
       const tan=Math.tan(camera.fov*Math.PI/360)
       let extra=0
@@ -115,7 +158,9 @@ function create(spec:Visuals) {
         extra=Math.max(extra,center.z+(Math.abs(center.x)+margin)/(tan*camera.aspect*.9),
           center.z+(Math.abs(center.y)+margin)/(tan*.84))
       }
-      camera.translateZ(extra)
+      // Fit a fast-moving ant immediately and ease back after a fall.
+      clearance=Math.max(extra,s.tick?clearance*.94:0)
+      camera.translateZ(clearance)
     }
     const hero=s.ants.find(p=>p.id===winner)
     if(hero&&celebrate>0){

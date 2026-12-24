@@ -1,6 +1,6 @@
 import { physics, type Course } from '../physics.ts'
 import { pick } from '../random.ts'
-import { alive, arena, idle, loseLife, noise, result, startTick, stick,
+import { alive, arena, idle, noise, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
 
 export const HEX = 0.86
@@ -38,8 +38,8 @@ function cell(x: number, y: number) {
 export function under(s: Arena, x: number, y: number, layer: number) {
   const {q,r} = cell(x,y)
   const i = index(q,r)
-  if (i < 0) return
-  const tile = s.tiles[i + layer*perLayer]
+  if (i < 0 || layer!==0) return
+  const tile = s.tiles[i]
   if (!tile.breaks || tile.breaks > s.tick) return tile
 }
 const course:Course={speed:4.8,button:'lunge',dashSpeed:8.5,bounce:.83,minImpact:.6,edgeTicks:9,levels:[0],outBelow:3.45,
@@ -51,7 +51,7 @@ export const cookie: MiniGame<Arena> = {
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)
     // Extra inertia on the cookie keeps the defender planted during a lunge.
-    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.18
+    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.17
     s.tiles = pattern.map(t => ({...t}))
     return s
   },
@@ -64,7 +64,19 @@ export const cookie: MiniGame<Arena> = {
       if (p.respawn) {
         if (--p.respawn) continue
         const fresh = s.tiles.filter(t => !t.breaks)
-        if (!fresh.length) { loseLife(s,p); continue }
+        // When the cookie runs out, drop back in on a crumb and its neighbors.
+        // Keep these landings inside the final ring so players can still lunge.
+        if (!fresh.length) {
+          const free=rings[1].map(i=>s.tiles[i]).filter(t=>t.breaks<=s.tick)
+          if(!free.length){p.respawn=1;continue}
+          const near=free.filter(t=>s.ants.some(a=>a!==p && alive(a)&&Math.hypot(a.x-t.x,a.y-t.y)<2))
+          const crumb=pick(s,near.length?near:free)
+          for(const t of free)if(Math.hypot(t.x-crumb.x,t.y-crumb.y)<width+.01){
+            t.breaks=0
+            t.restored=s.tick
+          }
+          fresh.push(crumb)
+        }
         const nearby = fresh.filter(t=>s.ants.some(a=>a!==p && alive(a) && !a.falling &&
           a.layer===t.layer && Math.abs(Math.hypot(a.x-t.x,a.y-t.y)-2.8)<1))
         const outmatched = s.ants.some(a=>a.lives>p.lives+1)
@@ -101,11 +113,12 @@ export const cookie: MiniGame<Arena> = {
     const behind=deficit>0
     const distance=rival?Math.hypot(p.x-rival.x,p.y-rival.y):Infinity
     const closing=rival&&((p.x-rival.x)*rival.vx+(p.y-rival.y)*rival.vy)>distance*2
-    const conserve=rival&&p.lives===rival.lives&&(distance>3.3||!closing&&noise(s,p,65,19)<.86)
-    if(s.tick>=opening&&(behind||conserve)){
+    const patient=rival&&Math.hypot(rival.vx,rival.vy)<2.4
+    const conserve=rival&&p.lives===rival.lives&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
+    if(s.tick>=opening&&(behind||conserve||!rival||patient)){
       // Save fresh hexes and keep an escape route while chasing the lead.
       const here=under(s,p.x,p.y,0)
-      if(here&&(!here.breaks||here.breaks-s.tick>(deficit>=2?18:15)))
+      if(here&&(!here.breaks||here.breaks-s.tick>(deficit>=2?18:16)))
         return stick((here.x-p.x)*4,(here.y-p.y)*4)
       for(const [u,v] of offsets){
         const t=s.tiles[index(q+u,r+v)]
@@ -116,7 +129,7 @@ export const cookie: MiniGame<Arena> = {
           if(next&&!next.breaks)exits++
         }
         const room=rival?Math.min(3,Math.hypot(t.x-rival.x,t.y-rival.y)):0
-        const score=exits+room*.55
+        const score=exits+room*.56
         if(score>best){best=score;x=t.x-p.x;y=t.y-p.y}
       }
       if(best>-Infinity)return stick(x,y)
@@ -126,13 +139,16 @@ export const cookie: MiniGame<Arena> = {
         const d=Math.hypot(t.x-p.x,t.y-p.y)
         if(d<nearest){nearest=d;x=t.x-p.x;y=t.y-p.y}
       }
-      return stick(x,y,!p.cooldown)
+      // Only take a blind leap as a last chance while hanging over a gap.
+      const leap=nearest<3.5||nearest===Infinity&&p.edge>4
+      return stick(x,y,leap&&!p.cooldown)
     }
     if(rival&&!rival.falling){
       const dx=rival.x-p.x,dy=rival.y-p.y,d=Math.hypot(dx,dy)
       if(s.tick<opening||d<3.1 && noise(s,p,57,18)<.97){
+        const sweep=s.tick<opening?(noise(s,p,38,67)-.5)*.32:0
         const aim=.14
-        return stick(dx+rival.vx*aim,dy+rival.vy*aim,!p.cooldown&&d<3&&d>1.4&&s.tick>160)
+        return stick(dx+rival.vx*aim+dy*sweep,dy+rival.vy*aim-dx*sweep,!p.cooldown&&d<3&&d>1.4&&s.tick>160)
       }
     }
     // With room to take risks, intercept the rival.
@@ -151,7 +167,7 @@ export const cookie: MiniGame<Arena> = {
         if (score > best) { best = score; x=dx; y=dy; jump=k===2 }
       }
     }
-    if (noise(s,p,65,123) < .27) return stick(p.vx,p.vy)
+    if (noise(s,p,65,123) < .23) return stick(p.vx,p.vy)
     return stick(x,y,jump||(!p.cooldown&&best===-Infinity))
   }
 }

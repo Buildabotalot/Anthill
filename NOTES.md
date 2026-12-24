@@ -25,8 +25,14 @@
   Rapier physics and share the fighter, movement, hit and fall logic. The
   game supplies its floor, action, bot, timer and result. The view module
   loads by game ID. A held intro button has to be released before use.
-- Cookie defenders get 18% extra mass on top of caste mass. Sumo uses
+- Cookie defenders get 17% extra mass on top of caste mass. Sumo uses
   the normal caste mass. Both games favor the defender on tied lives.
+- Rapier integrates the tilt and spin of a tumbling ant. Snapshots store
+  those values separately from the walking heading. A falling ant stays
+  visible in its colony color behind the far edge.
+- When Cookie Crumble runs out of fresh tiles, a returning ant brings
+  back a small patch in the inner ring. This gives it somewhere to land
+  and a path off the tile. Each tile breaks on the normal timer.
 - Bottle Cap Sumo and Cookie Crumble are survival games. The opening duel
   is random. With two games the no-repeat rule alternates them. The winner
   retains the fraction of its initial lives remaining, rounded up to whole

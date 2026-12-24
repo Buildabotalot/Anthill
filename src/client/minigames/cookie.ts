@@ -11,7 +11,8 @@ export function cookieView(scene:T.Scene) {
       const age = t.breaks ? s.tick-t.breaks : -Infinity
       if(age>20)return
       const off = age>0?age*age*.014:0
-      const y = -2*t.layer-off+(age>=-20?.035*Math.sin(age*1.9):0)
+      const rising=t.restored?Math.max(0,1-(s.tick-t.restored)/9):0
+      const y = -2*t.layer-off-1.4*rising*rising+(age>=-20?.035*Math.sin(age*1.9):0)
       const tint = ['#f6c16b','#f4b350']
       b.add(hex,t.breaks?'#ef7336':tint[i%2],t.x,y-.24,t.y,1,1,1,off*.5)
       if(!off){

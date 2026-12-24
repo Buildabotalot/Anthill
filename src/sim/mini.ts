@@ -29,14 +29,18 @@ export interface MiniGame<S> {
   bot(state: S, id: string): Input
 }
 
+export type Vector={x:number;y:number;z:number}
+export type Rotation=Vector & {w:number}
 export interface Ant extends Fighter {
   x: number; y: number; vx: number; vy: number; facing: number
   initial: number; deadAt: number; respawn: number; safe: number
   pressed: boolean; cooldown: number; dash: number; layer: number; hop: number
   height:number; vh:number; falling:boolean; edge:number; buffer:number
-  drop: number; stun: number; rollStart:number; brain: number
+  drop: number; stun: number; brain: number
+  // World-space tilt is independent of the walking direction. Angular velocity is in rad/s.
+  tilt: Rotation|null; spin: Vector|null; roll:number
 }
-export interface Tile { x: number; y: number; layer: number; breaks: number }
+export interface Tile { x: number; y: number; layer: number; breaks: number; restored?: number }
 export interface Arena extends Stream {
   tick: number
   ants: Ant[]
@@ -46,7 +50,6 @@ export interface Arena extends Stream {
   tiles: Tile[]
   effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
 }
-export const rollTicks=22
 export const idle = { x: 0, y: 0, a: false }
 export function stick(x: number, y: number, a = false): Input {
   const len = Math.max(1, Math.sqrt(x*x + y*y))
@@ -61,7 +64,7 @@ export function arena(fighters: Fighter[], seed: number, radius: number, startSc
     const theta = angle + 2 * Math.PI * i / fighters.length
     return { ...f, initial: f.lives, x: 3.6 * Math.sin(theta), y: 3.6 * Math.cos(theta),
       facing: theta + Math.PI, vx: 0, vy: 0, deadAt: 0, respawn: 0, safe: 0,
-      height:0,vh:0,falling:false,edge:0,buffer:0, cooldown: 0, dash: 0, layer: 0, hop: 0, drop: 0, stun: 0, rollStart:-rollTicks, pressed: false,
+      height:0,vh:0,falling:false,edge:0,buffer:0, cooldown: 0, dash: 0, layer: 0, hop: 0, drop: 0, stun: 0, tilt:null, spin:null, roll:0, pressed: false,
       brain: Math.floor(random(stream) * 0x7fffffff) }
   })
   const state:Arena={ seed: stream.seed, tick: 0, radius, ants, tiles: [], effects: [] }
@@ -75,6 +78,7 @@ export function startTick(s: Arena) {
     if (p.cooldown) p.cooldown--
     if (p.safe) p.safe--
     if (p.stun) p.stun--
+    if (p.roll) p.roll--
     if (p.dash) p.dash--
     if (p.hop) p.hop--
     if (p.drop) p.drop--
@@ -84,6 +88,7 @@ export function loseLife(s: Arena, p: Ant) {
   s.effects.push({ kind: 'fall', x: p.x, y: p.y, tick: s.tick, layer: p.layer })
   if (--p.lives === 0) p.deadAt = s.tick
   p.respawn = HZ
+  p.tilt=p.spin=null;p.roll=0
   p.falling=false;p.edge=p.buffer=p.vh=0;p.height=-2*p.layer
   p.vx = p.vy = p.dash = p.stun = p.hop = p.drop = 0
 }
