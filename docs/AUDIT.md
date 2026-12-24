@@ -34,3 +34,7 @@ Bots and scripts can't tell if it's fun. A game is finished when Kobe has played
 |---|---|---|---|
 | Bottle Cap Sumo, first version | 2026-12-24 | 5, 6, 7, 9, 10 | 1 and 3: fixed pushes, and ants vanish at the rim with no fall. 8: 5 beats 4 in 56% and 2 in 70%, at the low end |
 | Cookie Crumble, first version | 2026-12-24 | 6, 7, 9, 10 | 5: ants pass through each other. 1 and 2: full speed in one step, no slide. 8: 5 beats 3 in 88% and 2 in 96% |
+| Bottle Cap Sumo at 4b853d6 | 2026-12-24 | 2, 4, 5, 7, 8 (62%, 69%, 84%), 9, 10 | 1: every ant weighs the same. 3 and 12: tumbles snap, ants stand on air, and 39% of falls sink through the cap. 6: standing still can cost a life in 2.1 s |
+| Cookie Crumble at 4b853d6 | 2026-12-24 | 2, 4, 7, 8 (58%, 73%, 85%), 9, 10 | 5: a touch every 11.5 s. 6: standing still costs a life in 2.3 s. 11: waiting on each tile always wins. 12: someone is hidden 39% of the time. 1 and 3 as in Sumo |
+
+Points 13 to 15 get checked again once the new ants and the fixes are in.

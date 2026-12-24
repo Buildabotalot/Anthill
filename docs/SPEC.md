@@ -51,6 +51,8 @@ The most common troop type in a group sets its perk. A spot holds 12 troops at m
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
 ### A turn (75 second timer)
+With 3 or 4 players, round 1 is a truce: you can take wild spots, but nobody can attack a rival until round 2.
+
 1. **Harvest.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold.
 2. **Build.** Buy any of these. Each resource is used in two of the four builds, so every hill matters.
    - Recruit: 2 of one resource for 1 troop of that type, on a hill that makes that type.

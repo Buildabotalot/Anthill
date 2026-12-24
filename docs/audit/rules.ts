@@ -18,13 +18,12 @@ const jobs:Job[]=[
   { name:'4 players', players:4, games:1200, homes:'gpsw' },
   { name:'3 players', players:3, games:1200, homes:'gps' },
   { name:'2 players', players:2, games:1200, homes:'gs' },
-  { name:'safe until your first turn', players:4, games:1200, homes:'gpsw', fresh:true },
-  { name:'safe until your first turn, overruns only on feet', players:4, games:1200, homes:'gpsw', fresh:true, climb:true },
   { name:'no rival attacks in round 1', players:4, games:1200, homes:'gpsw', calm:true },
-  { name:'no corner to corner paths', players:3, games:1200, homes:'gps', apart:true },
-  { name:'no corner to corner paths, safe until your first turn', players:3, games:1200, homes:'gps', apart:true, fresh:true },
-  { name:'safe until your first turn', players:2, games:1200, homes:'gs', fresh:true },
-  { name:'overruns only on feet', players:2, games:1200, homes:'gs', climb:true },
+  { name:'no rival attacks in round 1, neighbors play back to back', players:4, games:1200, homes:'psgw', calm:true },
+  { name:'no rival attacks in round 1', players:3, games:1200, homes:'gps', calm:true },
+  { name:'no rival attacks in round 1', players:2, games:1200, homes:'gs', calm:true },
+  { name:'safe until your first turn', players:4, games:1200, homes:'gpsw', fresh:true },
+  { name:'overruns only on feet', players:4, games:1200, homes:'gpsw', climb:true },
 ]
 const paths={...base}
 function setup(job:Job,seed:number) {

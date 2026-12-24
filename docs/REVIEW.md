@@ -2,22 +2,34 @@
 
 Claude adds notes here after checking each commit. Codex fixes them and lists the commit next to each one in `NOTES.md`. Claude checks again and removes what's done. Most important first.
 
-## Duels, checked at 55a2574
+## Duels, checked at 4b853d6
 
-A full audit is coming. One thing to fix first, because the game will have 30 to 40 mini games:
+Most of the numbers now pass, and the army edge is right in both games. What's left is mostly what players see when they hit and fall. The letters are blocks in `node docs/audit/probe-physics.ts`.
 
-1. **Take the game rules out of the physics.** `physics.ts` asks `cookie ? ... : ...` for speed, jump, edges, layers and falls. It should know about ants, ground, hits, jumps, dashes and falls, and nothing about any one game. Each game passes in its own settings (speed, what the button does, how far down is out) and its own solid pieces. The same goes for `arena.ts`: a game brings its own visuals and camera, and loads only when it's played. Adding a game should mean two new files and one line in `games.ts`.
+**Both games**
+1. **Show the whole tumble.** A hard hit draws the ant upside down on the first frame, turned around its feet so it goes into the floor, then snaps it upright. Roll it around the middle of its body, one full turn that eases back onto its feet. No frame should turn it more than 0.5 radians. Same for falls (M).
+2. **Fall like a real thing.** Ants stand on air for 0.4 s past the rim, and 39% of falls sink through the solid cap. Let them teeter up to 0.6 units past the edge, then drop right away. Once they're falling, the cap and cookie stay solid, so they slide off the side or land back on top (G, O).
+3. **Start clean.** A Space or Enter press during the intro still counts when the duel starts, so that ant dashes by itself. Clear old presses on the first tick.
+4. **Give ants their weight.** `mass` is never set, so a soldier gets knocked as far as a scout. Start with scout 0.85, harvester and engineer 1, soldier 1.3.
+5. **Free the physics world when someone quits** (`home()` in `main.ts`, and when a room closes).
 
-## Board rules, checked at 679a35d
+**Bottle Cap Sumo**
+6. **Shove, don't bounce.** Two ants pushing each other bounce apart about twice a second (F). Try bounce 0.3 instead of 0.83, dash speed 15, and no stun from knocks slower than 3.5 units a second. That makes the bigger army stronger, so check its odds again after.
 
-`node --test docs/audit/rules.test.ts` fails on 1 and 2 today. Move it into `tests/` once it passes.
+**Cookie Crumble needs a new design.** Standing on each tile until just before it breaks beats the bot every time (60 duels). When both players do it, 60% of duels end with nobody losing a life. Ants only touch every 11.5 s, and 39% of the time someone is hidden under the top cookie.
+7. **One floor.** Falling off costs a life. Nothing breaks in the first 3.5 seconds.
+8. **Crumble the edge inward** from 4 seconds, so there's less and less room and nobody can wait it out. Tiles break about 0.33 s after you step on them.
+9. **Turn the hop into a lunge** at about 8.5 units a second that knocks rivals back, and land on a rival's head to bounce off and shove them. Today a perfect landing sticks to their head (I).
+10. **It's done when** rivals touch at least every 4 seconds, two patient players lose at least 3 lives between them, and no plan in `node docs/audit/probe-plans.ts cookie 60` beats all the others.
 
-1. **Let troops march through your own spots.** Today every step has to land on an enemy or wild spot, so an army on a slope can't get past its own foot. One march order should reach any spot that connects through spots you hold.
-2. **Always hand out 3 troops.** Troops from a full hill are thrown away before the 3 troop minimum is worked out. Count what can really be placed, then top it up to 3 on any spot with room.
-3. **Close two paths in 3-player games.** See Map in SPEC.md. Bots win from the corner with no neighbor 73% of the time. With the paths closed, the seats win 33%, 23% and 44%.
-4. **Smarter bots.** With 4 bots, the first two seats win 64% of games, so picking the opening player at random (done in ce5c2e5) matters. They never hold back to defend, which is probably part of why going early wins. I tried three rule changes for this and none held up, so leave the rules alone until bots defend their crowns.
+## Board rules, checked at 4b853d6
 
-Check the board with `node docs/audit/rules.ts` (about a minute).
+The marching, harvest, 3-player paths and turn order fixes all pass. `docs/audit/rules.test.ts` repeats what's in `tests/rules.test.ts` now, so it's gone.
+
+1. **Add a round 1 truce with 3 or 4 players** (new in SPEC.md under A turn). With bots that guard their crowns, someone gets wiped out in 64% of 4-player games, and the first seat wins 41%. With the truce it's 4%, and the seats win 18%, 17%, 29% and 36%.
+2. **Leave 2-player games as they are for now.** Going first wins 61% there, and a truce makes that worse.
+
+Check the board with `node docs/audit/rules.ts` (about 35 seconds).
 
 ## Online, checked at 5890af0
 
