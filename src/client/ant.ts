@@ -14,16 +14,45 @@ const lerp=(a:V,b:V,t:number):V=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2
 const unit=([x,y,z]:V):V=>{const d=hypot(x,y,z)||1;return [x/d,y/d,z/d]}
 const cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 
-// ---- Colonies ----
-// Colors in the order of Kind: head, thorax, abdomen, legs, jaws, antennae, joints, hairs.
-// shine is the color of reflections, down the fine fur that lights up at the edges, glow the light coming through thin shell.
-const colonies=[
-  {tint:['#591c0b','#4c180a','#0c0605','#411a0b','#140807','#4c1f0d','#6a361d','#cda478'],shine:[.082,.062,.05],down:'#c79a74',glow:'#ff6a2c'},
-  {tint:['#060c13','#060b12','#050a11','#0a0e13','#0a0b0e','#0e1217','#252b30','#aeb8b8'],shine:[.036,.096,.17],down:'#6d8ea6',glow:'#3a5a70'},
-  {tint:['#6a3c10','#5c330d','#3a1d0a','#5f3a14','#26120a','#5e3f1a','#8a6334','#ecd2a0'],shine:[.09,.08,.066],down:'#d8b47c',glow:'#ff9a2c'},
-  {tint:['#0a080b','#09070a','#08060a','#0d0809','#120807','#160d0d','#3a2420','#c9a878'],shine:[.05,.042,.06],down:'#8a7f80',glow:'#7a2a18'},
-  {tint:['#24170f','#20140c','#150d09','#2c1b10','#170c08','#38241a','#5a3e28','#c8a878'],shine:[.08,.074,.07],down:'#b09a7c',glow:'#a04a18'}
+// ---- Species ----
+// Every species has its own build as well as its own color, so its outline alone tells you which it is.
+interface Species {
+  key:string;name:string;color:string
+  tint:string[]                    // in the order of Kind: head, thorax, abdomen, legs, jaws, antennae, joints, hairs
+  shine:V;down:string;glow:string  // reflections, the fur that lights up at the edges, light coming through thin shell
+  vivid:V;edge:V                   // body color and outline light as the ant gets small on screen
+  size:number;head:V;chest:V       // overall size, then width, height and length of the head and thorax
+  tail:[number,number,number,number];cock:number;sting:number // abdomen width, length, front and back curve; how high it is held; stinger
+  leg:number;reach:number;tall:number;thick:number;feeler:number;jaw:number
+  hair:V                           // standing hairs: how many, how long, how thick
+}
+const colonies:Species[]=[
+  {key:'fire',name:'Fire ant',color:'#f4533e',
+    tint:['#6a1f0b','#5c1a09','#4a1007','#4c1b0b','#140807','#561f0d','#6a361d','#e0b080'],shine:[.085,.06,.048],down:'#c79a74',glow:'#ff6a2c',vivid:[.34,.018,.01],edge:[1,.3,.12],
+    size:1.06,head:[1.06,1.04,.98],chest:[1.1,1.06,.82],tail:[.285,.7,.68,.74],cock:.36,sting:.34,leg:.9,reach:.92,tall:-.03,thick:1.12,feeler:.82,jaw:1.1,hair:[1,1.45,1.5]},
+  {key:'blue',name:'Steel blue ant',color:'#429fff',
+    tint:['#060e18','#060d17','#050c16','#0a0f16','#0a0b0e','#0c1219','#252b30','#aeb8b8'],shine:[.03,.12,.26],down:'#6d8ea6',glow:'#3a5a70',vivid:[.01,.08,.3],edge:[.25,.62,1],
+    size:1,head:[.8,.88,1.12],chest:[.76,.88,1.3],tail:[.2,.95,.8,.7],cock:-.03,sting:0,leg:1.22,reach:1.2,tall:.09,thick:.78,feeler:1.3,jaw:.85,hair:[.06,.8,1]},
+  {key:'honeypot',name:'Honeypot ant',color:'#ffcb37',
+    tint:['#a06a24','#93601f','#5a2f0e','#94662a','#3a1c0e','#9a6d33','#a87c44','#f2dcae'],shine:[.09,.08,.066],down:'#e8c890',glow:'#ff9a2c',vivid:[.56,.27,.055],edge:[1,.72,.26],
+    size:1,head:[.9,.92,.88],chest:[.84,.86,.8],tail:[.5,1.02,.96,.52],cock:.2,sting:0,leg:.84,reach:1.02,tall:-.02,thick:.95,feeler:.86,jaw:.72,hair:[.6,1,1]},
+  {key:'bullet',name:'Bullet ant',color:'#bd81ff',
+    tint:['#0b080d','#0a070c','#09060b','#0d080b','#160909','#120c10','#3a2420','#b99a78'],shine:[.066,.05,.094],down:'#8a7f80',glow:'#7a2a18',vivid:[.045,.018,.1],edge:[.68,.36,1],
+    size:1.16,head:[1.24,1.12,1.04],chest:[1.2,1.14,1.02],tail:[.31,1,.72,.7],cock:-.12,sting:.3,leg:1.04,reach:1.08,tall:.05,thick:1.6,feeler:1,jaw:1.5,hair:[1,.75,1.2]},
+  {key:'wild',name:'Wild ant',color:'#cdad80',
+    tint:['#24170f','#20140c','#150d09','#2c1b10','#170c08','#38241a','#5a3e28','#c8a878'],shine:[.08,.074,.07],down:'#b09a7c',glow:'#a04a18',vivid:[.075,.045,.026],edge:[.7,.55,.4],
+    size:1,head:[1,1,1],chest:[1,1,1],tail:[.272,.8,.74,.7],cock:-.1,sting:0,leg:1,reach:1,tall:0,thick:1,feeler:1,jaw:1,hair:[1,1,1]},
+  {key:'weaver',name:'Weaver ant',color:'#8fd64a',
+    tint:['#5c6a18','#55631a','#3c5a16','#5e6a22','#4a2a10','#6a7030','#8a8a48','#dce6b0'],shine:[.08,.09,.06],down:'#c8d890',glow:'#a8e04a',vivid:[.2,.33,.035],edge:[.62,1,.28],
+    size:1,head:[.9,.9,.86],chest:[.62,.8,1.16],tail:[.24,.6,.94,.56],cock:1.15,sting:0,leg:1.5,reach:1.48,tall:.2,thick:.66,feeler:1.75,jaw:.9,hair:[.15,.7,1]},
+  {key:'silver',name:'Silver ant',color:'#e6ebee',
+    tint:['#4a4643','#4c4845','#3e3a38','#1c1512','#1a1210','#2a201b','#4a3a30','#f4f6f8'],shine:[.24,.25,.27],down:'#e8eef4',glow:'#8a8078',vivid:[.44,.46,.48],edge:[.86,.93,1],
+    size:.98,head:[.94,1,.92],chest:[.86,1,.94],tail:[.27,.62,.86,.6],cock:.3,sting:0,leg:1.36,reach:1.02,tall:.46,thick:.8,feeler:1,jaw:.8,hair:[4,.42,1.1]}
 ]
+// The six a player can pick, for menus. Wild ants belong to nobody.
+export const species=['fire','bullet','blue','honeypot','weaver','silver'].map(k=>{const {key,name,color}=colonies.find(c=>c.key===k)!;return {key,name,color}})
+// Callers may still use the old numbers 0 to 4.
+const byId=new Map(colonies.flatMap((c,i):[string,number][]=>i<5?[[c.key,i],[String(i),i]]:[[c.key,i]]))
 const Kind={head:0,thorax:1,plate:2,leg:3,jaw:4,feeler:5,joint:6,hair:7,eye:8,leaf:9,bark:10}
 // Kind, baked shade, how much light gets through, then two coordinates for patterns.
 type Paint=[number,number?,number?,number?,number?]
@@ -169,10 +198,16 @@ const headField=(major:number):Field=>([X,y,z])=>{
   return d
 }
 const socket=[.07,.082]
+const rings=new Map<string,V[][]>()
+function shared(name:string,make:()=>V[][]){
+  let r=rings.get(name)
+  if(!r)rings.set(name,r=make())
+  return r
+}
 const eyeAt=(major:number)=>hit(headField(major),[0,.066,-.055-.02*major],[1,0,0])
-function head(q:number,major:number){
+function head(q:number,major:number,[many,long,wide]:V){
   const f=new Form(),field=headField(major),grow=1+.3*major
-  const body=f.wrap(cast(field,[0,0,.05],[0,0,-.07],q?72:22,q?60:16,.36),p=>[Kind.head,
+  const body=f.wrap(shared('head'+major+q,()=>cast(field,[0,0,.05],[0,0,-.07],q?72:22,q?60:16,.36)),p=>[Kind.head,
     mix(.5,1,ramp(-.13,.03,p[1]))*(1-.6*bell(hypot(abs(p[0])-socket[0],p[2]-socket[1]),.02)*ramp(0,.08,p[1]))*mix(1,.4,ramp(.04,-.2,p[2])*ramp(.02,.12,p[1])*(1-.6*ramp(.05,.16,abs(p[0])))),.08+.12*ramp(.08,.2,p[2])],slope(field,q?.0035:.012))
   const e=eyeAt(major),w=q?26:8,h=q?14:5
   for(const s of [-1,1]){
@@ -183,9 +218,9 @@ function head(q:number,major:number){
     if(q)for(let i=0;i<2;i++) // mouth feelers
       f.limb([[s*.05,-.07,.17],[s*(.075+i*.02),-.115,.2],[s*(.07+i*.03),-.15,.235-i*.05]],[.007,.006,.003],5,()=>[Kind.feeler,.8,.4])
   }
-  if(q)f.hairs(body,520,.0009,(p,n)=>n[1]>-.4?[.017,[n[0]*.3-p[0]*1.2,n[1]*.3,n[2]*.3+.9]]:undefined,1)
-  f.hairs(body,q?130:16,q?.0013:.005,(p,n)=>{
-    if(n[1]>.1||p[2]<-.1||p[2]>.14)return [.058*grow,[n[0],n[1]+.15,n[2]+.25]]
+  if(q&&many>.1)f.hairs(body,520,.0009,(p,n)=>n[1]>-.4?[.017,[n[0]*.3-p[0]*1.2,n[1]*.3,n[2]*.3+.9]]:undefined,1)
+  f.hairs(body,(q?130:16)*many,(q?.0013:.005)*wide,(p,n)=>{
+    if(n[1]>.1||p[2]<-.1||p[2]>.14)return [.058*grow*long,[n[0],n[1]+.15,n[2]+.25]]
   },q?2:1)
   return f.done()
 }
@@ -219,18 +254,29 @@ const thoraxField:Field=([X,y,z])=>{
   d+=.008*bell(y-.44-.12*z,.009)*ramp(.07,.11,x)*ramp(.1,.02,z)*ramp(-.22,-.16,z)
   return d+.012*bell(hypot(y-.5,z+.19),.013)*ramp(.05,.09,x)
 }
-// The waist has one upright node, or two on fire ants.
-const waistField=(two:boolean):Field=>p=>{
-  const d=rod(p,[0,.42,-.3],[0,.43,-.64],.032)
-  return two?melt(melt(d,egg(p,[0,.485,-.43],[.062,.085,.046]),.03),egg(p,[0,.47,-.555],[.078,.068,.05]),.02)
-    :melt(d,egg(p,[0,.485,-.475],[.082,.115,.04]),.04)
+// Bullet ants wear a stepped shield: three thick plates with deep gaps, and a blunt horn on each shoulder.
+const armorField:Field=([X,y,z])=>{
+  const x=abs(X),p:V=[x,y,z]
+  let d=thoraxField(p)
+  d=melt(d,egg(p,[0,.6,.2],[.168,.095,.165]),.02)
+  d=melt(d,egg(p,[0,.585,-.02],[.14,.085,.12]),.016)
+  d=melt(d,egg(p,[0,.53,-.22],[.13,.09,.13]),.016)
+  return melt(d,rod(p,[.1,.6,.26],[.185,.665,.3],.022),.05)
+}
+// The waist has one upright node: two on fire ants, a thick block on bullet ants, a long low one on weavers.
+const waistField=(who:number):Field=>p=>{
+  const d=rod(p,[0,.42,-.3],[0,.43,-.64],who===3?.042:.032)
+  if(who===0)return melt(melt(d,egg(p,[0,.485,-.43],[.062,.085,.046]),.03),egg(p,[0,.47,-.555],[.078,.068,.05]),.02)
+  if(who===3)return melt(d,egg(p,[0,.51,-.47],[.1,.15,.07]),.03)
+  if(who===5)return melt(d,egg(p,[0,.44,-.46],[.05,.052,.09]),.03)
+  return melt(d,egg(p,[0,.485,-.475],[.082,.115,.04]),.04)
 }
 const hips:V[]=[[.135,.315,-.2],[.15,.31,.05],[.14,.315,.27]]
-function thorax(q:number,two:boolean,champion:boolean){
-  const f=new Form()
-  const body=f.wrap(cast(thoraxField,[0,.5,.4],[0,.46,-.24],q?64:18,q?84:20,.14),(p,n)=>
-    [Kind.thorax,mix(.35,1,ramp(.3,.52,p[1]))*(1-.5*bell(p[2]+.068,.03))*(1-.35*bell(p[2]-.105-(.56-p[1])*.35,.018)),.1],slope(thoraxField,q?.0035:.012))
-  const waist=waistField(two)
+function thorax(q:number,who:number,champion:boolean){
+  const f=new Form(),field=who===3?armorField:thoraxField,[many,long,wide]=colonies[who].hair
+  const body=f.wrap(shared('thorax'+(who===3)+q,()=>cast(field,[0,.5,.4],[0,.46,-.24],q?64:18,q?84:20,.14)),(p,n)=>
+    [Kind.thorax,mix(.35,1,ramp(.3,.52,p[1]))*(1-.5*bell(p[2]+.068,.03))*(1-.35*bell(p[2]-.105-(.56-p[1])*.35,.018)),.1],slope(field,q?.0035:.012))
+  const waist=waistField(who)
   const node=f.wrap(cast(waist,[0,.425,-.33],[0,.432,-.61],q?30:10,q?44:12,.1),p=>[Kind.thorax,mix(.4,1,ramp(.38,.5,p[1])),.3],slope(waist,.005))
   hips.forEach((h,i)=>{
     for(const s of [-1,1]){
@@ -238,25 +284,25 @@ function thorax(q:number,two:boolean,champion:boolean){
       f.limb([0,.2,.45,.7,.9,1].map(t=>lerp(from,to,t)),[.05,.06,.058,.046,.034,.02].map(r=>r*(i===2?1.1:1)),q?14:6,p=>[Kind.thorax,mix(.75,.4,ramp(.3,.42,p[1])),.2])
     }
   })
-  if(champion)for(const s of [-1,1]){ // spines on the shoulders and above the waist
-    f.spike([s*.1,.6,.29],[s*.75,.55,.6],.115,.019,[s*.1,.2,.2],Kind.thorax,q?7:2,q?10:4)
-    f.spike([s*.055,.545,-.27],[s*.45,.62,-.75],.17,.021,[s*.1,.35,0],Kind.thorax,q?7:2,q?10:4)
+  if(champion)for(const s of [-1,1]){ // a champion's spines, on the shoulders and above the waist
+    if(who!==3)f.spike([s*.1,.6,.29],[s*.9,.8,.35],.22,.026,[s*.1,.2,.2],Kind.thorax,q?7:2,q?10:4)
+    if(who===0||who===3)f.spike([s*.055,.545,-.27],[s*.55,1,-.4],.31,.028,[s*.1,.35,0],Kind.thorax,q?7:2,q?10:4)
   }
-  if(q)f.hairs(body,420,.0009,(p,n)=>n[1]>-.2?[.018,[n[0]*.3,n[1]*.3,n[2]*.3-.9]]:undefined,1)
-  f.hairs(body,q?55:10,q?.0019:.005,(p,n)=>n[1]>.35?[.062,[n[0],n[1],n[2]-.15]]:undefined,q?2:1)
-  if(q)f.hairs(node,22,.0021,(p,n)=>p[1]>.48?[.05,[n[0],n[1]+.3,n[2]-.3]]:undefined)
+  if(q&&many>.1)f.hairs(body,420,.0009,(p,n)=>n[1]>-.2?[.018,[n[0]*.3,n[1]*.3,n[2]*.3-.9]]:undefined,1)
+  f.hairs(body,(q?60:12)*many,(q?.0019:.005)*wide,(p,n)=>n[1]>.35?[.062*long,[n[0],n[1],n[2]-.15]]:undefined,q?2:1)
+  if(q)f.hairs(node,22*many,.0021,(p,n)=>p[1]>.48?[.05*long,[n[0],n[1]+.3,n[2]-.3]]:undefined)
   return f.done()
 }
 // Abdomen: overlapping plates, each one flaring over the next. It hangs from the origin toward -z.
-function abdomen(q:number,full:boolean){
-  const f=new Form(),sides=q?60:20,edges=[0,.33,.55,.74,.89,1],size=full?.335:.272,long=full?.84:.8
+function abdomen(q:number,who:number){
+  const f=new Form(),sides=q?60:20,edges=[0,.33,.55,.74,.89,1],[size,long,front,blunt]=colonies[who].tail,{hair:[many,tall,wide],sting}=colonies[who]
   const steps=q?[0,.06,.18,.34,.5,.66,.8,.9,.96,.99,1]:[0,.3,.7,1]
   const rings:V[][]=[],where:number[]=[]
   for(let j=0;j<5;j++)for(const s of steps){
     if(!j&&!s)continue
     const t=mix(edges[j],edges[j+1],s),flare=.022*s**2.2-(s===0&&j?.004:0)
     if(t>=.998)continue
-    const r=size*(sin(PI*t**(full?.86:.74))**(full?.62:.7)+flare*(1-t*.5))
+    const r=size*(sin(PI*t**front)**blunt+flare*(1-t*.5))
     rings.push(Array.from({length:sides},(_,i):V=>{
       const a=2*PI*i/sides,c=cos(a)
       return [r*sin(a)*1.02,(c>0?r*c:r*c*.86)+.05*sin(PI*t)-.1*t*t+.006,-long*t]
@@ -268,12 +314,12 @@ function abdomen(q:number,full:boolean){
     return [Kind.plate,(1-.5*bell(s,.07)*(where[j]>1?1:.4))*mix(.6,1,ramp(-.8,.2,n[1]))*mix(.4,1,ramp(0,.12,-p[2])),s>.95?.4:.1,cos(2*PI*i/sides),where[j]]
   })
   const last=(z:number)=>{let j=0;while(j<4&&-z/long>edges[j+1])j++;return (-z/long-edges[j])/(edges[j+1]-edges[j])}
-  if(q)f.hairs(body,800,.001,(p,n)=>[.024,[n[0]*.22,n[1]*.22,n[2]*.22-1]],1)
-  f.hairs(body,q?230:30,q?.0015:.0055,(p,n)=>{
+  if(q&&many>.1)f.hairs(body,800,.001,(p,n)=>[.024,[n[0]*.22,n[1]*.22,n[2]*.22-1]],1)
+  f.hairs(body,(q?230:30)*many,(q?.0015:.0055)*wide,(p,n)=>{
     const s=last(p[2]),row=s>.72&&s<.95
-    if(row||f.r()<.2)return [row?.09:.06,[n[0],n[1]+.1,n[2]-.75]]
+    if(row||f.r()<.2*many)return [(row?.09:.06)*tall,[n[0],n[1]+.1,n[2]-.75]]
   },q?2:1)
-  f.spike([0,-.09,-long+.02],[0,-.25,-1],.05,.018,[0,-.2,0],Kind.joint,q?4:1,q?8:4)
+  if(sting)f.spike([0,-.09,-long+.03],[0,.05,-1],sting,.026,[0,.28,0],Kind.jaw,q?8:3,q?10:5)
   return f.done()
 }
 // Limbs run along +z with the outer side up +y.
@@ -330,9 +376,9 @@ function whip(q:number){
 }
 // A piece cut from a leaf, held on edge. x runs across the blade and y up from the jaws.
 function leaf(q:number){
-  const f=new Form(),rows=q?26:9,half=q?16:6,rng={seed:51},bites=Array.from({length:rows},()=>random(rng))
+  const f=new Form(),rows=q?52:9,half=q?20:6
   f.wrap(Array.from({length:rows},(_,j)=>{
-    const v=(j+.5)/rows,w=.36*sin(PI*v**.8)**.55*(1+.07*sin(v*17)+.05*(bites[j]-.5))
+    const v=(j+.5)/rows,w=.36*sin(PI*v**.8)**.55*(1+.05*sin(v*17)+.025*sin(v*41+1)+.012*sin(v*97))
     return Array.from({length:half*2},(_,i):V=>{
       const top=i<half,u=(top?i/(half-1):(2*half-1-i)/(half-1))*2-1
       return [u*w,v*.86,.1*u*u+.14*(v-.3)**2+.03*sin(u*4+v*7)-.02*exp(-u*u*90)+(top?.004:-.004)]
@@ -346,13 +392,13 @@ function bark(q:number){
   // Flat plates split by narrow furrows along the grain, with a few cracks across.
   const relief=(u:number,v:number)=>{
     const lane=u*6.2+.5*sin(v*2.3+1)+.22*sin(v*6+u*4),id=down(lane/PI)
-    return min(1,2.1*abs(sin(lane)),1.1+4*abs(sin(v*2.2+id*2.4))-.9)
+    return min(1,1.9*abs(sin(lane)),.45+7*abs(sin(v*1.3+id*2.4)))
   }
   f.wrap(Array.from({length:rows},(_,j)=>{
     const v=j/(rows-1)*2-1
     return Array.from({length:half*2},(_,i):V=>{
       const top=i<half,u=(top?i:2*half-1-i)/(half-1)*2-1,a=u*(1.1+.06*sin(v*3.7+u)+.16*(chip[j>>2]+.3*chip[j])*abs(u)**6)
-      const r=top?1.05+.13*relief(u,v)*(1-u**6)*(1-v**8)+.02*sin(v*7+u*5):1
+      const r=top?1.14+.16*relief(u,v)*(1-u**6)*(1-v**8)+.02*sin(v*7+u*5):1
       return [sin(a)*r,cos(a)*r,v*(1+.05*sin(u*4.2)+.16*(chip[(top?i:2*half-1-i)>>2]+.3*chip[top?i:2*half-1-i])*v**8)]
     })
   }),(p,n,i,j)=>{const u=i/(half-1);return i<half?[Kind.bark,mix(.2,1,relief(u*2-1,j/(rows-1)*2-1)),0,u,j/rows]:[Kind.bark,.3]})
@@ -422,19 +468,22 @@ const shell=new T.MeshPhysicalMaterial({roughness:.5,sheen:1,sheenRoughness:.5,s
 shell.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{
     uGrain:{value:grain()},uCoat:{value:coat()},uTint:{value:colonies.flatMap(c=>c.tint.map(linear))},uShine:{value:colonies.map(c=>new T.Color(...c.shine as V))},
-    uDown:{value:colonies.map(c=>linear(c.down))},uGlow:{value:colonies.map(c=>linear(c.glow))}
+    uDown:{value:colonies.map(c=>linear(c.down))},uGlow:{value:colonies.map(c=>linear(c.glow))},
+    uVivid:{value:colonies.map(c=>new T.Color(...c.vivid as V))},uEdge:{value:colonies.map(c=>new T.Color(...c.edge as V))}
   })
   const shared=/* glsl */`
-    varying vec3 vP,vO,vTint;varying vec4 vKind,vMore;varying vec4 vSkin;varying mat3 vTurn;`
+    varying vec3 vP,vO,vTint;varying vec4 vKind,vMore;varying vec4 vSkin;varying mat3 vTurn;varying vec2 vFar;`
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-    attribute vec3 skin;uniform vec3 uTint[40];${shared}`)
+    attribute vec3 skin;uniform vec3 uTint[${colonies.length*8}];${shared}`)
     .replace('#include <color_vertex>',`vColor=instanceColor;
     int kind=int(skin.x+.5),who=int(instanceColor.r+.5);
     vTint=kind<8?uTint[who*8+kind]:vec3(.01);vP=position;vO=normal;vSkin=vec4(skin.yz,uv);
     vKind=vec4(kind==2,kind==8,kind==7,kind==9);vMore=vec4(kind==10,kind==1,kind==0,kind==4);
     mat3 turn=mat3(instanceMatrix);vTurn=mat3(modelViewMatrix)*mat3(normalize(turn[0]),normalize(turn[1]),normalize(turn[2]));`)
+    .replace('#include <project_vertex>',`#include <project_vertex>
+    vFar.y=length(turn[0]);vFar.x=smoothstep(3.5,10.,-mvPosition.z/vFar.y);`)
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-    uniform sampler2D uGrain,uCoat;uniform vec3 uShine[5],uDown[5],uGlow[5];${shared}
+    uniform sampler2D uGrain,uCoat;uniform vec3 ${['uShine','uDown','uGlow','uVivid','uEdge'].map(u=>u+'['+colonies.length+']').join()};${shared}
     vec4 around(vec3 p,vec3 w,out vec3 tilt){
       vec4 x=texture2D(uGrain,p.yz),y=texture2D(uGrain,p.xz),z=texture2D(uGrain,p.xy);
       tilt=vec3(0.,x.rg*2.-1.)*w.x+vec3(y.r*2.-1.,0.,y.g*2.-1.)*w.y+vec3(z.rg*2.-1.,0.)*w.z;
@@ -462,37 +511,59 @@ shell.onBeforeCompile=s=>{
       float across=(vSkin.z+(patch2.b-.5)*.09+(blot.b-.5)*.12)*78.,groove=(cos(across)+.7*cos(across*1.63+2.))*.6*mix(.2,1.,silk.b)*(1.-smoothstep(.9,2.6,fwidth(across)));
       tilt.x+=groove*.8;tone*=mix(vec3(2.6,1.7,1.3),vec3(.7),smoothstep(.0,.6,vSkin.w+.35*vSkin.z))*(1.+.1*groove);
     }
+    float far=vFar.x;
+    tone=mix(tone,uVivid[who]*mix(.6,1.3,blot.b)*mix(.75,1.1,fine.a),isShell*(1.-vMore.w)*(isPlate>.5?mix(.3,.66,far):vMore.y+vMore.z>.5?mix(.12,.55,far):.4*far));
+    float strand=fur.r;if(who==3){rough+=.1*isShell;grit*=1.7;}
     // Soil dust, thickest in the seams.
     float dust=smoothstep(.45,1.,(1.-vSkin.x)*1.1+.35*(patch2.b-.4))*isShell*(1.-vMore.w)*step(vSkin.x,.95);
-    tone=mix(tone,vec3(.12,.09,.065),dust*.45*fine.a);rough=mix(rough,.8,dust*.7);
-    fur*=isShell*(1.-vMore.w)*mix(.4,1.,isPlate)*smoothstep(.25,.65,blot.b+.2*isPlate)*(who==0?.6:who==1?.45:1.);
+    tone=mix(tone,vec3(.12,.09,.065),dust*.45*fine.a*(1.-.6*far));rough=mix(rough,.8,dust*.7);
+    fur*=isShell*(1.-vMore.w)*mix(.4,1.,isPlate)*smoothstep(.25,.65,blot.b+.2*isPlate)*(who==0||who==2?.6:who==1||who==5?.12:1.);
     if(isPlate>.01){
       float u=vSkin.z,v=vSkin.w,f=fract(v),rim=smoothstep(.945,.975,f);
       rough-=.05;
-      if(who==0)tone=mix(tone,vec3(.085,.02,.008)*(.6+.8*patch2.b),isPlate*smoothstep(.5,.02,f+(patch2.b-.5)*.12)*step(v,1.9)*.45);
+      if(who==0)tone*=1.-.88*smoothstep(.5,.72,f+(patch2.b-.5)*.1)*(1.-rim)*step(v,4.);
       if(who==1){
-        float spot=smoothstep(.17,.11,length(vec2((u-.7)*.8,(f-.48)*.62))+(patch2.b-.5)*.05)*step(.0,v)*step(v,2.);
+        float spot=smoothstep(.17,.11,length(vec2((u-.7)*.8,(f-.48)*.62))+(patch2.b-.5)*.05)*step(v,1.);
         tone=mix(tone,vec3(.42,.47,.43),spot*.85);rough=mix(rough,.8,spot);
       }
       if(who==2){
-        float bar=smoothstep(.0,.34,u-.1*blot.b)*smoothstep(.0,.06,f)*smoothstep(.72,.5,f+(1.-u)*.5+(patch2.b-.5)*.05);
+        float bar=smoothstep(.1,.4,u-.1*blot.b)*smoothstep(.0,.06,f)*smoothstep(.5,.36,f+(1.-u)*.35+(patch2.b-.5)*.05);
         honey=isPlate*(1.-bar)*(1.-.35*rim);
         tone=mix(vec3(.075,.024,.004),vec3(.03,.011,.004)*(.7+.7*patch2.b),bar);rough=mix(.2,rough,bar);grit=mix(.04,.13,bar);
       }
-      tone=mix(tone,tone*1.3+vec3(.035,.022,.011),rim*(who==2?.3:.8));
+      if(who==3){ // a violet band of silky fur along the back of each plate
+        float band=smoothstep(.5,.74,f+(patch2.b-.5)*.12)*step(v,4.)*smoothstep(-.75,-.2,u);
+        tone=mix(tone,vec3(.2,.075,.4)*mix(.55,1.2,strand),band*.85);rough=mix(rough,.7,band);
+      }
+      if(who==5){honey=isPlate*(1.-.3*rim);tone=vec3(.03,.05,.008);rough=.24;grit=.05;}
+      tone=mix(tone,tone*1.3+vec3(.035,.022,.011),rim*(who==2||who==5?.3:.8));
+    }
+    if(who==6){ // a coat of bright silver hairs, worn thin at the seams and on the legs
+      float worn=isShell*(1.-vMore.w)*mix(.4,1.,min(1.,isPlate+vMore.y+vMore.z))*smoothstep(.2,.6,vSkin.x+.2*patch2.b);
+      tone=mix(tone,vec3(.5,.52,.55)*mix(.5,1.15,strand)*(1.-.35*fur.g),worn*mix(.75,1.,strand));rough=mix(rough,.44,worn);fur*=0.;
     }
     fur*=1.-.8*honey;
-    // Old wounds on champions: healed cuts, paler and rougher than the shell around them.
-    float cut=0.;
-    if(vColor.b>.5){
-      vec2 q=vP.xz+(blot.b-.5)*.03;
-      float d=1.;
-      if(vMore.z>.5&&vO.y>.1)d=min(min(line(q,vec2(.03,-.2),vec2(.13,.03)),line(q,vec2(.065,-.21),vec2(.165,-.02))),line(q,vec2(-.004,-.16),vec2(.08,.02)));
-      if(vMore.y>.5&&vO.y>.1)d=min(line(q,vec2(-.1,.3),vec2(.0,.16)),line(q,vec2(-.12,.25),vec2(-.04,.15)));
-      if(isPlate>.5&&vO.y>.0)d=min(line(q,vec2(-.22,-.2),vec2(-.03,-.42)),line(q,vec2(-.2,-.27),vec2(-.05,-.46)));
-      d+=(patch2.b-.5)*.007+(silk.b-.5)*.004;
-      cut=smoothstep(.007,.003,d);honey*=1.-cut;rough=mix(rough,.85,cut);
-      tone=mix(tone,tone*.6+vec3(.05,.03,.022),smoothstep(.013,.006,d)*.5);tone*=1.-.8*cut;
+    // Champions carry old wounds, healed into dark ragged grooves, and their colony's mark on the shoulders.
+    float scar=1.;
+    if(vColor.b>.5&&isShell>.5){
+      vec2 q=vP.xz+(blot.b-.5)*.05+(silk.b-.5)*.012;
+      if(vMore.z>.5&&vO.y>.1)scar=min(line(q,vec2(.01,-.2),vec2(.075,-.07)),min(line(q,vec2(.075,-.07),vec2(.16,.0)),line(q,vec2(.05,-.12),vec2(.11,-.17))));
+      if(vMore.y>.5&&vO.y>.1)scar=min(line(q,vec2(-.13,.12),vec2(-.03,.0)),line(q,vec2(-.03,.0),vec2(-.05,-.05)));
+      if(isPlate>.5&&vO.y>.0)scar=min(line(q,vec2(-.19,-.18),vec2(-.1,-.36)),line(q,vec2(-.1,-.36),vec2(-.12,-.45)));
+      scar+=(fine.a-.5)*.004;
+      honey*=smoothstep(.0,.01,scar);rough=mix(.85,rough,smoothstep(.0,.012,scar));
+      tone*=mix(.4,1.,smoothstep(.0,.009,scar));
+      if(vMore.y>.5&&vO.y>.25){
+        vec2 m=vec2(abs(vP.x),vP.z-.21)+(patch2.b-.5)*.012;float d;
+        if(who==0)d=abs(m.y+m.x*1.1-.03)-.02+step(.085,m.x);              // chevron
+        else if(who==1)d=max(abs(m.x-.034)-.014,abs(m.y)-.075);            // two bars
+        else if(who==2)d=abs(length(m)-.05)-.016;                          // ring
+        else if(who==3)d=(m.x+abs(m.y)*.8-.06)*.7;                         // diamond
+        else if(who==5)d=length(vec2(m.x+.05,m.y*.7))-.085;                // leaf
+        else d=min(length(m-vec2(.045,-.03)),length(m-vec2(.0,.045)))-.024; // three dots
+        float mark=smoothstep(.004,-.004,d+(fine.a-.5)*.008);
+        tone=mix(tone,who==6?vec3(.03,.03,.035):mix(vec3(.5),uEdge[who],.45)*mix(.6,.85,fine.a),mark*.85);rough=mix(rough,.75,mark);
+      }
     }
     tone=mix(tone*(1.-.45*fur.g),uDown[who]*mix(.42,.27,isPlate),fur.r*.62);rough=mix(rough,.75,max(fur.r,fur.g*.5));
     if(isEye>.5){
@@ -511,7 +582,7 @@ shell.onBeforeCompile=s=>{
       // Weathered grey on the plates, red-brown down in the furrows, fibers along the grain.
       float fiber=smoothstep(.25,.75,texture2D(uGrain,vec2(vSkin.z*3.,vP.z*.16)).b*.5+texture2D(uGrain,vec2(vSkin.z*11.,vP.z*.3)).b*.5);
       float flake=smoothstep(.5,.56,texture2D(uGrain,vec2(vSkin.z*1.6,vP.z*.55)+.4).b);
-      tone=mix(vec3(.04,.018,.009),mix(vec3(.05,.034,.024),vec3(.088,.07,.056),fiber),smoothstep(.3,.95,vSkin.x))*mix(.7,1.15,patch2.b)*mix(.75,1.1,fine.a);
+      tone=mix(vec3(.05,.022,.01),mix(vec3(.12,.08,.052),vec3(.21,.17,.13),fiber),smoothstep(.3,.95,vSkin.x))*mix(.7,1.15,patch2.b)*mix(.75,1.1,fine.a);
       tone*=mix(1.,.62,flake);rough=.95;grit=.8;tilt.x+=(fiber-.5)*2.4;
     }
     diffuseColor.rgb=tone*mix(1.,vSkin.x,.75);`)
@@ -520,7 +591,12 @@ shell.onBeforeCompile=s=>{
     // Fine lengthwise ridges on the sides of the thorax and faintly on the face.
     float ridge=(vP.y+vP.z*.3+(blot.b-.5)*.05+(patch2.b-.5)*.02)*820.,sharp=1.-smoothstep(.9,2.6,fwidth(ridge));
     tilt.y+=cos(ridge)*sharp*vMore.y*smoothstep(.35,.75,side.x)*mix(.1,.9,patch2.b)*.85;
-    normal=normalize(normal+vTurn*tilt*grit);`)
+    normal=normalize(normal+vTurn*tilt*grit);
+    if(scar<.05){ // sink the wound and raise its lips
+      float deep=(-.011*exp(-scar*scar/.00006)+.004*exp(-(scar-.017)*(scar-.017)/.00006))*vFar.y;
+      vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),a=cross(py,normal),c=cross(normal,px);float area=dot(px,a);
+      normal=normalize(abs(area)*normal-sign(area)*(dFdx(deep)*a+dFdy(deep)*c));
+    }`)
     .replace('#include <emissivemap_fragment>',/* glsl */`
     vec3 eyeDir=normalize(vViewPosition),glow=vec3(0.);
     float open=mix(.4,1.,smoothstep(-.95,.35,inverseTransformDirection(normal,viewMatrix).y))*mix(1.,vSkin.x,.8);
@@ -529,29 +605,31 @@ shell.onBeforeCompile=s=>{
       float through=pow(saturate(dot(eyeDir,-normalize(sunDir+normal*.35))),3.)+.25*saturate(.3-dot(normal,sunDir));
       glow+=(isLeaf>.5?tone*2.:uGlow[who]*uGlow[who]*.16)*sunColor*through*thin*(1.-isHair);
       glow+=tone*sunColor*isHair*.12*saturate(.6-dot(normal,sunDir));
+      glow+=uEdge[who]*sunColor*isShell*(1.-.8*vMore.w)*pow(1.-saturate(dot(normal,eyeDir)),2.4)*mix(.012,.11,far)*vSkin.x;
     #endif
     if(honey>.01){
       // Full of honeydew: bend the view through a ball of it, then see the garden and the sun behind, stained by depth.
       vec3 smoothN=normalize(vNormal),in1=refract(-eyeDir,smoothN,.72);float path=-2.*dot(smoothN,in1);
       vec3 out1=refract(in1,-normalize(smoothN+in1*path),1.39);if(dot(out1,out1)<.1)out1=in1;
-      vec3 stain=exp(-vec3(.3,1.35,5.5)*(path*.85+.22)),light=vec3(0.);
+      vec3 stain=exp(-(who==5?vec3(.8,.24,1.7):vec3(.3,1.35,5.5))*(path*.85+.22)),light=vec3(0.);
       #ifdef ENVMAP_TYPE_CUBE_UV
         light+=textureCubeUV(envMap,envMapRotation*inverseTransformDirection(out1,viewMatrix),.3).rgb*envMapIntensity*.85;
       #endif
       #if NUM_DIR_LIGHTS>0
         light+=sunColor*(pow(saturate(dot(out1,sunDir)),9.)*.5+.022*(1.+dot(-smoothN,sunDir)));
       #endif
-      glow+=stain*light*honey*mix(.75,1.1,patch2.b);
+      glow+=(stain*light*mix(1.,1.7,far)+uGlow[who]*mix(.025,.24,far))*honey*mix(.75,1.1,patch2.b);
     }
     totalEmissiveRadiance+=glow;`)
     .replace('#include <lights_physical_fragment>',/* glsl */`#include <lights_physical_fragment>
     float graze=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.);
     vec3 shine=uShine[who];
     float limb=isShell*(1.-clamp(isPlate+vMore.y+vMore.z,0.,1.));
-    shine=mix(shine,vec3(dot(shine,vec3(.4,.35,.25))),max(limb*.65,who==0?isPlate*.75:0.));
-    if(who==1)shine=mix(shine,vec3(.11,.07,.2),graze*.7);
-    if(who==3)shine=mix(shine,vec3(.13,.07,.22),graze*.8);
-    material.specularColor=mix(vec3(isEye>.5?.022:.045),shine*mix(.35,1.4,fine.a)*(1.-.5*vMore.w)*(1.-.6*dust)*(1.-.75*fur.r)*(1.-.5*fur.g),isShell*(1.-honey))*(1.-.8*cut);
+    shine=mix(shine,vec3(dot(shine,vec3(.4,.35,.25))),limb*.65*(1.-far));
+    if(who==1)shine=mix(shine,vec3(.07,.12,.3),graze*.7);
+    if(who==3)shine=mix(shine,vec3(.15,.065,.29),graze*mix(.5,.8,far));
+    shine*=1.+.7*far*isShell;
+    material.specularColor=mix(vec3(isEye>.5?.022:.045),shine*mix(.35,1.4,fine.a)*(1.-.5*vMore.w)*(1.-.6*dust)*(1.-.75*fur.r)*(1.-.5*fur.g),isShell*(1.-honey))*mix(.3,1.,smoothstep(.0,.009,scar));
     material.specularF90=mix(1.,.55,isShell)*(1.-.75*max(isLeaf,isBark));
     material.sheenColor=uDown[who]*isShell*(1.-honey)*(mix(.03,.14,patch2.b)*(1.-.6*isPlate)+.7*fur.r)*(1.-vMore.w);
     material.sheenRoughness=.42;`)
@@ -596,28 +674,28 @@ function bone(out:T.Matrix4,parent:T.Matrix4,a:V,c:V,up:V,length:number,thick:nu
 const legs=[-1,1].flatMap(side=>[0,1,2].map(row=>({side,row,first:(row===1)===(side>0),
   hip:hips[row],x:[.66,.8,.58][row],z:[-.72,.0,.74][row],femur:[.52,.45,.45][row],tibia:[.55,.45,.43][row],tarsus:[.33,.28,.27][row]})))
 interface Foot {x:number;z:number;fromX:number;fromZ:number;swing:number}
-interface Gait {x:number;z:number;angle:number;walk:number;phase:number;speed:number;run:number;goX:number;goZ:number;sway:number;kick:number;feet:Foot[]}
+interface Gait {x:number;y:number;z:number;angle:number;walk:number;phase:number;speed:number;run:number;goX:number;goZ:number;sway:number;kick:number;feet:Foot[]}
 const herds=new WeakMap<Batch,{last?:{n:number};seen:Map<string,number>;gaits:Map<string,Gait>}>()
-const stride=.29,hold=.52 // body travel per radian of gait, and the share of a step spent on the ground
+const hold=.52 // the share of a step spent on the ground
 const wrap=(a:number)=>a-2*PI*Math.round(a/(2*PI))
 
 // Feet stay exactly where they landed until it's their turn to step, whatever speed the caller moves at.
-function pace(g:Gait|undefined,x:number,z:number,angle:number,s:number,walk:number,reach:number,still:boolean):Gait{
-  const fx=sin(angle),fz=cos(angle),sweep=hold*2*PI*stride
+function pace(g:Gait|undefined,body:T.Matrix4,s:number,walk:number,[reach,stride]:[number,number],still:boolean):Gait{
+  const e=body.elements,x=e[12],y=e[13],z=e[14],fx=e[8]/s,fz=e[10]/s,angle=Math.atan2(fx,fz),sweep=hold*2*PI*stride
   const home=(l:typeof legs[number],lead:number,i:number)=>{
     const lx=l.side*l.x*reach+.03*sin(i*5+look[1]*40),lz=l.z*reach+.04*sin(i*3+look[1]*25)
-    return [x+(lx*fz+lz*fx+(g?g.goX:fx)*lead)*s,z+(lz*fz-lx*fx+(g?g.goZ:fz)*lead)*s]
+    return [x+e[0]*lx+e[8]*lz+(g?g.goX:fx)*lead*s,z+e[2]*lx+e[10]*lz+(g?g.goZ:fz)*lead*s]
   }
   if(!g||hypot(x-g.x,z-g.z)>1.6*s){
     // First sight of this ant: freeze it in mid stride from walk alone.
     g=undefined
-    return {x,z,angle,walk,phase:walk,speed:0,run:still?0:.6,goX:fx,goZ:fz,sway:0,kick:0,feet:legs.map((l,i)=>{
+    return {x,y,z,angle,walk,phase:walk,speed:0,run:still?0:.6,goX:fx,goZ:fz,sway:0,kick:0,feet:legs.map((l,i)=>{
       const t=((walk/(2*PI)+(l.first?0:.5))%1+1)%1,air=t>hold,u=air?(t-hold)/(1-hold):0
       const [px,pz]=home(l,(air?-.5+u:.5-t/hold)*sweep*(still?.45:1),i)
       return {x:px,z:pz,fromX:px,fromZ:pz,swing:air&&!still?u:-1}
     })}
   }
-  const dx=(x-g.x)/s,dz=(z-g.z)/s,move=hypot(dx,dz),step=walk-g.walk
+  const dx=(x-g.x)/s,dz=(z-g.z)/s,move=hypot(dx,(y-g.y)/s,dz),step=walk-g.walk
   // Legs that turn over while the body is held in place slip, like an ant scrabbling at an edge.
   const slip=step>0&&step<1.6?step*clamp(1-move/(step*.02)):0,turn=min(1.3,move/stride+slip),busy=turn>.004
   if(move>1e-4){const q=min(1,move*8);g.goX=mix(g.goX,dx/move,q);g.goZ=mix(g.goZ,dz/move,q)}
@@ -626,7 +704,7 @@ function pace(g:Gait|undefined,x:number,z:number,angle:number,s:number,walk:numb
   g.sway+=(clamp(-spin*5,-.5,.5)-g.sway)*.16
   g.kick+=(clamp((g.speed-move)*5,-.45,.45)-g.kick)*.2
   g.speed+=(move-g.speed)*.25;g.run+=((busy?1:0)-g.run)*.12
-  g.phase+=turn;g.x=x;g.z=z;g.angle=angle;g.walk=walk
+  g.phase+=turn;g.x=x;g.y=y;g.z=z;g.angle=angle;g.walk=walk
   const flying=g.feet.some(f=>f.swing>=0)
   let shuffled=false
   g.feet.forEach((f,i)=>{
@@ -650,21 +728,40 @@ function pace(g:Gait|undefined,x:number,z:number,angle:number,s:number,walk:numb
   return g
 }
 
-// Castes are built differently. major grows the head and jaws, slim narrows the body, leg lengthens the legs.
-const castes:Record<string,{major:number;slim:number;leg:number;jaw:number;tail:number}>={
-  worker:{major:0,slim:1,leg:1,jaw:1,tail:1},
-  champion:{major:.4,slim:1.05,leg:1.05,jaw:1.32,tail:.92},
-  helmet:{major:1,slim:1.1,leg:1,jaw:1.75,tail:.94},
-  runner:{major:0,slim:.78,leg:1.3,jaw:.85,tail:.86},
-  leaf:{major:.4,slim:1,leg:1.05,jaw:1.15,tail:.94},
-  bark:{major:.4,slim:1.1,leg:.95,jaw:1.1,tail:1.02}
+// Troop types push the build of their species further. body scales everything but the legs, tall lifts it, reach spreads the feet.
+interface Caste {major:number;body:number;wide:number;head:number;jaw:number;tail:number;leg:number;reach:number;tall:number;feeler:number}
+const castes:Record<string,Caste>={
+  worker:{major:0,body:1,wide:1,head:1,jaw:1,tail:1,leg:1,reach:1,tall:0,feeler:1},
+  champion:{major:.4,body:1.06,wide:1.05,head:1.08,jaw:1.3,tail:1,leg:1.06,reach:1.04,tall:.03,feeler:1},
+  helmet:{major:1,body:1,wide:1.24,head:1.56,jaw:1.5,tail:.68,leg:.96,reach:1.2,tall:-.03,feeler:.62},
+  runner:{major:0,body:.68,wide:.9,head:1,jaw:.85,tail:.88,leg:1.42,reach:1.3,tall:.2,feeler:2.1},
+  leaf:{major:.4,body:1,wide:1,head:1,jaw:1.1,tail:.95,leg:1.05,reach:1.05,tall:.02,feeler:1},
+  bark:{major:.4,body:1.02,wide:1.12,head:1,jaw:1,tail:1.02,leg:.96,reach:1.04,tall:0,feeler:.9}
 }
-const root=new T.Matrix4(),back=new T.Matrix4(),frame=new T.Matrix4(),skull=new T.Matrix4(),tail=new T.Matrix4(),part=new T.Matrix4(),at=new T.Matrix4(),limb=new T.Matrix4(),none=new T.Matrix4()
+// How wide a build stands, and how far its body travels per radian of gait. Short legs take short quick steps, so a planted foot is never dragged.
+const stances=new Map<string,[number,number]>()
+function stance(key:string,sp:Species,c:Caste){
+  let found=stances.get(key)
+  if(found)return found
+  const leg=sp.leg*c.leg,B=c.body,longest=.29*max(1,leg)**.5
+  for(let reach=sp.reach*c.reach;!found;reach*=.97){
+    const room=min(...legs.map(l=>{
+      const [hx,hy,hz]=l.hip,toe=l.tarsus*mix(1,leg,.7),high=sp.tall+c.tall+.45+B*(hy*sp.chest[1]-.43*sp.chest[1])-toe*.36
+      const far=toe*.9+sqrt(max(0,((l.femur+l.tibia)*leg*.95)**2-high*high)),wide=l.x*reach+.03-hx*sp.chest[0]*c.wide*B
+      return sqrt(max(0,far*far-wide*wide))-abs(l.z*reach-hz*sp.chest[2]*B)-.09
+    }))
+    if(room>.32||reach<.5)found=[reach,min(longest,max(.12,room/(hold*PI)))]
+  }
+  stances.set(key,found)
+  return found
+}
+const root=new T.Matrix4(),back=new T.Matrix4(),frame=new T.Matrix4(),trunk=new T.Matrix4(),skull=new T.Matrix4(),tail=new T.Matrix4(),part=new T.Matrix4(),at=new T.Matrix4(),limb=new T.Matrix4(),none=new T.Matrix4()
 
-// pitch tips the nose down. floor gives the ground height at a point, so each foot can find its own footing.
+// id is a species key, or 'wild'. pitch tips the nose down. floor gives the ground height at a point, so each foot can find its own footing.
 export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:number,walk:number,gear='',hero=false,time=0,roll=0,
   pitch=0,floor?:(x:number,z:number)=>number){
-  const who=colonies[+id]?+id:4,q=hero||k>.6?1:0,s=hero?k*1.5:k,c=castes[gear]??castes[hero?'champion':'worker']
+  const who=byId.get(id)??4,sp=colonies[who],c=castes[gear]??castes[hero?'champion':'worker']
+  const q=hero||k>.6?1:0,s=(hero?k*1.5:k)*sp.size,leg=sp.leg*c.leg,B=c.body
   let herd=herds.get(b)
   if(!herd)herds.set(b,herd={seen:new Map(),gaits:new Map()})
   if(!herd.last?.n)herd.seen.clear() // the batch was cleared, so this is a new frame
@@ -672,50 +769,54 @@ export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:
   herd.seen.set(kin,nth+1)
   const seed=(who*.37+nth*.618+gear.length*.21)%1
   look[0]=who;look[1]=seed;look[2]=hero?1:0
-  const g=pace(herd.gaits.get(kin+nth),x,z,angle,s,walk,c.leg,!hero)
-  herd.gaits.set(kin+nth,g)
   root.compose(spot.set(x,y,z),quat.setFromEuler(euler.set(pitch,angle,roll,'YXZ')),size.set(s,s,s))
+  if(b.transform)root.premultiply(b.transform) // the caller may lay the ant on a slope
   back.copy(root).invert()
+  const g=pace(herd.gaits.get(kin+nth),root,s,walk,stance(who+gear+hero,sp,c),!hero),e=root.elements
+  herd.gaits.set(kin+nth,g)
+  // Height of the ground under a foot: the caller's, or the plane the ant stands on.
+  const under=(x:number,z:number)=>floor?floor(x,z):e[5]>.3*s?e[13]-(e[4]*(x-e[12])+e[6]*(z-e[14]))/e[5]:e[13]
 
   const t=(time||performance.now()/1000)+seed*40,run=g.run,beat=g.phase
-  const tumble=abs(roll)>.2||!!floor&&y-floor(x,z)>.35*s,flail=tumble?1:0
-  const tall=(c.leg-1)*.33-.025*run+.012*sin(t*1.7)*(1-run),bob=.02*cos(beat*2+.6)*run
-  place(frame,none,.018*sin(beat)*run,tall+bob,0,.02*sin(beat*2)*run+g.kick*.25,.035*sin(beat)*run,.03*cos(beat)*run)
+  const tumble=abs(roll)>.2||!!floor&&e[13]-floor(e[12],e[14])>.35*s,flail=tumble?1:0
+  const tall=sp.tall+c.tall+.43*(1-B)-.025*run+.012*sin(t*1.7)*(1-run),bob=.02*cos(beat*2+.6)*run
+  place(frame,none,.018*sin(beat)*run,tall+bob,0,.02*sin(beat*2)*run+g.kick*.25,.035*sin(beat)*run,.03*cos(beat)*run,B)
+  const [hw,hh,hl]=sp.head,[cw,ch,cl]=sp.chest
+  place(trunk,frame,0,.43*(1-ch),0,0,0,0,cw*c.wide,ch,cl)
   const draw=(name:string,make:()=>T.BufferGeometry,m:T.Matrix4)=>put(b,shape(name+q,make),part.multiplyMatrices(root,m))
 
-  herd.last=draw('thorax'+(who===0)+hero,()=>thorax(q,who===0,hero),place(at,frame,0,0,0,0,0,0,c.slim,1,1))
+  herd.last=draw('thorax'+who+hero,()=>thorax(q,who,hero),trunk)
   // The abdomen is heavy, so it swings late.
-  place(tail,frame,0,.432,-.6,-.1+g.kick*.8+.045*sin(beat*2-1.3)*run+.02*sin(t*1.3),g.sway+.06*sin(beat-1.1)*run,.05*sin(beat-.9)*run)
-  draw('abdomen'+(who===2),()=>abdomen(q,who===2),place(at,tail,0,0,0,0,0,0,c.tail*mix(1,c.slim,.8),c.tail,c.tail))
+  place(tail,frame,0,.432,-.6*cl,sp.cock+g.kick*.8+.045*sin(beat*2-1.3)*run+.02*sin(t*1.3),g.sway+.06*sin(beat-1.1)*run,.05*sin(beat-.9)*run)
+  draw('abdomen'+who,()=>abdomen(q,who),place(at,tail,0,0,0,0,0,0,c.tail))
 
-  const major=c.major,gaze=.16*sin(t*.61+seed*9)*sin(t*.23)-g.sway*.5,grow=1+.3*major
-  place(skull,frame,0,.518+.03*major,.485,.62-.1*major+.07*sin(t*.83)-.25*g.kick-.2*flail,gaze,.08*sin(t*.47+1))
-  skull.multiply(limb.makeTranslation(0,-.005,.185*(1+.25*major)))
-  draw('head'+major,()=>head(q,major),place(at,skull,0,0,0,0,0,0,mix(1,c.slim,.5)))
+  const major=c.major,gaze=.16*sin(t*.61+seed*9)*sin(t*.23)-g.sway*.5
+  place(skull,frame,0,.518+.03*major,.485*cl,.62-.3*major+.07*sin(t*.83)-.25*g.kick-.2*flail,gaze,.08*sin(t*.47+1),c.head)
+  skull.multiply(limb.makeTranslation(0,-.005,.185*(1+.25*major)*hl))
+  draw('head'+major+who,()=>head(q,major,sp.hair),place(at,skull,0,0,0,0,0,0,hw,hh,hl))
   const bite=.16+.13*sin(t*2.1)*sin(t*.9)+.34*max(0,sin(t*.7+seed*6))**12+.35*flail+.1*run
   for(const side of [-1,1]){
-    const wide=mix(1,c.slim,.5)
-    draw('jaw',()=>jaw(q),place(at,skull,side*.088*bulk(major)**.8*wide,-.022,.168,0,side*(gear==='leaf'?.1:bite),side<0?PI:0,c.jaw))
+    draw('jaw',()=>jaw(q),place(at,skull,side*.088*bulk(major)**.8*hw,-.022*hh,.168*hl,0,side*(gear==='leaf'?.1:bite),side<0?PI:0,c.jaw*sp.jaw))
     // Elbowed antennae: tapping ahead when calm, reaching when running, swept back by a hard stop or a hit.
     const n=side*1.9+seed*11,a=sin(t*2.7+n)*.5+sin(t*4.3+n*2)*.3,h=sin(t*3.4+n*1.7)*.5+sin(t*7.1+n)*.22*(1-.4*run),fold=clamp(abs(g.kick)*2+flail)
-    const base=point(skull,side*socket[0]*wide,socketHeight(major)-.004,socket[1])
-    const d1=unit([side*(.72+.2*a+.25*fold),.5+.16*h+.1*run,.62-.12*a-.9*fold]),long=scapeLength*mix(1,c.leg,.5)*grow**.5
+    const base=point(skull,side*socket[0]*hw,(socketHeight(major)-.004)*hh,socket[1]*hl),grow=sp.feeler*c.feeler*B*(1+.15*major),thin=B*sp.thick**.5*1.05
+    const d1=unit([side*(.72+.2*a+.25*fold),.5+.16*h+.1*run,.62-.12*a-.9*fold]),long=scapeLength*grow
     const elbow:V=[base[0]+d1[0]*long,base[1]+d1[1]*long,base[2]+d1[2]*long]
-    const d2=unit([side*(.12+.42*a),-.62+.42*h+.35*run,.95-.3*fold]),reach=whipLength*mix(1,c.leg,.5)*grow**.5
-    draw('scape',()=>scape(q),bone(limb,none,base,elbow,[0,1,0],scapeLength,1.05))
-    draw('whip',()=>whip(q),bone(limb,none,elbow,[elbow[0]+d2[0]*reach,elbow[1]+d2[1]*reach,elbow[2]+d2[2]*reach],[0,1,0],whipLength,1.05))
+    const d2=unit([side*(.12+.42*a),-.62+.42*h+.35*run,.95-.3*fold]),reach=whipLength*grow
+    draw('scape',()=>scape(q),bone(limb,none,base,elbow,[0,1,0],scapeLength,thin))
+    draw('whip',()=>whip(q),bone(limb,none,elbow,[elbow[0]+d2[0]*reach,elbow[1]+d2[1]*reach,elbow[2]+d2[2]*reach],[0,1,0],whipLength,thin))
   }
 
   legs.forEach((l,i)=>{
-    const f=g.feet[i],hip=point(frame,l.side*l.hip[0]*c.slim,l.hip[1],l.hip[2])
+    const f=g.feet[i],hip=point(trunk,l.side*l.hip[0],l.hip[1],l.hip[2])
     const lift=f.swing>=0?sin(PI*min(1,f.swing)):0
-    const foot=point(back,f.x,floor?floor(f.x,f.z):y,f.z)
+    const foot=point(back,f.x,under(f.x,f.z),f.z)
     if(!floor)foot[1]=0
     if(tumble){
       foot[0]=l.side*l.x*.8;foot[1]=.12+.2*sin(t*17+i*2.1);foot[2]=l.z*.85+.16*cos(t*17+i*2.1)
     }
     foot[1]+=.012+lift*(.13+.05*run)
-    const thigh=l.femur*c.leg,shin=l.tibia*c.leg,toe=l.tarsus*mix(1,c.leg,.7)
+    const thigh=l.femur*leg,shin=l.tibia*leg,toe=l.tarsus*mix(1,leg,.7)
     let ox=foot[0]-hip[0],oz=foot[2]-hip[2],far=hypot(ox,oz)||1
     ox/=far;oz/=far
     const rise=toe*(.36+.35*lift),run2=sqrt(toe*toe-rise*rise),limit=(thigh+shin)*.97
@@ -730,18 +831,22 @@ export function ant(b:Batch,id:string,x:number,y:number,z:number,angle:number,k:
     const pole:V=[l.side*.3,1,(l.row-1)*.12],dot=pole[0]*n[0]+pole[1]*n[1]+pole[2]*n[2]
     const u=unit([pole[0]-n[0]*dot,pole[1]-n[1]*dot,pole[2]-n[2]*dot])
     const knee:V=[hip[0]+n[0]*along+u[0]*high,hip[1]+n[1]*along+u[1]*high,hip[2]+n[2]*along+u[2]*high]
-    const thick=mix(1,c.slim,.7)*(l.row?1:1.08)
+    const thick=sp.thick*mix(1,B,.6)*(l.row?1:1.08)
     draw('femur',()=>femur(q),bone(limb,none,hip,knee,u,femurLength,thick))
     draw('tibia',()=>tibia(q),bone(limb,none,knee,ankle,u,tibiaLength,thick))
     draw('tarsus',()=>tarsus(q),bone(limb,none,ankle,foot,[0,1,0],tarsusLength,thick))
   })
 
-  if(gear==='leaf')draw('leaf',()=>leaf(q),place(at,skull,.0,-.02,.36,-1.05,.5,.18,1.05))
-  if(gear==='bark'){
-    const plates=[[0,.5,.24,.19,.19,.16,.08],[0,.5,.02,.17,.17,.17,.02],[0,.42,-.2,.15,.185,.15,-.16]]
-    for(const [px,py,pz,w,h,d,rx] of plates)draw('bark',()=>bark(q),place(at,frame,px,py,pz,rx,.05*sin(pz*30),0,w,h,d))
-    draw('bark',()=>bark(q),place(at,tail,0,.02,-.24,-.06,.06,0,.27,.27,.2))
-    draw('bark',()=>bark(q),place(at,tail,.01,.0,-.5,-.16,-.08,.05,.245,.245,.17))
+  if(gear==='leaf'){ // a cut leaf bigger than the ant, gripped by its edge and carried over the back like a sail
+    place(at,skull,0,.0,.33*hl,0,0,0)
+    const [px,py,pz]=point(at,0,0,0)
+    place(at,none,px,py,pz,-.86,.0,.1*sin(beat)*run,2.25).multiply(limb.makeRotationY(.75))
+    draw('leaf',()=>leaf(q),at)
+  }
+  if(gear==='bark'){ // thick plates that overlap like shingles, back edges lifted
+    const wide=sp.tail[0]*c.tail
+    for(const [y,z,w,h,d,rx] of [[.5,.27,.24,.22,.15,.42],[.5,.03,.225,.21,.16,.46],[.45,-.23,.2,.2,.15,.42]])draw('bark',()=>bark(q),place(at,trunk,0,y,z,rx,.05*sin(z*30),0,w,h,d))
+    for(const [z,w,rx] of [[-.17,1.0,.42],[-.4,1.09,.3],[-.63,.98,.12]])draw('bark',()=>bark(q),place(at,tail,0,.02,z*sp.tail[1]*c.tail/.8,rx,.06*sin(z*40),0,wide*w*1.06,wide*w*1.04,.17*sp.tail[1]/.8))
   }
 }
 // Height of the antenna sockets on a head.
