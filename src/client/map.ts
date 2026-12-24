@@ -1,4 +1,5 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { decision } from '../sim/bots.ts'
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { progress, ease, reduced } from './motion.ts'
@@ -139,6 +140,25 @@ function odds(s:World,from:string,to:string,n:number){
   if(r.loss!==undefined)return 'Easy win, lose '+ants(r.loss)
   return 'Duel, your '+r.attack+' lives against '+r.defend
 }
+// Bot choice uses seeded tie-breaks. Sample on a copy to leave the real draw intact.
+function suggestion(s:World){
+  return decision({...s})
+}
+export function preferred(s:World){
+  if(view.confirm)return 'confirm'
+  if(view.to)return s.phase==='harvest'?'place':'go'
+  const a=suggestion(s)
+  if(a.type==='place')return a.to?'spot-'+a.to:'place'
+  if(a.type==='buy')return !view.build?'buy-'+a.build:'spot-'+(a.from&&!view.from?a.from:a.to)
+  if(a.type==='march'||a.type==='regroup')return 'spot-'+(view.from?a.to:a.from)
+  return a.type
+}
+function highlight(s:World){
+  const pick=preferred(s)
+  ui.querySelector('[data-main]')?.removeAttribute('data-main')
+  const target=ui.querySelector('[data-cmd="'+pick+'"]:enabled')
+  if(target)target.setAttribute('data-main','')
+}
 function instruction(s:World,mine:boolean){
   if(!mine){
     const r=s.last
@@ -233,6 +253,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(s.turn!==view.round||s.phase!==view.phase){
     reset();view.round=s.turn;view.phase=s.phase
     if(s.phase==='march'&&active(s).reserve.length)view.from='exile'
+    if(s.phase==='harvest'&&s.grants[0].kind<0){
+      const a=suggestion(s)
+      if(a.type==='place')view.kind=a.kind
+    }
   }
   const b=s.battle
   if(b?.arena&&b.game){
@@ -313,7 +337,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
   const text=detail?describe(s,detail):region?hills[region].name+' '+(hillKind(region)<0?'Any resource':resourceName(hillKind(region))):''
   if(text!==label.textContent)label.textContent=text
-  if(view.to)ui.querySelector('.orders .primary')?.setAttribute('data-main','')
+  if(mine)highlight(s)
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   const [key,i,j]=cmd.split('-'),id=s.active
@@ -333,6 +357,12 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
     const army=s.battle?.armies.find(a=>a.id===i)
     send(i,{type:'item',index:army?.item===+j?-1:+j});return
   }
+  if(key==='suggest'){
+    const a=suggestion(s)
+    if(a.type==='next'||a.type==='pass')mapCommand(s,a.type,send)
+    else send(id,a)
+    return
+  }
   if(key==='buy'){
     reset()
     if(i==='rush'||i==='power')send(id,{type:'buy',build:i,to:'',from:'',kind:0})
@@ -348,7 +378,11 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
     return
   }
   if(key==='spot'){
-    if(s.phase==='harvest'||view.from){view.to=i;view.n=maxSend(s)}
+    if(s.phase==='harvest'||view.from){
+      view.to=i;view.n=maxSend(s)
+      const a=suggestion(s)
+      if((a.type==='march'||a.type==='regroup')&&a.from===view.from&&a.to===i)view.n=a.count
+    }
     else view.from=i
   }else if(key==='kind')view.kind=+i
   else if(key==='less')view.n--

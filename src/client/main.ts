@@ -153,6 +153,10 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
     mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
     return true
   }
+  if(dir==='enter'&&world&&world!==preview&&view.walk&&!world.battle&&!world.winner&&!view.confirm&&!view.to&&!view.build){
+    mapCommand(world,'suggest',send)
+    return true
+  }
   if(world&&world!==preview&&view.walk&&!world.battle&&dir==='action'){
     if(seats[+world.active]){
       if(world.phase==='build'&&!view.build||view.confirm||cmd.startsWith('kind-')){
