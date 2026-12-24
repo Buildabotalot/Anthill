@@ -30,26 +30,14 @@ Done when a first turn takes about 6 presses, `node docs/audit/play.mjs` finishe
 
 **Leave alone:** `terrain.ts`, `scenery.ts` and `light.ts`. One of Claude's agents is giving each hill its own look (SPEC, What each hill is made of).
 
-## 2. Smooth motion everywhere (checked at c214419)
+## 2. Smooth motion (checked at 45e5d56)
 
-The owner: "the transition here is too fast", about flipping species, and "make sure throughout the game that transitions and interactions are smooth". SPEC.md has a new Motion section with a time for each change.
+11 of the 12 transitions `node docs/audit/motion.mjs` films are smooth: no single frame has more than 28% of the movement. Two things are left:
 
-Filmed with `node docs/audit/motion.mjs`. A smooth change spreads over many frames. These put most of it in one:
+1. **The Escape menu flashes.** The shade behind the text goes away before the menu's dimming comes in, so the board gets brighter for a moment, then dark. Fade straight from one to the other.
+2. **Flying down to your ant shows a hard edge** across the top of the picture for a few frames, where the lawn stops and the blurred background starts. Hide it with tall grass or a soft fade.
 
-| Change | Share in a single frame |
-|---|---|
-| Next species, next troop type | 99 to 101% |
-| Escape menu, setup to a practice duel | 100% |
-| Next hill | 89% |
-| Start a game | 68% |
-| To the bird's-eye view | 66% |
-| To the one-hill view | 52% |
-
-   - Start with `src/client/motion.ts` and the species picker, then views, screens, text and the map.
-   - `show()` in `arena.ts` replaces all the HTML, so no fade in the CSS can ever play. Update text in place.
-   - The end of a duel shows the winner tiny and far away. Swing the camera in close.
-
-Done when no change puts more than a third of itself in one frame, and holding an arrow key in the picker looks like ants walking past.
+**Before your next commit,** run `git merge movement`. It makes the big objects solid, and GitHub already has it.
 
 ## 3. Duels (checked at c214419)
 
