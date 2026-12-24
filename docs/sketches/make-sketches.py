@@ -110,7 +110,7 @@ def yard():
             o += [poly(oct_, shade(COL[who], .75), 'stroke="#fff3d6" stroke-width="2.5"')]
             o += [ant(px-2, py-8, .72 if n < 6 else .86, who, 1 if sp[k]['x'] >= x else -1, 'crown' if k[0] in 'gpsw' and sp[k]['level'] == 'crown' else None)]
             o += [ell(px+21, py-26, 12.5, 12.5, SOIL, f'stroke="{COL[who]}" stroke-width="3"'), text(px+21, py-20, n, 17, CREAM, 'middle')]
-        o += [f'<rect x="{P(x,0,z+8)[0]-72:.0f}" y="{P(x,0,z+8.3)[1]-6:.0f}" width="144" height="26" rx="13" fill="{SOIL}" opacity=".88"/>', text(P(x, 0, z+8)[0], P(x, 0, z+8.3)[1]+13, v['name'], 16, CREAM, 'middle')]
+        o += [f'<rect x="{P(x,0,z+7)[0]-72:.0f}" y="{P(x,0,z+7)[1]-6:.0f}" width="144" height="26" rx="13" fill="{SOIL}" opacity=".88"/>', text(P(x, 0, z+7)[0], P(x, 0, z+7)[1]+13, v['name'], 16, CREAM, 'middle')]
     (x1, y1), (x2, y2) = P(*[sp['b2'][q] for q in 'xyz']), P(*[sp['c6'][q] for q in 'xyz'])
     o += [line(x1+34, y1-8, x2+40, y2+16, '#2f1f18', 7, 'stroke-dasharray="1 15"'), ell(x1+34, y1-6, 15, 9, '#1d120c', 'stroke="#f2b51d" stroke-width="3"'), ell(x2+40, y2+14, 15, 9, '#1d120c', 'stroke="#f2b51d" stroke-width="3"')]
     (x1, y1), (x2, y2) = P(*[sp['c5'][q] for q in 'xyz']), P(*[sp['c6'][q] for q in 'xyz'])
