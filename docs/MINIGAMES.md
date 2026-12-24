@@ -1,6 +1,6 @@
 # Ant Hill: mini games
 
-Twelve duels for 2 to 4 ants. Each lasts 25 to 35 seconds and uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
+Fourteen duels for 2 to 4 ants. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each lasts 25 to 35 seconds and uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
 
 ## Rules for every mini game
 
@@ -27,6 +27,8 @@ Twelve duels for 2 to 4 ants. Each lasts 25 to 35 seconds and uses one stick and
 | 10 | Gummy Bear | Grab | Hold the gummy bear longest while everyone chases you | Tackle | Starting seconds |
 | 11 | Bird Freeze | Outsmart | Sneak up on the pie, but freeze when the bird looks | Poke a rival so they twitch | Lives |
 | 12 | Three Tunnels | Outsmart | Pick a tunnel nobody else picks | None | Starting points |
+| 13 | Domino Wall | Survive | Slip through the gaps in walls of dominoes that sweep the table | Jump | Lives |
+| 14 | Picnic Scramble | Race | Run an obstacle course of rolling cans, spinning forks and swinging spoons | Jump | Head start |
 
 Milestone 1 builds 1 and 2. Milestone 2 adds 5, 7, 9 and 12, so every category has at least one. Milestone 4 adds the rest.
 
@@ -61,4 +63,4 @@ Numbers are starting points to tune by playing.
 
 ## Where ideas came from
 
-Falling hex tiles are the most named favorite in a [Fall Guys player thread](https://steamcommunity.com/app/1097150/discussions/0/2796125475572064959), where one player also says "The more random it is, the less I like it." A [Pummel Party thread](https://steamcommunity.com/app/880940/discussions/2/1742229167208142529) says everyone loves the snowball game, which is why Berry Fight is in milestone 2. Hose Whip is a jump rope game like Hot Rope Jump in [Mario Party Superstars](https://www.mariowiki.com/List_of_Mario_Party_Superstars_minigames). Use the ideas only: names, art, levels and code are our own.
+In a [Fall Guys player thread](https://steamcommunity.com/app/1097150/discussions/0/2796125475572064959), falling hex tiles are the most named favorite, and the slime climb, the sweeping walls and the obstacle courses are liked too. Those led to Cookie Crumble, Drain Climb, Domino Wall and Picnic Scramble. One player there says "The more random it is, the less I like it." A [Pummel Party thread](https://steamcommunity.com/app/880940/discussions/2/1742229167208142529) says everyone loves the snowball game, which is why Berry Fight is in milestone 2. Hose Whip is a jump rope game like Hot Rope Jump in [Mario Party Superstars](https://www.mariowiki.com/List_of_Mario_Party_Superstars_minigames). Use the ideas only: names, art, levels and code are our own.

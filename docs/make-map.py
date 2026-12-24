@@ -33,9 +33,9 @@ for h, (name, x, z, res, troop, corner) in HILLS.items():
     else:
         links += [(f'{h}1', f'{h}2'), (f'{h}1', f'{h}3'), (f'{h}3', f'{h}4'), (f'{h}4', f'{h}2'), (f'{h}1', s1), (f'{h}3', s1), (f'{h}2', s2), (f'{h}4', s2)]
         inward = -1
-    spots[s1] = dict(hill=h, level='slope', x=round(x + 3.2 * inward, 1), y=3.5, z=z)
-    spots[s2] = dict(hill=h, level='slope', x=round(x - 3.2 * inward, 1), y=3.5, z=z)
-    spots[top] = dict(hill=h, level='crown', x=x, y=6, z=z)
+    spots[s1] = dict(hill=h, level='slope', x=round(x + 3.2 * inward, 1), y=2.4, z=z)
+    spots[s2] = dict(hill=h, level='slope', x=round(x - 3.2 * inward, 1), y=2.4, z=z)
+    spots[top] = dict(hill=h, level='crown', x=x, y=3.8, z=z)
     links += [(s1, s2), (s1, top), (s2, top)]
 links += PATHS
 adj = {k: set() for k in spots}

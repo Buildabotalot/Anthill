@@ -1,10 +1,23 @@
 # Ant Hill: game spec
 
-Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and screens are in [sketches/](sketches/).
+Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and screens are in [sketches/](sketches/): [yard](sketches/yard.png), [battle](sketches/battle.png), [duel](sketches/duel.png), [lobby](sketches/lobby.png) and [mini games](sketches/minigames.png). Use them for layout, panels and mini game ideas. Their cartoon ants are out of date: see Look below.
 
-**The game:** two to four ant colonies fight over six big ant hills in one backyard. The map plays like a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
+**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
 
 **How people play:** friends online with a room link, or friends on one screen, or a mix of both. Bots fill empty seats. Runs in the browser with Three.js, so there's nothing to install.
+
+## Walking the yard
+
+1. **You are an ant in a real 3D place.** Run, jump and dash, with a camera behind your ant that you can turn. Ants grip, so you can run straight up the side of a hill, a stump or a soda can. Grass towers over you.
+2. **Marching is walking.** On your turn, stand on a spot you hold and hold the button to gather troops. They fall in behind you in a trail. Lead them along a path or up the slope. Step onto an enemy spot and the battle starts there.
+3. **Everyone keeps walking between turns.** While you wait you can roam, watch battles, and pick up crumbs that appear around the yard. 3 crumbs trade for 1 resource of your choice, up to 2 trades a round.
+4. **The map view is one key away.** It pulls up and out to show the whole yard. Place troops, build and regroup there. You can also order a march from it, and your champion runs the route on its own.
+5. **On one screen,** the camera follows whoever's turn it is. Online, everyone has their own camera.
+6. **Your champion can't be lost.** It isn't a troop and doesn't count in battles.
+
+Scale: the world is map.json times 6, so a hill is about 95 units across and an ant is about 2 units long. Running speed is about 14 units a second, so the next hill is roughly 5 seconds away. The ground is one height function in `src/sim`, shared by walking, camera and props.
+
+The rules stay turn based. Walking only sends an action like `march g3 to b3 with 5` when a champion steps onto a spot. Champion positions are shared so friends can see each other, and they never decide a rule.
 
 ## Rules
 
@@ -37,7 +50,7 @@ The most common troop type in a group sets its perk. A spot holds 12 troops at m
 2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
-### A turn (60 second timer)
+### A turn (75 second timer)
 1. **Harvest.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold.
 2. **Build.** Buy any of these. Each resource is used in two of the four builds, so every hill matters.
    - Recruit: 2 of one resource for 1 troop of that type, on a hill that makes that type.
@@ -66,7 +79,7 @@ Hold 3 crowns at the start of your turn (4 crowns in a two player game). If the 
 Nobody is knocked out. A colony with no spots becomes exiles: each turn it gets 4 random troops and can attack any foot.
 
 ### Length
-Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 30 seconds of map play, that's roughly 40 minutes. Quick mode is about 25.
+Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 45 seconds of walking and planning, that's roughly 45 minutes. Quick mode is about 30.
 
 ### Power-ups
 You choose whether to use one while the pile on timer runs. It works by itself once the duel starts.
@@ -80,7 +93,7 @@ You choose whether to use one while the pile on timer runs. It works by itself o
 
 ## Map
 
-[map.json](map.json) has every hill, spot, position and connection, and [make-map.py](make-map.py) generates it. Load the JSON in the sim and don't retype it. Positions are `x, y, z` with y as height: feet at 1, slopes at 3.5 and crowns at 6. The yard is about 52 by 38.
+[map.json](map.json) has every hill, spot, position and connection, and [make-map.py](make-map.py) generates it. Load the JSON in the sim and don't retype it. Positions are `x, y, z` with y as height: feet at 1, slopes at 2.4 and crowns at 3.8. The map view looks down at about 60 degrees, so the feet behind each hill stay in view. No spot may be hidden at its default zoom. The yard is about 52 by 38.
 
 ```
  Garden ------ Compost Heap ------ Picnic
@@ -97,17 +110,20 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
 - Panels and cards look like dark, rich soil with cream lettering and big numbers. Each spot is an eight-sided dirt pad.
 - Hills look like real mounds with ledges spiraling up, so you can read the three levels at a glance. Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
-- Ants are chunky and cute: three round body parts, big eyes, stubby legs, a wobbly walk. Gear shows troop type: a leaf on the back, running stripes, a helmet or a bark shield.
-- Colony colors are red, blue, yellow and purple. Each also has its own abdomen pattern (stripes, dots, chevrons, solid) so color is never the only cue.
-- The signature shot is the dive from the yard down into the duel. It takes about 1.5 seconds and hides the scene change.
-- Build models from code (simple shapes, instancing for crowds). No generated images and no downloaded assets without a license file.
+- **Ants look real and cool, never cartoonish.** Think macro photography of real ants. They have a big head with working jaws, bent antennae that keep feeling around, a narrow waist, a glossy segmented abdomen, dark compound eyes, fine hairs, and six jointed legs that step three at a time and land on the ground they walk on. The shell is shiny and catches the sun along its edges.
+- Colonies are based on kinds of ant: red fire ants, steel blue ants, golden honey ants, and near-black carpenter ants with a purple sheen.
+- Troop types are built differently, like real castes. Soldiers have a huge head and jaws. Scouts are slim with long legs. Harvesters carry a cut leaf. Engineers wear bark armor. Champions are 1.5 times bigger, with battle scars and a colony mark.
+- Colony colors are red, blue, yellow and purple. Each also has its own abdomen markings (bands, spots, chevrons, plain) so color is never the only cue.
+- The signature shot is the sweep from the spot you attacked into the duel arena. It takes about 1.5 seconds and hides the scene change.
+- Build models from code first, with instancing for crowds. A downloaded model is fine if its license allows commercial use and the license file is in the repo. No generated images.
 - Every hit, fall and capture gets a sound, a small screen shake and particles.
 
 ## Controls
 
 Every mini game uses one stick and one button, so anyone can learn it from a 3 second card.
 - Keyboard: WASD + Space, and arrows + Enter, for two people on one keyboard. Gamepads for everyone else.
-- One shared camera in every mini game. No split screen.
+- Walking adds a second stick or the mouse to turn the camera, and a jump and a dash button.
+- Mini games on one screen share one camera. Online, races put a camera behind each player's own ant.
 - The map works with mouse, keyboard and gamepad.
 
 ## Code layout
@@ -155,10 +171,11 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 ## Milestones
 
+0. **Walk the yard.** One realistic ant running around all six hills with a follow camera, jump, dash, and a few troops trailing behind. Plus `/ants.html`, a turntable that shows every colony and troop type up close. This is the first thing Kobe sees, so it comes before everything else.
 1. **A full game with friends.** Map, turns, bots, the dive, Bottle Cap Sumo and Cookie Crumble, on one screen and online. Done when two browsers in one room and two bots finish a full game.
 2. **Six mini games and the category filter.** Plus sound, the wheel, power-ups and the look above.
 3. **On a public link.** Hosted, with reconnects tested on two different networks.
-4. **All twelve mini games and balance.**
+4. **All the mini games and balance.**
 
 ### The two mini games for milestone 1
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
