@@ -42,6 +42,38 @@ test('dash from rest takes the requested direction and a jump lands once on the 
   for(let i=0;i<60;i++)walk(p,{...idle,jump:true})
   assert.equal(p.y,ground(p.x,p.z))
 })
+test('an ant keeps its feet down every slope, even dashing, but falls off a prop',()=>{
+  const p=champion('g')
+  Object.assign(p,{x:hills.c.x*scale,z:hills.c.z*scale})
+  p.y=ground(p.x,p.z)
+  for(let i=0;i<200;i++){
+    walk(p,{...idle,y:1,dash:i%60===0})
+    assert.equal(p.y,ground(p.x,p.z),'step '+i)
+  }
+  const can=props[0]
+  Object.assign(p,{x:can.x*scale,z:can.z*scale,y:can.h*scale,vx:0,vz:0,dash:0,cool:0})
+  let falling=0
+  for(let i=0;i<200;i++){walk(p,{...idle,x:1});falling+=+(p.y>ground(p.x,p.z)+.02)}
+  assert.ok(falling>30)
+  assert.equal(p.y,0)
+})
+test('a jump pressed just before landing or just after an edge works once',()=>{
+  const p=champion('g'),can=props[0]
+  const jumps=(steps:number,press:(i:number)=>boolean,x=0)=>{
+    let n=0
+    for(let i=0;i<steps;i++){const v=p.vy;walk(p,{...idle,x,jump:press(i)});n+=+(p.vy>9&&v<=9)}
+    return n
+  }
+  Object.assign(p,{x:0,z:0,y:1.5,vy:-8})
+  assert.equal(jumps(90,i=>i===3),1)
+  Object.assign(p,{y:0,vy:0})
+  assert.equal(jumps(90,i=>i%2===0&&i<30),1)
+  assert.equal(jumps(90,()=>true),1)
+  Object.assign(p,{x:can.x*scale,z:can.z*scale,y:can.h*scale,vx:0,vz:0,vy:0})
+  for(let off=0;off<4;off+=+(p.y>ground(p.x,p.z)+.02))walk(p,{...idle,x:1})
+  assert.equal(jumps(8,i=>i===0,1),1)
+  assert.equal(jumps(8,i=>i===4,1),0)
+})
 test('turning on the slopes keeps the lens clear of the ground and the shell',()=>{
   for(const {x,z} of Object.values(hills)){
     for(const radius of [1.4,2.2,4.3,4.9,6.9,7.5,8]){
