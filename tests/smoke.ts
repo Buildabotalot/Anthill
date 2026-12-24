@@ -79,7 +79,7 @@ try {
   const phase=async(step:string)=>{
     await page.waitForSelector('body[data-screen=yard] main[data-step^="'+step+'/"]')
   }
-  await click(home.slice(0,-1)+'6')
+  await click(home.slice(0,-1)+'4')
   await click('place')
   await phase('1/build')
   await click('next')

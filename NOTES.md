@@ -5,7 +5,8 @@
 - `docs/map.json` supplies six hills, 38 spots and the connections. Seeded
   setup rotates the home corners and shuffles turn order separately. Two
   colonies start diagonally opposite. Three colonies flood the two direct
-  corner crossings.
+  corner crossings. In four-player games, `headStart` adds 5, 5, 2 and 0
+  ants to each starting crown in the shuffled turn order.
 - `src/sim/content.ts` defines resources, castes, buildings and power-ups.
   Each foot pays once. The first placement locks the resource and caste
   choice on a central hill. The three-ant minimum counts placeable troops.
@@ -24,6 +25,8 @@
   Rapier physics and share the fighter, movement, hit and fall logic. The
   game supplies its floor, action, bot, timer and result. The view module
   loads by game ID. A held intro button has to be released before use.
+- Cookie defenders get 18% extra mass on top of caste mass. Sumo uses
+  the normal caste mass. Both games favor the defender on tied lives.
 - Bottle Cap Sumo and Cookie Crumble are survival games. The opening duel
   is random. With two games the no-repeat rule alternates them. The winner
   retains the fraction of its initial lives remaining, rounded up to whole

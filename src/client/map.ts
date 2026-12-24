@@ -2,7 +2,7 @@
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { progress, ease, reduced } from './motion.ts'
-import { diveTicks, returnTicks, victoryTicks, active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
+import { headStart, diveTicks, returnTicks, victoryTicks, active, available, connected, forecast, goal, joinOptions, lives, destinations, placements, score, sources, standings, truce,
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -204,9 +204,11 @@ function cue(s:World,mine:boolean,line=instruction(s,mine)){
 function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
+  const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
+  const reason=bonus?'<p class="big">Going '+['first','second','third'][s.turn-1]+': '+bonus+' extra ants on the crown</p>':''
   const news=truce(s)?'Truce Grab wild spots':round===2&&s.players.length>2?'The truce is over':
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
-  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+
+  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){

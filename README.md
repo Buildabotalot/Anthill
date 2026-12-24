@@ -47,6 +47,10 @@ Escape or B backs out of a choice, then opens Resume, Controls and Quit.
 While walking, use Start on the controller to open that menu.
 An online game keeps running while that menu is open.
 
+Win by holding three crowns at the start of your turn, or four in a
+two-player game. In a four-player game, the first two colonies in turn
+order start with five extra ants on their crowns and the third gets two.
+
 Place troops on a highlighted spot. Pick a build or advance to March.
 Select a source and a target reachable through friendly spots, adjust the
 number, then confirm. With three or four colonies, only wild spots can be

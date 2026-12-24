@@ -75,6 +75,8 @@ export function destinations(s:World,from:string){
   const targets=from==='exile'?feet:[...routes(s,from).keys()]
   return targets.filter(n=>canAttack(s,n))
 }
+// Four-player games compensate for moving earlier in each round.
+export const headStart=[5,5,2,0] as const
 export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
@@ -92,7 +94,8 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
     timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
-    const n=owner?(level==='crown'?3:2):level==='crown'?4:level==='slope'?2:1
+    const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
+    const n=owner?(level==='crown'?3+bonus:2):level==='crown'?4:level==='slope'?2:1
     s.posts[i]={owner,wall:false,troops:Array(n).fill(Math.max(0,hillKind(hill)))}
   }
   begin(s)

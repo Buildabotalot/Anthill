@@ -32,7 +32,7 @@ test('march, chain wild captures, leave one behind, connected regroup',()=>{
   assert.equal(s.turn,2)
 })
 test('overrun after six seconds costs half, removes wall and raids home crown',()=>{
-  const s=newWorld(2);s.turn=5;s.phase='march';set(s,'p4','0',10);s.posts.p6.wall=true
+  const s=newWorld(2);s.turn=5;s.phase='march';set(s,'p4','0',10);set(s,'p6','1',3);s.posts.p6.wall=true
   s.players[1].stock=[2,5,0,7]
   assert.deepEqual(forecast(s,'p4','p6',9),{loss:1})
   assert.deepEqual(forecast(s,'p4','p6',5),{attack:5,defend:5})
@@ -92,7 +92,7 @@ test('start-of-turn crowns and final round troop tiebreak',()=>{
   set(s,'b7','1',2);set(s,'c7','1',2)
   apply(s,'0',{type:'pass'})
   assert.equal(s.winner,'1')
-  const t=newWorld(0);t.phase='regroup';t.turn=32;set(t,'s1','2',4)
+  const t=newWorld(0);t.phase='regroup';t.turn=32;set(t,'s1','2',9)
   apply(t,'0',{type:'pass'})
   assert.equal(t.winner,'2')
 })
@@ -122,7 +122,7 @@ test('opening camera time is free, and confirmed auto-placement uses the timeout
   assert.equal(s.remaining,4500)
   assert.equal(s.intro,0)
   assert.ok(apply(s,'0',{type:'autoPlace'}))
-  assert.equal(score(s,'0').troops,18)
+  assert.equal(score(s,'0').troops,23)
   assert.equal(s.phase,'build')
   assert.ok(!apply(s,'0',{type:'autoPlace'}))
 })
@@ -141,4 +141,15 @@ test('a walking regroup needs a second press at a friendly destination',()=>{
   assert.equal(s.posts.g2.troops.length,3)
   assert.equal(s.posts.g1.troops.length,1)
   assert.equal(a.count,0)
+})
+test('only four colonies receive crown reinforcements in the dealt turn order',()=>{
+  for(const count of [2,3,4]){
+    const s=setupWorld(47,count)
+    for(const [i,id] of s.order.entries()){
+      const {home}=s.players[+id]
+      const n=count===4?[8,8,5,3][i]:3
+      assert.equal(s.posts[home+'6'].troops.length,n)
+      assert.equal(score(s,id).troops,n+10)
+    }
+  }
 })

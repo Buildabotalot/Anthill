@@ -72,7 +72,7 @@ try{
   async function order(p:Page,step:string,key:string){
     await p.click('body[data-screen=yard] main[data-step^="'+step+'/"] [data-cmd="'+key+'"]')
   }
-  for(const [p,turn,spot] of [[a,'1',home.slice(0,-1)+'6'],[b,'2',enemy]] as const){
+  for(const [p,turn,spot] of [[a,'1',home.slice(0,-1)+'4'],[b,'2',enemy]] as const){
     await order(p,turn+'/harvest',spot)
     await order(p,turn+'/harvest','place')
     await order(p,turn+'/build','next')
