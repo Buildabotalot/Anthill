@@ -1,3 +1,5 @@
+// Replay only unacknowledged controls in a private Rapier world. Life losses,
+// tiles, collision effects and results still come exclusively from the host.
 import { games, type GameId } from '../sim/games.ts'
 import type { Arena, Input } from '../sim/mini.ts'
 import { release } from '../sim/physics.ts'
@@ -5,8 +7,6 @@ import { DT } from '../sim/random.ts'
 
 type Sample={sequence:number, values:Record<string,Input>}
 
-// Replay only unacknowledged controls in a private Rapier world. Life losses,
-// tiles, collision effects and results still come exclusively from the host.
 export class Prediction {
   private samples:Sample[]=[]
   private state:Arena|null=null

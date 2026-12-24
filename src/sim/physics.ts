@@ -1,3 +1,4 @@
+// Step deterministic Rapier bodies and copy their motion back to the duel snapshot.
 import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
 import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'

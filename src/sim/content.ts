@@ -1,3 +1,4 @@
+// Resource, caste, building and power-up rules shared by the map and duels.
 import { around, base, cap, hills, ids, links, spots } from './board.ts'
 import { HZ, pick } from './random.ts'
 import type { Fighter } from './mini.ts'

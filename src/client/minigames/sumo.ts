@@ -1,3 +1,4 @@
+// Draw the bottle cap and its shrinking rim from the duel snapshot.
 import * as T from 'three'
 import { Batch, box } from '../art.ts'
 import type { Arena } from '../../sim/mini.ts'

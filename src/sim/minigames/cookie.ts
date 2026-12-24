@@ -1,3 +1,4 @@
+// Schedule tile collapses, track safe ground and steer Cookie Crumble bots.
 import { physics, type Course } from '../physics.ts'
 import { pick } from '../random.ts'
 import { alive, arena, idle, noise, result, startTick, stick,
