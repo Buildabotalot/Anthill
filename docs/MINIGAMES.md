@@ -1,6 +1,6 @@
 # Ant Hill: mini games
 
-Fourteen duels for 2 to 4 ants. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each lasts 25 to 35 seconds and uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
+Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games. This list has 36, and boring ones get cut and replaced. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each lasts 25 to 35 seconds and uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
 
 ## Rules for every mini game
 
@@ -30,7 +30,38 @@ Fourteen duels for 2 to 4 ants. The feel to aim for is Fall Guys and Mario Party
 | 13 | Domino Wall | Survive | Slip through the gaps in walls of dominoes that sweep the table | Jump | Lives |
 | 14 | Picnic Scramble | Race | Run an obstacle course of rolling cans, spinning forks and swinging spoons | Jump | Head start |
 
-Milestone 1 builds 1 and 2. Milestone 2 adds 5, 7, 9 and 12, so every category has at least one. Milestone 4 adds the rest.
+| 15 | Lily Pad | Survive | Balance on a floating leaf that tips with everyone's weight | Stomp | Lives |
+| 16 | Sprinkler | Survive | Hide behind pebbles from sweeping jets, and shove rivals out of cover | Shove | Lives |
+| 17 | Spoon Catapult | Shoot | Fling peas to knock down a rival's sugar cube wall | Hold and let go | Extra cubes |
+| 18 | Marble Alley | Shoot | Roll marbles to knock rivals off a sloping board | Push | Lives |
+| 19 | Water Pistol | Shoot | Push rivals off a wet leaf with a stream of water | Spray | Lives |
+| 20 | Pea Pod | Shoot | Reach the one loaded pea pod first, then fire it | Fire | Lives |
+| 21 | Rubber Band | Shoot | Fling yourself into a rival's stack of bottle caps | Hold and let go | Extra caps |
+| 22 | Gutter Boats | Race | Steer a leaf boat down a gutter and bump rivals into the sides | Paddle | Head start |
+| 23 | Spider Web | Race | Cross a bouncy web while the spider chases whoever shakes it most | Leap | Head start |
+| 24 | Bark Slide | Race | Slide down a wet slide on a piece of bark | Jump | Head start |
+| 25 | Grass Swing | Race | Swing from one blade of grass to the next | Let go | Head start |
+| 26 | Beetle Derby | Race | Ride a beetle around a flowerpot | Charge | Head start |
+| 27 | Egg Rescue | Grab | Carry eggs out of a tunnel that's flooding | Grab or drop | Starting eggs |
+| 28 | Tug of Worm | Grab | Pull a gummy worm until your rival lands in the puddle | Pull in rhythm | Starting pull |
+| 29 | Pea Soccer | Grab | Push a pea into your rival's goal | Kick | Starting goals |
+| 30 | King of the Lid | Grab | Hold the middle of a jam jar lid the longest | Shove | Starting seconds |
+| 31 | Jam Tracks | Grab | Cover the most toast in your color of jam | Splash | Starting patch |
+| 32 | Copycat | Outsmart | Repeat a pattern of steps that keeps getting longer | None | Lives |
+| 33 | Fireflies | Outsmart | Remember which stones were lit once the lights go out | Hop | Lives |
+| 34 | Sugar Tower | Outsmart | Stack cubes on a shared tower without being the one who topples it | Drop | Lives |
+| 35 | Quick Draw | Outsmart | Strike the moment the leaf drops, but never early | Strike | Lives |
+| 36 | Lost in the Crowd | Outsmart | Work out which ant is yours among 30 lookalikes, then tackle your rival | Tackle | Lives |
+
+That's 7 each for Survive, Shoot, Grab and Outsmart, and 8 for Race.
+
+## How to get to 36
+
+1. **Get two right.** Bottle Cap Sumo and Cookie Crumble pass [AUDIT.md](AUDIT.md), and Kobe has played both against someone.
+2. **Make a kit.** One game is one file of rules, one file of visuals and one line in the list. Movement, hits, falls, jumps, lives, scores, cameras and bot basics are shared. Test the kit by building 5, 7, 9 and 12, so every category has at least one game.
+3. **Build in batches of six.** One agent builds each game in its own copy of the repo, and a different one audits it. Only games that pass get merged.
+4. **Cut.** After each batch Kobe plays them all and drops the weakest. Better to have 30 good ones than 40 with filler.
+5. **Keep it light.** A duel loads only its own game, so the 36th doesn't slow down the first.
 
 ## Details for milestone 2
 

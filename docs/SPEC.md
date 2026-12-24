@@ -178,7 +178,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 1. **A full game with friends.** Map, turns, bots, the dive, Bottle Cap Sumo and Cookie Crumble, on one screen and online. Done when two browsers in one room and two bots finish a full game.
 2. **Six mini games and the category filter.** Plus sound, power-ups and the look above.
 3. **On a public link.** Hosted, with reconnects tested on two different networks.
-4. **All the mini games and balance.**
+4. **30 to 40 mini games,** built and audited in batches of six (see MINIGAMES.md), and balance.
 
 ### The two mini games for milestone 1
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.

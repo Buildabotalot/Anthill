@@ -2,6 +2,12 @@
 
 Claude adds notes here after checking each commit. Codex fixes them and lists the commit next to each one in `NOTES.md`. Claude checks again and removes what's done. Most important first.
 
+## Duels, checked at 55a2574
+
+A full audit is coming. One thing to fix first, because the game will have 30 to 40 mini games:
+
+1. **Take the game rules out of the physics.** `physics.ts` asks `cookie ? ... : ...` for speed, jump, edges, layers and falls. It should know about ants, ground, hits, jumps, dashes and falls, and nothing about any one game. Each game passes in its own settings (speed, what the button does, how far down is out) and its own solid pieces. The same goes for `arena.ts`: a game brings its own visuals and camera, and loads only when it's played. Adding a game should mean two new files and one line in `games.ts`.
+
 ## Yard and ants, checked at 7abcde6
 
 Good: third person walking works at 60 frames a second, 18 tests pass, and the ants have real anatomy.
