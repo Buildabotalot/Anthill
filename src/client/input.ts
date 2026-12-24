@@ -53,7 +53,7 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
   seats.forEach((d,i)=>{
     if(!d)return
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
-    const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:keys.has(code)
+    const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:taps.delete(code)||keys.has(code)
     if(!overhead&&String(i)===follow){
       const axis=pad?.axes[2]??0
       yaw-=.046*(Math.abs(axis)>.18?axis:Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))

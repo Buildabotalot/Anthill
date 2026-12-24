@@ -218,7 +218,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       return '<span class="at big" style="'+project(x,y+.56,z)+'">'+s.posts[i].troops.length+'</span>'
     }).join('')
     const left=Math.min(1,Math.max(0,(s.remaining-4050)/90))
-    show('walk',top+'<div class="bc keys">'+button('map','V View')+(exploring?button('pause','Esc Menu'):button('roam','Tab Orders'))+'</div>'+stock(s,follow)+close+`<div class="br big">${at?spotName(at)+' ':''}${a.count} following ${a.crumbs} crumbs</div><div class="tc" style="top:6em;opacity:${left}">F jump Shift dash Q and E turn Hold Space to gather</div>`)
+    const controls=exploring?'<div class="bc keys">'+button('map','V View')+button('pause','Esc Menu')+'</div>':
+      '<div class="bc cue"><b class="big">'+instruction(s,mine)+'</b><div class="keys">'+button('roam','Tab Orders')+button('map','V View')+(mine?button('next','N Next step'):'')+'</div></div>'
+    show('walk',top+controls+stock(s,follow)+close+`<div class="br big">${at?spotName(at)+' ':''}${a.count} following ${a.crumbs} crumbs</div><div class="tc" style="top:6em;opacity:${left}">F jump Shift dash Q and E turn Hold Space to gather</div>`)
     return
   }
   ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build,view.confirm].join('/')
@@ -243,6 +245,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   const [key,i,j]=cmd.split('-'),id=s.active
+  if(key==='next'&&view.roam)changeView(s,3)
   if(key==='roam'){view.roam=!view.roam;return}
   if(key==='nextHill'||key==='prevHill'){changeHill(key==='nextHill'?1:-1);return}
   if(key==='keep'){view.confirm='';return}

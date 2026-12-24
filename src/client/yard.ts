@@ -1,3 +1,4 @@
+import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { territory } from './territory.ts'
 import * as T from 'three'
@@ -8,7 +9,7 @@ import { ant } from './ant.ts'
 import { Batch, ball, box, color, meadow, pebble, sceneBase, tube } from './art.ts'
 import { dominant,kinds } from '../sim/content.ts'
 import { crossings, hills, ids, links, spots } from '../sim/board.ts'
-import { ground, profile, props, scale, stems } from '../sim/walk.ts'
+import { followers, ground, profile, props, scale, stems } from '../sim/walk.ts'
 import { random } from '../sim/random.ts'
 import type { World } from '../sim/world.ts'
 
@@ -107,6 +108,18 @@ function glide(key:string,time:number){
   return changed<0?1:u*u*(3-2*u)
 }
 const paint=territory(scene)
+const shade=contactShadows(scene,52)
+const tilt=new T.Matrix4(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),align=new T.Quaternion()
+function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear=''){
+  const e=.065
+  const airborne=y>floor(x,z)+.04
+  normal.set(floor(x-e,z)-floor(x+e,z),2*e,floor(x,z-e)-floor(x,z+e)).normalize()
+  tilt.makeRotationFromQuaternion(align.setFromUnitVectors(up,airborne?up:normal))
+  mobile.transform=tilt.setPosition(x,y+.004,z)
+  ant(mobile,speciesOf(id),0,0,0,heading,hero?1/scale:.146,walk,gear,hero,time,0,0,floor)
+  mobile.transform=null
+  shade.add(x,z,heading,(hero?.27:.15)/(1+Math.max(0,y-floor(x,z))),floor)
+}
 const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
 function updatePosts(s:World,follow:string,hill:string){
@@ -123,7 +136,7 @@ function updatePosts(s:World,follow:string,hill:string){
     const c=p.owner?color(p.owner):'#cfb388'
     troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
-    for(let j=0;j<Math.min(hill===spots[i].hill?12:4,p.troops.length);j++){
+    for(let j=0;j<Math.min(hill===spots[i].hill?12:follow?4:2,p.troops.length);j++){
       const r=j<4?.52:.91
       let tx=x+Math.cos(j*2.4)*r,tz=z+Math.sin(j*2.4)*r
       for(const {ant:a} of s.players){
@@ -133,7 +146,7 @@ function updatePosts(s:World,follow:string,hill:string){
       const ty=floor(tx,tz)+.025
       // These workers cover only a few pixels on the whole-yard map.
       if(!follow&&hill!==spots[i].hill) {
-        for(const k of [-1,0,1])troops.add(pebble,c,tx+k*.085,ty+.055,tz+k*.076,k?.071:.046,.06,.068)
+        for(const k of [-1,0,1])troops.add(pebble,c,tx+k*.17,ty+.11,tz+k*.15,k?.14:.092,.12,.136)
       }else ant(troops,speciesOf(p.owner||'4'),tx,ty,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear,false,0,0,0,floor)
     }
   }
@@ -168,7 +181,7 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
 
   paint(s,!follow&&!dive)
   updatePosts(s,follow,hill)
-  mobile.clear()
+  mobile.clear();shade.clear()
   for(const p of s.players){
     const a=p.ant
     const px=a.x/scale,pz=a.z/scale
@@ -176,25 +189,24 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
       mobile.add(pebble,color(p.id),px,a.y/scale+.09,pz,.12,.09,.24,0,a.facing)
       continue
     }
-    const y=Math.max(a.y/scale,ground(a.x,a.z)/scale)
-    const e=.12
-    const normal=new T.Vector3(floor(px-e,pz)-floor(px+e,pz),2*e,floor(px,pz-e)-floor(px,pz+e)).normalize()
-    mobile.transform=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal))
-    mobile.transform.setPosition(px,y+.014,pz)
-    ant(mobile,speciesOf(p.id),0,0,0,a.facing,1/scale,a.walk,'',true,time)
-    mobile.transform=null
-    for(let j=1;j<=a.count;j++){
-      const x=a.x-2.2*j*Math.sin(a.facing)+.3*Math.cos(j),z=a.z-2.2*j*Math.cos(a.facing)
-      ant(mobile,speciesOf(p.id),x/scale,ground(x,z)/scale+.05,z/scale,a.facing,.145,a.walk+j)
-    }
+    if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>12)continue
+    walker(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,a.facing,a.walk,time,true)
+    const army=s.posts[a.from]?.troops
+    followers(a).forEach(({x,z,facing},j)=>{
+      const offset=Math.sin(j*4+.8)*.092
+      const tx=x/scale+offset*Math.cos(facing),tz=z/scale-offset*Math.sin(facing)
+      const kind=army?.at(-1-j)
+      walker(p.id,tx,floor(tx,tz),tz,facing,a.walk+j,time,false,kind===undefined?'':kinds[kind].gear)
+    })
   }
   for(const c of s.crumbs)if(!c.wait)
     mobile.add(pebble,'#ffcf48',c.x/scale,ground(c.x,c.z)/scale+.24+.05*Math.sin(3*time),c.z/scale,.135,.15,.12,0,time)
   mobile.flush()
   if(follow && !dive){
     const a=s.players[+follow].ant
-    const x=a.x/scale,z=a.z/scale,tx=x+Math.sin(yaw)*2.2,tz=z+Math.cos(yaw)*2.2
-    camera.position.set(tx,Math.max(a.y/scale+.68,ground(tx*scale,tz*scale)/scale+.4),tz)
+    const reach=a.count?2.8:2.18
+    const x=a.x/scale,z=a.z/scale,tx=x+Math.sin(yaw)*reach,tz=z+Math.cos(yaw)*reach
+    camera.position.set(tx,Math.max(a.y/scale+(a.count?1.04:.78),ground(tx*scale,tz*scale)/scale+.4),tz)
     v.set(x,a.y/scale+.35,z)
     start.copy(camera.position)
     for(let k=1;k<24;k++){
@@ -203,8 +215,9 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false,h
         camera.position.lerpVectors(v,start,Math.max(.12,u-.055));break
       }
     }
-    camera.lookAt(x-Math.sin(yaw)*1.45,a.y/scale+.17,z-Math.cos(yaw)*1.45)
-    if(menu){camera.position.set(x-1.22,.34,z+.68);camera.lookAt(x+1.02,.46,z-1.12)}
+    const ahead=a.count?.12:1.02
+    camera.lookAt(x-Math.sin(yaw)*ahead,a.y/scale+.14,z-Math.cos(yaw)*ahead)
+    if(menu){camera.position.set(x-1.45,.43,z+.82);camera.lookAt(x+1.02,.46,z-1.12)}
   }else{
     yardCamera()
     if(hill&&!dive){

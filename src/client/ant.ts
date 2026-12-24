@@ -1,3 +1,4 @@
+import { species as catalog, speciesKeys } from '../sim/species.ts'
 import * as T from 'three'
 import type { Batch } from './art.ts'
 import { random } from '../sim/random.ts'
@@ -27,30 +28,30 @@ interface Species {
   hair:V                           // standing hairs: how many, how long, how thick
 }
 const colonies:Species[]=[
-  {key:'fire',name:'Fire ant',color:'#f4533e',
+  {key:'fire',...catalog.fire,
     tint:['#6a1f0b','#5c1a09','#4a1007','#4c1b0b','#140807','#561f0d','#6a361d','#e0b080'],shine:[.085,.06,.048],down:'#c79a74',glow:'#ff6a2c',vivid:[.34,.018,.01],edge:[1,.3,.12],
     size:1.06,head:[1.06,1.04,.98],chest:[1.1,1.06,.82],tail:[.285,.7,.68,.74],cock:.36,sting:.34,leg:.9,reach:.92,tall:-.03,thick:1.12,feeler:.82,jaw:1.1,hair:[1,1.45,1.5]},
-  {key:'blue',name:'Steel blue ant',color:'#429fff',
+  {key:'blue',...catalog.blue,
     tint:['#060e18','#060d17','#050c16','#0a0f16','#0a0b0e','#0c1219','#252b30','#aeb8b8'],shine:[.03,.12,.26],down:'#6d8ea6',glow:'#3a5a70',vivid:[.01,.08,.3],edge:[.25,.62,1],
     size:1,head:[.8,.88,1.12],chest:[.76,.88,1.3],tail:[.2,.95,.8,.7],cock:-.03,sting:0,leg:1.22,reach:1.2,tall:.09,thick:.78,feeler:1.3,jaw:.85,hair:[.06,.8,1]},
-  {key:'honeypot',name:'Honeypot ant',color:'#ffcb37',
+  {key:'honeypot',...catalog.honeypot,
     tint:['#a06a24','#93601f','#5a2f0e','#94662a','#3a1c0e','#9a6d33','#a87c44','#f2dcae'],shine:[.09,.08,.066],down:'#e8c890',glow:'#ff9a2c',vivid:[.56,.27,.055],edge:[1,.72,.26],
     size:1,head:[.9,.92,.88],chest:[.84,.86,.8],tail:[.5,1.02,.96,.52],cock:.2,sting:0,leg:.84,reach:1.02,tall:-.02,thick:.95,feeler:.86,jaw:.72,hair:[.6,1,1]},
-  {key:'bullet',name:'Bullet ant',color:'#bd81ff',
+  {key:'bullet',...catalog.bullet,
     tint:['#0b080d','#0a070c','#09060b','#0d080b','#160909','#120c10','#3a2420','#b99a78'],shine:[.066,.05,.094],down:'#8a7f80',glow:'#7a2a18',vivid:[.045,.018,.1],edge:[.68,.36,1],
     size:1.16,head:[1.24,1.12,1.04],chest:[1.2,1.14,1.02],tail:[.31,1,.72,.7],cock:-.12,sting:.3,leg:1.04,reach:1.08,tall:.05,thick:1.6,feeler:1,jaw:1.5,hair:[1,.75,1.2]},
   {key:'wild',name:'Wild ant',color:'#cdad80',
     tint:['#24170f','#20140c','#150d09','#2c1b10','#170c08','#38241a','#5a3e28','#c8a878'],shine:[.08,.074,.07],down:'#b09a7c',glow:'#a04a18',vivid:[.075,.045,.026],edge:[.7,.55,.4],
     size:1,head:[1,1,1],chest:[1,1,1],tail:[.272,.8,.74,.7],cock:-.1,sting:0,leg:1,reach:1,tall:0,thick:1,feeler:1,jaw:1,hair:[1,1,1]},
-  {key:'weaver',name:'Weaver ant',color:'#8fd64a',
+  {key:'weaver',...catalog.weaver,
     tint:['#5c6a18','#55631a','#3c5a16','#5e6a22','#4a2a10','#6a7030','#8a8a48','#dce6b0'],shine:[.08,.09,.06],down:'#c8d890',glow:'#a8e04a',vivid:[.2,.33,.035],edge:[.62,1,.28],
     size:1,head:[.9,.9,.86],chest:[.62,.8,1.16],tail:[.24,.6,.94,.56],cock:1.15,sting:0,leg:1.5,reach:1.48,tall:.2,thick:.66,feeler:1.75,jaw:.9,hair:[.15,.7,1]},
-  {key:'silver',name:'Silver ant',color:'#e6ebee',
+  {key:'silver',...catalog.silver,
     tint:['#4a4643','#4c4845','#3e3a38','#1c1512','#1a1210','#2a201b','#4a3a30','#f4f6f8'],shine:[.24,.25,.27],down:'#e8eef4',glow:'#8a8078',vivid:[.44,.46,.48],edge:[.86,.93,1],
     size:.98,head:[.94,1,.92],chest:[.86,1,.94],tail:[.27,.62,.86,.6],cock:.3,sting:0,leg:1.36,reach:1.02,tall:.46,thick:.8,feeler:1,jaw:.8,hair:[4,.42,1.1]}
 ]
 // The six a player can pick, for menus. Wild ants belong to nobody.
-export const species=['fire','bullet','blue','honeypot','weaver','silver'].map(k=>{const {key,name,color}=colonies.find(c=>c.key===k)!;return {key,name,color}})
+export const species=speciesKeys.map(key=>({key,name:catalog[key].name,color:catalog[key].color}))
 // Callers may still use the old numbers 0 to 4.
 const byId=new Map(colonies.flatMap((c,i):[string,number][]=>i<5?[[c.key,i],[String(i),i]]:[[c.key,i]]))
 const Kind={head:0,thorax:1,plate:2,leg:3,jaw:4,feeler:5,joint:6,hair:7,eye:8,leaf:9,bark:10}

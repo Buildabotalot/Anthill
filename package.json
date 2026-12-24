@@ -16,7 +16,8 @@
     "online": "node tests/online.ts",
     "perf": "node tests/perf.ts",
     "navigation": "node tests/navigation.ts",
-    "layout": "node tests/layout.ts"
+    "layout": "node tests/layout.ts",
+    "walk": "node tests/walk.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",

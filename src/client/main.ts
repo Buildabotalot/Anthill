@@ -1,4 +1,5 @@
 import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker.ts'
+import { ground } from '../sim/walk.ts'
 import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendOrder } from './online.ts'
@@ -22,11 +23,19 @@ let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const preview=newWorld(16,4,fullRounds,0)
-preview.players[0].ant.count=3
+function explore(){
+  world=preview
+  view.walk=true
+  const a=preview.players[0].ant
+  const x=-36,z=-21
+  Object.assign(a,{x,z,y:ground(x,z),vx:0,vz:0,vy:0,walk:0,facing:2.35,count:3,
+    trail:[[x-2,z+1],[x-4,z+1.2],[x-6,z+.8],[x-8,z]]})
+  resetYaw(-.65)
+}
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
 let title=true,paused=false,help=false
 const opening=newWorld(16,4,fullRounds,0)
-Object.assign(opening.players[0].ant,{x:-54,z:-30,y:0,facing:2.35,walk:.9})
+Object.assign(opening.players[0].ant,{x:-36,z:-21,y:0,facing:2.35,walk:.9})
 function menu(){
   setLineup(choices)
   if(title){
@@ -101,7 +110,7 @@ ui.onclick=e=>{
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
   }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetYaw(0)}
-  else if(cmd==='walk'){world=preview;view.walk=true;resetYaw(-1.1)}
+  else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
   else if(cmd.startsWith('rounds-')){rounds=+cmd.split('-')[1];menu()}
@@ -135,13 +144,15 @@ const nav=onNavigate(()=>paused||!practice&&(!view.roam||!!world?.battle||!!worl
   if(picking())return pickerKey(dir)
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
+  if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
+  if(dir==='next'&&world&&world!==preview&&!world.battle&&seats[+world.active]){
+    if(view.roam)changeView(world,3)
+    mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
+    return true
+  }
   if(dir==='roam'&&world===preview)return true
   if(dir==='roam'&&world&&!world.battle&&!world.winner){view.roam=!view.roam;return true}
   if(view.roam&&!world?.battle&&dir!=='view')return false
-  if(dir==='next'&&world&&!world.battle&&seats[+world.active]&&!view.confirm){
-    mapCommand(world,world.phase==='regroup'?'pass':'next',send)
-    return true
-  }
   if(dir==='view'){toggle();return true}
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
@@ -185,7 +196,10 @@ function frame(time:number){
     }
   }
   if(inRoom())networkFrame(time)
-  if(!paused&&world&&world!==preview&&seats[+world.active])skipEmpty(world,send)
+  if(!paused&&world&&world!==preview&&seats[+world.active]){
+    if(world.turn!==view.round)changeView(world,3)
+    skipEmpty(world,send)
+  }
   if(picking())drawPicker(time/1000)
   else if(paused)pauseScreen()
   else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
@@ -193,5 +207,6 @@ function frame(time:number){
   requestAnimationFrame(frame)
 }
 if(invite)hostRoom()
+else if(new URL(location.href).searchParams.has('walk'))explore()
 else menu()
 requestAnimationFrame(frame)

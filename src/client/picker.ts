@@ -6,6 +6,8 @@ import { showcase } from './stage.ts'
 const troops=['Champion',...kinds.map(k=>k.troop)]
 const gear=['',...kinds.map(k=>k.gear)]
 let selected=0,caste=0,angle=1.05
+let spinning=true,zoom=1,previous=0
+function magnify(delta:number){zoom=Math.min(1.75,Math.max(.75,zoom+delta))}
 let accept:((key:Species|null)=>void)|undefined
 let taken:Partial<Record<Species,string>>={}
 export const picking=()=>!!accept
@@ -26,16 +28,22 @@ function finish(key:Species|null){
   done?.(key)
 }
 export function pickerCommand(cmd:string){
+  if(cmd==='spin')spinning=!spinning
+  if(cmd==='closer')magnify(.15)
+  if(cmd==='farther')magnify(-.15)
   if(cmd==='back')finish(null)
   if(cmd==='caste')pickerKey('down')
   if(cmd.startsWith('species-'))selected=Number(cmd.slice(8))
   if(cmd==='pick'&&!taken[speciesKeys[selected]])finish(speciesKeys[selected])
 }
-addEventListener('pointermove',e=>{if(picking()&&e.buttons)angle+=e.movementX*.01})
+addEventListener('pointermove',e=>{if(picking()&&e.buttons){spinning=false;angle+=e.movementX*.01}})
 export function drawPicker(time:number,guide=false){
   const key=speciesKeys[selected],current=species[key]
-  showcase(selected,angle,gear[caste],time)
+  if(guide&&spinning&&previous)angle+=Math.min(.3,time-previous)*.32
+  previous=time
+  showcase(selected,angle,gear[caste],time,guide,zoom)
   show('picker',`<div class="tl"><h2>${guide?'Meet the ants':'Pick your ant'}</h2><button class="big" data-cmd="back">Back</button></div>
+    ${guide?'<div class="tc keys"><button data-cmd="farther">−</button><button data-cmd="spin">'+(spinning?'Pause rotation':'Rotate')+'</button><button data-cmd="closer">+</button></div>':''}
     <button class="tr big" data-cmd="caste">${troops[caste]} ↕</button>
     <section class="bc picker"><h1>${current.name}</h1>
     <div class="big dim">${current.description}</div>
