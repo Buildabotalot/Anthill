@@ -30,7 +30,7 @@ const paths={...base}
 function setup(job:Job,seed:number) {
   for(const [a,b] of [['g2','w2'],['w2','g2'],['p2','s2'],['s2','p2']])
     base[a]=job.apart?paths[a].filter(i=>i!==b):paths[a]
-  const s=newWorld(seed,job.players)
+  const s=newWorld(seed,job.players,8,0)
   if(s.players.every((p,i)=>p.home===job.homes[i]))return s
   // Move each seat to its corner and redo the first harvest to match.
   for(const id of ids){
