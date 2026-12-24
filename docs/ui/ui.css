@@ -23,3 +23,11 @@ b { font-weight: 600; } .dim { color: var(--dim); }
 .at { transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
 .score { display: flex; gap: 2em; justify-content: flex-end; } .score > div { min-width: 3.4em; } .score .n { font-size: 1.55em; font-weight: 600; line-height: 1.1; }
 .score .n::after { content: ''; display: block; height: 3px; margin-top: .18em; background: var(--c); }
+/* Bird's-eye view. Land is painted in the owner's color, so numbers stay white. */
+.map .n { font-size: 1.75em; font-weight: 600; position: relative; } .map .n i { position: absolute; left: 0; right: 0; bottom: 82%; font-size: .62em; font-style: normal; } .map .n.wild { color: rgb(255 255 255 / .72); font-size: 1.45em; }
+.map .pick::after { content: ''; position: absolute; left: 50%; top: 50%; width: 2.5em; height: 1.7em; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 1em #fff8; }
+.hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; } .hill .any svg { margin: 0 .05em; } .hill .any { margin: 0 .2em 0 .4em; }
+.steps { display: flex; justify-content: center; align-items: baseline; gap: 1.5em; font-size: 1.35em; color: rgb(255 255 255 / .62); } .steps b { color: #fff; font-size: 1.3em; } .steps .clock { color: #fff; margin-left: 1em; }
+.who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
+.keys { display: flex; justify-content: center; gap: 2em; margin-top: .35em; }
+.picker .row { justify-content: center; margin-top: .9em; color: rgb(255 255 255 / .66); } .picker .row > span { position: relative; } .picker .on { color: #fff; font-weight: 600; } .picker .taken { color: rgb(255 255 255 / .45); } .picker small { position: absolute; left: 0; right: 0; top: 2.15em; font-size: .62em; } .picker .keys { margin-top: 1.7em; }

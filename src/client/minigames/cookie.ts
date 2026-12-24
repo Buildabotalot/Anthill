@@ -5,19 +5,14 @@ import { HEX } from '../../sim/minigames/cookie.ts'
 export function cookieView(scene:T.Scene) {
   const b=new Batch(scene,640)
   const hex=new T.CylinderGeometry(HEX*.975,HEX*.94,.47,6)
-  const line=new T.Vector3()
-  return (s:Arena,camera:T.PerspectiveCamera)=>{
-    const cutouts=s.ants.filter(p=>p.layer>0&&p.lives&&!p.respawn).map(p=>{
-      line.set(p.x,p.height+.55,p.y)
-      return line.clone().lerp(camera.position,Math.max(0,-line.y/Math.max(.01,camera.position.y-line.y)))
-    })
+  return (s:Arena)=>{
     b.clear()
     s.tiles.forEach((t,i)=>{
       const age = t.breaks ? s.tick-t.breaks : -Infinity
-      if(age>20 || !t.layer&&cutouts.some(c=>Math.hypot(c.x-t.x,c.z-t.y)<1.35))return
+      if(age>20)return
       const off = age>0?age*age*.014:0
-      const y = -2*t.layer-off+(age>-36?.035*Math.sin(age*1.9):0)
-      const tint = t.layer ? ['#aa5830','#bb6837'] : ['#f6c16b','#f4b350']
+      const y = -2*t.layer-off+(age>=-20?.035*Math.sin(age*1.9):0)
+      const tint = ['#f6c16b','#f4b350']
       b.add(hex,t.breaks?'#ef7336':tint[i%2],t.x,y-.24,t.y,1,1,1,off*.5)
       if(!off){
         for(let j=0;j<2;j++) {
@@ -32,4 +27,4 @@ export function cookieView(scene:T.Scene) {
   }
 }
 
-export default {create:cookieView,verb:'Hop',elevation:.87,distance:23,at:-.76,levels:[0,-2]}
+export default {create:cookieView,verb:'Lunge',elevation:.87,distance:23,at:-.76,levels:[0]}

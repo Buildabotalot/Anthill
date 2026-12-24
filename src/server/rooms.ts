@@ -1,3 +1,5 @@
+import { isSpecies, roster, type Species } from '../sim/species.ts'
+import { release } from '../sim/physics.ts'
 import { randomBytes, randomInt } from 'node:crypto'
 import { apply, newWorld, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
@@ -5,7 +7,7 @@ import { fullRounds, quickRounds } from '../sim/board.ts'
 import { idle, stick } from '../sim/mini.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
-interface Seat { token:string; name:string; input:WalkInput; frame:number; sequence:number }
+interface Seat { fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
 interface Room {
   code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
   max:number; rounds:number; game:World|null; frame:number; empty:number
@@ -30,6 +32,12 @@ export class Rooms {
     if(!m||typeof m!=='object'||Array.isArray(m))return
     if(!p.code){
       let r:Room|undefined
+      if(m.type==='inspect'){
+        const room=this.rooms.get(m.code)
+        if(!room||room.game)return error(p,'Room unavailable')
+        p.send(JSON.stringify({available:this.publicSeats(room)}))
+        return
+      }
       const creating=m.type==='host'
       if(creating){
         if(this.rooms.size>=this.limit)return error(p,'All rooms are busy')
@@ -44,12 +52,19 @@ export class Rooms {
       if(!returning){
         if(r.game)return error(p,'This match is in progress')
         if(!Array.isArray(m.seats)||!m.seats.length||m.seats.length>r.max)return error(p,'Select a seat')
+        const chosen=new Set(Object.values(r.seats).map(seat=>seat.species))
         const selected=new Set<string>()
         for(const seat of m.seats){
           if(!seat||typeof seat.id!=='string'||!/^\d$/.test(seat.id)||+seat.id>=r.max||r.seats[seat.id]||selected.has(seat.id))return error(p,'Pick an open color')
+          if(seat.species!==undefined){
+            if(!isSpecies(seat.species)||chosen.has(seat.species))return error(p,'Choose a different species')
+            chosen.add(seat.species)
+          }
           selected.add(seat.id)
         }
-        for(const seat of m.seats)r.seats[seat.id]={token,name:name(seat.name),input:idle,frame:0,sequence:0}
+        const existing=r.seats
+        const keys=roster(r.max,Array.from({length:r.max},(_,i)=>existing[i]?.species??m.seats.find((s:{id:string})=>s.id===String(i))?.species))
+        for(const seat of m.seats)r.seats[seat.id]={token,species:keys[+seat.id],name:name(seat.name),input:idle,frame:0,sequence:0}
       }
       if(creating)this.rooms.set(r.code,r)
       p.code=r.code;p.token=token;r.peers.set(token,p)
@@ -60,7 +75,7 @@ export class Rooms {
     const r=this.rooms.get(p.code)
     if(!r||r.peers.get(p.token)!==p)return
     if(m.type==='start'&&!r.game&&p.token===r.host){
-      r.game=newWorld(this.seed(),r.max,r.rounds)
+      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species)
       this.publish(r)
       return
     }
@@ -73,6 +88,7 @@ export class Rooms {
       const v=m.value
       if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.max(Math.abs(v.x),Math.abs(v.y))<=1){
         seat.input={...stick(v.x,v.y,!!v.a),jump:!!v.jump,dash:!!v.dash}
+        seat.fast=m.fast===true
         seat.frame=r.frame
         if(Number.isSafeInteger(m.sequence)&&m.sequence>=0)seat.sequence=m.sequence
       }
@@ -84,17 +100,25 @@ export class Rooms {
     r.peers.delete(p.token)
     this.publish(r)
   }
-  publish(r:Room){
+  publicSeats(r:Room){
     const names=Array.from({length:r.max},(_,i)=>r.seats[i]?.name??'')
+    const species=roster(r.max,names.map((_,i)=>r.seats[i]?.species))
+    return {names,species}
+  }
+  publish(r:Room){
+    const {names,species}=this.publicSeats(r)
     const online=names.map((_,i)=>r.peers.has(r.seats[i]?.token))
     const ack=names.map((_,i)=>r.seats[i]?.sequence??0)
-    const message=JSON.stringify({names,online,ack,world:r.game,rounds:r.rounds,frame:r.frame})
+    const message=JSON.stringify({names,species,online,ack,world:r.game,rounds:r.rounds,frame:r.frame})
     for(const p of r.peers.values())p.send(message)
   }
   step(){
     for(const r of this.rooms.values()){
       if(!r.peers.size){
-        if(++r.empty>18000)this.rooms.delete(r.code)
+        if(++r.empty>18000){
+          if(r.game?.battle?.arena)release(r.game.battle.arena)
+          this.rooms.delete(r.code)
+        }
         continue
       }
       r.empty=0;r.frame++
@@ -106,6 +130,9 @@ export class Rooms {
         inputs[id]=r.frame-seat.frame<12?seat.input:idle
       }
       update(r.game,humans,inputs)
+      const fast=humans.some(id=>r.seats[id].fast&&r.frame-r.seats[id].frame<12)
+      for(let i=0;i<6&&fast&&!humans.includes(r.game.active)&&!r.game.battle&&!r.game.winner;i++)
+        update(r.game,humans)
       if(r.frame%3===0||r.game.winner)this.publish(r)
     }
   }

@@ -34,3 +34,64 @@ test('rooms bind seats to a client, reject spoofed actions, restore seats and fi
   }
   assert.ok(s.winner)
 })
+
+test('an abandoned duel retains physics for reconnects and frees its world on expiry',async t=>{
+  const {default:R}=await import('@dimforge/rapier3d-deterministic-compat')
+  const {games}=await import('../src/sim/games.ts')
+  const {stepDuel}=await import('../src/sim/mini.ts')
+  const free=t.mock.method(R.World.prototype,'free')
+  const hub=new Rooms(),client=peer(()=>{})
+  hub.receive(client,JSON.stringify({type:'host',max:2,rounds:5,seats:[{id:'0',name:'A'}]}))
+  hub.receive(client,JSON.stringify({type:'start'}))
+  const room=hub.rooms.get(client.code)!
+  const arena=games.sumo.init(['0','1'].map(id=>({id,lives:5,speed:1,power:1,shield:0})),10)
+  stepDuel(games.sumo,arena,{})
+  room.game!.phase='duel'
+  room.game!.battle={game:'sumo',arena,to:'',armies:[]}
+  hub.disconnect(client)
+  room.empty=17999
+  hub.step()
+  assert.equal(free.mock.callCount(),0)
+  hub.step()
+  assert.equal(free.mock.callCount(),1)
+  assert.equal(hub.rooms.size,0)
+})
+test('lobby reveals available species without tokens and assigns unique species to bots',()=>{
+  const hub=new Rooms()
+  const messages:string[]=[]
+  const host=peer(()=>{}),guest=peer(text=>messages.push(text))
+  hub.receive(host,JSON.stringify({type:'host',max:4,rounds:8,seats:[{id:'0',species:'weaver'}]}))
+  hub.receive(guest,JSON.stringify({type:'inspect',code:host.code}))
+  assert.equal(JSON.parse(messages.at(-1)!).available.species[0],'weaver')
+  assert.ok(!messages.at(-1)!.includes(host.token))
+  for(const species of ['weaver','wild','fire']){
+    hub.receive(guest,JSON.stringify({type:'join',code:host.code,seats:[{id:'1',species}]}))
+    assert.equal(!!guest.code,species==='fire')
+  }
+  hub.receive(host,JSON.stringify({type:'start'}))
+  const all=hub.rooms.get(host.code)!.game!.players.map(p=>p.species)
+  assert.deepEqual(all.slice(0,2),['weaver','fire'])
+  assert.equal(new Set(all).size,4)
+})
+
+test('holding fast-forward shortens only bot planning in a room',()=>{
+  const hub=new Rooms(),host=peer(()=>{})
+  hub.seed=()=>1
+  const send=(m:object)=>hub.receive(host,JSON.stringify(m))
+  send({type:'host',max:4,rounds:8,seats:[{id:'0',name:'Red'}]})
+  send({type:'start'})
+  const s=hub.rooms.get(host.code)!.game!
+  assert.equal(s.active,'0')
+  send({type:'input',id:'0',fast:true,value:{x:0,y:0,a:false}})
+  hub.step()
+  assert.equal(s.intro,59)
+  send({type:'action',id:'0',turn:1,phase:'harvest',action:{type:'autoPlace'}})
+  send({type:'action',id:'0',turn:1,phase:'build',action:{type:'pass'}})
+  assert.notEqual(s.active,'0')
+  hub.step()
+  assert.equal(s.intro,53)
+  for(let i=0;i<12;i++)hub.step()
+  const time=s.remaining
+  hub.step()
+  assert.equal(s.remaining,time-1)
+})

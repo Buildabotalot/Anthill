@@ -3,14 +3,25 @@ export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
 const taps = new Set<string>()
+const blocked=new Set<number>()
+// An intro press must be released before it can count as a new action.
+export function beginDuel(seats:number[]){
+  blocked.clear()
+  taps.clear()
+  for(const d of seats)if(d&&device(d).a)blocked.add(d)
+}
 addEventListener('keydown', e => {
   if ((e.target as HTMLElement).matches('input,select')) return
   if(e.code==='Space' || e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
   if(!e.repeat)taps.add(e.code)
 })
-addEventListener('keyup',e=>keys.delete(e.code))
-addEventListener('blur',()=>{keys.clear();taps.clear()})
+addEventListener('keyup',e=>{
+  keys.delete(e.code)
+  if(e.code==='Space')blocked.delete(1)
+  if(e.code==='Enter')blocked.delete(2)
+})
+addEventListener('blur',()=>{keys.clear();taps.clear();blocked.clear()})
 export function device(which:number):Input {
   if(which<3) {
     const [l,r,u,d,a]=which===1?['KeyA','KeyD','KeyW','KeyS','Space']:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter']
@@ -28,7 +39,8 @@ export function inputs(seats:number[]){
   const values:Record<string,Input>={}
   seats.forEach((d,i)=>{if(d){
     const {x,y,a}=device(d)
-    values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a)
+    if(!a)blocked.delete(d)
+    values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a&&!blocked.has(d))
   }})
   return values
 }
@@ -36,54 +48,104 @@ export function inputs(seats:number[]){
 export let yaw=0
 export function resetYaw(angle:number){yaw=angle}
 export function rotate(delta:number){yaw+=delta}
-export function walkInputs(seats:number[],follow:string) {
+export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
   seats.forEach((d,i)=>{
     if(!d)return
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
-    const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:keys.has(code)
-    if(String(i)===follow){
+    const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:taps.delete(code)||keys.has(code)
+    if(!overhead&&String(i)===follow){
       const axis=pad?.axes[2]??0
       yaw-=.046*(Math.abs(axis)>.18?axis:Number(keys.has('KeyE'))-Number(keys.has('KeyQ')))
     }
     const v=device(d)
-    out[i]={x:v.x*Math.cos(yaw)+v.y*Math.sin(yaw),y:v.y*Math.cos(yaw)-v.x*Math.sin(yaw),a:v.a,
+    const heading=overhead?0:yaw
+    out[i]={x:v.x*Math.cos(heading)+v.y*Math.sin(heading),y:v.y*Math.cos(heading)-v.x*Math.sin(heading),a:v.a,
       jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
   return out
 }
-export function onNavigate(enabled:()=>boolean){
-  let focus='',last=0
-  function key(dir:string){
-    const choices=[...document.querySelectorAll<HTMLElement>('button:not(:disabled),select:not(:disabled),a')]
-    if(!choices.length)return
-    let i=choices.findIndex(e=>e===document.activeElement||focus&&focus===e.outerHTML)
-    if(dir==='enter'&&i>=0){
-      const el=choices[i]
-      if(el instanceof HTMLSelectElement){
-        el.selectedIndex=(el.selectedIndex+1)%el.options.length
-        el.dispatchEvent(new Event('change',{bubbles:true}))
-      }else el.click()
+type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'roam'
+export const held=(code:string)=>keys.has(code)
+export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)=>boolean){
+  let focus='',screen='',heldPad='',repeat=0
+  const id=(el:HTMLElement)=>el.dataset.cmd||el.dataset.game||el.id||el.getAttribute('href')||''
+  const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')]
+    .filter(el=>el.offsetWidth&&el.offsetHeight)
+  function select(el:HTMLElement){
+    const old=document.querySelector('.picked')
+    if(old!==el){old?.classList.remove('picked');el.classList.add('picked')}
+    if(old!==el&&el.closest('.nearby'))el.scrollIntoView({block:'nearest'})
+    focus=id(el)
+  }
+  function sync(){
+    const key=document.body.dataset.screen+'-'+(document.querySelector('main')?.dataset.step??'')
+    if(key!==screen){screen=key;focus=''}
+    const list=controls()
+    const current=list.find(e=>focus&&id(e)===focus)??list.find(e=>e.matches('[data-main]'))??
+      list.find(e=>e.matches('.post.valid,.primary'))??list[0]
+    if(current)select(current)
+    return current
+  }
+  function key(dir:Direction){
+    const el=enabled()?sync():null
+    if(handle(dir,el?id(el):'')||!el)return
+    if(dir==='enter'){
+      if(el instanceof HTMLInputElement)el.focus()
+      else el.click()
       return
     }
-    i=i<0?0:(i+(dir==='back'?-1:1)+choices.length)%choices.length
-    choices[i].focus();focus=choices[i].outerHTML
-  }
-  addEventListener('keydown',e=>{
-    if(!enabled()||(e.target as HTMLElement).matches('input,select'))return
-    if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Enter','Space'].includes(e.code)){
-      e.preventDefault()
-      key(['Enter','Space'].includes(e.code)?'enter':['ArrowUp','ArrowLeft'].includes(e.code)?'back':'forward')
+    const dx=Number(dir==='right')-Number(dir==='left'),dy=Number(dir==='down')-Number(dir==='up')
+    if(!dx&&!dy)return
+    const box=el.getBoundingClientRect()
+    let best=Infinity,target:HTMLElement|undefined
+    for(const other of controls()){
+      if(other===el)continue
+      const r=other.getBoundingClientRect()
+      const x=r.x-box.x+(r.width-box.width)/2,y=r.y-box.y+(r.height-box.height)/2
+      const along=x*dx+y*dy,cross=Math.abs(x*dy-y*dx)
+      if(along<4)continue
+      const score=along+cross*2+cross*cross/along
+      if(score<best){best=score;target=other}
     }
+    if(target)select(target)
+  }
+  addEventListener('pointermove',e=>{
+    if(!enabled()||!(e.movementX||e.movementY))return
+    const el=(e.target as HTMLElement).closest<HTMLElement>('button:enabled,a,input')
+    if(el)select(el)
+  })
+  const codes:Record<string,Direction>={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',
+    ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Escape:'back',Enter:'enter',KeyV:'view',KeyN:'next',Tab:'roam'}
+  addEventListener('keydown',e=>{
+    const target=e.target as HTMLElement
+    if(target.matches('input')){
+      if(e.code==='Enter'||e.code==='Escape'){e.preventDefault();target.blur()}
+      return
+    }
+    const dir=codes[e.code]
+    if(!dir||e.metaKey||e.ctrlKey||e.altKey)return
+    if(enabled()||dir==='back'||dir==='roam')e.preventDefault()
+    if(!e.repeat||['up','down','left','right'].includes(dir))key(dir)
   })
   return (now:number)=>{
-    if(!enabled()||now-last<215)return
+    if(enabled())sync()
+    let dir:Direction|undefined
     for(const pad of navigator.getGamepads?.()??[]){
       if(!pad)continue
       const v=device(pad.index+3)
-      if(v.a||Math.max(Math.abs(v.x),Math.abs(v.y))>.55){
-        key(v.a?'enter':v.x+v.y<0?'back':'forward');last=now;break
-      }
+      if(pad.buttons[5]?.pressed)dir='roam'
+      else if(pad.buttons[3]?.pressed)dir='view'
+      else if(pad.buttons[9]?.pressed||pad.buttons[1]?.pressed&&document.body.dataset.screen!=='walk')dir='back'
+      else if(v.a)dir='enter'
+      else if(Math.max(Math.abs(v.x),Math.abs(v.y))>.55)
+        dir=Math.abs(v.x)>Math.abs(v.y)?v.x<0?'left':'right':v.y<0?'up':'down'
+      if(dir)break
     }
+    if(dir&&(dir!==heldPad||now>=repeat&&['up','down','left','right'].includes(dir))){
+      repeat=now+(dir===heldPad?165:340)
+      key(dir)
+    }
+    heldPad=dir??''
   }
 }

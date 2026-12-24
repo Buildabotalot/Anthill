@@ -2,8 +2,9 @@ import { HZ, random } from '../random.ts'
 import { physics, type Course } from '../physics.ts'
 import { alive, arena, noise, over, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 
-const course:Course={speed:5.9,button:'dash',edgeTicks:24,levels:[0],outBelow:3.45,
-  solid:(s,p)=>p.x*p.x+p.y*p.y<=s.radius*s.radius
+const course:Course={speed:5.9,button:'dash',dashSpeed:15,bounce:.3,minImpact:3.5,edgeTicks:24,levels:[0],outBelow:3.45,
+  solid:(s,x,y)=>x*x+y*y<=s.radius*s.radius,
+  pastReach:(s,p)=>Math.hypot(p.x,p.y)>s.radius+.6
 }
 export const sumo: MiniGame<Arena> = {
   id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30,
@@ -11,7 +12,8 @@ export const sumo: MiniGame<Arena> = {
   init: (fighters, seed) => arena(fighters, seed, 7),
   step(s, inputs) {
     startTick(s)
-    s.radius = 7 - 4.75 * s.tick / (30 * HZ)
+    const progress=s.tick/(30*HZ)
+    s.radius=7-4.75*progress*(1.35-.35*progress)
     for (const p of s.ants) {
       if (!p.lives) continue
       if (p.respawn) {
@@ -33,9 +35,13 @@ export const sumo: MiniGame<Arena> = {
       const dist = (q.x-p.x)**2 + (q.y-p.y)**2
       if (dist < d2) { d2 = dist; target = q }
     }
+    // Circle while reading the opening, then close on a rival.
+    if(s.tick<120)return stick(-p.y-p.x*.16,p.x-p.y*.16)
     if (!target || Math.hypot(p.x,p.y) > s.radius*0.83) return stick(-p.x,-p.y)
     const dx = target.x-p.x, dy = target.y-p.y
-    const risky=target.lives-p.lives>=2
+    const risky=target.lives>p.lives
+    // Intangible respawns would dash straight through a rival and off the rim.
+    if(p.safe && Math.hypot(target.vx,target.vy)<.12 && Math.hypot(target.x,target.y)<s.radius*.36)return stick(-p.y,p.x)
     const drift = (noise(s,p,26)-0.5)*(risky?.8:1.2)
     return stick(dx+dy*drift, dy-dx*drift, !p.cooldown && d2 < 16 && noise(s,p,14,91) < (risky?.68:.48))
   }

@@ -8,7 +8,9 @@ export const props=[
   {kind:'bucket',x:23,z:3,r:2.2,h:4.7},
   {kind:'stump',x:-23,z:1,r:2.55,h:4.2}
 ]
-export const profile=[[0,3.8],[1.32,3.8],[2.45,2.4],[4.1,2.4],[5.3,1],[6.8,1],[7.9,0]]
+const level=(name:string)=>spots[ids.find(i=>spots[i].level===name)!].y
+const crown=level('crown'),slope=level('slope'),foot=level('foot')
+export const profile=[[0,crown],[1.32,crown],[2.45,slope],[4.1,slope],[5.3,foot],[6.8,foot],[7.9,0]]
 export function ground(x:number,z:number){
   x/=scale;z/=scale
   for(const v of props){
@@ -28,7 +30,7 @@ export interface WalkInput extends Input { jump?:boolean; dash?:boolean; yaw?:nu
 export function champion(home:string) {
   const start=spots[home+'1']
   return {x:start.x*scale,z:start.z*scale,y:start.y*scale,vx:0,vz:0,vy:0,facing:Math.PI,walk:0,
-    dash:0,cool:0,jumping:false,gather:0,from:'',count:0,route:[] as string[],crumbs:0,trades:0}
+    dash:0,cool:0,jumping:false,gather:0,from:'',count:0,trail:[] as [number,number][],route:[] as string[],crumbs:0,trades:0}
 }
 export type Champion=ReturnType<typeof champion>
 export function crumb(seed:number){
@@ -38,7 +40,37 @@ export function crumb(seed:number){
 export function standing(p:Champion) {
   return ids.find(i=>Math.hypot(p.x-spots[i].x*scale,p.z-spots[i].z*scale)<5.6)??''
 }
+// A distance-sampled route keeps followers moving around corners even when
+// their leader stops or turns. Only a short stretch is needed in snapshots.
+const spacing=2.52
+function record(p:Champion){
+  if(!p.count){p.trail.length=0;return}
+  const tip=p.trail[0]
+  if(!tip||Math.hypot(tip[0]-p.x,tip[1]-p.z)>.64)p.trail.unshift([p.x,p.z])
+  if(p.trail.length>p.count*4+2)p.trail.length=p.count*4+2
+}
+export function followers(p:Champion){
+  const result:{x:number;z:number;facing:number}[]=[]
+  let x=p.x,z=p.z,angle=p.facing,remaining=spacing
+  for(const [tx,tz] of p.trail){
+    const dx=x-tx,dz=z-tz,d=Math.hypot(dx,dz)
+    if(d<.001)continue
+    angle=Math.atan2(dx,dz)
+    while(remaining<=d){
+      result.push({x:x-dx*remaining/d,z:z-dz*remaining/d,facing:angle})
+      if(result.length===p.count)return result
+      remaining+=spacing
+    }
+    remaining-=d;x=tx;z=tz
+  }
+  while(result.length<p.count){
+    result.push({x:x-remaining*Math.sin(angle),z:z-remaining*Math.cos(angle),facing:angle})
+    remaining+=spacing
+  }
+  return result
+}
 export function walk(p:Champion,input:WalkInput) {
+  record(p)
   const target=spots[p.route[0]]
   let {x,y:z}=stick(input.x,input.y)
   if(target){
@@ -49,7 +81,7 @@ export function walk(p:Champion,input:WalkInput) {
   }
   if(p.cool)p.cool--
   if(p.dash)p.dash--
-  if(input.dash&&!p.cool){p.dash=11;p.cool=54}
+  if(input.dash&&!p.cool){if(x||z)p.facing=Math.atan2(x,z);p.dash=11;p.cool=54}
   if(p.dash){x=Math.sin(p.facing);z=Math.cos(p.facing)}
   const top=p.dash?35:14
   const ax=x*top-p.vx,az=z*top-p.vz

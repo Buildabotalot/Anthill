@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
 import { DT } from '../src/sim/random.ts'
-import { stepDuel } from '../src/sim/mini.ts'
+import { rollPose } from '../src/client/roll.ts'
+import { release } from '../src/sim/physics.ts'
+import { rollTicks, stepDuel } from '../src/sim/mini.ts'
 import { under } from '../src/sim/minigames/cookie.ts'
 const entrants = Array.from({length:4}, (_,i) => ({
   id: String(i), lives: 5, speed: 1, power: 1, shield: 0, defender:i===1
@@ -37,26 +39,31 @@ test('sumo dash, cooldown, ring loss and one second recovery', () => {
   assert.equal(g.result(s).health[0],0.8)
   assert.equal(g.result(s).ranking[0],'1')
 })
-test('cookie cracks for 36 ticks, drops through both layers and respawns on safe ground', () => {
+test('cookie holds for 3.5 seconds, then cracks, loses its rim and respawns grounded ants', () => {
   const g=games.cookie, s=g.init(entrants,10), p=s.ants[0]
+  assert.ok(s.tiles.every(t=>t.layer===0))
+  for(let i=0;i<190;i++)g.step(s,{},DT)
+  assert.equal(under(s,p.x,p.y,0)?.breaks,210)
+  for(let i=0;i<19;i++)g.step(s,{},DT)
+  assert.ok(s.tiles.every(t=>!t.breaks||t.breaks>s.tick))
   g.step(s,{},DT)
-  assert.equal(under(s,p.x,p.y,0)?.breaks,37)
-  for(let i=0;i<35;i++)g.step(s,{},DT)
-  assert.equal(p.layer,0)
-  g.step(s,{},DT)
-  for(let i=0;i<9;i++)g.step(s,{},DT)
-  assert.equal(p.layer,1)
-  while(!p.respawn && s.tick<180)g.step(s,{},DT)
+  assert.equal(under(s,p.x,p.y,0),undefined)
+  while(!p.respawn && s.tick<300)g.step(s,{},DT)
   assert.equal(p.lives,4)
+  assert.equal(s.tiles.filter(t=>t.breaks===260).length,30)
   for(let i=0;i<60;i++)g.step(s,{},DT)
+  assert.equal(p.respawn,0)
   assert.ok(under(s,p.x,p.y,p.layer))
+  release(s)
 })
-test('cookie hop clears a collapsing hex',()=>{
+test('cookie lunge clears a collapsing hex in the requested direction',()=>{
   const g=games.cookie, s=g.init(entrants,11), p=s.ants[0]
-  for(let i=0;i<35;i++)g.step(s,{},DT)
+  for(let i=0;i<207;i++)g.step(s,{},DT)
+  g.step(s,{0:{x:1,y:0,a:true}},DT)
+  assert.ok(p.vx>8&&p.hop)
   for(let i=0;i<10;i++)g.step(s,{0:{x:1,y:0,a:true}},DT)
-  assert.equal(p.layer,0)
-  assert.ok(p.hop)
+  assert.ok(p.height>.4&&!p.falling)
+  release(s)
 })
 test('mass, impact speed and a glancing contact change physical momentum',()=>{
   function hit(mass:number,v:number,offset:number){
@@ -96,4 +103,61 @@ test('a tied cookie finish allows a final fall, with a hard 35 second limit',()=
   s.tick=2100
   assert.equal(g.over(s),true)
   assert.equal(g.result(s).ranking[0],'1')
+})
+
+test('a late rim recovery cannot steer through the cap, but an early one saves the ant',()=>{
+  for(const delay of [1,6]){
+    const g=games.sumo,s=g.init(entrants.slice(0,2),3),[p,q]=s.ants
+    p.x=5;p.y=q.y=0;q.x=-3
+    let past=0
+    for(let i=0;i<120&&p.lives===5;i++){
+      g.step(s,{0:{x:past<delay?1:-1,y:0,a:false}},DT)
+      if(p.x>s.radius)past++
+      if(!p.falling&&!p.respawn)assert.ok(p.x-s.radius<=.6)
+      if(p.falling&&p.height<-.1)assert.ok(p.x>=s.radius)
+      if(past&&!p.falling&&p.x<s.radius-.5)break
+    }
+    assert.equal(p.lives,delay===1?5:4)
+    release(s)
+  }
+})
+
+test('a repeated shove settles into contact instead of a sequence of bounces',()=>{
+  const s=games.sumo.init(entrants.slice(0,2),8),[a,b]=s.ants
+  a.x=-1.5;b.x=1.5;a.y=b.y=0
+  for(let i=0;i<180;i++){
+    games.sumo.step(s,{0:{x:1,y:0,a:false},1:{x:-1,y:0,a:false}},DT)
+    if(i>75){
+      assert.ok(Math.abs(b.x-a.x-1.3)<.05)
+      assert.equal(a.stun+b.stun,0)
+    }
+  }
+  release(s)
+})
+
+test('a direct cookie landing separates the two ants and returns both to the floor',()=>{
+  const s=games.cookie.init(entrants.slice(0,2),7),[a,b]=s.ants
+  a.x=a.y=b.x=b.y=0;a.height=1.4;a.vh=-4
+  for(const t of s.tiles)t.breaks=1e6
+  let bounced=false
+  for(let i=0;i<130;i++){
+    games.cookie.step(s,{},DT)
+    if(a.vh>1)bounced=true
+  }
+  assert.ok(bounced)
+  assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>1.2)
+  assert.ok(Math.abs(a.height)+Math.abs(b.height)<.05)
+  release(s)
+})
+
+test('a full tumble eases around the body center with no half-radian jumps',()=>{
+  let prev=0
+  for(let i=0;i<=rollTicks;i++){
+    const pose=rollPose(i,1)
+    const change=Math.atan2(Math.sin(pose.angle-prev),Math.cos(pose.angle-prev))
+    assert.ok(change>=-1e-8&&change<.5)
+    assert.ok(pose.y+.46*Math.cos(pose.angle)>=.459)
+    if(i===rollTicks/2)assert.equal(pose.angle,Math.PI)
+    prev=pose.angle
+  }
 })

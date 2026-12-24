@@ -1,4 +1,4 @@
-// Five screens drawn over the real game scene. Open /docs/ui/?s=title, lobby, walk, battle or duel.
+// Seven screens drawn over the real game scene. Open /docs/ui/?s=title, pick, lobby, walk, map, battle or duel.
 import '@fontsource/barlow-semi-condensed/400.css'
 import '@fontsource/barlow-semi-condensed/500.css'
 import '@fontsource/barlow-semi-condensed/600.css'
@@ -10,7 +10,8 @@ import { ant } from '../../src/client/ant.ts'
 import { ball, Batch, box, meadow, pebble, sceneBase, tube } from '../../src/client/art.ts'
 import { drawYard, yardScene } from '../../src/client/yard.ts' // yard.ts needs: export const yardScene = scene
 import { sumoView } from '../../src/client/minigames/sumo.ts'
-import { spots } from '../../src/sim/board.ts'
+import { hills, ids, links, spots } from '../../src/sim/board.ts'
+import { ground as height, scale } from '../../src/sim/walk.ts'
 import { newWorld } from '../../src/sim/world.ts'
 import { random } from '../../src/sim/random.ts'
 
@@ -43,7 +44,48 @@ function place(x: number, y: number, z: number, html: string) { const v = new T.
 const soil = async (name: string, repeat: number) => { const m = new T.MeshStandardMaterial(), load = async (f: string) => { const x = await new T.TextureLoader().loadAsync(`/textures/${name}/${f}.jpg`); x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(repeat, repeat); x.anisotropy = 8; return x }; [m.map, m.normalMap, m.roughnessMap] = await Promise.all(['color', 'normal', 'roughness'].map(load)); m.map!.colorSpace = T.SRGBColorSpace; m.normalScale.set(1.6, 1.6); return m }
 function stage() { const { scene, sun } = sceneBase(); scene.background = new T.Color('#e9cf9c'); scene.fog = new T.FogExp2('#e9cf9c', .021); sun.position.set(-16, 17, -9); const g = new T.Group(); meadow(g); scene.add(g); look(scene); return { scene, ground: g } }
 
-if (which === 'title' || which === 'walk') {
+if (which === 'map') {
+  // A game in round 4: every colony has moved, two hills are shared and one is still wild.
+  const s = newWorld(16), hold: Record<string, [string, string]> = {
+    p1: ['0', '6'], p2: ['0', '3'], p3: ['0', '2'], p4: ['0', '1'], p5: ['0', '1'], p6: ['0', '4'], c2: ['0', '5'], g1: ['1', '4'], g2: ['1', '2'], g3: ['1', '3'], g4: ['1', '1'], g5: ['1', '2'], g6: ['1', '5'], c1: ['1', '3'], c5: ['1', '2'],
+    s1: ['2', '3'], s2: ['2', '4'], s3: ['2', '2'], s4: ['2', '1'], s5: ['2', '1'], s6: ['2', '3'], b2: ['2', '4'], b6: ['2', '2'], b7: ['2', '6'], w1: ['3', '2'], w2: ['3', '5'], w3: ['3', '3'], w4: ['3', '1'], w5: ['3', '1'], w6: ['3', '4'], b1: ['3', '3'],
+  }
+  for (const i of ids) { const [owner, n] = hold[i] ?? ['', '']; if (n) s.posts[i] = { ...s.posts[i], owner, troops: Array(+n).fill(0) } }
+  drawYard(s, .4)
+  // Paint each colony's land: a soft patch on every spot, and a band along every path between two of its spots.
+  const paint = (g: T.BufferGeometry, c: string, o: number) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, toneMapped: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); yardScene.add(m) }
+  const y = (x: number, z: number) => height(x * scale, z * scale) / scale + .05
+  const drape = (g: T.BufferGeometry) => { const p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setY(i, y(p.getX(i), p.getZ(i))); return g }
+  for (const i of ids) if (s.posts[i].owner) paint(drape(new T.RingGeometry(0, 1.25, 40, 5).rotateX(-Math.PI / 2).translate(spots[i].x, 0, spots[i].z)), colors[+s.posts[i].owner], .78)
+  for (const [i, j] of links) {
+    const a = spots[i], b = spots[j], o = s.posts[i].owner; if (!o || o !== s.posts[j].owner) continue
+    const d = Math.hypot(b.x - a.x, b.z - a.z), g = new T.PlaneGeometry(.62, Math.max(.1, d - 2.4), 3, Math.ceil(d * 5)).rotateX(-Math.PI / 2).rotateY(Math.atan2(b.x - a.x, b.z - a.z)).translate((a.x + b.x) / 2, 0, (a.z + b.z) / 2)
+    paint(drape(g), colors[+o], .6)
+  }
+  renderer.render(yardScene, camera)
+  const makes: Record<string, string> = { g: 'leaf', p: 'sugar', s: 'grit', w: 'sap' }, pick = 'c6'
+  const label = (h: string) => { const all = ids.filter(i => spots[i].hill === h), feet = all.filter(i => spots[i].level === 'foot').length, k = makes[h]; return `<b>${hills[h].name}</b> ${k ? icon[k] + feet : `<span class="any">${Object.values(icon).join('')}</span>` + feet}` }
+  const count = (id: string, f: (i: string) => number) => ids.filter(i => s.posts[i].owner === id).reduce((n, i) => n + f(i), 0)
+  const bag = [[4, 2, 0, 1], [0, 5, 1, 0], [1, 0, 3, 2], [2, 1, 0, 4]], names = ['You', 'Mia', 'Sam', 'Bot']
+  ui.className = 'map'
+  ui.innerHTML = `${ids.map(i => place(spots[i].x, spots[i].y + .1, spots[i].z, `<b class="n ${s.posts[i].owner ? '' : 'wild'} ${i === pick ? 'pick' : ''}">${spots[i].level === 'crown' ? '<i>♛</i>' : ''}${s.posts[i].troops.length}</b>`)).join('')}
+    ${Object.entries(hills).map(([k, h]) => place(h.x, .3, h.z + (h.z < 0 ? -6.7 : 4.9), `<div class="hill">${label(k)}</div>`)).join('')}
+    <div class="tl"><div class="big"><b>Your turn</b></div><div class="dim">Round 4 of 8</div></div>
+    <div class="tc steps"><span class="done">Harvest</span><span class="done">Build</span><b>March</b><span>Regroup</span><span class="clock">0:48</span></div>
+    <table class="tr who"><tr><td></td><td>Spots</td><td>Crowns</td><td>Ants</td>${Object.values(icon).map(v => `<td>${v}</td>`).join('')}</tr>
+      ${names.map((n, i) => `<tr class="${i ? '' : 'on'}" style="--c:${colors[i]}"><td><u></u>${n}</td><td>${count(String(i), () => 1)}</td><td>${count(String(i), k => +(spots[k].level === 'crown'))}</td><td>${count(String(i), k => s.posts[k].troops.length)}</td>${bag[i].map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="bc"><div class="big"><b>March 4 ants up Compost Heap</b></div><div class="dim keys"><span>Arrows pick a spot</span><span>Enter to march</span><span>N next step</span><span>V change view</span></div></div>`
+} else if (which === 'pick') {
+  const { scene, ground } = stage(), b = new Batch(scene, 1600)
+  const dirt = new T.Mesh(new T.CircleGeometry(16, 90), await soil('soil', 5)); dirt.rotation.x = -Math.PI / 2; dirt.position.y = -.02; dirt.receiveShadow = true; scene.add(dirt)
+  const all = [['fire', 'Fire ant'], ['bullet', 'Bullet ant'], ['blue', 'Steel blue ant'], ['honeypot', 'Honeypot ant'], ['weaver', 'Weaver ant'], ['silver', 'Silver ant']], at = 1
+  ant(b, 'bullet', -.25, 0, 0, 1.05, .98, .5, '', true, 1.1); ant(b, 'fire', -4.6, 0, -2.8, 1.05, .9, .2, '', true, .4); ant(b, 'blue', 4.6, 0, -2.8, 1.05, .9, 1.4, '', true, 2)
+  ground.position.y = -.4; b.flush(); shot([0, 1.15, 6.6], [0, .28, 0], 40); renderer.render(scene, camera)
+  ui.innerHTML = `<div class="tl"><h2>Pick your ant</h2></div>
+    <div class="bc picker"><h1>${all[at][1]}</h1><div class="big dim">Big and armored, with one of the most painful stings of any insect.</div>
+      <div class="row big">${all.map(([, n], i) => `<span class="${i === at ? 'on' : i === 3 ? 'taken' : ''}">${n.replace(' ant', '')}${i === 3 ? '<small>Mia</small>' : ''}</span>`).join('')}</div>
+      <div class="dim keys"><span>Left and right to flip</span><span>Up and down for troop types</span><span>Enter to pick</span></div></div>`
+} else if (which === 'title' || which === 'walk') {
   const s = newWorld(16); const a = s.players[0].ant
   if (which === 'title') { Object.assign(a, { x: -9 * 6, z: -5 * 6, y: 0, facing: 2.35, count: 0, walk: .9 }) } else Object.assign(a, { x: a.x + 6, z: a.z + 21, facing: 2.5, count: 5, walk: 1.2 })
   drawYard(s, .4, '0', which === 'title' ? 0 : -.6); look(yardScene, .035)

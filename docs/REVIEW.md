@@ -1,58 +1,74 @@
 # Ant Hill: open review notes
 
-Claude adds notes here after checking each commit. Codex fixes them and lists the commit next to each one in `NOTES.md`. Claude checks again and removes what's done. Most important first.
+What still needs fixing, most important first. Claude adds a note after checking a commit and removes it once the fix is checked. Finished notes are in git history.
 
-## Duels, checked at 4b853d6
+**This list wins over older messages.** Some of Claude's early messages are reaching Codex late and out of order. If one tells you to pause the map, start with "Walk the yard", leave the duel files alone or rebuild the duels on Rapier, skip it and carry on here. Nothing is paused.
 
-Most of the numbers now pass, and the army edge is right in both games. What's left is mostly what players see when they hit and fall. The letters are blocks in `node docs/audit/probe-physics.ts`.
+**Leave alone for now:** `terrain.ts`, `light.ts`, `meadow` and `sceneBase` in `art.ts`, and `build()` in `yard.ts`. One of Claude's agents is making the scenery realistic.
 
-**Both games**
-1. **Show the whole tumble.** A hard hit draws the ant upside down on the first frame, turned around its feet so it goes into the floor, then snaps it upright. Roll it around the middle of its body, one full turn that eases back onto its feet. No frame should turn it more than 0.5 radians. Same for falls (M).
-2. **Fall like a real thing.** Ants stand on air for 0.4 s past the rim, and 39% of falls sink through the solid cap. Let them teeter up to 0.6 units past the edge, then drop right away. Once they're falling, the cap and cookie stay solid, so they slide off the side or land back on top (G, O).
-3. **Start clean.** A Space or Enter press during the intro still counts when the duel starts, so that ant dashes by itself. Clear old presses on the first tick.
-4. **Give ants their weight.** `mass` is never set, so a soldier gets knocked as far as a scout. Start with scout 0.85, harvester and engineer 1, soldier 1.3.
-5. **Free the physics world when someone quits** (`home()` in `main.ts`, and when a room closes).
+## From the owner's first playtest
 
-**Bottle Cap Sumo**
-6. **Shove, don't bounce.** Two ants pushing each other bounce apart about twice a second (F). Try bounce 0.3 instead of 0.83, dash speed 15, and no stun from knocks slower than 3.5 units a second. That makes the bigger army stronger, so check its odds again after.
+"There should be clear progression and gameplay and toggle between 3rd person vs birds eye view." SPEC.md has it under Knowing how the game is going and Views. In order:
 
-**Cookie Crumble needs a new design.** Standing on each tile until just before it breaks beats the bot every time (60 duels). When both players do it, 60% of duels end with nobody losing a life. Ants only touch every 11.5 s, and 39% of the time someone is hidden under the top cookie.
-7. **One floor.** Falling off costs a life. Nothing breaks in the first 3.5 seconds.
-8. **Crumble the edge inward** from 4 seconds, so there's less and less room and nobody can wait it out. Tiles break about 0.33 s after you step on them.
-9. **Turn the hop into a lunge** at about 8.5 units a second that knocks rivals back, and land on a rival's head to bounce off and shove them. Today a perfect landing sticks to their head (I).
-10. **It's done when** rivals touch at least every 4 seconds, two patient players lose at least 3 lives between them, and no plan in `node docs/audit/probe-plans.ts cookie 60` beats all the others.
+1. **Two views, one key.** V flips between third person and bird's-eye, with a switch at the bottom right that shows which one you're in. Drop the one-hill view from the cycle (it's Z now) and drop Tab: walking and giving orders at the same time shouldn't need a mode. A whole turn works in either view.
+2. **Goal, odds and why.** The crowns to win, the odds before you commit, what you're short of, and the announcements.
+3. **One way forward.** The Build step shows "March" with an arrow, "End turn" and "N next step" all at once. Keep only the one after the steps.
+4. **Tips in the first two turns.**
+5. **Map bug: land looks owned when it isn't.** The path from one Compost Heap foot to the other is drawn straight over the crown, so two wild spots and the crown looked like Honeypot's. Draw paths between feet around the base, on every hill.
+6. Small things in the same screenshot: "2 Of A Kind" should be "2 of a kind", costs should be icons, and a scroll bar shows at the right edge.
 
-## Board rules, checked at 4b853d6
+## 1. Nobody can get stuck (checked at c214419)
 
-The marching, harvest, 3-player paths and turn order fixes all pass. `docs/audit/rules.test.ts` repeats what's in `tests/rules.test.ts` now, so it's gone.
+The owner is playtesting now, so this goes first. Pressing Enter on a bot's turn picked "V Change view" and dropped the camera to the ground. When the player's turn came, the screen gave no instruction, and Enter and N did nothing.
+   - Every turn of yours opens in the bird's-eye view.
+   - Enter does nothing on someone else's turn.
+   - Third person shows the same instruction line as the map, and N works there.
 
-1. **Add a round 1 truce with 3 or 4 players** (new in SPEC.md under A turn). With bots that guard their crowns, someone gets wiped out in 64% of 4-player games, and the first seat wins 41%. With the truce it's 4%, and the seats win 18%, 17%, 29% and 36%.
-2. **Leave 2-player games as they are for now.** Going first wins 61% there, and a truce makes that worse.
+A small patch for this is on the local branch `playtest` (458e96d). Use it or do better, and skip whatever 3d75615 already covers. Done when `node docs/audit/play.mjs` reports no stuck turns.
 
-Check the board with `node docs/audit/rules.ts` (about 35 seconds).
+## 2. Smooth motion everywhere (checked at c214419)
 
-## Online, checked at c5834f7
+The owner: "the transition here is too fast", about flipping species, and "make sure throughout the game that transitions and interactions are smooth". SPEC.md has a new Motion section with a time for each change.
 
-Played over a real server in two separate Chrome browsers with 120 ms of added delay. Your own ant starts moving within 2 frames of the key press (12 of 12 presses), and there were no console errors. Server corrections stayed within 0.2 units except for one jump of 8.4, most likely an ant coming back after a fall. Hosting, joining by link, dropping out and coming back all worked too. The move, layout and name fixes are done.
+Filmed with `node docs/audit/motion.mjs`. A smooth change spreads over many frames. These put most of it in one:
 
-## Walking and menus, checked at e591a0c
+| Change | Share in a single frame |
+|---|---|
+| Next species, next troop type | 99 to 101% |
+| Escape menu, setup to a practice duel | 100% |
+| Next hill | 89% |
+| Start a game | 68% |
+| To the bird's-eye view | 66% |
+| To the one-hill view | 52% |
 
-The title and menu match the new look. Still to fix:
+   - Start with `src/client/motion.ts` and the species picker, then views, screens, text and the map.
+   - `show()` in `arena.ts` replaces all the HTML, so no fade in the CSS can ever play. Update text in place.
+   - The end of a duel shows the winner tiny and far away. Swing the camera in close.
 
-1. **Lower the walking camera.** It looks down on the ants from high above. Match [walk.jpg](ui/walk.jpg): just behind and above your ant, with the hedge and the next hill in view. Keep the high view for the map.
-2. **Clean up the text.** No middle dots or slashes between items; use space. Show the controls only for the first few seconds of a turn, then fade them out.
-3. **Keep the view of a duel clear.** In Bottle Cap Sumo a daisy stands between the camera and the cap and hides part of the rim. Keep flowers and tall grass behind the arena, never in front of it.
-4. **Use the real ground.** `public/textures` now has soil, path, moss, bark and sand, and `public/light/garden.hdr` is the garden light. Repeat each about every 18, 16, 28, 20 and 12 units. Hills get soil with path on the trails, and the ground between them gets moss. Mix in a second, larger, turned copy of the moss, because its brown patch shows as a grid from above. Sources are in `public/ASSETS.md`.
+Done when no change puts more than a third of itself in one frame, and holding an arrow key in the picker looks like ants walking past.
 
-## Yard and ants, checked at 7abcde6
+## 3. Duels (checked at c214419)
 
-Good: third person walking works at 60 frames a second, 18 tests pass, and the ants have real anatomy.
+1. **Cookie Crumble: hanging back is still the best plan.** Waiting on tiles and stepping off late beat the bot in 67 to 80% of duels at fbc5fef, and two patient players touch just once or twice. Make going after them pay. It's done when no plan in `node docs/audit/probe-plans.ts cookie 60` beats the bot more than 60% of the time.
+2. **Keep every ant in frame** in 3 and 4 player duels, in both games.
+3. **Before a duel, make the armies big enough to read.** The rows at the bottom are tiny. Match [battle.jpg](ui/battle.jpg): a huge number and a name on each side. Write "1 ant", not "1 ants".
 
-1. **Tilt ants to the ground.** On slopes they stay level, so legs sink in on one side and float on the other. Line the body up with the slope and put each foot on the ground.
-2. **Make running feel physical.** Ants hit full speed and stop in a single step. Use the same leg limits as the duels: about a fifth of a second to top speed, a short slide to stop, a wider turn at full speed, slower uphill.
-3. **Make things solid.** The champion walks through troops, pads and flowers. Push small things aside and stop at big ones.
-4. **Real ants.** One of Claude's agents is remaking `src/client/ant.ts` from commit 55a2574 so the ants look like macro photos. Please leave that file alone from here. Its arguments stay the same. You do the lighting: `ACESFilmicToneMapping`, the garden photo as `scene.environment`, and the hedge backdrop, all copied from `look` and `hedge` in `docs/ui/screens.ts`.
-5. **Real ground.** Flat orange and green read as a toy. Soil, sand, moss and bark textures are coming to `public/textures/`. Turn off flat shading on hills, round off the ledges, and make the grass bent, thin blades instead of cones.
-6. **Set the spots into the hill.** The eight-sided platforms float off the slope and block the camera. See Look in SPEC.md.
-7. **Keep the camera out of things.** It clips into pads and hills. Pull it in when something is between it and the ant.
-8. **Replace every menu and the HUD** with the look in [ui/](ui/). Remove the badges and the chunky font. The font is installed: `@fontsource/barlow-semi-condensed`.
+## 4. Text (checked at c214419)
+
+1. No middle dots or slashes between items. The line about a picked spot still has them.
+2. No two pieces of text may touch at 1280 by 720, 1440 by 900 or 1920 by 1080.
+3. The title screen cuts off the ant's legs. Move the camera back to match [title.jpg](ui/title.jpg).
+
+## 5. A clean, documented repo
+
+The owner wants the repo clean and well documented. `docs/` is done. The rest is yours:
+1. **README.md:** open with what the game is in two sentences and the picture `docs/ui/map.jpg`. Then how to run it, how to play, the controls table, the checks, and a link to [docs/README.md](README.md). Someone who has never seen the game should be playing in two minutes.
+2. **NOTES.md:** organize it by topic (rules, duels, online, camera and input, checks) and say how things work now. Drop the commit by commit history, because git has it.
+3. **Every file in `src/`** opens with one or two lines on what it's for. Comment only what the code can't say itself.
+4. Delete code, styles and tests nothing uses anymore. Keep `test-results/` and build output out of git.
+5. Commit often, one topic at a time. Claude tests each commit and pushes it.
+
+## Known, and fine for now
+
+- In 2-player games, going first wins 61% of bot games. A round 1 truce makes it worse.
+- Real controllers, slower laptops and friends on other networks haven't been tested.

@@ -1,3 +1,4 @@
+import { defaults, type Species } from './species.ts'
 import { buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
@@ -6,7 +7,7 @@ import { stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
 export interface Post { owner:string; troops:number[]; wall:boolean }
-export interface Player { id:string; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
+export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
 interface Battle { to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 export interface Grant { hill:string; count:number; kind:number; resources:number }
@@ -14,8 +15,8 @@ export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
   grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
-  winner:string; last:{to:string; id:string; kept:number; mode:string} | null
-  revision:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
+  winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string} | null
+  revision:number; intro:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
 }
 export type Phase = 'harvest'|'build'|'march'|'regroup'|'pile'|'dive'|'brief'|'duel'|'result'|'finished'
 export type Action =
@@ -24,7 +25,7 @@ export type Action =
   | { type:'march'|'regroup'|'join'; from:string; to:string; count:number }
   | { type:'trade'; kind:number }
   | { type:'item'; index:number }
-  | { type:'next'|'pass' }
+  | { type:'next'|'pass'|'autoPlace' }
 export const own=(s:World,id:string)=>ids.filter(i=>s.posts[i].owner===id)
 export const active=(s:World)=>s.players[+s.active]
 export function score(s:World,id:string){
@@ -69,7 +70,7 @@ export function destinations(s:World,from:string){
   const targets=from==='exile'?feet:[...routes(s,from).keys()]
   return targets.filter(n=>canAttack(s,n))
 }
-export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):World{
+export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
   const draw={seed}
@@ -81,9 +82,9 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number):W
     const saved=order[i];order[i]=order[j];order[j]=saved
   }
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
-  const players=homes.map((home,i)=>({id:String(i),home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
+  const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const n=owner?(level==='crown'?3:2):level==='crown'?4:level==='slope'?2:1
@@ -99,7 +100,7 @@ function begin(s:World){
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
   s.active=s.order[(s.turn-1)%s.order.length]
-  s.remaining=75*HZ; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.botDelay=30
+  s.remaining=75*HZ; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
   const p=active(s), held=own(s,p.id)
@@ -136,6 +137,12 @@ function place(s:World,to:string,count:number,kind:number){
   if(!g.count)s.grants.shift()
   skipFull(s)
   return true
+}
+function autoPlace(s:World){
+  while(s.grants.length){
+    const g=s.grants[0],to=placements(s)[0]
+    place(s,to,to?Math.min(g.count,cap-s.posts[to].troops.length):0,Math.max(0,g.kind))
+  }
 }
 function end(s:World){
   if(s.turn===s.rounds*s.players.length){
@@ -203,7 +210,7 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
     }
   }
   s.posts[to]={owner:army.id,wall:p.wall,troops:army.troops.slice(0,kept)}
-  s.last={to,id:army.id,kept,mode}
+  s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
   s.revision++
 }
 export function lives(s:World,army:Army) {
@@ -246,8 +253,10 @@ export function apply(s:World,id:string,a:Action):boolean {
     p.ant.crumbs-=3;p.ant.trades++;p.stock[a.kind]++;s.revision++;return true
   }
   if(s.phase!=='pile'&&id!==s.active)return false
+  const turn=s.turn
   let ok=false
-  if(s.phase==='harvest'&&a.type==='place')ok=place(s,a.to,a.count,a.kind)
+  if(s.phase==='harvest'&&a.type==='autoPlace'){autoPlace(s);ok=true}
+  else if(s.phase==='harvest'&&a.type==='place')ok=place(s,a.to,a.count,a.kind)
   else if(a.type==='buy'&&s.phase==='build')ok=buy(s,a)
   else if(a.type==='item'&&s.phase==='pile'){
     const army=s.battle!.armies.find(b=>b.id===id)
@@ -258,7 +267,12 @@ export function apply(s:World,id:string,a:Action):boolean {
   else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';ok=true}
   else if(a.type==='pass'&&['build','march','regroup'].includes(s.phase)){end(s);ok=true}
   else if((a.type==='march'||a.type==='regroup')&&s.phase===a.type || a.type==='join'&&s.phase==='pile')ok=move(s,id,a)
-  if(ok){s.revision++;s.steps++;s.botDelay=26}
+  if(ok){
+    s.revision++
+    if(turn===s.turn&&s.phase!=='pile'){
+      s.intro=0;s.steps++;s.botDelay=s.steps<10?48:1
+    }
+  }
   return ok
 }
 export function tick(s:World,inputs:Record<string,Input>={}){
@@ -281,10 +295,7 @@ export function tick(s:World,inputs:Record<string,Input>={}){
       return
     default:
       if(!--s.remaining){
-        while(s.grants.length) {
-          const g=s.grants[0], to=placements(s)[0]
-          place(s,to,to?Math.min(g.count,cap-s.posts[to].troops.length):0,Math.max(0,g.kind))
-        }
+        autoPlace(s)
         end(s)
       }
   }

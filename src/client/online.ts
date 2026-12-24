@@ -1,10 +1,11 @@
+import { pickAnt, picking } from './picker.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
 import { lobby } from './stage.ts'
-import { color, colony } from './art.ts'
+import { color, colony, lineup as speciesList, setLineup } from './art.ts'
 import { project } from './yard.ts'
 import { Prediction } from './prediction.ts'
 import { show } from './arena.ts'
-import { devices, inputs, walkInputs } from './input.ts'
+import { beginDuel, held, devices, inputs, walkInputs } from './input.ts'
 import { button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
 import type { WalkInput } from '../sim/walk.ts'
@@ -18,6 +19,25 @@ let applyWorld:(s:World,seats:number[])=>void
 let target:World|null=null,model:World|null=null
 const prediction=new Prediction()
 let previous=0
+let occupied:string[]=[]
+const draft:string[]=[]
+const address=()=>(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/rooms'
+function inspect(){
+  const ws=new WebSocket(address())
+  ws.onopen=()=>ws.send(JSON.stringify({type:'inspect',code}))
+  ws.onmessage=e=>{
+    const data=JSON.parse(e.data)
+    ws.onclose=null;ws.close()
+    if(data.error){form(data.error);return}
+    occupied=data.available.names
+    max=occupied.length
+    setLineup(data.available.species)
+    const open=occupied.findIndex(n=>!n)
+    assignments=occupied.map((_,i)=>Number(i===open))
+    form(open<0?'All seats are taken.':'')
+  }
+  ws.onclose=()=>form('Room server unavailable.')
+}
 const pending:Record<string,WalkInput>={}
 function send(data:unknown){
   if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))
@@ -31,18 +51,25 @@ export function enterRoom(seats:number[],count:number,length:number,receive:type
     const info=JSON.parse(saved)
     assignments=info.devices
     connect(info.token)
-  }else form()
+  }else if(code)inspect()
+  else form()
 }
 function lineup(count:number,slot:(i:number)=>string){
   lobby(count)
   return Array.from({length:count},(_,i)=>`<div class="at room-seat" style="${project((i-(count-1)/2)*2.6,-1.06,.4)}">
-    <b class="big" style="color:${color(String(i))}">${colony[i]}</b>${slot(i)}</div>`).join('')
+    <button class="species" data-cmd="speciesSeat-${i}" style="color:${color(String(i))}" ${occupied[i]||socket?.readyState===WebSocket.OPEN?'disabled':''}>${colony[i]}</button>${slot(i)}</div>`).join('')
+}
+function rememberNames(){
+  for(let i=0;i<max;i++){
+    const field=document.querySelector<HTMLInputElement>('#name'+i)
+    if(field)draft[i]=field.value
+  }
 }
 function form(note=''){
-  const names=assignments.map((_,i)=>document.querySelector<HTMLInputElement>('#name'+i)?.value??'')
+  rememberNames()
   show('online',`<div class="tl"><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
     <a class="big" href="/">Back</a></div>
-    ${lineup(max,i=>`<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(names[i])}">
+    ${lineup(max,i=>occupied[i]?'<div>'+escape(occupied[i])+'</div>':`<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(draft[i]??'')}">
       ${button('device-'+i,assignments[i]?devices[assignments[i]]:'Open')}`)}
     ${invite?'':`<div class="tr stack big">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}</div>`}
     <div class="bl big room-help">${escape(note)||'Choose controls for each local player. Leave open seats for friends or bots.'}</div>
@@ -56,14 +83,14 @@ function waiting(){
     <h2 class="br">${host?button('launch','Start','primary'):'Waiting for host'}</h2>`)
 }
 addEventListener('resize',()=>{
-  if(!setup)return
+  if(!setup||picking())return
   if(document.body.dataset.screen==='room')waiting()
   else form()
 })
 function connect(token=''){
   if(socket){socket.onclose=null;socket.close()}
-  const ws=socket=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/rooms')
-  const seats=assignments.flatMap((d,i)=>d?[{id:String(i),name:document.querySelector<HTMLInputElement>('#name'+i)?.value||colony[i]}]:[])
+  const ws=socket=new WebSocket(address())
+  const seats=assignments.flatMap((d,i)=>d?[{id:String(i),species:speciesList[i],name:document.querySelector<HTMLInputElement>('#name'+i)?.value||colony[i]}]:[])
   ws.onopen=()=>send({type:code?'join':'host',code,token,seats,rounds,max})
   ws.onmessage=e=>{
     const data=JSON.parse(e.data)
@@ -78,9 +105,14 @@ function connect(token=''){
       history.replaceState(null,'','/?room='+code)
       return
     }
+    setLineup(data.species)
     view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]?'':' Bot'):'')
     if(data.world){
       const incoming:World=data.world
+      if(incoming.phase==='duel'&&model?.phase!=='duel'){
+        beginDuel(assignments)
+        for(const id of ids)delete pending[id]
+      }
       if(model?.turn===incoming.turn&&model?.phase===incoming.phase){
         incoming.players.forEach((p,i)=>{
           const a=model!.players[i].ant
@@ -103,13 +135,27 @@ function connect(token=''){
     waiting()
   }
   ws.onclose=()=>{
+    prediction.reset()
     if(code&&localStorage.getItem('ant-room-'+code)){
       setTimeout(()=>connect(JSON.parse(localStorage.getItem('ant-room-'+code)!).token),1200)
     }else form('Room server unavailable. Start it with npm start.')
   }
 }
 export function roomCommand(cmd:string){
-  if(cmd.startsWith('device-')){
+  if(cmd.startsWith('speciesSeat-')){
+    const i=Number(cmd.split('-')[1])
+    rememberNames()
+    const busy=Object.fromEntries(speciesList.slice(0,max).flatMap((key,j)=>j!==i&&(occupied[j]||assignments[j])?
+      [[key,escape(occupied[j]||draft[j]||devices[assignments[j]])]]:[]))
+    pickAnt(speciesList[i],busy,key=>{
+      if(key){
+        const keys=speciesList.slice(),old=keys.indexOf(key)
+        if(old!==-1)keys[old]=keys[i]
+        keys[i]=key;setLineup(keys)
+      }
+      form()
+    })
+  }else if(cmd.startsWith('device-')){
     const i=Number(cmd.slice(7))
     do assignments[i]=(assignments[i]+1)%devices.length
     while(assignments[i]&&assignments.indexOf(assignments[i])!==assignments.lastIndexOf(assignments[i]))
@@ -138,7 +184,7 @@ export const inRoom=()=>setup||playing
 export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
 export function networkFrame(now:number){
   if(!model||!target)return
-  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk?walkInputs(assignments,localFocus()):{}
+  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.roam&&!model.battle?walkInputs(assignments,localFocus(),!view.walk):{}
   for(const id of ids){
     const v=values[id]??{x:0,y:0,a:false}
     pending[id]={...v,a:v.a||!!pending[id]?.a}
@@ -146,7 +192,7 @@ export function networkFrame(now:number){
   const predicted=prediction.advance(now,values)
   if(now-previous>=1000/30-1){
     previous=now
-    for(const id of ids){send({type:'input',id,value:pending[id],sequence:prediction.sequence});delete pending[id]}
+    for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.roam&&held('Space'),sequence:prediction.sequence});delete pending[id]}
   }
   for(const p of model.players){
     const a=target.players[+p.id].ant

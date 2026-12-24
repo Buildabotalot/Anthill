@@ -74,3 +74,55 @@ health, including at zero. The server still owns troop losses.
 | Drain Climb | Height as score, 24 ticks of head start per additional life |
 | Crumb Rush, Gummy Bear | Banked crumbs or held seconds as score. Gummy Bear's starting seconds still need tuning |
 | Three Tunnels | Start with half the life count rounded down. Sample stick direction on the decision tick and set the view's button verb to an empty string |
+
+## Duel review
+
+- `f6c5ed2` assigned caste masses. The subsequent duel changes reduce Sumo
+  bounce and ignore small knocks, limit rim recovery to 0.6 units, prevent
+  sideways re-entry beneath a solid surface and separate stacked ants after
+  a landing. Sumo bots circle for the first two seconds.
+- `rollPose` uses a 22-tick rotation about the thorax. Probe M in the review
+  script reconstructs the earlier angle from stun and height. The regression
+  test in `tests/duels.test.ts` checks the current pose directly.
+- Intro inputs are cleared in practice, local matches and online duels.
+  Leaving practice releases the physics world. Empty rooms keep theirs for
+  the reconnect window and release them on expiry. The memory probe that
+  drops a state reference without calling the exit handler skips cleanup.
+- The new spec at d61d280 replaces the original two cookie layers. The
+  first tile falls at 3.5 seconds, the rim starts cracking at 4 seconds,
+  then another ring cracks every 5 seconds. Each crack lasts 20 ticks.
+  Lunges launch at 8.5 units per second. A trailing bot conserves tiles.
+  In the 150-seed sample, exchanges averaged 3.3 seconds apart. Further
+  tuning is needed for large life gaps.
+- The dive lasts 90 ticks. Load both arena modules during pile-on so the
+  camera can switch scenes at the peak of the flash on a slow connection.
+
+## Controls and turns
+- `fbc5fef` implements the revised Cookie Crumble and dive preloading.
+- `npm run navigation` plays an opening turn with arrows, Enter and
+  Escape, then repeats with a simulated controller. The pause menu
+  freezes a local match only. Online play continues for the room.
+- `40fcab7` added directional navigation, persistent command focus,
+  controller controls and the pause menu. Turn introductions use the
+  first second before the 75-second clock. Automatic placement shares
+  the timeout rule. A middle hill with no chosen type defaults to leaves.
+- `f12d33a` added the turn indicators, bot pacing, action prompts,
+  confirmation, timers and automatic placement. Tiny workers use a
+  simplified body at full-yard zoom. The one-hill view shows the army.
+- `49f7143` added the painted territory, production icons, live table,
+  gliding camera and one-hill view. The browser test checks all 38 hit
+  targets and visits the hill view. Select the name above the device in
+  setup to change species. Bots take remaining species. Guests inspect
+  the room before joining and the server validates the final choice.
+- `c214419` added the shared picker, species assignment and lobby checks.
+  The map uses the colony's species while its keyboard or controller
+  remains attached to its seat. The room test picks Silver and verifies
+  that it remains reserved across a reconnect.
+- Tab or the right bumper changes control mode without changing the view.
+  In the low camera, the orders list can target spots beyond the field
+  of view. The room authority only speeds up bot planning. The turn timer
+  and duel clock for human players still use normal speed.
+- Cookie bots now conserve tiles against distant rivals when tied, and
+  intercept incoming attackers. In 60 runs per plan the two waiting
+  strategies won 60% and 53%. The 1,000-seed army sample was 60%,
+  70%, 86% for 5 against 4, 3, 2 lives. The last is above the 85% goal.

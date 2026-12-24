@@ -75,3 +75,50 @@ body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,tra
 .stock small{font-size:.68em}
 .stock span{pointer-events:auto}
 .player{font-weight:600}
+#ui .picked{opacity:1;color:white;text-shadow:0 1px 4px #170c03,0 0 .5em #fff7b4;scale:1.09}
+#ui .post.picked{scale:1;outline:2px solid white;border-radius:50%;outline-offset:1px}
+#ui button:focus-visible:not(.picked){text-decoration:none}
+body[data-screen=pause] #ui:before{background:#150b05a6}
+.pause .menu>*{margin:auto}
+.steps { display: flex; justify-content: center; align-items: baseline; gap: 1.5em; font-size: 1.35em; color: rgb(255 255 255 / .62); } .steps b { color: #fff; font-size: 1.3em; } .steps .clock { color: #fff; margin-left: 1em; }
+.keys { display: flex; justify-content: center; gap: 2em; margin-top: .35em; }
+.scores,.orders{top:19%}
+.urgent{font-size:1.65em;color:#ffae7c!important}
+.turn,.cue,.steps{white-space:nowrap}
+.cue{bottom:1.2em}
+.cue .keys{gap:1.2em;font-size:.98em}
+body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}
+body[data-screen=turn] #ui:before{background:#130e0866}
+.hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; } .hill .any svg { margin: 0 .05em; } .hill .any { margin: 0 .2em 0 .4em; }
+.who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
+body[data-screen=yard] .orders{top:26%;right:1.8em;gap:.48em}
+body[data-screen=yard] .steps{font-size:min(1.29em,1.43vw);gap:1.2em}
+.who{font-size:min(1em,1.05vw);right:2.2em;white-space:nowrap}
+.who td{padding-left:.84em}
+.who td:first-child{max-width:10em;text-overflow:ellipsis;overflow:hidden}
+.hill{white-space:nowrap;text-shadow:0 2px 4px #281904,0 0 8px #1b0a01}
+.hill-name{top:13%;left:50%;transform:translateX(-50%);font-size:1.6em}
+.hill-name button{padding:0 .7em}
+.post,.post:disabled,.post:hover:enabled,.post.chosen{color:white;line-height:1;transform:translate(-50%,-50%);width:2em;height:1.72em;font-size:1.63em;padding:0;text-shadow:0 1px 4px #211107,0 1px 7px #281707}
+.post em{left:0;right:0;bottom:78%;font-size:.63em}
+.post i{position:absolute;font-size:.58em;top:85%;left:0;right:0;font-style:normal}
+.post.valid:after,.post.chosen:after{display:none}
+.post.wild{color:#ffefd5;font-size:1.42em}
+.post:enabled{font-weight:600}
+.post.valid,.post.chosen{text-decoration:underline;text-underline-offset:.2em}
+#ui .post.picked,.post.chosen{outline:2px solid white;border-radius:50%}
+.detail{left:50%;transform:translateX(-50%);bottom:10.2%;white-space:nowrap;text-shadow:0 1px 5px #140901,0 0 10px #221100}
+body[data-screen=yard] .area{font-size:1.22em}
+.picker .row { justify-content: center; margin-top: .9em; color: rgb(255 255 255 / .66); } .picker .row > span { position: relative; } .picker .on { color: #fff; font-weight: 600; } .picker .taken { color: rgb(255 255 255 / .45); } .picker small { position: absolute; left: 0; right: 0; top: 2.15em; font-size: .62em; } .picker .keys { margin-top: 1.7em; }
+.picker .row button{position:relative}
+.picker h1{font-size:4.2em}
+.picker .taken{text-decoration:line-through}
+.room-seat .species{white-space:nowrap;font-size:1.3em}
+.picker .row .on,.picker .row .picked{font-weight:600;color:white}
+.tl h2,.battle h2,.tc h2,.picker h1{margin-bottom:.22em}
+.who td:first-child{max-width:none}
+.who{font-size:min(1em,1vw)}
+.post em{bottom:92%;line-height:1}
+@media(min-aspect-ratio:5/3){.detail{bottom:10.9%}.cue{bottom:1em}}
+.nearby{top:18%;max-height:62vh;overflow:auto;pointer-events:auto;font-size:1.14em}
+.nearby button{text-align:left}

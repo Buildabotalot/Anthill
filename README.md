@@ -1,5 +1,11 @@
 # Ant Hill
 
+Lead a colony of ants up six backyard hills and fight for their crowns. Play with two to four colonies on one screen or in an online room, with bots filling the empty seats.
+
+![The six hills and their connecting paths](docs/ui/map.jpg)
+
+## Run
+
 Use Node 24 or newer. In this folder run `npm ci`, `npm run build`, then
 `npm start`. Open <http://127.0.0.1:8787/>. For local development `npm run dev`
 runs Vite, with rooms proxied to the game server at port 8787.
@@ -7,8 +13,9 @@ runs Vite, with rooms proxied to the game server at port 8787.
 ## Play
 
 - **Play on this screen** defaults to one keyboard player and three bots.
-  Select the colony count, click the control name under each ant to cycle
-  devices, pick a length and select **Start**. Pick either practice game to
+  Select the colony count, choose a species by selecting its name, then
+  select the control name under each ant to cycle devices. Pick a length
+  and select **Start**. Pick either practice game to
   skip the map.
 - **Play with friends** creates a room. Enter names, assign controls on this
   device and leave remaining seats open. Copy the link for the second
@@ -16,8 +23,10 @@ runs Vite, with rooms proxied to the game server at port 8787.
   the computer's LAN address and open the game at that address first.
   Room links only work where the server is reachable. No public hosting
   is configured.
-- **Walk the yard** is free movement. **Meet the ants** opens the turntable.
-  Drag to rotate it or select another colony or caste.
+- [Walk the yard](http://127.0.0.1:8787/?walk) starts a free run with three followers.
+  [Meet the ants](http://127.0.0.1:8787/ants.html) opens the turntable.
+  Drag to rotate, scroll to zoom and press Space to pause or resume rotation.
+  Left and right change species and up and down change caste.
 
 ## Controls
 
@@ -28,7 +37,15 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Walk | WASD, Q and E or mouse drag to turn, F to jump, left Shift to dash | Both sticks, B to jump, X to dash |
 | Gather on your own spot in March | Hold Space or Enter | Hold A |
 
-Use M to switch views. Escape cancels a selection or leaves practice.
+Use V or Y on a controller to change views. Press 1 to follow the ant,
+2 to inspect a hill or 3 to see the yard. Left and right switch hills or
+adjust a selected army. M switches directly between walking and the yard.
+Tab or the right bumper toggles between walking and orders without
+moving the camera. N advances a step. Hold Space to speed up bot turns.
+Escape or B backs out of a choice, then opens Resume, Controls and Quit.
+While walking, use Start on the controller to open that menu.
+An online game keeps running while that menu is open.
+
 Place troops on a highlighted spot. Pick a build or advance to March.
 Select a source and a target reachable through friendly spots, adjust the
 number, then confirm. With three or four colonies, only wild spots can be
@@ -43,6 +60,11 @@ the turn. Other colonies can join a contested spot for six seconds.
 - `npm run sim -- --games 200` runs seeded full matches on the same rules.
 - Install the browser once with `npx playwright install chromium`.
   `npm run smoke` saves screenshots to `test-results/`.
+- `npm run walk` checks the free run and all 30 turntable combinations.
+- `npm run navigation` plays a first turn using only the keyboard and
+  repeats with simulated controller input.
+- `npm run layout` checks the title, setup, species picker and both overhead
+  views for overlapping text at 1280×720, 1440×900 and 1920×1080.
 - `npm run online` runs two Chromium clients against the room authority using
   Playwright's WebSocket transport. After the rejoin it scripts legal orders
   to finish the match. For a live check, start
@@ -50,3 +72,5 @@ the turn. Other colonies can join a contested spot for six seconds.
   Run `GAME_URL=http://127.0.0.1:8787 npm run online` in another terminal.
 - `npm run perf` reports the renderer, frame rate and 95th percentile frame
   time. Use `HEADED=1 npm run perf` on the target laptop.
+
+See the [design notes and rules](docs/README.md).

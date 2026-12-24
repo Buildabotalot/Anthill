@@ -1,3 +1,7 @@
+import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker.ts'
+import { ground } from '../sim/walk.ts'
+import { defaults } from '../sim/species.ts'
+import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendOrder } from './online.ts'
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
@@ -6,24 +10,34 @@ import { apply, newWorld, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
-import { devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
-import { color, colony } from './art.ts'
-import { button, mapCommand, renderMap, reset, view } from './map.ts'
+import { beginDuel, held, devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
+import { color, colony, lineup, setLineup } from './art.ts'
+import { button, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 
 const seats=[1,0,0,0]
+const choices=defaults.slice()
 let count=4, rounds=fullRounds
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const preview=newWorld(16,4,fullRounds,0)
-preview.players[0].ant.count=3
+function explore(){
+  world=preview
+  view.walk=true
+  const a=preview.players[0].ant
+  const x=-36,z=-21
+  Object.assign(a,{x,z,y:ground(x,z),vx:0,vz:0,vy:0,walk:0,facing:2.35,count:3,
+    trail:[[x-2,z+1],[x-4,z+1.2],[x-6,z+.8],[x-8,z]]})
+  resetYaw(-.65)
+}
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
-let title=true
+let title=true,paused=false,help=false
 const opening=newWorld(16,4,fullRounds,0)
-Object.assign(opening.players[0].ant,{x:-54,z:-30,y:0,facing:2.35,walk:.9})
+Object.assign(opening.players[0].ant,{x:-36,z:-21,y:0,facing:2.35,walk:.9})
 function menu(){
+  setLineup(choices)
   if(title){
     drawYard(opening,.4,'0',0,0,true)
     show('menu',`<h1 class="tl">Ant Hill</h1><nav class="bl menu">
@@ -35,11 +49,11 @@ function menu(){
   show('setup',`<div class="tl"><h2>On this screen</h2>${button('home','Back')}</div>
     <div class="tr big">${button('count',count+' colonies')}</div>
     ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
-      <b class="big" style="color:${color(String(i))}">${colony[i]}</b><br>${button('seat-'+i,devices[d])}</div>`).join('')}
+      <button class="big" data-cmd="ant-${i}" style="color:${color(String(i))}">${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
     <div class="bl big"><div class="row"><span class="label">Practice</span>
       ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
-    <h2 class="br">${button('start','Start')}</h2>`)
+    <h2 class="br">${button('start','Start','primary')}</h2>`)
 }
 function send(id:string,a:Action){
   if(inRoom())return sendOrder(id,a)
@@ -52,16 +66,36 @@ function hostRoom(){
   })
 }
 function home(){
+  paused=help=false
   if(inRoom()){location.assign('/');return}
+  if(practice)release(practice.s)
+  if(world?.battle?.arena)release(world.battle.arena)
   title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
 }
 function toggle(){
-  if(world&&!world.battle)view.walk=!view.walk
+  if(world){changeView(world,view.mode%3+1);if(world===preview)view.roam=true}
 }
 ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
+  if(picking()){pickerCommand(cmd);return}
+  if(cmd.startsWith('ant-')){
+    const i=Number(cmd.slice(4))
+    const locked=Object.fromEntries(choices.slice(0,count).flatMap((key,j)=>j===i||!seats[j]?[]:[[key,devices[seats[j]]]]))
+    pickAnt(choices[i],locked,key=>{
+      if(key){
+        const old=choices.indexOf(key)
+        if(old>=0)choices[old]=choices[i]
+        choices[i]=key
+      }
+      menu()
+    })
+    return
+  }
+  if(cmd==='pause'){paused=true;return}
+  if(cmd==='resume'){paused=help=false;return}
+  if(cmd==='controls'){help=true;return}
   if(cmd==='local'){title=false;menu();return}
   if(cmd==='count'){count=count===4?2:count+1;menu();return}
   if(cmd.startsWith('seat-')){
@@ -75,8 +109,8 @@ ui.onclick=e=>{
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
-  }else if(cmd==='start'){world=newWorld(seed(),count,rounds);resetYaw(0)}
-  else if(cmd==='walk'){world=preview;view.walk=true;resetYaw(-1.1)}
+  }else if(cmd==='start'){world=newWorld(seed(),count,rounds,undefined,lineup);resetYaw(0)}
+  else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
   else if(cmd.startsWith('rounds-')){rounds=+cmd.split('-')[1];menu()}
@@ -84,40 +118,95 @@ ui.onclick=e=>{
 }
 addEventListener('keydown',e=>{
   if(e.repeat)return
-  if(e.code==='KeyM')toggle()
-  if(e.code==='Escape'){
-    if(practice||world===preview)home()
-    else if(view.walk)view.walk=false
-    else reset()
-  }
+  if(!world||paused)return
+  if(e.code==='KeyM')changeView(world,view.walk?3:1)
+  if(/^Digit[123]$/.test(e.code))changeView(world,+e.code.slice(-1))
+  if(world===preview)view.roam=true
 })
 addEventListener('pointermove',e=>{if(view.walk&&e.buttons)rotate(-e.movementX*.006)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
-const nav=onNavigate(()=>!practice&&!view.walk&&!world?.battle?.arena)
+function back(){
+  if(help){help=false;return}
+  if(paused){paused=false;return}
+  if(!world&&!practice){if(!title||inRoom())home();return}
+  if(view.confirm){view.confirm='';return}
+  if(view.to){view.to='';return}
+  if(view.from&&view.from!=='exile'){view.from='';return}
+  if(view.build){reset();return}
+  paused=true
+}
+function pauseScreen(){
+  show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
+    ${help?'<p class="big">Arrows to choose · Enter to confirm · Esc to go back<br>WASD to walk · F to jump · Shift to dash<br>Space or Enter to gather and fight</p>':''}
+    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
+}
+const nav=onNavigate(()=>paused||!practice&&(!view.roam||!!world?.battle||!!world?.winner)&&!world?.battle?.arena,(dir,cmd)=>{
+  if(picking())return pickerKey(dir)
+  if(dir==='back'){back();return true}
+  if(paused||practice||world?.battle?.arena)return false
+  if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
+  if(dir==='next'&&world&&world!==preview&&!world.battle&&seats[+world.active]){
+    if(view.roam)changeView(world,3)
+    mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
+    return true
+  }
+  if(dir==='roam'&&world===preview)return true
+  if(dir==='roam'&&world&&!world.battle&&!world.winner){view.roam=!view.roam;return true}
+  if(view.roam&&!world?.battle&&dir!=='view')return false
+  if(dir==='view'){toggle();return true}
+  if((dir==='left'||dir==='right')&&view.to){
+    ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
+    return true
+  }
+  if((dir==='left'||dir==='right')&&world&&view.mode===2&&!world.battle){
+    changeHill(dir==='left'?-1:1);return true
+  }
+  if((dir==='left'||dir==='right')&&['count','capacity','length'].includes(cmd)){
+    if(dir==='left'&&cmd==='count'){count=count===2?4:count-1;menu()}
+    else ui.querySelector<HTMLButtonElement>('[data-cmd='+cmd+']')?.click()
+    return true
+  }
+  return false
+})
 let last=performance.now(),bank=0
 function frame(time:number){
   bank+=Math.min(.25,(time-last)/1000)*60;last=time
   nav(time)
   while(bank>=1){
     bank--
+    if(paused)continue
     if(practice){
       const game=games[practice.id]
-      if(practice.intro)practice.intro--
+      if(practice.intro){
+        if(!--practice.intro)beginDuel(seats)
+      }
       else if(!game.over(practice.s))stepDuel(game,practice.s,inputs(seats))
       else if(!--practice.ending)home()
     }else if(inRoom()){continue}
     else if(world===preview){
-      update(world,['0'],walkInputs([1],'0'));world.remaining=4500
+      update(world,['0'],walkInputs([1],'0',!view.walk));world.remaining=4500
     }else if(world){
-      const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active):{}
-      update(world,connectedSeats(),values)
+      const values=world.phase==='duel'?inputs(seats):view.roam?walkInputs(seats,world.active,!view.walk):{}
+      const briefing=world.phase==='brief'
+      const humans=connectedSeats()
+      update(world,humans,values)
+      for(let i=0;i<6&&!view.roam&&held('Space')&&!seats[+world.active]&&!world.battle&&!world.winner;i++)
+        update(world,humans)
+      if(briefing&&world.phase==='duel')beginDuel(seats)
     }
   }
   if(inRoom())networkFrame(time)
-  if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
-  else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active)
+  if(!paused&&world&&world!==preview&&seats[+world.active]){
+    if(world.turn!==view.round)changeView(world,3)
+    skipEmpty(world,send)
+  }
+  if(picking())drawPicker(time/1000)
+  else if(paused)pauseScreen()
+  else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
+  else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active,world===preview)
   requestAnimationFrame(frame)
 }
 if(invite)hostRoom()
+else if(new URL(location.href).searchParams.has('walk'))explore()
 else menu()
 requestAnimationFrame(frame)
