@@ -1,6 +1,6 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
 import { stick, type Input } from '../sim/mini.ts'
-import { lookAround, view3 } from './follow.ts'
+import { lookAhead, steer, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
@@ -53,8 +53,10 @@ export function walkingDevice(){
 }
 // While you walk, WASD only walks. The arrows look around unless there's something on screen to choose.
 export const walking={on:false,choosing:false}
+let recentering=false
 export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
+  steer(0,0)
   seats.forEach((d,i)=>{
     if(!d)return
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
@@ -63,7 +65,10 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
       const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.18?pad!.axes[n]:0
       const arrow=(name:string,letter:string)=>Number(!pad&&!walking.choosing&&keys.has(d===2?'Key'+letter:'Arrow'+name))
       const turn=axis(2)+arrow('Right','D')-arrow('Left','A')+Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))
-      lookAround(-.036*turn,.014*(arrow('Up','W')-arrow('Down','S')-axis(3)))
+      steer(-turn,arrow('Up','W')-arrow('Down','S')-axis(3))
+      const press=key('KeyC',11)
+      if(press&&!recentering)lookAhead()
+      recentering=press
     }
     const v=device(d)
     const heading=overhead?0:view3.yaw
