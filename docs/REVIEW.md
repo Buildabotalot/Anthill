@@ -14,7 +14,8 @@ The title and menu match the new look. Still to fix:
 
 1. **Lower the walking camera.** It looks down on the ants from high above. Match [walk.jpg](ui/walk.jpg): just behind and above your ant, with the hedge and the next hill in view. Keep the high view for the map.
 2. **Clean up the text.** No middle dots or slashes between items; use space. Show the controls only for the first few seconds of a turn, then fade them out.
-3. **Use the real ground.** `public/textures` now has soil, path, moss, bark and sand, and `public/light/garden.hdr` is the garden light. Repeat each about every 18, 16, 28, 20 and 12 units. Hills get soil with path on the trails, and the ground between them gets moss. Mix in a second, larger, turned copy of the moss, because its brown patch shows as a grid from above. Sources are in `public/ASSETS.md`.
+3. **Keep the view of a duel clear.** In Bottle Cap Sumo a daisy stands between the camera and the cap and hides part of the rim. Keep flowers and tall grass behind the arena, never in front of it.
+4. **Use the real ground.** `public/textures` now has soil, path, moss, bark and sand, and `public/light/garden.hdr` is the garden light. Repeat each about every 18, 16, 28, 20 and 12 units. Hills get soil with path on the trails, and the ground between them gets moss. Mix in a second, larger, turned copy of the moss, because its brown patch shows as a grid from above. Sources are in `public/ASSETS.md`.
 
 ## Yard and ants, checked at 7abcde6
 
