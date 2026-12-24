@@ -12,7 +12,7 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
   // Rotting leaves, black coffee grounds and straw, in layers where the side is cut.
   c:{photo:'litter',rough:1.,bulge:.17,look:`
     float heap=speckle(vGround.xz*.62+3.)+.3*(small-.5),layer=speckle(vec2(vGround.y*5.+big*2.,atan(way.x,way.y)*3.));
-    float hay=smoothstep(.6,.68,speckle(vGround.xz*.8+31.)+.2*(small-.5));
+    float hay=smoothstep(.68,.74,speckle(vGround.xz*.8+31.)+.2*(small-.5));
     vec3 coffee=texture2D(dirt,vMapUv*2.1).rgb*vec3(.3,.23,.2);
     tone=mix(tone*vec3(1.6,1.12,.6),coffee,smoothstep(.52,.6,heap));
     tone=mix(tone,vec3(.60,.38,.10)*(.3+1.5*grit),hay*.75);
@@ -39,11 +39,11 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     wet=.4*smoothstep(1.,0.,vGround.y+big);`},
   // Cut stone in round tiers, with moss in the joints.
   b:{photo:'stone',rough:1.1,shine:.4,bulge:0,look:`
-    float turn=atan(way.x,way.y)/6.2832+.5,count=row<2.45?9.:row<5.3?18.:28.;
-    float slab=fract(turn*count+floor(row*.4)*.37),joint=1.-smoothstep(.02,.075,(.5-abs(slab-.5))*6.2832*row/count);
-    float lip=min(min(abs(row-1.36),abs(row-4.14)),min(abs(row-6.84),abs(row-2.45)));
-    joint=max(joint*step(1.4,row),1.-smoothstep(.015,.05,min(lip,abs(row-5.3))));
-    float gray=dot(tone,vec3(.33)),block=speck(vec2(floor(turn*count+floor(row*.4)*.37),floor(row*.4)+count));
+    float turn=atan(way.x,way.y)/6.2832+.5,course=step(1.36,row)+step(1.9,row)+step(2.45,row)+step(4.14,row)+step(4.7,row)+step(5.3,row)+step(6.84,row)+step(7.35,row);
+    float count=floor(5.+row*3.1),slab=fract(turn*count+course*.37),joint=1.-smoothstep(.012,.06,(.5-abs(slab-.5))*6.2832*row/count+.05*(small-.6));
+    float lip=min(min(min(abs(row-1.36),abs(row-4.14)),min(abs(row-6.84),abs(row-2.45))),min(min(abs(row-1.9),abs(row-4.7)),min(abs(row-7.35),abs(row-5.3))));
+    joint=max(joint*step(1.4,row),1.-smoothstep(.015,.045,lip+.02*(small-.5)));
+    float gray=dot(tone,vec3(.33)),block=speck(vec2(floor(turn*count+course*.37),course+count));
     tone=mix(vec3(gray),tone,.3)*vec3(1.02,1.05,1.03)*(.56+.34*block)*(.85+.3*big);
     float moss=smoothstep(.5,.75,joint*.55+.55*speckle(vGround.xz*1.2+5.)+.2*small);
     relief=-.06*joint;
@@ -55,9 +55,9 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
   // Raked play sand, damp enough to build with low down.
   s:{photo:'sand',rough:.8,bulge:.09,look:`
     float comb=sin((vGround.x*.75+vGround.z*.66+.35*sin(vGround.x*.9)+.3*sin(vGround.z*1.3))*19.);
-    tone*=vec3(1.32,1.16,.92)*(.72+.56*big)*mix(1.,.62+.7*rill,min(1.,steep*2.4));
+    tone*=vec3(1.24,1.07,.81)*(.68+.58*big)*(.82+.5*grit)*mix(1.,.62+.7*rill,min(1.,steep*2.4));
     relief=.016*comb*(1.-wear)*(1.-min(1.,steep*3.));
     tone*=1.+.09*comb*(1.-wear)*(1.-min(1.,steep*3.));
     track=tone*vec3(.86,.8,.74);
-    wet=.6*smoothstep(1.,0.,vGround.y+big*.8);`}
+    wet=.8*smoothstep(1.15,.35,vGround.y+big*.7)*step(.02,vGround.y+.02*steep);`}
 }

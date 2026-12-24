@@ -8,7 +8,7 @@ import { hills } from '../../sim/board.ts'
 const curbMat=clearView(stony('curb',3,1,.6,1.25,.02,{color:'#ffffff'}))
 const block=(()=>{const g=new T.BoxGeometry(1,1,1,4,2,2),p=g.getAttribute('position');for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1-.09*(Math.abs(x)>.49?1:0)*(Math.abs(y)>.49||Math.abs(z)>.49?1:0)-.05*noise(x*4+y*3,z*4);p.setXYZ(i,x,y*k,z*k)}g.computeVertexNormals();return g})()
 // The water is a few millimeters deep, so an ant can wade it. It thins to nothing beside the paths.
-const water=new T.MeshStandardMaterial({color:'#5f9fae',roughness:.05,metalness:.05,transparent:true,envMapIntensity:1.7,depthWrite:false})
+const water=new T.MeshStandardMaterial({color:'#5f9fae',roughness:.03,metalness:0,transparent:true,envMapIntensity:1.7,depthWrite:false})
 water.onBeforeCompile=s=>{
   s.uniforms.wind=wind
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float deep;varying float vDeep;varying vec3 vAt;')
@@ -18,9 +18,12 @@ water.onBeforeCompile=s=>{
     .replace('#include <color_fragment>',`#include <color_fragment>
       float shore=vDeep+.16*(speckle(vAt.xz*3.)-.5);
       diffuseColor.a=smoothstep(.1,.24,shore)*(.6+.22*smoothstep(.3,.9,shore));
-      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.75,.8,.62),diffuseColor.rgb,smoothstep(.2,.8,shore));`)
+      // Looking straight down you see the lit bottom. Looking along it you see the garden in it.
+      float down=abs(normalize(cameraPosition-vAt).y);
+      diffuseColor.rgb*=mix(vec3(.16,.2,.17),vec3(1.),smoothstep(.3,.8,down))*mix(vec3(.75,.8,.62),vec3(1.),smoothstep(.2,.8,shore));
+      diffuseColor.a=max(diffuseColor.a,.92*smoothstep(.55,.12,down)*smoothstep(.1,.24,shore));`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      {float e=.05,h=swell(vAt.xz);normal=normalize(normal+.16*(viewMatrix*vec4(h-swell(vAt.xz+vec2(e,0.)),0.,h-swell(vAt.xz+vec2(0.,e)),0.)).xyz/e*.12);}`)
+      {float e=.05,h=swell(vAt.xz);normal=normalize(normal+.3*(viewMatrix*vec4(h-swell(vAt.xz+vec2(e,0.)),0.,h-swell(vAt.xz+vec2(0.,e)),0.)).xyz/e*.12);}`)
 }
 export function birdbath(scene:T.Object3D){
   const r=stream(23),h=hills.b,curbs=new Field(block,curbMat)

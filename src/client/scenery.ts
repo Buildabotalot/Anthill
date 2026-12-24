@@ -4,7 +4,7 @@ import { antAhead } from './follow.ts'
 import { hills } from '../sim/board.ts'
 import { props, scale, stems } from '../sim/walk.ts'
 import { bare, bark, bridges, fade, floor, lawn, lush, noise, speckle, trail } from './terrain.ts'
-import { blade, bud, clods, clover, daisy, far, Field, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, reed, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
+import { blade, bud, clods, clover, daisy, far, Field, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
 import { barkTones, covered, deadTones, earthTones, inHill, inProp, outside, roof, sandTones, stoneTones } from './hills/place.ts'
 import { dress } from './hills/index.ts'
 
@@ -318,7 +318,9 @@ function stump(scene:T.Object3D,{x,z,r,h}:typeof props[0]){
 }
 export function furnish(scene:T.Object3D){
   rubble(scene);flowers(scene);litter(scene);crossing(scene);dress(scene)
-  for(const p of props)(p.kind==='can'?can:p.kind==='bucket'?bucket:stump)(scene,p)
+  // Solid things that belong to a hill are drawn by that hill.
+  const draw:Record<string,typeof can>={can,bucket,stump}
+  for(const p of props)draw[p.kind]?.(scene,p)
 }
 // Draw everything once while the page loads, even what the camera can't see, so nothing stalls the first time it comes into view.
 export function warmUp(scene:T.Scene,camera:T.Camera,renderer:T.WebGLRenderer){
