@@ -35,7 +35,8 @@ export const sumo: MiniGame<Arena> = {
     }
     if (!target || Math.hypot(p.x,p.y) > s.radius*0.83) return stick(-p.x,-p.y)
     const dx = target.x-p.x, dy = target.y-p.y
-    const drift = (noise(s,p,26)-0.5)*1.2
-    return stick(dx+dy*drift, dy-dx*drift, !p.cooldown && d2 < 16 && noise(s,p,14,91) < 0.48)
+    const risky=target.lives-p.lives>=2
+    const drift = (noise(s,p,26)-0.5)*(risky?.8:1.2)
+    return stick(dx+dy*drift, dy-dx*drift, !p.cooldown && d2 < 16 && noise(s,p,14,91) < (risky?.68:.48))
   }
 }

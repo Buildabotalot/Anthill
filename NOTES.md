@@ -1,0 +1,46 @@
+# Implementation notes
+
+The live milestone 1 spec superseded the first 16-hill description. The game
+loads six hills, 38 spots and their paths from `docs/map.json`, including
+heights for terrain, and supports room links. Nothing was hosted.
+
+## Rules and decisions
+
+- Home corners rotate by seed. A separate draw chooses who opens. Two
+  colonies always face each other diagonally. The simulator reports first
+  mover wins separately from color seats.
+- A mixed army sends the most recently added ants first. In a tie the first
+  type in the ordered army supplies the perk. A middle hill uses one choice
+  for its income and new troops. Full spots discard any unplaceable excess.
+- To make a long march, select the captured spot and the next destination.
+  Each pile-on sends the available troops from the chosen neighboring post.
+  Exiles commit their four ants together. A timeout places outstanding troops
+  automatically and passes the turn. Tactical timers pause the turn clock.
+- The two milestone games both use Survive. The first game is drawn at
+  random, then the no-repeat rule alternates them. Cookie Crumble allows
+  tied leaders up to five extra seconds after 30. Remaining ties favor the
+  defender, then the smaller army.
+- A room token belongs to one browser and is kept in local storage. Use a
+  separate browser profile when testing another player on the same machine.
+  Sessions live in memory and are discarded on server restart.
+
+## Review follow-up
+
+- `55a2574` moved both duels to Rapier and added mass, glancing contact,
+  acceleration and stopping tests. `ce5c2e5` moved floor, speed, button,
+  layers and fall settings to the games. View modules load by game ID and
+  supply the camera configuration.
+- `e591a0c` added acceleration, uphill speed limits, ground alignment,
+  camera clearance, inset spots, rounded hills and the type/layout changes.
+  `ce5c2e5` added terrain materials, garden lighting, shorter follow distance,
+  rear-only arena foliage, timed hints, solid stems and troop displacement.
+  Body tilt follows a sampled terrain normal. Foot contacts at sharp changes
+  of grade still approximate the slope. The ant model is reserved for the
+  separate art pass described in `docs/REVIEW.md`.
+- `ca79edc` added server-owned rooms and the two-browser check. The sandbox
+  denies TCP listeners, so the test bridges real browser WebSocket messages
+  to the room authority using Playwright. Live TCP, remote links and actual
+  controller hardware still need separate checks.
+- Smoke screenshots and performance measurements go under `test-results/`.
+  SwiftShader is the software renderer available here. The 60 fps laptop
+  target and independent play review remain open.

@@ -14,8 +14,8 @@ for (const g of Object.values(games)) {
     const b = g.init(entrants.slice(0,seats), 51)
     for(let n=0;n<36;n++)stepDuel(g,b,{})
     assert.deepEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)))
-    while (!g.over(a) && a.tick < 1801) { stepDuel(g,a,{}); stepDuel(g,b,{}) }
-    assert.ok(g.over(a) && a.tick <= 1800)
+    while (!g.over(a) && a.tick < 2101) { stepDuel(g,a,{}); stepDuel(g,b,{}) }
+    assert.ok(g.over(a) && a.tick <= 2100)
     assert.deepEqual(a,b)
     assert.equal(g.result(a).ranking.length, seats)
     for (const h of Object.values(g.result(a).health)) assert.ok(h>=0 && h<=1)
@@ -85,4 +85,15 @@ test('leg force reaches cruising speed gradually and brakes within one body leng
     for(let j=0;j<12;j++)game.step(s,{},DT)
     assert.ok(Math.abs(p.vx)<.01&&p.x-x<1.3)
   }
+})
+test('a tied cookie finish allows a final fall, with a hard 35 second limit',()=>{
+  const g=games.cookie,s=g.init(entrants.slice(0,2),24)
+  s.tick=1800
+  assert.equal(g.over(s),false)
+  s.ants[0].lives--
+  assert.equal(g.over(s),true)
+  s.ants[1].lives--
+  s.tick=2100
+  assert.equal(g.over(s),true)
+  assert.equal(g.result(s).ranking[0],'1')
 })

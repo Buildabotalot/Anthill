@@ -1,6 +1,6 @@
 import { physics, type Course } from '../physics.ts'
 import { pick } from '../random.ts'
-import { alive, arena, idle, loseLife, noise, over, result, startTick, stick,
+import { alive, arena, idle, loseLife, noise, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
 
 export const HEX = 0.86
@@ -70,7 +70,13 @@ export const cookie: MiniGame<Arena> = {
       if(tile&&!tile.breaks)tile.breaks=s.tick+36
     }
   },
-  over, result,
+  over(s) {
+    if(s.ants.filter(p=>p.lives>0).length<=1)return true
+    if(s.tick<1800)return false
+    // Tied leaders get up to five seconds of sudden death on the remaining tiles.
+    const lead=Math.max(...s.ants.map(p=>p.lives))
+    return s.tick>=2100||s.ants.filter(p=>p.lives===lead).length===1
+  }, result,
   bot(s,id) {
     const p = s.ants.find(a => a.id === id)!
     if (!alive(p)) return idle
@@ -78,7 +84,8 @@ export const cookie: MiniGame<Arena> = {
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
     // Behind on lives, conserve the remaining hexes and seek connected landing sites.
-    const behind=s.ants.some(other=>other.lives>p.lives)
+    const deficit=Math.max(...s.ants.map(other=>other.lives))-p.lives
+    const behind=deficit>0
     const pursuit=rival&&noise(s,p,130,13)<(behind?.35:.81)?rival:null
     const turn = Math.floor(noise(s,p,35)*6)
     for (let j=0; j<6; j++) {
@@ -100,6 +107,7 @@ export const cookie: MiniGame<Arena> = {
       }
     }
     if (noise(s,p,65,123) < (behind?.055:.21)) return stick(p.vx,p.vy)
-    return stick(x,y,jump || (!p.cooldown && (best === -Infinity || behind && p.edge>0)))
+    const conserve=deficit>=2 && !p.cooldown && !p.hop && !!under(s,p.x,p.y,p.layer)
+    return stick(x,y,conserve || jump || (!p.cooldown && (best === -Infinity || behind && p.edge>0)))
   }
 }
