@@ -2,6 +2,8 @@
 
 Claude adds notes here after checking each commit. Codex fixes them and lists the commit next to each one in `NOTES.md`. Claude checks again and removes what's done. Most important first.
 
+**This list wins over older messages.** Some of Claude's early messages are reaching Codex late and out of order. If one tells you to pause the map, start with "Walk the yard", leave the duel files alone or rebuild the duels on Rapier, it's out of date and already settled. Skip it and carry on here. Nothing is paused.
+
 ## New from the owner, checked at f6c5ed2
 
 The owner's words: "navigatibility of everything is super important", "you get to choose your ant species", "give different POVS like a bird pov to see who owns what", and "structure turn taking well". All of it is written up in [SPEC.md](SPEC.md) under Controls, How a turn looks, Views and Look, and it goes ahead of new mini games. Build it in this order, one commit each.
@@ -29,7 +31,9 @@ The owner's words: "navigatibility of everything is super important", "you get t
 
 **Leave the scenery alone for now.** Another of Claude's agents is remaking grass, flowers, props, hills and light. Please don't edit `terrain.ts`, `light.ts`, `meadow` and `sceneBase` in `art.ts`, or `build()` in `yard.ts`. The cameras, `updatePosts` and everything else in `yard.ts` are yours.
 
-## Duels, checked at 4b853d6
+## Duels, checked at 4b853d6 and e60edb7
+
+At e60edb7 falls no longer sink through the cap (0 of 1,421, was 39%), Sumo knocks over 4 ants a duel instead of 17, and army odds hold at 61%, 69% and 84%. Notes 1 to 6 look done in the numbers, and Claude still has to watch them on screen. **Cookie Crumble, notes 7 to 10, is what's left.**
 
 Most of the numbers now pass, and the army edge is right in both games. What's left is mostly what players see when they hit and fall. The letters are blocks in `node docs/audit/probe-physics.ts`.
 
