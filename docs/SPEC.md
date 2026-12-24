@@ -2,55 +2,71 @@
 
 Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and screens are in [sketches/](sketches/).
 
-**The game:** two to four ant colonies fight over 16 ant hills in one backyard. The map plays like a conquest board game. When colonies clash over a hill, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
+**The game:** two to four ant colonies fight over six big ant hills in one backyard. The map plays like a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
 
-**How people play:** friends on one screen, or friends online with a room code. Bots fill empty seats. Runs in the browser with Three.js.
+**How people play:** friends online with a room link, or friends on one screen, or a mix of both. Bots fill empty seats. Runs in the browser with Three.js, so there's nothing to install.
 
 ## Rules
 
-### Setup
-1. 2 to 4 colonies. Each starts on a corner hill (its queen hill) with 5 troops. Two players take opposite corners.
-2. The other hills are held by wild ants: 1 each, or 3 on the four inner hills. Inner hills are special: they make 2 resources a turn, so the middle is worth fighting over.
-3. Before the game, the host picks which mini game categories are on, and a length: quick (6 rounds) or full (10 rounds).
+### The hills
+There are 6 hills and 38 spots. Every spot is on one of three levels:
 
-### What hills make
-On your turn, each hill you hold makes 1 resource (2 on inner hills) and 1 troop. The queen hill makes 1 extra troop. Holding all four hills in an area makes 2 extra troops of its type. A hill holds 12 troops at most.
-
-| Area | Resource | Troop | Perk in a duel |
+| Level | Spots per hill | What it makes on your turn | Defending it |
 |---|---|---|---|
-| Garden | Leaves | Harvester | Starts with a random power-up |
-| Picnic | Sugar | Scout | Moves 12% faster |
-| Sandbox | Grit | Soldier | Pushes and shoots 25% harder |
-| Woodpile | Sap | Engineer | Wears a bark shield that ignores the first hit |
+| Foot | 3 on corner hills, 4 on middle hills | 1 resource | No bonus |
+| Slope | 2 | 1 troop | 1 extra life against attacks from the foot |
+| Crown | 1 | 1 troop | 1 extra life against attacks from the slope |
 
-The most common troop type in your group sets your perk.
+- Paths between hills only join feet. To cross the yard you come down one hill, take a foot of the next, then go around its base or climb it.
+- To take a hill you fight up it: foot, then slope, then crown. So you choose between spreading troops over every foot, holding the slopes, or packing the crown.
+- Hold a whole hill for bonus troops each turn: 2 for a corner hill, 3 for a middle hill.
 
-### A turn (45 second timer)
-1. **Harvest.** Automatic.
-2. **Build.** Buy any of these. Each resource is used in two of the four builds, so every area matters.
-   - Recruit: 2 of one resource for 1 troop of that type, on a hill you hold in that area.
-   - Wall: 1 grit and 1 sap. Defenders on that hill get 1 extra life. Lost when the hill changes hands.
-   - Dig: 1 leaf and 1 grit. Dig a tunnel from a hill you hold to any hill two steps away. It stays for the rest of the game and every colony can use it. 6 tunnels at most on the map.
-   - Rush: 1 sap and 1 sugar. Make a second attack this turn. Once per turn.
+| Hill | Where | Resource | Troop | Perk in a duel |
+|---|---|---|---|---|
+| Garden | Corner | Leaves | Harvester | Starts with a random power-up |
+| Picnic | Corner | Sugar | Scout | Moves 12% faster |
+| Sandbox | Corner | Grit | Soldier | Pushes and shoots 25% harder |
+| Woodpile | Corner | Sap | Engineer | Wears a bark shield that ignores the first hit |
+| Compost Heap | Middle | Your choice each turn | Your choice each turn | |
+| Birdbath | Middle | Your choice each turn | Your choice each turn | |
+
+The most common troop type in a group sets its perk. A spot holds 12 troops at most.
+
+### Setup
+1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners.
+2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
+3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
+
+### A turn (60 second timer)
+1. **Harvest.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold.
+2. **Build.** Buy any of these. Each resource is used in two of the four builds, so every hill matters.
+   - Recruit: 2 of one resource for 1 troop of that type, on a hill that makes that type.
+   - Wall: 1 grit and 1 sap. Defenders on that spot get 1 extra life. Lost when the spot changes hands. One per spot.
+   - Dig: 1 leaf and 1 grit. Tunnel from a foot you hold to a slope of a hill next door, skipping its feet. It stays for the rest of the game and every colony can use it. 4 tunnels at most on the map.
+   - Rush: 1 sap and 1 sugar. Fight one more duel this turn. Once per turn.
    - Power-up: 1 leaf and 1 sugar. Draw a random one-use duel item. Hold 2 at most.
-3. **March.** One attack per turn (two with a rush), into a connected hill. Pick how many troops go. At least 1 stays behind. Marching onto wild ants is not an attack and has no limit: if you send more than they have, you take the hill and lose that many.
-4. **Regroup.** Move troops once between two connected hills you hold.
+3. **March.** Send troops from one spot along connected spots, leaving at least 1 behind. After you take a spot, leave at least 1 there and keep going with the rest if you like. Every enemy spot on the way has to be beaten:
+   - Wild ants: send more than they have and you take the spot, losing 1 troop for every 2 of theirs, rounded down.
+   - A weakly held spot: 3 to 1 odds or better is an overrun (below).
+   - Anything else is a duel. You get 1 duel per turn, or 2 with a rush. When you've used it, the march stops.
+   You can make as many marches as you like until your duels run out.
+4. **Regroup.** Move troops once between two spots you hold that connect through your own spots.
 
 ### A duel
-1. **Pile on.** For 6 seconds, any other colony with a hill next to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the hill whoever they are.
-2. **Overrun.** With only two armies, 4 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
+1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
+2. **Overrun.** If nobody piles on, 3 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
 3. **Pick a game.** A wheel lands on a random mini game from the categories that are on. Never the same game twice in a row, unless only one is on.
-4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. A wall adds 1 for the defender. Games without lives use the same number as a head start (see MINIGAMES.md).
-5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the hill. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
-6. **Raids.** Taking a rival's queen hill steals half of each resource they hold, rounded down.
+4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
+5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the spot. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
+6. **Raids.** Taking the crown of a rival's starting hill steals half of each resource they hold, rounded down.
 
 ### Winning
-Hold 9 of the 16 hills at the start of your turn, or hold the most hills when the rounds run out. Ties go to total troops.
+Hold 3 crowns at the start of your turn (4 crowns in a two player game). If the rounds run out first, the most points wins: 1 for each spot and 3 more for each crown. Ties go to total troops.
 
-Nobody is knocked out. A colony with no hills becomes exiles: each turn it gets 3 random troops and can attack any hill on the edge of the yard.
+Nobody is knocked out. A colony with no spots becomes exiles: each turn it gets 4 random troops and can attack any foot.
 
 ### Length
-Full game with 4 players: 40 turns, before any rushes. At about 35 seconds per duel and 20 seconds of map play per turn, that's roughly 37 minutes. Quick mode is about 22.
+Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 30 seconds of map play, that's roughly 40 minutes. Quick mode is about 25.
 
 ### Power-ups
 You choose whether to use one while the pile on timer runs. It works by itself once the duel starts.
@@ -64,33 +80,23 @@ You choose whether to use one while the pile on timer runs. It works by itself o
 
 ## Map
 
-Coordinates are on the ground plane (x, z). The yard is about 40 by 40.
+[map.json](map.json) has every hill, spot, position and connection, and [make-map.py](make-map.py) generates it. Load the JSON in the sim and don't retype it. Positions are `x, y, z` with y as height: feet at 1, slopes at 3.5 and crowns at 6. The yard is about 52 by 38.
 
-| Id | Hill | Area | x, z | Connects to |
-|---|---|---|---|---|
-| g1 | Rosebush | Garden | -14, -14 | g2, g3 |
-| g2 | Tomato Patch | Garden | -5, -15 | g1, g4, p2 |
-| g3 | Sprinkler | Garden | -15, -5 | g1, g4, w2 |
-| g4 | Mushroom Ring | Garden | -6, -6 | g2, g3, p4, w4 |
-| p1 | Cooler | Picnic | 14, -14 | p2, p3 |
-| p2 | Blanket | Picnic | 5, -14 | p1, p4, g2 |
-| p3 | Pie Tin | Picnic | 15, -5 | p1, p4, s2 |
-| p4 | Soda Spill | Picnic | 6, -5 | p2, p3, g4, s4 |
-| s1 | Bucket | Sandbox | 14, 14 | s2, s3 |
-| s2 | Sandcastle | Sandbox | 15, 5 | s1, s4, p3 |
-| s3 | Toy Truck | Sandbox | 5, 15 | s1, s4, w3 |
-| s4 | Shovel | Sandbox | 6, 6 | s2, s3, p4, w4 |
-| w1 | Old Stump | Woodpile | -14, 14 | w2, w3 |
-| w2 | Log Stack | Woodpile | -15, 5 | w1, w4, g3 |
-| w3 | Birdhouse | Woodpile | -5, 14 | w1, w4, s3 |
-| w4 | Fire Pit | Woodpile | -6, 6 | w2, w3, g4, s4 |
+```
+ Garden ------ Compost Heap ------ Picnic
+    |   \     /      |      \     /   |
+    |     \ /        |        \ /     |
+    |     / \        |        / \     |
+ Woodpile ------- Birdbath ------- Sandbox
+```
 
-Corner hills (g1, p1, s1, w1) are the queen hills. Inner hills are g4, p4, s4, w4. The Connects to column is the starting set, and digging adds to it. Edge hills are all the others plus the corners.
+The layout mirrors left to right and top to bottom, so all four corners are equally good. Where two paths cross there's a twig bridge, and they don't connect.
 
 ## Look
 
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
-- Panels and cards look like dark, rich soil with cream lettering and big numbers. Each hill sits on an eight-sided dirt pad.
+- Panels and cards look like dark, rich soil with cream lettering and big numbers. Each spot is an eight-sided dirt pad.
+- Hills look like real mounds with ledges spiraling up, so you can read the three levels at a glance. Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
 - Ants are chunky and cute: three round body parts, big eyes, stubby legs, a wobbly walk. Gear shows troop type: a leaf on the back, running stripes, a helmet or a bark shield.
 - Colony colors are red, blue, yellow and purple. Each also has its own abdomen pattern (stripes, dots, chevrons, solid) so color is never the only cue.
 - The signature shot is the dive from the yard down into the duel. It takes about 1.5 seconds and hides the scene change.
@@ -112,14 +118,14 @@ TypeScript, Vite, Three.js. Add other packages only when they save real work.
 src/sim/        rules, map, mini game logic, bots. No Three.js, no DOM.
 src/client/     rendering, camera, input, UI, sound
 src/client/minigames/   one view file per mini game
-src/server/     Node WebSocket rooms, runs the same sim (milestone 3)
+src/server/     Node WebSocket rooms, runs the same sim
 tests/          sim tests and a browser smoke test
 ```
 
-These rules make online play possible later, so they apply from the first commit:
+These rules make online play work, so they apply from the first commit:
 1. The sim is pure and deterministic. Fixed 60 Hz step, seeded random numbers passed in, never `Math.random` or `Date.now` in `src/sim`.
 2. State is plain JSON. Anything the client draws comes from state.
-3. Players change the game only by sending actions (map) or inputs (`{x, y, a}` in a duel). One-screen play uses the same path as online play.
+3. Players change the game only by sending actions (map) or inputs (`{x, y, a}` in a duel). One-screen play uses the same path as online play, with the sim running in the browser.
 4. Every mini game implements one interface, so adding a game means one sim file, one view file and one registry line:
 
 ```ts
@@ -135,14 +141,24 @@ interface MiniGame<S> {
 }
 ```
 
-Online play: a Node server runs the sim and owns the state, clients send inputs and draw snapshots, and friends join with a 4-letter room code.
+## Online play
+
+Friends need to be able to play from a link, so this is part of milestone 1.
+
+1. The host makes a room and gets a link like `/?room=FERN`. Friends open it, type a name and pick a color. No accounts.
+2. One browser can hold more than one player, so two people on a couch can play two people somewhere else.
+3. A small Node server (`src/server`) runs the sim and owns the state. It checks every action, so a changed client can't cheat.
+4. Map actions are sent as messages. In a duel, clients send inputs 30 times a second, and the server sends back 20 to 30 snapshots a second. Clients smooth between snapshots and move their own ant right away.
+5. If someone drops, a bot takes over, and the same link puts them back in their seat.
+6. The server serves the built client too, so one address runs the whole game. Settings come from environment variables, with no account names or keys in the code.
+7. Names are the only thing players type. Limit them to 12 characters and escape them. Cap rooms, message sizes and message rates.
 
 ## Milestones
 
-1. **Playable loop on one screen.** Full map rules, bots, the dive, and two mini games: Bottle Cap Sumo and Cookie Crumble (below). Done when one person and three bots can play a full game start to finish.
+1. **A full game with friends.** Map, turns, bots, the dive, Bottle Cap Sumo and Cookie Crumble, on one screen and online. Done when two browsers in one room and two bots finish a full game.
 2. **Six mini games and the category filter.** Plus sound, the wheel, power-ups and the look above.
-3. **Online rooms.** Two laptops on different networks finish a full game together.
-4. **All mini games, balance and hosting.**
+3. **On a public link.** Hosted, with reconnects tested on two different networks.
+4. **All twelve mini games and balance.**
 
 ### The two mini games for milestone 1
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
@@ -150,11 +166,12 @@ Online play: a Node server runs the sim and owns the state, clients send inputs 
 
 ## Checks
 
-1. `npm test` covers the rules: harvest, each build, marching, pile on, overrun, lives, losses, raids, winning and exiles.
-2. `npm run sim -- --games 200` plays full bot games with no browser and prints: finished games, average turns, how often each seat wins, and how often the bigger army wins a duel. Targets: every game finishes, no seat wins more than 35% with four equal bots, and the bigger army wins 60% to 75%.
+1. `npm test` covers the rules: harvest, placing troops, each build, marching through several spots, uphill lives, pile on, overrun, losses, raids, winning and exiles.
+2. `npm run sim -- --games 200` plays full bot games with no browser and prints: finished games, average turns, how often each seat wins, and how often the bigger army wins a duel. Targets: every game finishes, no seat wins more than 35% with four equal bots, the bigger army wins 60% to 75% of duels, and there are 1 to 1.5 duels a turn.
 3. A browser smoke test starts a game, plays a duel and saves screenshots with no console errors.
-4. 60 frames per second on a laptop.
+4. An online test puts two browsers in one room, plays a duel, drops one, and brings it back to the same seat.
+5. 60 frames per second on a laptop.
 
 ## Where ideas came from
 
-Digging, special tiles, the 1-for-2 loss rule, the troop names, eight-sided tiles and the dark soil look come from Kobe's two-player Ant Hill board game prototype (v0.4). Its deckbuilding is left out because drawing and buying cards would slow down a party game.
+Digging, special middle hills, X-shaped paths, the 1-for-2 loss rule, the troop names, eight-sided tiles and the dark soil look come from Kobe's two-player Ant Hill board game prototype (v0.4). Its deckbuilding is left out because drawing and buying cards would slow down a party game.
