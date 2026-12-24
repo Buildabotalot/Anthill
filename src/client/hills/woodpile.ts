@@ -1,9 +1,9 @@
 // Firewood stacked up every ledge, with the sawn ends facing out.
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { clearView, Field, paper, pick, solo, stream, tube } from '../kit.ts'
-import { noise, pine } from '../terrain.ts'
-import { note, polar } from './place.ts'
+import { clearView, dyed, Field, paper, pick, sheet, solo, stony, stream, tint, tube } from '../kit.ts'
+import { noise, pine, speckle } from '../terrain.ts'
+import { clear, note, polar } from './place.ts'
 import { scan } from './scans.ts'
 
 const rings=paper(512,512,g=>{
@@ -36,14 +36,32 @@ const trunks=[1,2,3].map(s=>{
   }
   return {bark:g,ends:mergeGeometries([end(true),end(false)])}
 })
+// Moss creeps over whatever faces the sky and stays damp.
+function mossy(m:T.MeshStandardMaterial){
+  m.customProgramCacheKey=()=>'mossy log'
+  m.onBeforeCompile=s=>{
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+speckle)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        float sky=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),tuft=speckle(vWhere.xz*1.1+vWhere.y)+.35*(speckle(vWhere.xz*9.+vWhere.y*7.)-.5);
+        float moss=smoothstep(.52,.7,tuft)*smoothstep(.15,.6,sky+.3*(speckle(vWhere.xz*21.)-.5));
+        diffuseColor.rgb=mix(diffuseColor.rgb*1.25,vec3(.10,.14,.03)*(.45+1.3*speckle(vWhere.xz*26.+vWhere.y*19.)),moss*.92);`)
+  }
+  return m
+}
+// Shelf fungus: a ridged half disc with a pale rim.
+const shelf=(()=>{
+  const at=(top:boolean)=>sheet(7,16,(u,t)=>{const a=u*1.62,k=t*(1+.07*Math.sin(a*5));return [k*Math.sin(a),top?.3*(1-t**2.2)+.03*Math.sin(t*20):-.05*(1-t),k*Math.cos(a)*.82]}),bands=[tint.clone().set('#5d3a22'),tint.clone().set('#a8743f'),tint.clone().set('#7a4d2b'),tint.clone().set('#e6d3ad')]
+  return mergeGeometries([at(true),at(false)].map((g,i)=>{const uv=g.getAttribute('uv');return dyed(g,j=>i?tint.set('#d9c6a0'):bands[Math.min(3,Math.floor(uv.getY(j)*4))])}))
+})()
 export function woodpile(scene:T.Object3D){
-  const r=stream(505),skin=clearView(pine.clone()),cut=clearView(new T.MeshStandardMaterial({map:rings,bumpMap:rings,bumpScale:1.5,roughness:.9}))
+  const r=stream(505),skin=clearView(mossy(pine.clone())),cut=clearView(new T.MeshStandardMaterial({map:rings,bumpMap:rings,bumpScale:1.5,roughness:.9}))
   const barks=trunks.map(t=>new Field(t.bark,skin)),ends=trunks.map(t=>new Field(t.ends,cut))
   const log=(x:number,y:number,z:number,k:number,len:number,pitch:number,yaw:number,gray=r())=>{
     const i=Math.floor(r()*3)
     barks[i].add(x,y,z,k,len,k,pitch,yaw,0,pick(r,['#ffffff','#d9c4b0','#b7a08a']))
     ends[i].add(x,y,z,k,len,k,pitch,yaw,0,gray<.3?'#c9bba6':gray<.65?'#fff2dd':'#e8cfa8')
   }
+  const drips:{x:number;y:number;z:number;k:number;a:number}[]=[]
   // Each course lies on its side, sunk into the slope and tipped up a little at the sawn end.
   for(const [d,y,size] of [[7.7,.36,.46],[7.12,1.02,.36],[5.2,1.42,.42],[4.62,2.1,.36],[2.42,2.76,.36],[1.98,3.3,.27]]){
     for(let deg=0;deg<360;){
@@ -52,6 +70,7 @@ export function woodpile(scene:T.Object3D){
       const p=polar('w',deg,d-.1+.25*r())
       if(!(d<2.6&&Math.abs(deg-180)>155)&&note('w','log',p.x,p.z,k,y+k)){
         const len=1.5+.5*r(),tip=1.2+.12*(r()-.5),yaw=p.a+.16*(r()-.5)
+        if(r()<.13)drips.push({x:p.x,y,z:p.z,k,a:yaw})
         log(p.x-Math.sin(yaw)*len*Math.sin(tip),y+.05*(r()-.5)-len*Math.cos(tip),p.z-Math.cos(yaw)*len*Math.sin(tip),k,len,tip,yaw)
       }
       deg+=step/2
@@ -68,6 +87,26 @@ export function woodpile(scene:T.Object3D){
     const p=polar('w',deg,d);if(note('w','round',p.x,p.z,k,h))log(p.x,0,p.z,k,h,0,r()*6,.5)
   }
   for(const f of [...barks,...ends])f.build(scene)
+  // On the lying logs: fungus on the shaded side, and sap running from the cut ends.
+  const shelves=new Field(shelf,clearView(stony('shelf',6,1,.8,1.15,.01,{vertexColors:true,side:T.DoubleSide,roughness:.75})))
+  const sap=new Field(new T.SphereGeometry(1,16,12),clearView(new T.MeshPhysicalMaterial({color:'#d97a12',emissive:'#7a3203',emissiveIntensity:.5,roughness:.08,clearcoat:1})))
+  const side=polar('w',-62,8.9),yaw=side.a+Math.PI/2+.05,out=side.a+Math.PI
+  for(const [u,y,k] of [[-1.7,.95,.42],[-1.35,.62,.3],[-1.95,.55,.26],[.5,.9,.36],[.85,.6,.24],[1.6,1,.3]]){
+    const x=side.x+Math.sin(yaw)*u+Math.sin(out)*.74,z=side.z+Math.cos(yaw)*u+Math.cos(out)*.74
+    if(note('w','fungus',x,z,k,y+k*.4))shelves.add(x,y,z,k,k,k,.12*(r()-.5),out,.1*(r()-.5),r()<.5?'#ffffff':'#e8d2b8')
+  }
+  for(const {x,y,z,k,a} of drips){
+    const at=(r()-.5)*k,px=x+.03*Math.sin(a)+at*Math.cos(a),pz=z+.03*Math.cos(a)-at*Math.sin(a),long=k*(.28+.3*r())
+    sap.add(px,y-.2*k,pz,.03+.02*r(),long,.028,.2,a,0,'#ffffff');sap.add(px,y-.2*k-long*.86,pz,.05+.02*r(),.075,.05,0,a,0,'#ffffff')
+  }
+  shelves.build(scene);sap.build(scene)
+  // Chips from the axe lie thickest around the foot of the pile.
+  const chips=new Field(new T.BoxGeometry(1,.16,.5,2,1,1),clearView(stony('chip',5,1,.7,1.25,.006)))
+  for(let i=0;i<260;i++){
+    const deg=360*r(),d=r()<.6?7.9+2.6*r()**2:pick(r,[2.6+1.2*r(),5.4+1.3*r()]),p=polar('w',deg,d),k=.07+.2*r()**1.5
+    if(clear(p.x,p.z)>k)chips.add(p.x,p.y+.03,p.z,k,k,k*(.6+.8*r()),.35*(r()-.5),r()*6.3,.35*(r()-.5),pick(r,['#c9995f','#dcb47c','#a87443','#7d5735']))
+  }
+  chips.build(scene)
   const branch=scan('branch'),b=polar('w',8,9.2),o=solo(scene,branch.geometry,branch.material,b.x,.02,b.z)
   o.scale.setScalar(.2);o.rotation.y=1.35
   note('w','branch',b.x,b.z,.8,1.6)
