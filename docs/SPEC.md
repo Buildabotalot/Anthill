@@ -71,20 +71,37 @@ The game opens up as it goes. Rounds 1 and 2 have three steps: Place, Attack and
 
 ### How a turn looks
 
-Someone who has never played should get through a whole turn without asking what to do.
+Someone who has never played should get through a whole turn without asking what to do. [turn-screens.jpg](turn-screens.jpg) shows all six screens. The colors and numbers in it are examples.
 
-1. **Start.** "Your turn" fills the screen for about a second while the camera glides to your hills. The clock starts after that.
-2. **One instruction,** big, at the bottom center. It says what to do and why, with the real numbers: "Place 5 new ants. They hold the spot and attack from it." Nothing else on screen tells you what to do: no side list, no tip in a corner.
-3. **A good move is already picked.** When a step opens, the spot, the target and the number of ants a good bot would choose are selected (`decision()` in `bots.ts`). So Enter, Enter, Enter plays a sensible turn, and arrows change it.
-4. **The steps** sit in a row at the top with the clock: Place, Attack, Move, and Build from round 3. The one you're on is bright. "N Next" sits right after them. On Move it says "End turn". Ask first if you still have a duel or ants to place. Skip any step where there's nothing you can do.
-5. **What you pick shows where you pick it.** The number of ants floats by the spot with left and right arrows. An arrow on the ground runs to the target, with what will happen next to it: "Easy win, lose 1" or "Duel, 5 lives against 3".
-6. **Going back.** Escape undoes your last pick, one at a time, until you confirm.
-7. **Running out of time.** The last 10 seconds count down big. At zero the rest of your ants are placed for you and the turn ends.
-8. **Other players' turns.** The bird's-eye view shows each move as it happens with one line about it: "Sam took the Birdbath crown and lost 2". Bots pause long enough to follow, about 0.8 seconds a move and 8 seconds a turn at most. Hold Space to speed bots up. You can look around while you wait.
+1. **One place to look: bottom center.** Four lines, always in this order: the steps, the instruction (about 46 px on a 1440 px window), one short reason, and the keys with what each does right now. The board sits a little higher to make room. Nothing else on screen tells you what to do.
+2. **Enter always does the next sensible thing, and says what that is:** "Enter Send 6 ants", never "Enter Select". **N always ends the step, and says so:** "N Done attacking", "N End turn", never "N Next". When there's nothing sensible left to do, Enter ends the step.
+3. **You pick the target and the game picks who goes.** On Attack, every spot you can reach glows and the arrows move between those only. The strongest spot next to the target sends its ants. One arrow on the ground runs from it to the target. Up and down change how many go, and Tab is still for details.
+4. **You see the result before you press.** Next to the target: "Easy win. Send 6, lose none", or "Duel, you're ahead. 5 lives to 3. Lose and all 8 die". Say ahead, even or behind.
+5. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for a second: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
+6. **A press or two for each thing.** Place is 1 Enter, each attack is 1, and Move is 1. A first turn is about 6 presses.
+7. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line: "Wall needs 1 more sap".
+   - Recruit: 1 more ant.
+   - Wall: 1 extra life on this spot.
+   - Tunnel: a shortcut into the hill next door.
+   - Rush: 1 more duel this turn.
+   - Power-up: a surprise for your next duel.
+   Recruit and Wall open in round 3 and the rest in round 4.
+8. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
+9. **No clock when you're the only person playing.** Online it's 75 seconds, and it shows only for the last 20.
+10. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
+
+| Step | Instruction | Reason | Keys |
+|---|---|---|---|
+| Place | Place your 5 new ants | More ants on a spot make it harder to take, and stronger when it attacks. | Arrows Pick a spot, Enter Place all 5 |
+| Build | Wall, Recruit, Tunnel | Recruit: 1 more ant. Costs 2 of your 3 leaves. | Arrows Compare, Enter Buy, N Done building |
+| Attack, wild | Attack a glowing spot | Every spot you hold gets you more each turn. | Arrows Pick a target, Enter Send 6 ants, N Done attacking |
+| Attack, rival | Attack a glowing spot | Rivals fight back, so you'll play a mini game for it. | The same |
+| After an attack | You took it, and lost no ants | Attack again, or press N to move on. | The same |
+| Move | Move ants once, or end your turn | Guard the spots a rival can reach. | Arrows Pick a spot, Enter Move 1 ant, N End turn |
 
 ### What's on screen in the bird's-eye view
 
-Five things: the steps with the clock, who's winning, your spots, the instruction, and the view switch. Everything else waits until you ask.
+Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), your rivals and their crowns at the top right, your spots, and the instruction. The view switch joins the keys line. Everything else waits until you ask.
 
 1. **Numbers only where you can act.** Place: your spots. Attack: your spots that can attack, then the ones the picked spot can reach. Move: your spots. Every other spot keeps its owner's color and has no number.
 2. **Color, not lines.** Each owned spot is a soft patch of its owner's color. Paths aren't painted. Only the picked spot shows where it leads.
@@ -97,7 +114,7 @@ Five things: the steps with the clock, who's winning, your spots, the instructio
 ### Learning the game
 
 1. **The opening shot explains it,** in your first game. The camera flies up to a crown: "Every hill has a crown on top. Hold 3 to win." It comes down on your hill: "This hill is yours. It makes new ants every turn." Then: "Each turn, place ants, attack, then move." About 3 seconds each, and Enter skips ahead.
-2. **You go first in your first game,** so there's wild land to grab. Going last, the wild spots next to you can be gone before your first turn, and Attack gets skipped.
+2. **Your first game has one rival,** and you go first, so there's wild land to grab. Going last, the wild spots next to you can be gone before your first turn, and Attack gets skipped.
 3. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
 4. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
 5. **Every turn ends with one line:** "You took 3 spots and lost 2 ants".
@@ -149,10 +166,10 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 **V flips between two views,** third person and bird's-eye. On a controller it's Y. The switch is always at the bottom right, with the view you're in bright: "Third person  Bird's-eye". The camera flies between them, and you keep whatever you had picked. You can play a whole turn in either one, and there are no other modes to learn.
 
 1. **Third person.** The low camera behind your ant. You play by walking.
-   - Harvest: stand on a spot you hold and press the button to drop new ants there.
+   - Place: stand on a spot you hold and press the button to drop new ants there.
    - Build: stand where you want it, then choose from what you can afford.
-   - March: press the button on a spot you hold and its ants fall in behind you. Walk to the next spot and press it again to take the spot or attack.
-   - Regroup: the same, between your own spots.
+   - Attack: press the button on a spot you hold and its ants fall in behind you. Walk to the next spot and press it again to take the spot or attack.
+   - Move: the same, between your own spots.
    - Spots you can use glow, and a faint scent trail on the ground leads to the nearest one.
    - **The camera** follows behind your ant as it turns, and pulls back and tilts up near a hill so you can see the crown on top. Look around with the arrow keys, by dragging the mouse, or with the right stick. It swings back behind you once you walk on.
    - **Moving** goes where you push, as seen on screen. The ant turns in a smooth curve and never snaps around.

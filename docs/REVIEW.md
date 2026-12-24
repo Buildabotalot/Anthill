@@ -6,22 +6,24 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **New scenery is in main.** `scenery.ts`, `terrain.ts` and `light.ts` draw the yard now, and `yard.ts` calls them. Keep `warmUp`, which stops the first view change from freezing. Still too plain next to it: the flat-sided yellow crumbs, the thick rings around spots, and the cube confetti in duels.
 
-## 1. Make the board simple (owner's second playtest, at 40993ee)
+## 1. Make a turn obvious (owner's third playtest)
 
-The owner: "there is a lot going on on the board and its not clear what to do each turn and how things work". This goes before everything else. SPEC.md is rewritten for it: A turn, How a turn looks, What's on screen in the bird's-eye view, and Learning the game.
+The owner, after trying the simpler board: "turn progression and actions are super unclear". This goes before everything else. Build SPEC, How a turn looks, to match [turn-screens.jpg](turn-screens.jpg), one commit each:
 
-The screenshot had eleven separate pieces of text and 34 numbers during a step where only 6 spots could be picked. In order, one commit each:
+1. **Merge the branch `camera` first,** so `map.ts` only has to be sorted out once.
+2. **One place to look.** Move the steps down above the instruction, make the instruction big, and add the reason and the named keys. Use the words in the table as they are. The goal goes back to the top left.
+3. **Pick the target, not the sender.** One Enter per attack, with the arrow and the result next to the target, then the result line.
+4. **Build as a row of words,** only what you can afford, shown on the board before you buy.
+5. **Shorter waits and an easier first game.** One rival, no clock when only one person is playing, and duels with no person in them settled in about 3 seconds. Measured with four colonies, you wait about 3 minutes between turns from round 3.
 
-1. **Clear the board.** Numbers only where you can act, no painted paths, one short line per colony, no hill names or resources until you point or hold Tab. Remove the side list ("Pick a spot", "Auto-place"), the tip at the bottom left and "Hold 3 crowns to win" at the top left.
-2. **Pick a good move for the player** when each step opens, using `decision()`. Enter alone should play a whole sensible turn.
-3. **Three steps, then four.** Rename Harvest, March and Regroup to Place, Attack and Move on screen. Build opens in round 3, in the sim too, so bots follow it.
-4. **The opening shot and one line a round.**
-5. **Third person never leaves you guessing** (checked on the new camera). Step off a spot and "Place 5 ants on Picnic" stays up, but Space does nothing and nothing says where to go. Show the glow and the scent trail from SPEC, and change the line to "Walk to a glowing spot". Enter there opens the pause menu, because "Esc Menu" is the picked item. Enter should do the same as Space.
-6. **Checked at 32ec2b2 with the new camera:** items 1 and 2 work, and Enter alone plays a turn in 8 presses. Still open: "2 Of A Kind" should be "2 of a kind", and the red cost dots under Wall, Dig, Rush and Power-up don't say what's missing. When you play last, Attack is skipped in round 1 because no wild land is left (SPEC, Learning the game, point 2). The branch `camera` now includes 32ec2b2 with the conflict in `map.ts` settled, so merge it as it is.
+What's wrong at 8c79eb3: the instruction is small and far from the action, an attack takes 3 picks, no arrow shows who attacks what, the same prompt comes back after an attack without saying what you won, "N Next" doesn't say what it ends, and the goal isn't on screen. Taking every suggestion is about 15 presses in round 1 and 26 in round 3.
 
-Done when a turn in round 1 shows five things at most, `node docs/audit/play.mjs` finishes a game, and pressing only Enter and N gets through a full turn in both views.
+Done when a first turn takes about 6 presses, `node docs/audit/play.mjs` finishes a game, and Enter and N alone get through a turn in both views.
 
-**Claude is doing the third person camera and movement right now.** Leave these alone until it's merged: `follow.ts`, `walkInputs` and the camera variables in `input.ts`, `walk()` in `src/sim/walk.ts`, and the part of `drawYard` that places the camera when `follow` is set.
+### Still open from the second playtest
+
+1. **Third person never leaves you guessing** (checked on the new camera). Step off a spot and "Place 5 ants on Picnic" stays up, but Space does nothing and nothing says where to go. Show the glow and the scent trail from SPEC, and change the line to "Walk to a glowing spot". Enter there opens the pause menu, because "Esc Menu" is the picked item. Enter should do the same as Space.
+2. **Checked at 32ec2b2 with the new camera:** items 1 and 2 work, and Enter alone plays a turn in 8 presses. Still open: "2 Of A Kind" should be "2 of a kind", and the red cost dots under Wall, Dig, Rush and Power-up don't say what's missing. When you play last, Attack is skipped in round 1 because no wild land is left (SPEC, Learning the game, point 2). The branch `camera` now includes 32ec2b2 with the conflict in `map.ts` settled, so merge it as it is.
 
 **Leave alone:** `terrain.ts`, `scenery.ts` and `light.ts`. One of Claude's agents is giving each hill its own look (SPEC, What each hill is made of).
 

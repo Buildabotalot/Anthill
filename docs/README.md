@@ -9,6 +9,8 @@
 | [REVIEW.md](REVIEW.md) | What still needs fixing, in order |
 | [map.json](map.json) | Every hill, spot and path. The game loads it. [make-map.py](make-map.py) generates it |
 
+[turn-screens.jpg](turn-screens.jpg) is the picture that goes with How a turn looks in SPEC.md.
+
 ## Checks in audit/
 
 Run these from the main folder. The ones marked browser need Chrome and the game running.
