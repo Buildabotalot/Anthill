@@ -54,6 +54,10 @@ Done when no change puts more than a third of itself in one frame, and holding a
 3. **Give the defender a slight edge** (SPEC, A duel, point 6). Sumo already has it: the defender wins 57% with equal lives, so change nothing there. Cookie Crumble is even at 49%. Making the defender about 15% harder to shove there gave 54%. The same change in Sumo gave 80%, so tune each game on its own. A head start did nothing reliable in either game.
 4. **Before a duel, make the armies big enough to read.** The rows at the bottom are tiny. Match [battle.jpg](ui/battle.jpg): a huge number and a name on each side. Write "1 ant", not "1 ants".
 
+## Extra starting troops with 4 players
+
+The owner said yes to this (SPEC, Setup). In 2,000 simulated games with random turn order, seats win 21, 21, 27 and 32%. With 5, 5, 2 and 0 extra troops on the crown they win 26, 25, 27 and 22%, and quick games come out just as even. Go by `order`, not by player id. Export the numbers from `src/sim/world.ts` as `headStart`. Show them when the turn order is dealt, as "Going first: 5 extra ants", so nobody thinks it's a mistake.
+
 ## 4. Text (checked at c214419)
 
 1. No middle dots or slashes between items. The line about a picked spot still has them.
@@ -72,5 +76,5 @@ The owner wants the repo clean and well documented. `docs/` is done. The rest is
 ## Known, and fine for now
 
 - In 2-player games, going first wins 61 to 63% of bot games. The owner is fine with that.
-- In 4-player games, going last wins 36% and the first two seats win about 18% each. Waiting on the owner before changing anything.
+- 3-player games are uneven by turn order too. Not worked out yet.
 - Real controllers, slower laptops and friends on other networks haven't been tested.
