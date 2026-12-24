@@ -5,6 +5,8 @@ import { WebSocketServer, WebSocket } from 'ws'
 import { peer, Rooms } from './rooms.ts'
 
 const hub=new Rooms()
+// Let the live two-browser check use the same opening as the in-memory test.
+if(process.env.TEST_SEED!==undefined)hub.seed=()=>Number(process.env.TEST_SEED)>>>0
 const types:Record<string,string>={'.js':'text/javascript','.html':'text/html','.css':'text/css','.wasm':'application/wasm','.jpg':'image/jpeg','.woff':'font/woff','.woff2':'font/woff2','.hdr':'application/octet-stream'}
 const server=createServer((req,res)=>{
   const path=req.url?.split('?')[0]??''

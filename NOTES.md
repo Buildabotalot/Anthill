@@ -38,10 +38,17 @@ heights for terrain, and supports room links. Nothing was hosted.
   Body tilt follows a sampled terrain normal. Foot contacts at sharp changes
   of grade still approximate the slope. The ant model is reserved for the
   separate art pass described in `docs/REVIEW.md`.
+- `4b853d6` fixed both board audit failures, closed corner crossings in
+  three-player games and added crown defense. All 200 four-bot games
+  finished. Opening still confers an advantage, with 76 wins in 200.
 - `ca79edc` added server-owned rooms and the two-browser check. The sandbox
   denies TCP listeners, so the test bridges real browser WebSocket messages
-  to the room authority using Playwright. Live TCP, remote links and actual
-  controller hardware still need separate checks.
+  to the room authority using Playwright. The earlier two-browser
+  TCP check is recorded in `docs/REVIEW.md`. The latest client still needs
+  a live check with hardware graphics and real controllers.
+- Room clients replay unacknowledged movement and buttons in a private
+  physics world. Only the local ant's pose is predicted. The host decides
+  all outcomes. The room test delays the first client's controls by 120 ms.
 - Smoke screenshots and performance measurements go under `test-results/`.
   SwiftShader is the software renderer available here. The 60 fps laptop
   target and independent play review remain open.

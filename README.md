@@ -44,6 +44,8 @@ the turn. Other colonies can join a contested spot for six seconds.
   `npm run smoke` saves screenshots to `test-results/`.
 - `npm run online` runs two Chromium clients against the room authority using
   Playwright's WebSocket transport. After the rejoin it scripts legal orders
-  to finish the match. Set `GAME_URL` to test a running server instead.
+  to finish the match. For a live check, start
+  the server with `TEST_SEED=0 npm start` so the host gets the first turn.
+  Run `GAME_URL=http://127.0.0.1:8787 npm run online` in another terminal.
 - `npm run perf` reports the renderer, frame rate and 95th percentile frame
   time. Use `HEADED=1 npm run perf` on the target laptop.

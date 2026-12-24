@@ -1,6 +1,8 @@
 import { fullRounds, quickRounds } from '../sim/board.ts'
 import { lobby } from './stage.ts'
-import { colony } from './art.ts'
+import { color, colony } from './art.ts'
+import { project } from './yard.ts'
+import { Prediction } from './prediction.ts'
 import { show } from './arena.ts'
 import { devices, inputs, walkInputs } from './input.ts'
 import { button, view } from './map.ts'
@@ -14,6 +16,7 @@ let code='',host=false,ids:string[]=[],setup=false,playing=false
 let assignments=[0,0,0,0],rounds=8,max=4
 let applyWorld:(s:World,seats:number[])=>void
 let target:World|null=null,model:World|null=null
+const prediction=new Prediction()
 let previous=0
 const pending:Record<string,WalkInput>={}
 function send(data:unknown){
@@ -30,16 +33,33 @@ export function enterRoom(seats:number[],count:number,length:number,receive:type
     connect(info.token)
   }else form()
 }
+function lineup(count:number,slot:(i:number)=>string){
+  lobby(count)
+  return Array.from({length:count},(_,i)=>`<div class="at room-seat" style="${project((i-(count-1)/2)*2.6,-1.06,.4)}">
+    <b class="big" style="color:${color(String(i))}">${colony[i]}</b>${slot(i)}</div>`).join('')
+}
 function form(note=''){
   const names=assignments.map((_,i)=>document.querySelector<HTMLInputElement>('#name'+i)?.value??'')
-  lobby(max)
-  show('online',`<section class="center stack"><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
-    <p>${escape(note)||'Choose seats for this screen. Friends and bots can fill open seats.'}</p>
-    ${assignments.map((d,i)=>`<div class="row">${colony[i]}<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(names[i])}">
-    ${button('device-'+i, d?devices[d]:'Open')}</div>`).join('')}
-    ${invite?'':`<div class="row">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}</div>`}
-    ${button('connect',invite?'Join room':'Create room','primary')}<a href="/">Back to lobby</a></section>`)
+  show('online',`<div class="tl"><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
+    <a class="big" href="/">Back</a></div>
+    ${lineup(max,i=>`<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(names[i])}">
+      ${button('device-'+i,assignments[i]?devices[assignments[i]]:'Open')}`)}
+    ${invite?'':`<div class="tr stack big">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}</div>`}
+    <div class="bl big room-help">${escape(note)||'Choose controls for each local player. Leave open seats for friends or bots.'}</div>
+    <h2 class="br">${button('connect',invite?'Join room':'Create room','primary')}</h2>`)
 }
+function waiting(){
+  show('room',`<div class="tl"><h2>Room ${code}</h2>${button('copy','Copy link','big')}</div>
+    <a class="tr big" href="/">Leave room</a>
+    ${lineup(view.names.length,i=>`<div>${view.names[i]||'Open'}</div>`)}
+    <input class="bl big room-link" aria-label="Invite link" id="invite" value="${escape(location.href)}" readonly>
+    <h2 class="br">${host?button('launch','Start','primary'):'Waiting for host'}</h2>`)
+}
+addEventListener('resize',()=>{
+  if(!setup)return
+  if(document.body.dataset.screen==='room')waiting()
+  else form()
+})
 function connect(token=''){
   if(socket){socket.onclose=null;socket.close()}
   const ws=socket=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/rooms')
@@ -72,14 +92,15 @@ function connect(token=''){
         }
       }
       target=JSON.parse(e.data).world;model=incoming
+      const duel=target!.battle
+      if(incoming.phase==='duel'&&duel?.arena&&duel.game&&duel.arena.ants.some(p=>ids.includes(p.id))){
+        prediction.reconcile(duel.game,duel.arena,Math.min(...ids.map(id=>data.ack[+id])))
+      }else prediction.reset()
       playing=true;setup=false
       applyWorld(incoming,assignments)
       return
     }
-    show('room',`<section class="card center stack"><small>Invite friends</small><h2>Room ${code}</h2>
-      <input id="invite" value="${escape(location.href)}" readonly>${button('copy','Copy invite link')}
-      ${view.names.map((n,i)=>`<div class="row">${colony[i]}<b>${n||'Bot Open seat'}</b></div>`).join('')}
-      ${host?button('launch','Start the war','primary'):'Waiting for host'}<a href="/">Leave room</a></section>`)
+    waiting()
   }
   ws.onclose=()=>{
     if(code&&localStorage.getItem('ant-room-'+code)){
@@ -122,9 +143,10 @@ export function networkFrame(now:number){
     const v=values[id]??{x:0,y:0,a:false}
     pending[id]={...v,a:v.a||!!pending[id]?.a}
   }
-  if(now-previous>=1000/30){
+  const predicted=prediction.advance(now,values)
+  if(now-previous>=1000/30-1){
     previous=now
-    for(const id of ids){send({type:'input',id,value:pending[id]});delete pending[id]}
+    for(const id of ids){send({type:'input',id,value:pending[id],sequence:prediction.sequence});delete pending[id]}
   }
   for(const p of model.players){
     const a=target.players[+p.id].ant
@@ -132,8 +154,13 @@ export function networkFrame(now:number){
   }
   for(const p of model.battle?.arena?.ants??[]){
     const goal=target.battle!.arena!.ants.find(a=>a.id===p.id)!
-    const v=values[p.id]
-    p.x+=(goal.x+(v?.x??0)*.14-p.x)*.5
-    p.y+=(goal.y+(v?.y??0)*.14-p.y)*.5
+    const local=values[p.id]&&predicted?.ants.find(a=>a.id===p.id)
+    if(local&&local.lives===goal.lives&&!local.respawn&&!goal.respawn){
+      p.x+=(local.x-p.x)*.8;p.y+=(local.y-p.y)*.8
+      p.height=local.height;p.vx=local.vx;p.vy=local.vy;p.facing=local.facing
+      p.dash=local.dash;p.hop=local.hop
+    }else{
+      p.x+=(goal.x-p.x)*.5;p.y+=(goal.y-p.y)*.5
+    }
   }
 }

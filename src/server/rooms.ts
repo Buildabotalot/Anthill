@@ -5,7 +5,7 @@ import { fullRounds, quickRounds } from '../sim/board.ts'
 import { idle, stick } from '../sim/mini.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
-interface Seat { token:string; name:string; input:WalkInput; frame:number }
+interface Seat { token:string; name:string; input:WalkInput; frame:number; sequence:number }
 interface Room {
   code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
   max:number; rounds:number; game:World|null; frame:number; empty:number
@@ -49,7 +49,7 @@ export class Rooms {
           if(!seat||typeof seat.id!=='string'||!/^\d$/.test(seat.id)||+seat.id>=r.max||r.seats[seat.id]||selected.has(seat.id))return error(p,'Pick an open color')
           selected.add(seat.id)
         }
-        for(const seat of m.seats)r.seats[seat.id]={token,name:name(seat.name),input:idle,frame:0}
+        for(const seat of m.seats)r.seats[seat.id]={token,name:name(seat.name),input:idle,frame:0,sequence:0}
       }
       if(creating)this.rooms.set(r.code,r)
       p.code=r.code;p.token=token;r.peers.set(token,p)
@@ -74,6 +74,7 @@ export class Rooms {
       if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.max(Math.abs(v.x),Math.abs(v.y))<=1){
         seat.input={...stick(v.x,v.y,!!v.a),jump:!!v.jump,dash:!!v.dash}
         seat.frame=r.frame
+        if(Number.isSafeInteger(m.sequence)&&m.sequence>=0)seat.sequence=m.sequence
       }
     }
   }
@@ -86,7 +87,8 @@ export class Rooms {
   publish(r:Room){
     const names=Array.from({length:r.max},(_,i)=>r.seats[i]?.name??'')
     const online=names.map((_,i)=>r.peers.has(r.seats[i]?.token))
-    const message=JSON.stringify({names,online,world:r.game,rounds:r.rounds,frame:r.frame})
+    const ack=names.map((_,i)=>r.seats[i]?.sequence??0)
+    const message=JSON.stringify({names,online,ack,world:r.game,rounds:r.rounds,frame:r.frame})
     for(const p of r.peers.values())p.send(message)
   }
   step(){

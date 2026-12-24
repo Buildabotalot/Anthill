@@ -14,7 +14,7 @@ await mkdir('test-results',{recursive:true})
 const options={executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]}
 const browsers=await Promise.all([chromium.launch(options),chromium.launch(options)])
 let fast=false
-async function prepare(page:Page){
+async function prepare(page:Page,delay=0){
   page.setDefaultTimeout(60000)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
@@ -26,7 +26,11 @@ async function prepare(page:Page){
   // Playwright supplies the WebSocket transport in a sandbox that denies bind().
   await page.routeWebSocket('**/rooms',ws=>{
     const client=peer(msg=>{if(!fast)ws.send(msg)})
-    ws.onMessage(data=>hub.receive(client,data.toString()))
+    ws.onMessage(data=>{
+      const msg=data.toString()
+      if(delay&&JSON.parse(msg).type==='input')setTimeout(()=>hub.receive(client,msg),delay)
+      else hub.receive(client,msg)
+    })
     ws.onClose(()=>hub.disconnect(client))
   })
 }
@@ -35,24 +39,34 @@ const screen=async(p:Page,value:string)=>p.waitForSelector('body[data-screen="'+
 const interval=setInterval(()=>{if(!server&&!fast)hub.step()},1000/60)
 try{
   const [a,b]=await Promise.all(browsers.map(browser=>browser.newPage({viewport:{width:1024,height:680}})))
-  await Promise.all([prepare(a),prepare(b)])
+  await Promise.all([prepare(a,120),prepare(b)])
   await a.goto(origin)
   await click(a,'host')
   await a.fill('#name0','Oak')
   await click(a,'connect')
   await screen(a,'room')
   const link=a.url()
+  await a.screenshot({path:'test-results/host-room.png'})
   await b.goto(link)
   await b.fill('#name1','Fern')
   await click(b,'connect')
   await screen(b,'room')
+  await a.getByText('Fern',{exact:true}).first().waitFor()
+  await a.screenshot({path:'test-results/friends.png'})
   await click(a,'launch')
   await Promise.all([screen(a,'yard'),screen(b,'yard')])
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
   for(const key of [home,'place','next',home,'spot-'+across+'2','less','go'])await click(a,key)
   await Promise.all([screen(a,'duel'),screen(b,'duel')])
+  if(!server){
+    assert.match(await a.locator('.tl').innerText(),/Oak/)
+    assert.match(await b.locator('.tl').innerText(),/Fern/)
+  }
+  await a.keyboard.down('w')
   await a.keyboard.press('Space')
+  await a.waitForTimeout(320)
+  await a.keyboard.up('w')
   await a.screenshot({path:'test-results/room.png'})
   await b.goto('about:blank')
   await a.waitForSelector('body[data-screen=yard]',{timeout:60000})
@@ -77,7 +91,7 @@ try{
     console.log('Full room match finished on turn',s.turn,'with scripted orders after reconnect')
   }
   assert.deepEqual(errors,[])
-  console.log('Two browsers, duel, bot takeover and seat restore passed '+(server?'live server':'Playwright WebSocket transport'))
+  console.log('Two browsers, duel, bot takeover and seat restore passed '+(server?'live server':'Playwright WebSocket transport, 120 ms input delay'))
 }finally{
   clearInterval(interval)
   await Promise.all(browsers.map(browser=>browser.close()))

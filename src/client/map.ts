@@ -110,7 +110,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
       if(u<.68)drawYard(s,now,'',0,t*t*(3-2*t))
       else drawDuel(id,b.arena,seats,0,false,.2+.8*(1-((1-u)/.32)**3),false)
       show('dive',`<div class="flash" style="opacity:${Math.exp(-(((u-.68)*13)**2))}"></div>`)
-    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result')
+    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',1,true,view.names)
     return
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'

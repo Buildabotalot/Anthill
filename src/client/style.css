@@ -61,8 +61,12 @@ select option{color:#211c13}
 .area{transform:translate(-50%,-50%);font-size:1.07em}
 .flash{inset:0;background:radial-gradient(#fff6c5,#d1732d)}
 .bc .stack{width:min(680px,90vw);margin:auto}
-body[data-screen=online] #ui:before,body[data-screen=room] #ui:before,body[data-screen=finished] #ui:before{background:#130e087a}
-body[data-screen=online] .center,body[data-screen=room] .center{font-size:1.32em}
+body[data-screen=finished] #ui:before{background:#130e087a}
+.room-seat{width:16vw;font-size:1.25em;line-height:1.4}
+.room-seat input{display:block;text-align:center;cursor:text}
+.room-seat input:focus{outline:none;text-decoration:underline}
+.room-help{max-width:54vw}
+input.room-link{width:45vw;padding:0;cursor:text}
 body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,transparent 23%,transparent 77%,#100601aa),linear-gradient(0deg,#10060199,transparent 15%,transparent 85%,#10060166)}
 @media(max-width:900px){.scores,.orders{font-size:1em}.row{gap:.7em}.big{font-size:1.3em}.orders{right:1em;width:14vw}.scores{left:1em}.post{font-size:1.3em}.hint{font-size:1em}}
 .orders button small{display:block;font-size:.69em;color:var(--dim)}
