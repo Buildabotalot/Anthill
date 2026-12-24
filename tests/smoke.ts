@@ -20,8 +20,17 @@ try {
     return route.fulfill({ path: 'dist' + (path === '/' ? '/index.html' : path) })
   })
   await page.goto('http://ant.test/')
-  await page.waitForSelector('body[data-screen="yard"]')
-  await page.screenshot({ path: 'test-results/yard.png' })
+  await page.waitForSelector('body[data-screen="menu"]')
+  for (const id of ["sumo","cookie"]) {
+    await page.goto("http://ant.test/")
+    await page.click("[data-game="+id+"]")
+    await page.waitForSelector("body[data-screen=duel]")
+    await page.keyboard.down("d")
+    await page.keyboard.press("Space")
+    await page.waitForTimeout(350)
+    await page.keyboard.up("d")
+    await page.screenshot({path:"test-results/"+id+".png"})
+  }
   assert.deepEqual(errors, [])
   console.log('Browser smoke passed, 0 console errors')
 } finally {
