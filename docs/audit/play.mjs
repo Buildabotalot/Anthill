@@ -23,4 +23,4 @@ const run = async (n, curious) => {
   }
   console.log(`game ${n}${curious ? ', pressing keys on other turns' : ''}: ${turns} turns started, ${duels} duels, stuck ${stuck}, errors ${errs.length}`, errs.slice(0, 2), log.slice(0, 4).join(' | ').slice(0, 500), 'screens:', Object.keys(shots).join(' ')); await p.close()
 }
-await Promise.all([run(1, false), run(2, true)]); await b.close()
+await Promise.all([run(1, false), run(2, true)]); await Promise.race([b.close(), new Promise(r => setTimeout(r, 3000))]); process.exit()
