@@ -7,9 +7,10 @@ import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { devices, inputs, onNavigate, resetYaw, rotate, walkInputs } from './input.ts'
-import { badge, color, colony } from './art.ts'
+import { color, colony } from './art.ts'
 import { button, mapCommand, renderMap, reset, view } from './map.ts'
-import { drawYard } from './yard.ts'
+import { lobby } from './stage.ts'
+import { project, drawYard } from './yard.ts'
 
 const seats=[1,0,0,0]
 let count=4, rounds=fullRounds
@@ -19,29 +20,26 @@ const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const preview=newWorld(16)
 preview.players[0].ant.count=3
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
+let title=true
+const opening=newWorld(16)
+Object.assign(opening.players[0].ant,{x:-54,z:-30,y:0,facing:2.35,walk:.9})
 function menu(){
-  drawYard(preview,0,'0',-1.1,0,true)
-  show('menu',`<div class="brand"><small>Backyard conquest</small><h1>Ant Hill</h1></div>
-  <section class="card lobby stack">
-    <div class="row"><h2>Colonies</h2><select aria-label="Colonies" id="count">${[2,3,4].map(i=>`<option value="${i}" ${i===count?'selected':''}>${i} colonies</option>`).join('')}</select></div>
-    <div class="seatgrid">${seats.slice(0,count).map((d,i)=>`<label style="--c:${color(String(i))}"><span>${badge(String(i))} ${colony[i]}</span>
-    <select aria-label="${colony[i]}" data-seat="${i}">${devices.map((name,j)=>`<option value="${j}" ${j===d?'selected':''}>${name}</option>`).join('')}</select></label>`).join('')}</div>
-    <div class="row">${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' · '+n+' rounds',rounds===n?'selected':'')).join('')}</div>
-    <div class="row">${button('start','Start the war','primary')}${button('host','Play online')}</div>
-    <div class="row">${button('walk','Walk the yard')}<a href="/ants.html">Ant field guide ↗</a></div>
-    <small>Duel practice</small>
-    <div class="row">${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div></section>`)
-}
-ui.onchange=e=>{
-  const el=e.target as HTMLSelectElement
-  if(inRoom())return
-  if(el.id==='count')count=+el.value
-  else {
-    const d=+el.value, i=Number(el.dataset.seat), j=seats.indexOf(d)
-    if(d&&j!==-1)seats[j]=seats[i]
-    seats[i]=d
+  if(title){
+    drawYard(opening,.4,'0',0,0,true)
+    show('menu',`<h1 class="tl">Ant Hill</h1><nav class="bl menu">
+      ${button('host','Play with friends')}${button('local','Play on this screen')}
+      ${button('walk','Walk the yard')}<a href="/ants.html">Meet the ants</a></nav>`)
+    return
   }
-  menu()
+  lobby(count)
+  show('setup',`<div class="tl"><h2>On this screen</h2>${button('home','Back')}</div>
+    <div class="tr big">${button('count',count+' colonies')}</div>
+    ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
+      <b class="big" style="color:${color(String(i))}">${colony[i]}</b><br>${button('seat-'+i,devices[d])}</div>`).join('')}
+    <div class="bl big"><div class="row"><span class="label">Practice</span>
+      ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
+      <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' · '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
+    <h2 class="br">${button('start','Start')}</h2>`)
 }
 function send(id:string,a:Action){
   if(inRoom())return sendOrder(id,a)
@@ -55,7 +53,7 @@ function hostRoom(){
 }
 function home(){
   if(inRoom()){location.assign('/');return}
-  world=null;practice=null;view.walk=false;view.round=0;reset();menu()
+  title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
 }
 function toggle(){
   if(world&&!world.battle)view.walk=!view.walk
@@ -64,6 +62,14 @@ ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest('button')
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
+  if(cmd==='local'){title=false;menu();return}
+  if(cmd==='count'){count=count===4?2:count+1;menu();return}
+  if(cmd.startsWith('seat-')){
+    const i=+cmd.slice(-1)
+    do seats[i]=(seats[i]+1)%devices.length
+    while(seats[i]&&seats.indexOf(seats[i])!==seats.lastIndexOf(seats[i]))
+    menu();return
+  }
   if(cmd==='host'){hostRoom();return}
   if(roomCommand(cmd))return
   if(id){

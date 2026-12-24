@@ -2,9 +2,11 @@ import { cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { active, available, connected, goal, joinOptions, lives, neighbors, placements, score, sources, standings,
   type World, type Action } from '../sim/world.ts'
 import { standing } from '../sim/walk.ts'
-import { badge, colony, color } from './art.ts'
+import { colony, color } from './art.ts'
 import { drawDuel, show } from './arena.ts'
 import { drawYard, project } from './yard.ts'
+import { faceoff } from './stage.ts'
+import { games } from '../sim/games.ts'
 import { yaw } from './input.ts'
 
 export const view={walk:false,from:'',to:'',kind:0,n:1,build:'',round:0,phase:'',names:[] as string[]}
@@ -52,17 +54,16 @@ function orders(s:World){
 function kindPicker(){return '<div class="kinds">'+['Leaves','Sugar','Grit','Sap'].map((v,i)=>button('kind-'+i,v,i===view.kind?'selected':'')).join('')+'</div>'}
 function pile(s:World,seats:number[]){
   const b=s.battle!
-  return `<section class="card center battle"><small>Pile on · ${Math.ceil(s.timer/60)} s</small>
-    <h2>Battle for ${spotName(b.to)}</h2>
-    <div class="stack">${b.armies.map((a,j)=>`<div class="row">${badge(a.id)} <b>${name(a.id)}</b>
-    <span>${['Attacker','Defender'][j]??'Ally'}</span><span>${a.troops.length} ants</span><span>${lives(s,a)} lives</span></div>`).join('')}
+  return `<section class="tc battle"><h2>${Object.values(games)[Math.floor(s.timer/9)%2].name}</h2><span class="big">${spotName(b.to)} · Pile on · ${Math.ceil(s.timer/60)} s</span></section><section class="bc">
+    <div class="stack">${b.armies.map((a,j)=>`<div class="row"> <b>${name(a.id)}</b>
+    <span>${['Attacker','Defender'][j]??'Reinforcement'}</span><span>${a.troops.length} ants</span><span>${lives(s,a)} lives</span></div>`).join('')}
     ${s.players.map(p=>!seats[+p.id]?'':joinOptions(s,p.id).map(i=>button('join-'+p.id+'-'+i,name(p.id)+' · Send '+available(s,i)+' from '+spotName(i))).join('')).join('')}</div></section>`
 }
 function scoreboard(s:World,seats:number[]){
   return `<aside class="scores stack"><div class="card"><small>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</small><br>Hold ${goal(s)} crowns</div>
   ${s.players.map(({id})=>{
     const n=score(s,id)
-    return `<div class="card player ${s.active===id?'active':''}" style="--c:${color(id)}">${badge(id)}<div>${name(id)}${!seats[+id]&&!view.names[+id]?' · Bot':''}<br><span>${n.spots} posts · ${n.crowns} ♛</span></div></div>`
+    return `<div class="card player ${s.active===id?'active':''}" style="--c:${color(id)}"><div>${name(id)}${!seats[+id]&&!view.names[+id]?' · Bot':''}<br><span>${n.spots} posts · ${n.crowns} ♛</span></div></div>`
   }).join('')}</aside>`
 }
 export function renderMap(s:World,seats:number[],now:number,follow:string){
@@ -82,18 +83,18 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
     return
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'
-  drawYard(s,now,walking?follow:'',yaw)
+  if(s.phase!=='pile')drawYard(s,now,walking?follow:'',yaw)
   if(s.phase==='finished'){
-    show('finished',`<section class="card center stack"><small>Backyard champion</small><h2>${badge(s.winner)} ${name(s.winner)} wins!</h2>
+    show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
     return
   }
-  if(s.phase==='pile'){show('pile',pile(s,seats));return}
+  if(s.phase==='pile'){faceoff(s.battle!.armies,now);show('pile',pile(s,seats));return}
   const mine=!!seats[+s.active]
   const choices=mine?options(s):[]
   const clock=document.getElementById('seconds')
   if(clock)clock.textContent=String(Math.ceil(s.remaining/60))
-  const hud=`<div class="bar card">${badge(s.active)} ${name(s.active)} · ${s.phase} &nbsp; <span id="seconds"></span> s ${button('map',walking?'Map · M':'Walk · M')}${button('exit','Quit')}</div>`
+  const hud=`<div class="bar card"> ${name(s.active)} · ${s.phase} &nbsp; <span id="seconds"></span> s ${button('map',walking?'Map · M':'Walk · M')}${button('exit','Quit')}</div>`
   if(walking){
     const a=s.players[+follow].ant,at=standing(a)
     show('walk',hud+`<div class="hint">${at?spotName(at)+' · ':''}${a.count} following · ${a.crumbs} crumbs &nbsp; / &nbsp; F jump · Shift dash · Q/E turn · Hold Space to gather</div>`)
@@ -107,7 +108,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string){
   }).join('')
   const areas=Object.values(hills).map(h=>`<span class="area" style="${project(h.x,.3,h.z+(h.z<0?7.4:5.45))}">${h.name}</span>`).join('')
   const ordersHtml=mine?`<aside class="card orders stack"><small>${s.phase}</small>${orders(s)}${s.phase!=='harvest'?button('pass','End turn'):''}</aside>`:''
-  const info=s.last?`${badge(s.last.id)} ${name(s.last.id)} · ${s.last.mode} · ${spotName(s.last.to)} · ${s.last.kept} left`:'Select a highlighted post'
+  const info=s.last?` ${name(s.last.id)} · ${s.last.mode} · ${spotName(s.last.to)} · ${s.last.kept} left`:'Select a highlighted post'
   show('yard',hud+areas+labels+scoreboard(s,seats)+ordersHtml+`<div class="hint">${info}</div>`)
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){

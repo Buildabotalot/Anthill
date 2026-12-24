@@ -1,15 +1,18 @@
+import { look as light } from './light.ts'
 import { ant } from './ant.ts'
 import * as T from 'three'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
-import { Batch, badge, box, colony, color, meadow, sceneBase } from './art.ts'
-import { buttons, devices } from './input.ts'
+import { Batch, box, colony, color, meadow, sceneBase } from './art.ts'
+import { buttons, devices, aimCamera } from './input.ts'
 import { sumoView } from './minigames/sumo.ts'
 import { cookieView } from './minigames/cookie.ts'
 const views={sumo:sumoView,cookie:cookieView}
 export const camera=new T.PerspectiveCamera(42,1,.1,180)
 export const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas')!,antialias:true})
+renderer.toneMapping=T.ACESFilmicToneMapping
+renderer.toneMappingExposure=1.02
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap
 function resize(){
@@ -28,13 +31,16 @@ export function show(screen:string,html:string){
 let prev=''
 function create(id:GameId) {
   const {scene}=sceneBase()
+  light(scene,.039)
   const backdrop=new T.Group()
   meadow(backdrop)
-  backdrop.position.y=-4
+  backdrop.position.y=-4;backdrop.scale.y=3.8
   scene.add(backdrop)
   const board=views[id](scene), moving=new Batch(scene,768)
   const shadow=new T.CylinderGeometry(1,1,.016,20)
-  return (s:Arena,zoom:number)=>{
+  let angle=0
+  const look=new T.Vector3()
+  return (s:Arena,zoom:number,seats:number[])=>{
     board(s)
     moving.clear()
     for (const p of s.ants) {
@@ -51,33 +57,51 @@ function create(id:GameId) {
       if(p.dash)for(let i=1;i<5;i++)moving.add(box,'#fff2c8',p.x-p.vx*i*.025,.26,p.y-p.vy*i*.025,.19,.15,.36,0,p.facing)
     }
     let shake=0
-    for (const e of s.effects){
+    for (const e of s.effects.slice(-60)){
       const u=(s.tick-e.tick)/25
       if(e.kind!=='crumb')shake=Math.max(shake,(1-u)**3)
       for(let i=0;i<9;i++)moving.add(box,i%2?'#ffbd4d':'#fff6c6',e.x+Math.sin(i*7)*u*2,
         1.7*Math.sin(u*Math.PI)-e.layer*2+.2,e.y+Math.cos(i*7)*u*2,.18*(1-u),.18*(1-u),.21*(1-u),u*4,i,u*6)
     }
     moving.flush()
-    const distance=(id==='sumo'?25:28)*Math.max(1,1/camera.aspect)*zoom
-    camera.position.set(shake*.18*Math.sin(s.tick*4),distance*.83,distance*.56)
-    camera.lookAt(0,id==='sumo'?.15:-.55,0)
+    const local=s.ants.filter(a=>seats[+a.id])
+    const me=local[0]
+    const direction=me&&s.ants.filter(p=>p!==me&&p.lives&&!p.respawn)
+      .sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0]
+    if(local.length===1&&me.lives&&!me.respawn){
+      const rival=direction??{x:0,y:0}
+      const desired=Math.atan2(me.x-rival.x,me.y-rival.y)
+      const delta=Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle))
+      if(!s.tick)angle=desired
+      else if(Math.hypot(me.x-rival.x,me.y-rival.y)>2.6)
+        angle+=Math.min(.033,Math.max(-.033,delta*.036))
+      const offset=6.3*zoom*Math.max(1,1/camera.aspect)
+      const h=-2*me.layer
+      camera.position.set(me.x+Math.sin(angle)*offset,h+offset*(id==='sumo'?.66:.9),me.y+Math.cos(angle)*offset)
+      look.set(me.x-Math.sin(angle)*2.6,h+.15,me.y-Math.cos(angle)*2.6)
+    }else{
+      angle=0
+      const distance=(id==='sumo'?20:23)*Math.max(1,1.5/camera.aspect)*zoom
+      camera.position.set(0,distance*.58,distance*.815)
+      look.set(0,id==='sumo'?.12:-.76,0)
+    }
+    aimCamera(angle)
+    camera.lookAt(look)
+    camera.position.x+=shake*.095*Math.sin(s.tick*4)
     renderer.render(scene,camera)
   }
 }
 const cache:Partial<Record<GameId,ReturnType<typeof create>>>={}
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zoom=1,overlay=true) {
   const view=cache[id]??=create(id)
-  view(s,zoom)
+  view(s,zoom,seats)
   if(!overlay)return
   const game=games[id], verb=id==='sumo'?'Dash':'Hop'
-  const row=s.ants.map(p=>`<div class="life ${p.lives?'':'out'}" style="--c:${color(p.id)}">${badge(p.id)}
-    <div><b>${colony[+p.id]}</b> · ${devices[seats[+p.id]]}<div class="pips">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div></div>
-    <strong>${p.lives}</strong></div>`).join('')
-  const instructions=s.ants.filter(p=>seats[+p.id]).map(p=>`${badge(p.id)} ${devices[seats[+p.id]]} + <kbd>${buttons[seats[+p.id]]}</kbd>`).join(' &nbsp; ')
+  const row=s.ants.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${colony[+p.id]} ${seats[+p.id]?devices[seats[+p.id]]:''}</b>
+    <div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div></div>`).join('')
+  const keys=s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' / ')
   const winner=game.result(s).ranking[0]
-  show(ended?'result':intro?'brief':'duel',`<div class="hud">${row}</div><div class="clock">${Math.ceil(game.seconds-s.tick/60)}</div>
-    ${ended?`<section class="card center"><small>Duel winner</small><h2>${badge(winner)} ${colony[+winner]}</h2></section>`:
-    intro?`<section class="card center"><small>Survive · ${Math.ceil(intro/60)}</small><h2>${game.name}</h2><p>${game.howTo}</p><strong>${verb}</strong> &nbsp; ${instructions}</section>`:
-    `<div class="hint">${game.name} &nbsp; / &nbsp; ${instructions?verb+' '+instructions:'Bot duel'}</div>`}
-    `)
+  show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${colony[+winner]} wins</h2>`:
+    intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
+    `<h2 class="tc">${Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' · '+verb:''}</div>`))
 }

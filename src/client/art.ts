@@ -3,23 +3,32 @@ import { random } from '../sim/random.ts'
 
 export const palette = ['#f4533e','#429fff','#ffcb37','#bd81ff']
 export const colony = ['Red','Blue','Gold','Violet']
-export const symbols = ['≋','••','»','◆']
+
 export const color = (id:string) => palette[Number(id)] ?? '#cdad80'
-export function badge(id:string) {
-  return '<span class="badge" style="--c:'+color(id)+'">'+(symbols[Number(id)] ?? '·')+'</span>'
-}
+export const shellBall = new T.SphereGeometry(1,40,28)
+export const segment=new T.CylinderGeometry(.66,1,1,8)
 export const ball = new T.SphereGeometry(1,14,10)
 export const pebble = new T.IcosahedronGeometry(1,0)
 export const box = new T.BoxGeometry()
 export const tube = new T.CylinderGeometry(1,1,1,12)
 export const oct = new T.CylinderGeometry(1,1.08,1,8)
-export const blade = new T.ConeGeometry(1,1,4)
+export const blade=new T.PlaneGeometry(1,1,1,4)
+const vertices=blade.getAttribute('position')
+for(let i=0;i<vertices.count;i++){
+  const t=vertices.getY(i)+.5
+  vertices.setX(i,vertices.getX(i)*(1-t*t))
+  vertices.setZ(i,t*t*.16)
+}
+blade.computeVertexNormals()
+const leafMaterial=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.87})
+const shellMaterial=new T.MeshPhysicalMaterial({roughness:.29,metalness:.17,clearcoat:.58,clearcoatRoughness:.22})
 const lit = new T.MeshStandardMaterial({ roughness:0.77, flatShading:true })
 const smooth = new T.MeshStandardMaterial({ roughness:0.285, metalness:0.19 })
 const mat = new T.Matrix4(), rgb = new T.Color(), tool = new T.Object3D()
 
 // One instanced draw per shape. Static scenery is built once.
 export class Batch {
+  transform:T.Matrix4|null=null
   group = new T.Group()
   bins = new Map<T.BufferGeometry, {mesh:T.InstancedMesh; n:number}>()
   capacity: number
@@ -32,7 +41,7 @@ export class Batch {
     w:number,h=w,d=w, rx=0,ry=0,rz=0, parent?:T.Matrix4) {
     let b=this.bins.get(geo)
     if(!b) {
-      const mesh=new T.InstancedMesh(geo,geo===ball?smooth:lit,this.capacity)
+      const mesh=new T.InstancedMesh(geo,geo===blade?leafMaterial:geo===shellBall?shellMaterial:geo===ball?smooth:lit,this.capacity)
       mesh.frustumCulled=false
       mesh.castShadow=mesh.receiveShadow=true
       this.group.add(mesh); b={mesh,n:0}; this.bins.set(geo,b)
@@ -41,6 +50,7 @@ export class Batch {
     tool.updateMatrix()
     if(parent)mat.multiplyMatrices(parent,tool.matrix)
     else mat.copy(tool.matrix)
+    if(this.transform)mat.premultiply(this.transform)
     b.mesh.setMatrixAt(b.n,mat)
     b.mesh.setColorAt(b.n++,rgb.set(tint))
   }
@@ -78,7 +88,7 @@ export function meadow(scene:T.Object3D, yard=false) {
     const scale=edge?1:0.23
     const h=scale*(0.8+rand()*2.3)
     for(let j=-1;j<=1;j++)
-      b.add(blade,['#61983b','#7fb33b','#b7ce4b'][j+1],x+.18*j,h*.4,z,.17*scale,h,.12*scale,rand()-.5,rand(),j*.4)
+      b.add(blade,['#61983b','#7fb33b','#b7ce4b'][j+1],x+.18*j,h*.4,z,.14*scale,h,h,rand()-.5,rand(),j*.4)
     if(i%12===0) {
       const y=h+.14
       b.add(tube,'#659842',x,y/2,z,.06,y,.06)

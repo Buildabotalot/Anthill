@@ -27,7 +27,7 @@ export function ground(x:number,z:number){
 export interface WalkInput extends Input { jump?:boolean; dash?:boolean; yaw?:number }
 export function champion(home:string) {
   const start=spots[home+'1']
-  return {x:start.x*scale,z:start.z*scale,y:start.y*scale,vy:0,facing:Math.PI,walk:0,
+  return {x:start.x*scale,z:start.z*scale,y:start.y*scale,vx:0,vz:0,vy:0,facing:Math.PI,walk:0,
     dash:0,cool:0,jumping:false,gather:0,from:'',count:0,route:[] as string[],crumbs:0,trades:0}
 }
 export type Champion=ReturnType<typeof champion>
@@ -51,16 +51,22 @@ export function walk(p:Champion,input:WalkInput) {
   if(p.dash)p.dash--
   if(input.dash&&!p.cool){p.dash=11;p.cool=54}
   if(p.dash){x=Math.sin(p.facing);z=Math.cos(p.facing)}
-  if(x||z)p.facing=Math.atan2(x,z)
-  const speed=DT*(p.dash?35:14)
+  const top=p.dash?35:14
+  const ax=x*top-p.vx,az=z*top-p.vz
+  const acceleration=DT*(p.dash?260:70)
+  const blend=Math.min(1,acceleration/Math.max(.001,Math.hypot(ax,az)))
+  p.vx+=ax*blend;p.vz+=az*blend
+  if(target&&Math.hypot(target.x*scale-p.x,target.z*scale-p.z)<1.25){p.vx=x*6;p.vz=z*6}
+  if(p.vx||p.vz)p.facing=Math.atan2(p.vx,p.vz)
+  const speed=DT*Math.hypot(p.vx,p.vz)
   const y=ground(p.x,p.z)
   if(input.jump&&!p.jumping&&p.y<=y+.02)p.vy=12
   p.jumping=!!input.jump
-  const nx=Math.min(167,Math.max(-167,p.x+speed*x)),nz=Math.min(125,Math.max(-125,p.z+speed*z))
+  const nx=Math.min(167,Math.max(-167,p.x+DT*p.vx)),nz=Math.min(125,Math.max(-125,p.z+DT*p.vz))
   const change=ground(nx,nz)-y
-  const fraction=Math.min(1,speed*1.6/Math.max(.001,Math.abs(change)))
+  const fraction=change>0?speed/Math.hypot(speed,change*1.1):1
   p.x+=(nx-p.x)*fraction;p.z+=(nz-p.z)*fraction
-  p.walk+=speed*Math.hypot(x,z)*2.1
+  p.walk+=speed*fraction*2.1
   const floor=ground(p.x,p.z)
   p.vy-=32*DT
   p.y=Math.max(floor,p.y+p.vy*DT)

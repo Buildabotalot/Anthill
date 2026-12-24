@@ -22,9 +22,14 @@ export function device(which:number):Input {
   const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.2?pad!.axes[n]:0
   return stick(axis(0)+down(15)-down(14),axis(1)+down(13)-down(12),!!down(0))
 }
+let angle=0
+export function aimCamera(value:number){angle=value}
 export function inputs(seats:number[]){
   const values:Record<string,Input>={}
-  seats.forEach((d,i)=>{if(d)values[i]=device(d)})
+  seats.forEach((d,i)=>{if(d){
+    const {x,y,a}=device(d)
+    values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a)
+  }})
   return values
 }
 

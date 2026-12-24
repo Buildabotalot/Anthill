@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { look } from './light.ts'
 import { camera, renderer } from './arena.ts'
 import { ant } from './ant.ts'
-import { Batch, ball, box, color, meadow, oct, pebble, sceneBase, tube } from './art.ts'
+import { Batch, ball, box, color, meadow, pebble, sceneBase, tube } from './art.ts'
 import { hills, ids, links, spots } from '../sim/board.ts'
 import { ground, profile, props, scale } from '../sim/walk.ts'
 import { random } from '../sim/random.ts'
@@ -9,7 +10,8 @@ import type { World } from '../sim/world.ts'
 
 const {scene,sun}=sceneBase()
 scene.background=new T.Color('#ffe1aa')
-scene.fog=new T.FogExp2('#ffd8a2',.018)
+export const yardScene=scene
+look(scene,.035)
 sun.position.set(-30,44,26)
 Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,far:135})
 sun.shadow.camera.updateProjectionMatrix()
@@ -17,17 +19,27 @@ sun.shadow.mapSize.set(2048,2048)
 meadow(scene,true)
 const fixed=new Batch(scene,2800),troops=new Batch(scene,3000),mobile=new Batch(scene,2600)
 const rng={seed:809},rand=()=>random(rng)
+const soil=new T.MeshStandardMaterial({color:'#a6643d',roughness:.96})
+const sandMat=new T.MeshStandardMaterial({color:'#e5be84',roughness:.93})
+const ring=new T.TorusGeometry(.85,.032,6,48)
+const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 const round=new T.CylinderGeometry(1,1,1,48)
 function build(){
   for(const [i,h] of Object.entries(hills)){
     const sand=i==='s'
-    for(let j=1;j<profile.length;j++){
-      const [r1,y1]=profile[j],[r0,y0]=profile[j-1]
-      const raised=y0!==y1
-      const shape=raised?new T.CylinderGeometry(r0,r1,y0-y1,52):round
-      fixed.add(shape,sand?(raised?'#c69552':'#edc580'):(raised?'#96512c':'#c98853'),
-        h.x,(y0+y1)/2,h.z,raised?1:r1,raised?1:.055,raised?1:r1)
+    const points:T.Vector2[]=[]
+    for(let j=0;j<profile.length;j++){
+      const [r,y]=profile[j]
+      if(!j||j===profile.length-1)points.push(new T.Vector2(r,y))
+      else {
+        const curve=new T.QuadraticBezierCurve(new T.Vector2().fromArray(profile[j-1]).lerp(new T.Vector2(r,y),.87),
+          new T.Vector2(r,y),new T.Vector2(r,y).lerp(new T.Vector2().fromArray(profile[j+1]),.13))
+        points.push(...curve.getPoints(4))
+      }
     }
+    const mound=new T.Mesh(new T.LatheGeometry(points.reverse(),72),sand?sandMat:soil)
+    mound.position.set(h.x,0,h.z);mound.receiveShadow=mound.castShadow=true
+    scene.add(mound)
     for(let j=0;j<200;j++){
       const a=rand()*6.28,r=rand()*7.75
       const x=h.x+r*Math.sin(a),z=h.z+r*Math.cos(a)
@@ -71,13 +83,11 @@ function updatePosts(s:World){
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
     const c=p.owner?color(p.owner):'#cfb388'
-    troops.add(oct,'#563522',x,y+.065,z,1.14,.14,1.14)
-    troops.add(oct,c,x,y+.15,z,1.06,.06,1.06)
-    troops.add(oct,'#925f38',x,y+.19,z,.89,.04,.89)
+    troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
-    ant(troops,p.owner||'4',x,y+.21,z,.85,.47,0)
+    ant(troops,p.owner||'4',x+.49,y+.035,z+.16,.85,.23,0)
     for(let j=1;j<Math.min(4,p.troops.length);j++)
-      ant(troops,p.owner||'4',x+Math.cos(j*2)*.65,y+.22,z+Math.sin(j*2)*.65,.92,.17,j)
+      ant(troops,p.owner||'4',x+Math.cos(j*2)*.57,y+.028,z+Math.sin(j*2)*.57,.92,.17,j)
   }
   for(const [a,b] of s.tunnels){
     const u=spots[a],v=spots[b]
@@ -100,15 +110,19 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
   if(still&&rendered===key)return
   rendered=still?key:''
   camera.clearViewOffset()
-  if(menu)camera.setViewOffset(innerWidth,innerHeight,innerWidth*.245,0,innerWidth,innerHeight)
+
   updatePosts(s)
   mobile.clear()
   for(const p of s.players){
     const a=p.ant
     const px=a.x/scale,pz=a.z/scale
     const y=Math.max(a.y/scale,ground(a.x,a.z)/scale)
-    const onPad=ids.some(i=>Math.hypot(spots[i].x-px,spots[i].z-pz)<1.03)
-    ant(mobile,p.id,px,y+(onPad?.23:.015),pz,a.facing,1/scale,a.walk,'',true,time)
+    const e=.12
+    const normal=new T.Vector3(floor(px-e,pz)-floor(px+e,pz),2*e,floor(px,pz-e)-floor(px,pz+e)).normalize()
+    mobile.transform=new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),normal))
+    mobile.transform.setPosition(px,y+.014,pz)
+    ant(mobile,p.id,0,0,0,a.facing,1/scale,a.walk,'',true,time)
+    mobile.transform=null
     for(let j=1;j<=a.count;j++){
       const x=a.x-2.2*j*Math.sin(a.facing)+.3*Math.cos(j),z=a.z-2.2*j*Math.cos(a.facing)
       ant(mobile,p.id,x/scale,ground(x,z)/scale+.05,z/scale,a.facing,.145,a.walk+j)
@@ -121,7 +135,16 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
     const a=s.players[+follow].ant
     const x=a.x/scale,z=a.z/scale,tx=x+Math.sin(yaw)*3.35,tz=z+Math.cos(yaw)*3.35
     camera.position.set(tx,Math.max(a.y/scale+1.6,ground(tx*scale,tz*scale)/scale+.65),tz)
-    camera.lookAt(x-Math.sin(yaw)*.78,a.y/scale+.34,z-Math.cos(yaw)*.78)
+    v.set(x,a.y/scale+.35,z)
+    start.copy(camera.position)
+    for(let k=1;k<24;k++){
+      const u=k/24,rx=x+(tx-x)*u,rz=z+(tz-z)*u
+      if(floor(rx,rz)+.18>v.y+(start.y-v.y)*u){
+        camera.position.lerpVectors(v,start,Math.max(.12,u-.055));break
+      }
+    }
+    camera.lookAt(x-Math.sin(yaw)*.4,a.y/scale+.28,z-Math.cos(yaw)*.4)
+    if(menu){camera.position.set(x-1,.26,z+.42);camera.lookAt(x+1.02,.5,z-1.12)}
   }else{
     yardCamera()
     if(dive&&s.battle){
@@ -134,7 +157,7 @@ export function drawYard(s:World,time:number,follow='',yaw=0,dive=0,menu=false){
   }
   scene.fog=follow?fog:null
   renderer.render(scene,camera)
-  if(menu)camera.clearViewOffset()
+
 }
 const fog=scene.fog
 export function project(x:number,y:number,z:number){

@@ -1,4 +1,5 @@
-import { badge, colony } from './art.ts'
+import { lobby } from './stage.ts'
+import { colony } from './art.ts'
 import { show } from './arena.ts'
 import { devices, inputs, walkInputs } from './input.ts'
 import { button, view } from './map.ts'
@@ -18,6 +19,7 @@ function send(data:unknown){
   if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))
 }
 export function enterRoom(seats:number[],count:number,length:number,receive:typeof applyWorld){
+  lobby(invite?4:count)
   applyWorld=receive
   code=invite;setup=true;max=code?4:count;rounds=length
   assignments=code?[0,1,0,0]:seats.slice(0,count)
@@ -31,7 +33,7 @@ export function enterRoom(seats:number[],count:number,length:number,receive:type
 function form(note=''){
   show('online',`<section class="card center stack"><small>Play online</small><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
     <p>${escape(note)||'Choose your local seats. Leave the others open for friends or bots.'}</p>
-    ${assignments.map((d,i)=>`<div class="row">${badge(String(i))}<input maxlength="12" id="name${i}" placeholder="${colony[i]}" aria-label="${colony[i]} name">
+    ${assignments.map((d,i)=>`<div class="row">${colony[i]}<input maxlength="12" id="name${i}" placeholder="${colony[i]}" aria-label="${colony[i]} name">
     <select id="device${i}" aria-label="${colony[i]} controls">${devices.map((v,j)=>`<option value="${j}" ${d===j?'selected':''}>${j?v:'Open'}</option>`).join('')}</select></div>`).join('')}
     ${button('connect',invite?'Join room':'Create room','primary')}<a href="/">Back to lobby</a></section>`)
 }
@@ -73,7 +75,7 @@ function connect(token=''){
     }
     show('room',`<section class="card center stack"><small>Invite friends</small><h2>Room ${code}</h2>
       <input id="invite" value="${escape(location.href)}" readonly>${button('copy','Copy invite link')}
-      ${view.names.map((n,i)=>`<div class="row">${badge(String(i))}<b>${n||'Bot · Open seat'}</b></div>`).join('')}
+      ${view.names.map((n,i)=>`<div class="row">${colony[i]}<b>${n||'Bot · Open seat'}</b></div>`).join('')}
       ${host?button('launch','Start the war','primary'):'Waiting for host'}<a href="/">Leave room</a></section>`)
   }
   ws.onclose=()=>{

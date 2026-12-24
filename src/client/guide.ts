@@ -1,7 +1,7 @@
 import './style.css'
 import * as T from 'three'
 import { ant } from './ant.ts'
-import { badge, Batch, sceneBase } from './art.ts'
+import { Batch, sceneBase } from './art.ts'
 import { camera, renderer, show, ui } from './arena.ts'
 const {scene}=sceneBase()
 const b=new Batch(scene)
@@ -15,7 +15,7 @@ const names=['Fire ant','Steel blue ant','Honey ant','Carpenter ant']
 const castes=['Champion','Harvester','Scout','Soldier','Engineer']
 const gear=['','leaf','runner','helmet','bark']
 function controls(){
-  show('guide',`<div class="hint" style="top:18px;bottom:auto"><a href="/">← Ant Hill</a> &nbsp; ${names.map((n,i)=>`<button data-id="${i}">${badge(String(i))} ${n}</button>`).join(' ')}</div>
+  show('guide',`<div class="hint" style="top:18px;bottom:auto"><a href="/">← Ant Hill</a> &nbsp; ${names.map((n,i)=>`<button data-id="${i}">${n}</button>`).join(' ')}</div>
     <section class="hint" style="text-align:center"><h2>${names[id]} · ${castes[kind]}</h2>${castes.map((n,i)=>`<button class="${i===kind?'primary':''}" data-kind="${i}">${n}</button>`).join(' ')} <button data-spin>${spin?'Pause':'Spin'}</button></section>`)
 }
 ui.onclick=e=>{
