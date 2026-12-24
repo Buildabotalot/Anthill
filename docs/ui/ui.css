@@ -1,0 +1,25 @@
+/* The look: the game world fills the screen and words sit straight on it. No panels, pills, badges, borders or button shapes. */
+:root { --ink: #fff; --dim: rgb(255 255 255 / .84); --s: clamp(12px, 1.12vw, 20px); }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #1b140e; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+main { display: none; }
+#ui { position: fixed; inset: 0; font: 500 var(--s)/1.35 'Barlow Semi Condensed', sans-serif; color: var(--ink); text-shadow: 0 0 1.4em rgb(20 10 0 / .55), 0 1px 2px rgb(20 10 0 / .45); font-variant-numeric: tabular-nums; }
+/* Soft shade at the edges keeps text readable on bright grass. It never has a visible edge. */
+#ui::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(20 12 4 / .62), transparent 36%), linear-gradient(180deg, rgb(20 12 4 / .46), transparent 26%); }
+#ui > * { position: absolute; }
+/* Margins use --s, not em, so big headings and small text line up. */
+.tl, .tr, .tc { top: calc(var(--s) * 2.4); } .bl, .br, .bc { bottom: calc(var(--s) * 2.6); } .tl, .bl { left: calc(var(--s) * 3); } .tr, .br { right: calc(var(--s) * 3); text-align: right; } .tc, .bc { left: 0; right: 0; text-align: center; }
+h1 { font-weight: 600; font-size: 5.6em; line-height: .95; letter-spacing: -.025em; }
+h2 { font-weight: 600; font-size: 3.1em; line-height: 1.05; letter-spacing: -.015em; }
+b { font-weight: 600; } .dim { color: var(--dim); }
+.big { font-size: 1.55em; } .huge { font-size: 5em; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+/* A menu is a list of words. The one you're on is bright and the rest step back. */
+.menu > * { display: block; font-size: 1.75em; line-height: 1.55; color: var(--dim); } .menu > .on { color: var(--ink); }
+.row { display: flex; gap: 1.7em; align-items: baseline; } .row .off { color: rgb(255 255 255 / .6); text-decoration: line-through; text-decoration-thickness: 1.5px; } .label { width: 7em; color: var(--dim); }
+.stock { display: flex; gap: 1.9em; font-size: 1.5em; font-weight: 600; } .stock svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-right: .4em; filter: drop-shadow(0 1px 3px rgb(20 10 0 / .5)); }
+/* Lives are plain dots. A lost one is an empty ring. */
+.lives i { display: inline-block; width: .62em; height: .62em; border-radius: 50%; background: #fff; margin-right: .42em; } .lives i.lost { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6); } .tr .lives i { margin: 0 0 0 .42em; }
+.at { transform: translate(-50%, -50%); text-align: center; white-space: nowrap; }
+.score { display: flex; gap: 2em; justify-content: flex-end; } .score > div { min-width: 3.4em; } .score .n { font-size: 1.55em; font-weight: 600; line-height: 1.1; }
+.score .n::after { content: ''; display: block; height: 3px; margin-top: .18em; background: var(--c); }

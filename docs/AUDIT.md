@@ -21,6 +21,7 @@ Whoever checks a game didn't build it. Run `node docs/audit/duels.ts <game>`, th
 12. You can always tell which ant is yours, where the danger is, and why you lost a life.
 13. 60 frames a second and no console errors, with keyboard and controller.
 14. Works on one screen for two people.
+15. Matches [ui/](ui/): no boxes, low camera, and your ant never hides the edge you're about to fall off.
 
 ## Last word
 Bots and scripts can't tell if it's fun. A game is finished when Kobe has played it against someone and wants another go.

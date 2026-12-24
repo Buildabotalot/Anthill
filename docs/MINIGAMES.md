@@ -5,8 +5,8 @@ Fourteen duels for 2 to 4 ants. The feel to aim for is Fall Guys and Mario Party
 ## Rules for every mini game
 
 1. Skill decides it. Random setups are fine, but random results aren't.
-2. A new player gets it from a 3 second card: the name, one line on what to do, and what the button does.
-3. All ants are on one shared screen. Nothing on screen can be a secret, because friends may be sitting together.
+2. A new player gets it in 3 seconds from the name, one line on what to do, and what the button does.
+3. The camera is low and behind your own ant, or one low shared camera when several people play on one screen. Every game has to be readable from there, so mark edges, landing spots and danger on the ground. Nothing on screen can be a secret, because friends may be sitting together.
 4. The biggest army has an edge the others can overcome. Tune each game so the bigger army wins 60% to 75% of the time with equal bots.
 5. In lives games, health is `lives left / lives at the start`. In score games, health is `clamp(winner's margin / winner's score, 0.2, 1)`.
 6. Ties go to the defender, then to the smaller army.

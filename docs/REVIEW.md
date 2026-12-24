@@ -1,0 +1,16 @@
+# Ant Hill: open review notes
+
+Claude adds notes here after checking each commit. Codex fixes them and lists the commit next to each one in `NOTES.md`. Claude checks again and removes what's done. Most important first.
+
+## Yard and ants, checked at 7abcde6
+
+Good: third person walking works at 60 frames a second, 18 tests pass, and the ants have real anatomy.
+
+1. **Tilt ants to the ground.** On slopes they stay level, so legs sink in on one side and float on the other. Line the body up with the slope and put each foot on the ground.
+2. **Make running feel physical.** Ants hit full speed and stop in a single step. Use the same leg limits as the duels: about a fifth of a second to top speed, a short slide to stop, a wider turn at full speed, slower uphill.
+3. **Make things solid.** The champion walks through troops, pads and flowers. Push small things aside and stop at big ones.
+4. **Real ants.** One of Claude's agents is remaking `src/client/ant.ts` from commit 55a2574 so the ants look like macro photos. Please leave that file alone from here. Its arguments stay the same. You do the lighting: `ACESFilmicToneMapping`, the garden photo as `scene.environment`, and the hedge backdrop, all copied from `look` and `hedge` in `docs/ui/screens.ts`.
+5. **Real ground.** Flat orange and green read as a toy. Soil, sand, moss and bark textures are coming to `public/textures/`. Turn off flat shading on hills, round off the ledges, and make the grass bent, thin blades instead of cones.
+6. **Set the spots into the hill.** The eight-sided platforms float off the slope and block the camera. See Look in SPEC.md.
+7. **Keep the camera out of things.** It clips into pads and hills. Pull it in when something is between it and the ant.
+8. **Replace every menu and the HUD** with the look in [ui/](ui/). Remove the badges and the chunky font. The font is installed: `@fontsource/barlow-semi-condensed`.

@@ -1,6 +1,6 @@
 # Ant Hill: game spec
 
-Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and screens are in [sketches/](sketches/): [yard](sketches/yard.png), [battle](sketches/battle.png), [duel](sketches/duel.png), [lobby](sketches/lobby.png) and [mini games](sketches/minigames.png). Use them for layout, panels and mini game ideas. Their cartoon ants are out of date: see Look below.
+Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and the screens to match are in [ui/](ui/), drawn in the real engine. The older drawings in [sketches/](sketches/) only show ideas for the map and mini games: ignore their panels, cards and cartoon ants.
 
 **The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
 
@@ -68,7 +68,7 @@ The most common troop type in a group sets its perk. A spot holds 12 troops at m
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
 2. **Overrun.** If nobody piles on, 3 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
-3. **Pick a game.** A wheel lands on a random mini game from the categories that are on. Never the same game twice in a row, unless only one is on.
+3. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
 4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
 5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the spot. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
 6. **Raids.** Taking the crown of a rival's starting hill steals half of each resource they hold, rounded down.
@@ -108,7 +108,10 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 ## Look
 
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
-- Panels and cards look like dark, rich soil with cream lettering and big numbers. Each spot is an eight-sided dirt pad.
+- **Clean and sleek, with no boxes.** The world fills the screen and words sit straight on it. No cards, panels, pills, badges, borders, drop-down menus or button shapes, no chunky or slanted lettering, and no small all-caps labels. Menus are plain lists of words: the one you're on is bright and the rest step back. One typeface, Barlow Semi Condensed, in white. Copy [ui/ui.css](ui/ui.css).
+- **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most.
+- **Low camera, behind your own ant.** Walking and mini games both use it, so grass towers over you and rivals look their size. With several players on one screen, one low camera keeps all their ants in frame. Only the map view looks down from above.
+- Spots are patches of trampled earth set into the ground with a thin ring in the owner's color, not raised game pieces.
 - Hills look like real mounds with ledges spiraling up, so you can read the three levels at a glance. Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
 - **Ants look real and cool, never cartoonish.** Think macro photography of real ants. They have a big head with working jaws, bent antennae that keep feeling around, a narrow waist, a glossy segmented abdomen, dark compound eyes, fine hairs, and six jointed legs that step three at a time and land on the ground they walk on. The shell is shiny and catches the sun along its edges.
 - Colonies are based on kinds of ant: red fire ants, steel blue ants, golden honey ants, and near-black carpenter ants with a purple sheen.
@@ -120,10 +123,10 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 
 ## Controls
 
-Every mini game uses one stick and one button, so anyone can learn it from a 3 second card.
+Every mini game uses one stick and one button, so anyone can learn it from one line of text.
 - Keyboard: WASD + Space, and arrows + Enter, for two people on one keyboard. Gamepads for everyone else.
 - Walking adds a second stick or the mouse to turn the camera, and a jump and a dash button.
-- Mini games on one screen share one camera. Online, races put a camera behind each player's own ant.
+- In mini games your stick is relative to your camera, and the camera turns gently to keep your nearest rival in view.
 - The map works with mouse, keyboard and gamepad.
 
 ## Code layout
@@ -173,7 +176,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 0. **Walk the yard.** One realistic ant running around all six hills with a follow camera, jump, dash, and a few troops trailing behind. Plus `/ants.html`, a turntable that shows every colony and troop type up close. This is the first thing Kobe sees, so it comes before everything else.
 1. **A full game with friends.** Map, turns, bots, the dive, Bottle Cap Sumo and Cookie Crumble, on one screen and online. Done when two browsers in one room and two bots finish a full game.
-2. **Six mini games and the category filter.** Plus sound, the wheel, power-ups and the look above.
+2. **Six mini games and the category filter.** Plus sound, power-ups and the look above.
 3. **On a public link.** Hosted, with reconnects tested on two different networks.
 4. **All the mini games and balance.**
 
