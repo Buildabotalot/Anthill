@@ -278,3 +278,21 @@ test('a colony bot rechecks a cracking tile before it falls',()=>{
     assert.ok(escaped,'did not try to leave the tile for seed '+seed)
   }
 })
+
+test('Cookie bots can miss the turn at the rim but keep moving through it',()=>{
+  const g=games.cookie
+  for(const id of ['0','wild']){
+    let late=0
+    for(let seed=1;seed<=48;seed++){
+      const s=g.init([{...entrants[0],id},entrants[1]],seed)
+      s.tick=215
+      Object.assign(s.ants[0],{x:6.9,y:0,vx:4.8,vy:0})
+      Object.assign(s.ants[1],{x:0,y:0})
+      under(s,6.9,0,0)!.breaks=s.tick+12
+      const v=g.bot(s,id)
+      assert.ok(Math.hypot(v.x,v.y)>.5)
+      if(v.x>0)late++
+    }
+    assert.ok(late>0&&late<48)
+  }
+})

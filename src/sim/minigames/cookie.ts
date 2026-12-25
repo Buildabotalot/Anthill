@@ -122,11 +122,12 @@ export const cookie: MiniGame<Arena> = {
     const p = s.ants.find(a => a.id === id)!
     if (!alive(p)||s.round!.rest) return idle
     const time=s.tick-s.round!.began,safe=opening(s.round!.n)
-    // A 50-tick pause outlasts a cracking tile. Once the floor starts breaking,
-    // colony ants check their footing every fifth of a second. Wild ants still hesitate.
-    const wild=p.id==='wild',alert=!wild&&time>=safe
-    if(noise(s,p,alert?12:50,41)<(alert?.022:wild?.35:.18))return idle
-    const {q,r} = cell(p.x,p.y)
+    // Commit to a line for a few strides. Sometimes notice a turn too late
+    // and carry on over a gap instead of instantly picking a new exit.
+    const late=noise(s,p,32,41)<(p.id==='wild' ? .52 : .36)
+    if(late&&Math.hypot(p.vx,p.vy)>1)return stick(p.vx,p.vy)
+    // Look a stride ahead, so steering starts before the next tile cracks.
+    const {q,r} = cell(p.x+p.vx*.21,p.y+p.vy*.21)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
     const distance=rival?Math.hypot(p.x-rival.x,p.y-rival.y):Infinity
@@ -137,9 +138,6 @@ export const cookie: MiniGame<Arena> = {
     const conserve=rival&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
     if(time>=safe&&(conserve||!rival||patient)){
       // Save fresh hexes and keep an escape route.
-      const here=under(s,p.x,p.y,0)
-      if(here&&(!here.breaks||here.breaks-s.tick>16))
-        return stick((here.x-p.x)*4,(here.y-p.y)*4)
       for(const [u,v] of offsets){
         const t=s.tiles[index(q+u,r+v)]
         if(!t||t.breaks)continue
@@ -149,7 +147,8 @@ export const cookie: MiniGame<Arena> = {
           if(next&&!next.breaks)exits++
         }
         const room=rival?Math.min(3,Math.hypot(t.x-rival.x,t.y-rival.y)):0
-        const score=exits+room*.56
+        // Favor an open run ahead over doubling back to the safest tile.
+        const score=exits+room*.56+((u+v*.5)*p.vx+v*.866*p.vy)*.45
         if(score>best){best=score;x=t.x-p.x;y=t.y-p.y}
       }
       if(best>-Infinity)return stick(x,y)
@@ -166,8 +165,9 @@ export const cookie: MiniGame<Arena> = {
     if(rival&&!rival.falling){
       const dx=rival.x-p.x,dy=rival.y-p.y,d=Math.hypot(dx,dy)
       if(time<safe||d<3.1 && noise(s,p,57,18)<.97){
-        const sweep=time<safe?(noise(s,p,38,67)-.5)*.32:0
-        const aim=.14
+        // Aiming ahead is an estimate, particularly on a crossing lunge.
+        const sweep=(noise(s,p,38,67)-.5)*.85
+        const aim=noise(s,p,38,17)*.2
         return stick(dx+rival.vx*aim+dy*sweep,dy+rival.vy*aim-dx*sweep,!p.cooldown&&d<3&&d>1.4&&time>Math.min(160,safe-30))
       }
     }
