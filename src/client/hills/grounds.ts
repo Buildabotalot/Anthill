@@ -128,12 +128,13 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     // Water spills over the rim and streaks the stone below.
     float spill=smoothstep(.5,.66,speckle(way*7.+3.)+.12*rill)*min(1.,steep*2.);
     wet=max(max(.55*smoothstep(1.2,.1,vGround.y+big*.8),.6*spill)*(1.-wear),.9*damp);glint=.4*wet*(1.-moss);`},
-  // Raked play sand, damp enough to build with low down.
-  s:{photo:'sand',rough:.8,bulge:.09,look:`
+  // Raked play sand, damp enough to build with low down. Close up, it's thousands of separate grains.
+  s:{photo:'sand',rough:.8,bulge:.09,tools:sandy,look:`
     float comb=sin((vGround.x*.75+vGround.z*.66+.35*sin(vGround.x*.9)+.3*sin(vGround.z*1.3))*19.);
     tone*=vec3(1.24,1.07,.81)*(.68+.58*big)*(.82+.5*grit)*mix(1.,.62+.7*rill,min(1.,steep*2.4));
     relief=.016*comb*(1.-wear)*(1.-min(1.,steep*3.));
     tone*=1.+.09*comb*(1.-wear)*(1.-min(1.,steep*3.));
+    float tall=0.;sandy(here,hx,hy,pixel,tone,lean,glint,tall);
     track=tone*vec3(.86,.8,.74);
     wet=.8*smoothstep(1.15,.35,vGround.y+big*.7)*step(.02,vGround.y+.02*steep);`}
 }
