@@ -3,6 +3,8 @@
 | File | What it's for |
 |---|---|
 | [SPEC.md](SPEC.md) | The game: rules, map, views, look, motion, controls, code layout and milestones. Start here |
+| [RULEBOOK.md](RULEBOOK.md) | One page of simpler rules for players. Proposed, not in the game yet |
+| [RULES-REVIEW.md](RULES-REVIEW.md) | Why the rules should change, and the numbers behind it |
 | [MINIGAMES.md](MINIGAMES.md) | All 36 planned mini games and how they get built |
 | [ui/](ui/) | Pictures of each screen to match, and the code that draws them |
 | [AUDIT.md](AUDIT.md) | What a mini game has to pass, with results |
