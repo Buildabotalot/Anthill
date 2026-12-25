@@ -5,9 +5,19 @@ import { stepDuel } from '../src/sim/mini.ts'
 import { DT } from '../src/sim/random.ts'
 const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
 
+test('the hose starts clear of every mark for the first three seconds',()=>{
+  for(let n=2;n<=4;n++)for(let seed=1;seed<=12;seed++){
+    const g=games.hose,s=g.init(Array.from({length:n},(_,i)=>({...pair[0],id:String(i)})),seed)
+    while(s.tick<180)g.step(s,{},DT)
+    assert.ok(s.ants.every(p=>p.lives===5&&!p.respawn))
+    while(s.tick<240)g.step(s,{},DT)
+    assert.ok(s.ants.some(p=>p.offAt!==undefined||p.lives<5))
+  }
+})
+
 test('jumping over the hose saves a life, then both start planted again',()=>{
   const g=games.hose,s=g.init(pair,9)
-  while(!s.round!.rest&&s.tick<100)g.step(s,{0:{x:0,y:0,a:s.tick===30}},DT)
+  while(!s.round!.rest&&s.tick<250)g.step(s,{0:{x:0,y:0,a:s.tick===183}},DT)
   assert.equal(s.round!.winner,'0')
   assert.equal(s.ants[1].lives,4)
   while(s.round!.rest)stepDuel(g,s,{})
