@@ -9,6 +9,7 @@ import { bare, bark, bridges, fade, floor, lawn, lush, noise, speckle, trail } f
 import { blade, bud, clods, clover, daisy, far, Field, girth, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
 import { barkTones, covered, deadTones, earthTones, inHill, inProp, outside, roof, sandTones, stoneTones } from './hills/place.ts'
 import { dress } from './hills/index.ts'
+import { heaped, pieces } from './detail.ts'
 
 const green=new T.Color('#4d8a22'),olive=new T.Color('#7f8f2e'),straw=new T.Color('#c4a865'),shoot=new T.Color()
 function tuft(f:Field,r:Rand,x:number,y:number,z:number,n:number,h:number,w:number,wet:number,cap:(x:number,z:number)=>number=()=>99){
@@ -50,7 +51,7 @@ function rubble(scene:T.Object3D){
   const r=stream(809),fine=trio(grains.slice(1),soilMat,false,20),lumps=trio(clods.slice(1),soilMat,true,20),wood=trio(twigs,twigMat)
   const dead=trio(leaves,leafMat),sprigs=new Field(blade,grassMat,true,40)
   // How much loose soil each hill has, and its color.
-  const loose:Record<string,[number,string[]]>={g:[.8,['#3f2c1d','#4f3826','#33231a','#604630']],c:[.4,['#2f2119','#4a3423','#5d4228','#3a2a1d']],p:[.03,earthTones],w:[.3,['#c79a63','#8f6843','#6b4a30','#dbb27a']],b:[.05,earthTones],s:[.8,sandTones]}
+  const loose:Record<string,[number,string[]]>={g:[.8,['#3f2c1d','#4f3826','#33231a','#604630']],c:[.4,['#2f2119','#4a3423','#5d4228','#3a2a1d']],p:[.03,earthTones],w:[.3,['#c79a63','#8f6843','#6b4a30','#dbb27a']],b:[.05,earthTones],s:[.8,['#94784f','#836a46','#a58a60','#6f5a3e','#9a7f58']]}
   for(const [id,h] of Object.entries(hills)){
     const sand=id==='s',[amount,tones]=loose[id],natural=amount>.2,wild=id==='g'||id==='c'
     const at=(d:number,a=r()*6.283)=>{
@@ -90,32 +91,56 @@ function rubble(scene:T.Object3D){
   }
   for(const f of [fine,lumps,wood,dead,sprigs])f.build(scene)
 }
-// The way in, dug into the face just under the crown. The shader follows your view down a round shaft, so it reads as a real hole.
+// The way in, dug into the face just under the crown. A raised lip of earth curls into a round shaft.
+// The shader follows your view down it, and works out where sunlight still gets in past the lip.
+const sunny=new T.Vector3(45,29,8).normalize()
 const shaft=new T.ShaderMaterial({
-  uniforms:{lit:{value:new T.Color()}},
-  vertexShader:`varying vec3 vAt,vEye;void main(){vAt=position;vEye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 vAt,vEye;uniform vec3 lit;${speckle}
+  uniforms:{lit:{value:new T.Color()},sunny:{value:sunny}},
+  vertexShader:`varying vec3 vAt,vEye,vSun;uniform vec3 sunny;void main(){mat4 back=inverse(modelMatrix);vAt=position;vEye=(back*vec4(cameraPosition,1.)).xyz;vSun=normalize((back*vec4(sunny,0.)).xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 vAt,vEye,vSun;uniform vec3 lit;${speckle}${heaped}
     void main(){
-      float r=length(vAt.xy);vec2 way=normalize(vAt.xy);
-      if(r>.84+.3*(speckle(way*2.3+9.)-.5)+.12*speckle(way*9.))discard;
       vec3 d=normalize(vAt-vEye);
-      float a=dot(d.xy,d.xy),b=dot(vAt.xy,d.xy),k=(-b+sqrt(max(0.,b*b-a*(r*r-1.))))/max(a,.0001);
+      float a=dot(d.xy,d.xy),b=dot(vAt.xy,d.xy),r=length(vAt.xy),k=(-b+sqrt(max(0.,b*b-a*(r*r-1.))))/max(a,.0001);
       vec3 hit=vAt+d*k;
-      float grit=speckle(vec2(atan(hit.x,hit.y)*5.,hit.z*7.))*.6+.4*speckle(vec2(atan(hit.x,hit.y)*17.,hit.z*21.));
-      gl_FragColor=vec4(lit*(.35+grit)*exp(hit.z*1.5)*(.55+.45*hit.y),1.);
+      // Packed soil with grit in it, and grooves left by jaws.
+      vec2 on=vec2(atan(hit.x,hit.y)*1.,hit.z);float pixel=length(fwidth(vAt))*2.;
+      vec4 g=heaped(on*vec2(17.,14.),.3),f=heaped(on*vec2(52.,45.),.3);
+      float grit=.5+.5*speckle(on*vec2(5.,3.))+.35*(speckle(on*vec2(13.,8.))-.5);
+      grit*=mix(1.,(.5+.8*g.z)*(.8+.4*g.w),1.-smoothstep(.03,.09,pixel))*mix(1.,.7+.5*f.z,1.-smoothstep(.01,.03,pixel));
+      // Daylight fades with depth. The floor sees more of the sky than the roof does.
+      vec3 light=vec3(.62,.70,.80)*exp(hit.z*1.15)*(.62-.38*hit.y);
+      vec2 way=hit.xy-vSun.xy*hit.z/max(vSun.z,.001);
+      float ray=vSun.z>0.?smoothstep(.95,.8,length(way)+.12*speckle(on*6.))*max(0.,dot(-normalize(vec3(hit.xy,0.)),vSun)+.25*(g.x+g.y)):0.;
+      light+=vec3(5.2,3.7,2.)*ray+vec3(.5,.33,.17)*exp(hit.z*2.4);
+      gl_FragColor=vec4(lit*grit*light,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
 })
+// The lip: earth piled around the mouth by many jaws, rolling over into the dark.
+const lip=sheet(26,110,(u,t)=>{
+  const a=u*Math.PI,wob=(k:number,s:number)=>noise(Math.cos(a)*k+s,Math.sin(a)*k+s)-.5
+  const roll=t*Math.PI*1.12,wide=.27+.2*wob(2.2,4),rough=fade(.86,.6,t),d=1.2-wide*Math.cos(Math.PI-roll)*1.15+.14*wob(1.5,9)+.05*rough*wob(9,t*5),high=(.17+.2*wob(2.6,1))*Math.sin(roll)+.07*rough*(wob(11,t*7)+wob(23,t*15))
+  return [d*Math.sin(a),d*Math.cos(a),t>.92?-.35*(t-.92)/.08-.05:high-.03]
+})
+const lipMat=stony('lip',5,1,.62,1.3,.02,{color:'#ffffff'},`
+  // Pellets of soil, each carried out by an ant, with dust between them.
+  float pixel=length(fwidth(vSpot))/5.;vec2 at=vSpot.xy/5.+.1*vSpot.z;vec4 g=heaped(at/.075,.55),f=heaped(at/.026,.5);
+  float near=1.-smoothstep(.015,.045,pixel),nearer=1.-smoothstep(.005,.014,pixel),loose=step(g.w,.62);
+  vec3 own=mix(vec3(.72,.68,.64),vec3(1.4,1.26,1.08),fract(g.w*9.));
+  diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.7+.6*f.w)*(.5+.8*f.z),own*(.55+.7*g.z),loose),near)*mix(1.,.78+.35*f.z,nearer*loose);
+  shape+=(loose*g.z*.55+(1.-loose)*f.z*.3)*near;`,heaped)
 function burrow(scene:T.Object3D,h:{x:number;z:number},sand:boolean,r:Rand,fine:ReturnType<typeof trio>,lumps:ReturnType<typeof trio>,tones:string[]){
   const y=3.1,z=h.z+1.885,tilt=-Math.PI/2+Math.atan2(1.4,1.13)
-  const m=shaft.clone();m.uniforms.lit.value.set(sand?'#8d744d':'#4a3017')
-  const hole=new T.Mesh(new T.CircleGeometry(1.15,40),m)
+  const m=shaft.clone();m.uniforms.pieces=pieces;m.uniforms.lit.value.set(sand?'#b08d5c':'#6d4e34')
+  const hole=new T.Mesh(new T.CircleGeometry(1.1,40),m)
   hole.position.set(h.x,y+.035,z+.045);hole.rotation.x=tilt;hole.scale.set(.42,.34,.42);scene.add(hole)
+  const mat=lipMat.clone();mat.color.set(sand?'#b8945f':'#5d4632');mat.onBeforeCompile=lipMat.onBeforeCompile;mat.customProgramCacheKey=lipMat.customProgramCacheKey
+  const edge=solo(scene,lip,mat,h.x,y+.02,z+.03);edge.rotation.x=tilt;edge.scale.set(.42,.34,.42);mat.side=T.DoubleSide
   const on=(u:number,v:number)=>new T.Vector3(u,v,0).applyEuler(hole.rotation).add(hole.position)
-  for(let i=0;i<110;i++){
-    const a=r()*6.283,k=1+.45*r()**2,p=on(Math.cos(a)*.42*k,Math.sin(a)*.34*k),s=.03+.05*r()
-    ;(s>.06?lumps:fine).add(r,p.x,p.y-.02,p.z-.02,s,s*.8,s,r()*6,r()*6,0,pick(r,tones))
+  for(let i=0;i<90;i++){
+    const a=r()*6.283,k=1.42+.5*r()**1.5,p=on(Math.cos(a)*.42*k,Math.sin(a)*.34*k),s=.018+.045*r()**2
+    ;(s>.045?lumps:fine).add(r,p.x,p.y,p.z,s,s*.8,s,r()*6,r()*6,0,pick(r,tones))
   }
   // Fresh spoil fans out below the mouth.
   for(let i=0;i<120;i++){
