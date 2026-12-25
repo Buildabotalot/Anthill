@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { arena, initDuel, result, stepDuel, type Arena, type MiniGame } from '../src/sim/mini.ts'
-import { games } from '../src/sim/games.ts'
+import { games, rotation } from '../src/sim/games.ts'
 import { apply, newWorld, tick } from '../src/sim/world.ts'
 import { DT } from '../src/sim/random.ts'
 
@@ -9,8 +9,9 @@ const entrants=[5,3,2,1].map((lives,i)=>({
   id:String(i),lives,speed:1,power:1,shield:0,troops:lives,defender:i===1
 }))
 
-test('only the two milestone games are selectable',()=>{
-  assert.deepEqual(Object.keys(games),['sumo','cookie'])
+test('the duel registry includes the first score game',()=>{
+  assert.ok(games.tunnels)
+  assert.deepEqual(rotation,['sumo','cookie'])
 })
 
 test('starting points, banked crumbs and race delays use the equipped life count',()=>{

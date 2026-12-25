@@ -79,3 +79,17 @@ Playwright WebSocket routing to the room authority, adds 120 ms to one
 client’s inputs and scripts orders after reconnect. Set `GAME_URL` for
 a live socket check. Physical controllers, 60 fps on a laptop and
 different networks still need hardware testing.
+
+## Three Tunnels playtest
+
+Three Tunnels is in local Practice while the two-player rules are under
+review. Seven rounds use two seconds to choose and 0.8 seconds to reveal
+the results, keeping the match below 20 seconds. No choice appears in
+the snapshot before the bell.
+
+With two ants, picking the highest prize every time either beats the
+other pick or cancels it. That strategy won 967 of 1,000 seeded matches
+against the bot. Could the owner change the two-player scoring rule or
+reserve the game for three and four ants? The starting bonus also gives
+five and four lives the same two points. The survival audit counts lives
+and timeouts, so use the scores for lead changes and comebacks.

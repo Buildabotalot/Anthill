@@ -82,7 +82,7 @@ test('mass, impact speed and a glancing contact change physical momentum',()=>{
   assert.ok(Math.abs(hit(1,12,.45).vy)>.1)
 })
 test('leg force reaches cruising speed gradually and brakes within one body length',()=>{
-  for(const game of Object.values(games)){
+  for(const game of [games.sumo,games.cookie]){
     const s=game.init(entrants.slice(0,2),9), p=s.ants[0]
     p.x=p.y=0
     const top=game.id==='sumo'?5.9:4.8
@@ -232,7 +232,7 @@ test('a planted Sumo defender absorbs part of the hit, with no bonus while runni
   assert.equal(knockback(true,0,5),knockback(false,0,5))
 })
 test('both survival games award equal remaining lives to the defender in either seat',()=>{
-  for(const game of Object.values(games))for(const defender of [0,1]){
+  for(const game of [games.sumo,games.cookie])for(const defender of [0,1]){
     const roster=entrants.slice(0,2).map((p,i)=>({...p,defender:i===defender,troops:i===defender?6:4}))
     const s=game.init(roster,21)
     s.tick=1800
