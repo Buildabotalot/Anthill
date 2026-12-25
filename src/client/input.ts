@@ -28,21 +28,21 @@ addEventListener('keyup',e=>{
   if(e.code==='Enter')blocked.delete(2)
 })
 addEventListener('blur',letGo)
-export function device(which:number):Input {
+export function device(which:number,dpad=true):Input {
   if(which<3) {
     const [l,r,u,d,a]=which===1?['KeyA','KeyD','KeyW','KeyS','Space']:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter']
     const hit=taps.delete(a)
     return stick(+keys.has(r)-+keys.has(l),+keys.has(d)-+keys.has(u),hit||keys.has(a))
   }
   const pad=navigator.getGamepads?.()[which-3]
-  const down=(n:number)=>Number(!!pad?.buttons[n]?.pressed)
+  const down=(n:number)=>Number(dpad&&!!pad?.buttons[n]?.pressed)
   const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.2?pad!.axes[n]:0
   return stick(axis(0)+down(15)-down(14),axis(1)+down(13)-down(12),!!down(0))
 }
 // With one person on the keyboard, the arrows and WASD are both theirs.
 const alone=(seats:number[])=>seats.filter(d=>d===1||d===2).length===1
 function push(d:number,seats:number[],arrows=true):Input {
-  const v=device(d)
+  const v=device(d,arrows)
   if(d>2)return v
   if(!alone(seats))return d===2&&!arrows?stick(0,0,v.a):v
   const letters=d===1?v:device(1),others=d===1?device(2):v

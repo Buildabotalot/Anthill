@@ -42,7 +42,10 @@ test('two keyboards and two pads stay independent, including taps and camera-rel
   // The same arrow chooses a party size and walks the second player.
   walking.choosing=true
   assert.equal(walkInputs([1,2],'1')[1].x,0)
+  assert.equal(walkInputs([4],'0')[0].x,0,'D-pad right changes the count without walking')
+  assert.equal(walkInputs([3],'0')[0].y,-1,'The analog stick still walks')
   walking.choosing=false
+  assert.equal(walkInputs([4],'0')[0].x,1)
   assert.equal(walkInputs([1,2],'1')[1].x,1)
   toggleView();lookToward(0,1)
   assert.ok(Math.abs(walkInputs([1,0,3,0],'0')[0].x+1)<1e-9)
