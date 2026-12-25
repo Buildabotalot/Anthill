@@ -9,9 +9,11 @@ import { surface } from '../sim/minigames/rock.ts'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
+import { playImpacts, recoil } from './impact.ts'
 import { flake } from './crumb.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
+const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import:'default',eager:true})
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   verb:string
@@ -77,6 +79,7 @@ function create(spec:Visuals) {
   meadow(backdrop)
   backdrop.position.y=-4;backdrop.scale.y=2.5
   scene.add(backdrop)
+  const sound=playImpacts(sounds['./sounds/impact.wav'])
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
@@ -86,6 +89,7 @@ function create(spec:Visuals) {
   return (s:Arena,seats:number[])=>{
     if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
     else slope.identity()
+    sound(s)
     moving.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
@@ -106,17 +110,24 @@ function create(spec:Visuals) {
       rotation.setFromAxisAngle(up,p.facing)
       if(!fall)rotation.premultiply(slope)
       if(p.tilt||p.landed)rotation.premultiply(tilt.copy(p.landed??p.tilt!))
+      // A glancing blow flexes the legs. Heavy blows already rotate in Rapier.
+      const kick=!fall&&recoil(s,p.id)
+      if(kick&&!p.tilt){
+        const {dx,dz}=kick.hit
+        rotation.premultiply(tilt.setFromAxisAngle(normal.set(dz,0,-dx),.51*kick.amount))
+      }
       const pivot=.46*k
       offset.set(0,pivot,0).applyQuaternion(rotation)
       const lean=1-offset.y/pivot
       const lift=p.landed?0:fall||p.edge?-.12*Math.min(1,lean*6):.58*lean*(2-lean)
+      const bounce=kick&&p.roll?.36*kick.amount**2:0
       let model
       if(fall){
         model=falling.get(p.id)
         if(!model){model=fallingBody(scene);falling.set(p.id,model)}
         model.body.clear()
       }
-      ant(model?.body??moving,speciesOf(p.id),p.x-offset.x,height+.055+pivot-offset.y+k*lift,p.y-offset.z,
+      ant(model?.body??moving,speciesOf(p.id),p.x-offset.x,height+.055+pivot-offset.y+k*(lift+bounce),p.y-offset.z,
         rotation,k,walk,p.gear,false,s.tick/60)
       model?.show(p.id)
       if(p.dash&&!fall)for(let i=1;i<=8;i++){
@@ -126,7 +137,23 @@ function create(spec:Visuals) {
           p.y-p.vy*i*.013-side*Math.sin(p.facing),r,r*.66,r*1.8,i,p.facing)
       }
     }
+    // At most 12 flakes per event + 8 dash flecks per ant fit the 768-instance batch.
     for (const e of s.effects.slice(-60)){
+      if(e.kind==='hit'){
+        const f=e.strength,u=(s.tick-e.tick)/(10+15*f)
+        if(u>=1)continue
+        // A cone of fragments follows each side of the collision from the contact point.
+        for(let i=0;i<2+Math.floor(10*f);i++){
+          const angle=i*2.4+e.tick,side=Math.sin(angle)*1.25
+          const spread=(.09+u*(.55+2.9*f))*(.68+.35*Math.cos(angle))
+          const x=e.x+(e.dx-e.dz*side)*spread,z=e.y+(e.dz+e.dx*side)*spread
+          const y=e.height+u*((1.2+f*4.6)*(.8+.36*Math.cos(i))-u*(2.2+4*f))
+          const r=(.045+f*.12)*(1-u)*(.7+.21*(i%3))
+          const tint=i%3===0?'#6b371e':i%3===1?'#ffaf32':'#fff4c7'
+          moving.add(flake,tint,x,y,z,r,r*.6,r*(1+f),u*7,i,u*5)
+        }
+        continue
+      }
       const u=(s.tick-e.tick)/25
       for(let i=0;i<9;i++){
         const angle=i*2.4+e.tick,spread=u*(.9+(i%4)*.45)

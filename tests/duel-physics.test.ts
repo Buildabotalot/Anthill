@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { impactTrack, recoil } from '../src/client/impact.ts'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
 import { DT } from '../src/sim/random.ts'
@@ -11,8 +12,13 @@ test('a whole cookie fractures deterministically and the fallen ants stay on the
   function run(){
     const g=games.cookie,s=g.init(roster,13)
     try{
-      for(const t of s.tiles)t.breaks=5
-      for(let n=0;n<5;n++)g.step(s,{},DT)
+      for(const t of s.tiles)t.breaks=12
+      for(let n=0;n<11;n++){
+        g.step(s,{},DT)
+        assert.equal(s.chunks?.length??0,0)
+        assert.ok(s.ants.every(p=>!p.falling&&!p.stun&&p.height===0))
+      }
+      g.step(s,{},DT)
       assert.ok(cuts.length>=5&&cuts.length<=8)
       assert.equal(s.chunks?.length,s.tiles.length*cuts.length)
       assert.ok(new Set(cuts.map(c=>Math.hypot(c.x,c.z))).size>3)
@@ -72,4 +78,31 @@ test('the cap releases an ant the instant it crosses the lip, including a launch
       assert.ok(p.height<height)
     }finally{release(s)}
   }
+})
+
+test('contact location, recoil, tumble and sound scale with the actual blow',()=>{
+  function collide(speed:number){
+    const g=games.sumo,s=g.init(roster.slice(0,2),7)
+    s.ants.forEach((p,i)=>{
+      const sign=i?-1:1
+      Object.assign(p,{x:-1.06*sign,y:0,facing:sign*Math.PI/2,dash:6,vx:speed*sign})
+    })
+    try{
+      for(let i=0;i<6;i++)g.step(s,{},DT)
+      const [a,b]=s.effects
+      assert.ok(a.kind==='hit'&&b.kind==='hit')
+      assert.ok(Math.abs(a.x)<.01&&Math.abs(a.height-.5)<.01)
+      assert.ok(a.dx<-.99&&b.dx>.99)
+      const peaks:number[]=[],sound=impactTrack(f=>peaks.push(f))
+      sound(s)
+      sound(structuredClone(s))
+      g.step(s,{},DT)
+      sound(s)
+      assert.deepEqual(peaks,[a.strength])
+      return {peak:a.strength,kick:recoil(s,a.id)!.amount,roll:s.ants[0].roll}
+    }finally{release(s)}
+  }
+  const tap=collide(5),dash=collide(15)
+  assert.ok(dash.peak>tap.peak&&dash.peak<=1&&dash.kick>tap.kick)
+  assert.ok(!tap.roll&&dash.roll)
 })

@@ -1,4 +1,5 @@
 // Step deterministic Rapier bodies and copy their motion back to the duel snapshot.
+import { sin, cos, atan2 } from './trig.ts'
 import { anatomy } from './shape.ts'
 import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
@@ -23,6 +24,21 @@ function build(s:Arena,course:Course){
   })
   return {world,bodies,fracture:s.round?new Fracture(world):null}
 }
+// The largest contact locates the spray even when a side swipe clips two segments.
+function contactPoint(world:R.World,hulls:R.Collider[],center:R.Vector){
+  let best=0,point=center
+  for(const a of hulls)world.contactPairsWith(a,b=>{
+    world.contactPair(a,b,m=>{
+      let force=0
+      for(let j=0;j<m.numContacts();j++)force+=m.contactImpulse(j)
+      if(force>best&&m.numSolverContacts()){
+        point=m.solverContactPoint(0)??point
+        best=force
+      }
+    })
+  })
+  return point
+}
 const engines=new WeakMap<Arena,ReturnType<typeof build>>()
 export function release(s:Arena){
   engines.get(s)?.world.free()
@@ -45,8 +61,8 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
   if(a&&!p.pressed)p.buffer=7
   p.pressed=a
   if(!p.dash&&!p.stun&&(x||y)){
-    const angle=Math.atan2(x,y),d=angle-p.facing
-    const change=Math.atan2(Math.sin(d),Math.cos(d))
+    const angle=atan2(x,y),d=angle-p.facing
+    const change=atan2(sin(d),cos(d))
     p.facing+=p.buffer?change:Math.max(-.32,Math.min(.32,change))
   }
   if(p.buffer>0){
@@ -54,11 +70,11 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
     if(!p.cooldown&&!p.stun&&(!p.falling||p.edge&&course.button==='lunge')){
       if(course.button==='lunge'){
         p.falling=false;p.hop=25;p.vh=6.85;p.edge=0;p.cooldown=39
-        p.vx=course.dashSpeed*Math.sin(p.facing);p.vy=course.dashSpeed*Math.cos(p.facing)
+        p.vx=course.dashSpeed*sin(p.facing);p.vy=course.dashSpeed*cos(p.facing)
       }else{
         p.dash=8;p.cooldown=60
         const thrust=course.dashSpeed*Math.sqrt(power(s,p))
-        p.vx=thrust*Math.sin(p.facing);p.vy=thrust*Math.cos(p.facing)
+        p.vx=thrust*sin(p.facing);p.vy=thrust*cos(p.facing)
       }
       p.buffer=0
     }
@@ -88,8 +104,8 @@ function rotate(p:Ant,body:R.RigidBody){
   const free=loose||len>.003
   // Keep yaw free for glancing impacts. Tilt is unlocked only for a fall or roll.
   body.setEnabledRotations(free,true,free,true)
-  const sin=Math.sin(p.facing/2),cos=Math.cos(p.facing/2)
-  body.setRotation({x:q.x*cos-q.z*sin,y:q.y*cos+q.w*sin,z:q.z*cos+q.x*sin,w:q.w*cos-q.y*sin},true)
+  const sn=sin(p.facing/2),cs=cos(p.facing/2)
+  body.setRotation({x:q.x*cs-q.z*sn,y:q.y*cs+q.w*sn,z:q.z*cs+q.x*sn,w:q.w*cs-q.y*sn},true)
   if(!free){
     p.tilt=p.spin=null
     body.setAngvel({x:0,y:(p.twist??0)*.84,z:0},true)
@@ -98,20 +114,20 @@ function rotate(p:Ant,body:R.RigidBody){
   let w=p.spin
   if(!loose){
     // Take the short way up. Cap the correction to avoid snapping after a hard hit.
-    const angle=2*Math.atan2(len,Math.abs(q.w))
+    const angle=2*atan2(len,Math.abs(q.w))
     const k=(q.w<0?1:-1)*Math.min(21,angle*26)/len
     w={x:q.x*k,y:q.y*k,z:q.z*k}
   }else if(p.edge&&!p.roll){
     // Reach down toward the last foothold as the body tips over the lip.
     const speed=Math.hypot(p.vx,p.vy)
     const gain=7*Math.exp(-p.edge/6)
-    const x=speed>.1?p.vx/speed:Math.sin(p.facing)
-    const z=speed>.1?p.vy/speed:Math.cos(p.facing)
+    const x=speed>.1?p.vx/speed:sin(p.facing)
+    const z=speed>.1?p.vy/speed:cos(p.facing)
     w={x:z*gain,y:0,z:-x*gain}
   }else if(p.falling&&(!w||Math.hypot(w.x,w.z)<5)){
     const speed=Math.hypot(p.vx,p.vy)
     const k=Math.min(16,6+speed*.7)
-    w={x:k*(speed>.1?p.vy/speed:Math.cos(p.facing)),y:0,z:-k*(speed>.1?p.vx/speed:Math.sin(p.facing))}
+    w={x:k*(speed>.1?p.vy/speed:cos(p.facing)),y:0,z:-k*(speed>.1?p.vx/speed:sin(p.facing))}
   }
   body.setAngvel(w??rest,true)
   return true
@@ -125,7 +141,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   const {world,bodies,fracture}=engine
   if(fracture){
     if(s.round!.began===s.tick)fracture.clear()
-    for(let i=0;i<s.tiles.length;i++)if(s.tiles[i].breaks===s.tick)fracture.break(s,i)
+    fracture.step(s)
   }
   const {levels,solid,edgeTicks,outBelow}=course
   const floor=(p:Ant,level=p.layer)=>s.rock?surface(s.rock,p.x,p.y):levels[level]
@@ -186,8 +202,8 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       if(!bodies[i].hulls.some(a=>bodies[j].hulls.some(b=>a.contactCollider(b,.05))))continue
       const lower=bodies[j].body
       const impulse=-p.vh*1.65/(1/body.mass()+1/lower.mass())
-      const x=impulse*(d>.08?dx/d:Math.cos(q.facing))
-      const z=impulse*(d>.08?dy/d:-Math.sin(q.facing))
+      const x=impulse*(d>.08?dx/d:cos(q.facing))
+      const z=impulse*(d>.08?dy/d:-sin(q.facing))
       const y=Math.max(0,-p.vh*.6-body.linvel().y)*body.mass()
       body.applyImpulse({x,y,z},true)
       lower.applyImpulse({x:-x,y:-y,z:-z},true)
@@ -202,8 +218,8 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     const body=bodies[i].body, pos=body.translation(),v=body.linvel()
     if(bodies[i].rotating){
       const q=body.rotation(),w=body.angvel()
-      const sin=Math.sin(p.facing/2),cos=Math.cos(p.facing/2)
-      p.tilt={x:q.x*cos+q.z*sin,y:q.y*cos-q.w*sin,z:q.z*cos-q.x*sin,w:q.w*cos+q.y*sin}
+      const sn=sin(p.facing/2),cs=cos(p.facing/2)
+      p.tilt={x:q.x*cs+q.z*sn,y:q.y*cs-q.w*sn,z:q.z*cs-q.x*sn,w:q.w*cs+q.y*sn}
       p.spin={x:w.x,y:w.y,z:w.z}
       p.twist=0
     }else{
@@ -214,7 +230,11 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     const oldX=p.x,oldY=p.y,oldHeight=p.height
     p.x=pos.x;p.y=pos.z;p.height=pos.y-.5*size(s,p);p.vh=v.y
     const hit=impulse>=course.minImpact
-    if(hit)s.effects.push({kind:'hit',x:p.x,y:p.y,layer:p.layer,tick:s.tick})
+    if(hit){
+      const at=contactPoint(world,bodies[i].hulls,pos)
+      s.effects.push({kind:'hit',id:p.id,x:at.x,y:at.z,height:at.y,layer:p.layer,tick:s.tick,
+        dx:dx/impulse,dz:dz/impulse,strength:Math.min(1,impulse/20)})
+    }
     if(hit&&p.shield){
       p.shield--;p.safe=15
     }else{

@@ -1,4 +1,5 @@
 // Mini game contract, serializable arena state and common duel rules.
+import { sin, cos } from './trig.ts'
 import type {Rock} from './minigames/rock.ts'
 import type {Chunk} from './minigames/fracture.ts'
 import { boostTicks } from './content.ts'
@@ -58,6 +59,10 @@ export interface Ant extends Fighter {
   landed?: Rotation; tilt: Rotation|null; spin: Vector|null; roll:number
 }
 export interface Tile { x: number; y: number; layer: number; breaks: number; restored?: number }
+interface Effect { x:number; y:number; tick:number; layer:number }
+export interface Hit extends Effect {
+  kind:'hit'; id:string; height:number; dx:number; dz:number; strength:number
+}
 export interface Arena extends Stream {
   tick: number
   ants: Ant[]
@@ -69,7 +74,7 @@ export interface Arena extends Stream {
   tiles: Tile[]
   chunks?: Chunk[]
   rock?: Rock
-  effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
+  effects: (Hit | Effect & {kind:'fall'|'crumb'})[]
 }
 export const idle = { x: 0, y: 0, a: false }
 export function stick(x: number, y: number, a = false): Input {
@@ -83,7 +88,7 @@ export function arena(fighters: Fighter[], seed: number, radius: number, startSc
   const angle = random(stream) * 2 * Math.PI
   const ants = fighters.map((f, i) => {
     const theta = angle + 2 * Math.PI * i / fighters.length
-    const x = 3.6 * Math.sin(theta), y = 3.6 * Math.cos(theta)
+    const x = 3.6 * sin(theta), y = 3.6 * cos(theta)
     return { ...f, initial: f.lives, x, y, start: [x, y] as [number,number],
       facing: theta + Math.PI, vx: 0, vy: 0, deadAt: 0, respawn: 0, safe: 0,
       height:0,vh:0,falling:false,edge:0,buffer:0, cooldown: 0, dash: 0, layer: 0, hop: 0, drop: 0, stun: 0, tilt:null, spin:null, roll:0, pressed: false,

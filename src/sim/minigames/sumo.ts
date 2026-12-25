@@ -1,4 +1,5 @@
 // Shrink the cap, resolve the match and steer Bottle Cap Sumo bots.
+import { sin, cos } from '../trig.ts'
 import { rock } from './rock.ts'
 import { HZ, random } from '../random.ts'
 import { physics, type Course } from '../physics.ts'
@@ -21,8 +22,8 @@ export const sumo: MiniGame<Arena> = {
       if (p.respawn) {
         if (--p.respawn) continue
         const angle = random(s) * Math.PI * 2
-        p.x = Math.sin(angle) * s.radius * 0.26
-        p.y = Math.cos(angle) * s.radius * 0.26
+        p.x = sin(angle) * s.radius * 0.26
+        p.y = cos(angle) * s.radius * 0.26
         p.safe = 30;p.height=1.45
       }
     }
