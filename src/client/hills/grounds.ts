@@ -1,7 +1,14 @@
+// How far into the water a point is. Below 0 is dry. The edge wanders, and it's the same for the stone and the water.
+export const shore=`
+  float shore(sampler2D pool,vec2 p){
+    float r=length(p),rag=.2*(speckle(p*2.7)-.5)+.07*(speckle(p*9.)-.5);
+    // Paths cross it dry, and it stops at the curb.
+    return min(textureLod(pool,p/14.+.5,0.).r*2.-.62,((r<4.6?3.98:6.66)-r)*1.5-.06)+rag;}`
 // What each hill is made of. Each piece of shader starts from its photo (tone) and sets the look of the ground:
 // tone, how a worn path looks (track), how damp it is (wet) and how it's raised (relief).
+// push is how the surface climbs, for edges that relief would leave jagged. tools are functions it needs.
 // row is the distance from the middle of the hill, way points outward and steep is 0 on ledges.
-export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth';rough:number;shine?:number;bulge:number;look:string}>={
+export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth';rough:number;shine?:number;bulge:number;look:string;tools?:string}>={
   // Dug and raked into rows that follow the ledges.
   g:{photo:'soil',rough:.8,bulge:.13,look:`
     float ridge=.5+.5*sin((row+.13*speckle(vGround.xz*1.3))*13.);
@@ -37,21 +44,51 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     tone*=(.75+.4*big)*mix(1.,.7+.3*rill,steep);
     track=vec3(.6,.43,.25)*(.66+1.3*dot(track,vec3(.33)));
     wet=.4*smoothstep(1.,0.,vGround.y+big);`},
-  // Cut stone in round tiers, with moss in the joints.
-  b:{photo:'stone',rough:1.1,shine:.4,bulge:0,look:`
-    float turn=atan(way.x,way.y)/6.2832+.5,course=step(1.36,row)+step(1.9,row)+step(2.45,row)+step(4.14,row)+step(4.7,row)+step(5.3,row)+step(6.84,row)+step(7.35,row);
-    float count=floor(5.+row*3.1),slab=fract(turn*count+course*.37),joint=1.-smoothstep(.012,.06,(.5-abs(slab-.5))*6.2832*row/count+.05*(small-.6));
-    float lip=min(min(min(abs(row-1.36),abs(row-4.14)),min(abs(row-6.84),abs(row-2.45))),min(min(abs(row-1.9),abs(row-4.7)),min(abs(row-7.35),abs(row-5.3))));
-    joint=max(joint*step(1.4,row),1.-smoothstep(.015,.045,lip+.02*(small-.5)));
-    float gray=dot(tone,vec3(.33)),block=speck(vec2(floor(turn*count+course*.37),course+count));
-    tone=mix(vec3(gray),tone,.3)*vec3(1.02,1.05,1.03)*(.56+.34*block)*(.85+.3*big);
-    float moss=smoothstep(.5,.75,joint*.55+.55*speckle(vGround.xz*1.2+5.)+.2*small);
-    relief=-.06*joint;
-    tone=mix(tone*(1.-.5*joint),vec3(.17,.23,.07)*(.6+1.3*gray),moss*.85*(1.-wear));
-    track=mix(vec3(gray),tone,.3)*vec3(.98,.95,.87);
-    // Water spills over the rim and darkens the stone below.
+  // Cut stone in round tiers, with moss in the joints and pools on the ledges.
+  b:{photo:'stone',rough:1.1,shine:.35,bulge:0,tools:shore+`
+    const float courses[11]=float[11](0.,.55,1.36,1.9,2.45,4.12,4.7,5.3,6.82,7.35,9.);
+    // How far a point is from the nearest joint, and a number for the stone it's on.
+    vec2 stones(vec2 p){
+      p+=.09*(vec2(speckle(p*2.2),speckle(p.yx*2.2+9.))-.5)+.03*(vec2(speckle(p*11.),speckle(p*11.+40.))-.5);
+      float r=length(p),lo=0.,hi=courses[1],k=0.;
+      for(int i=1;i<10&&r>courses[i];i++){lo=courses[i];hi=courses[i+1];k=float(i);}
+      float n=max(5.,floor(2.03*(lo+hi))),u=(atan(p.x,p.y)/6.2832+.5)*n+k*.37;
+      float side=k<1.?9.:(.5-abs(fract(u)-.5))*6.2832*r/n,end=min(k<1.?9.:r-lo,k>8.?9.:hi-r);
+      return vec2(min(side,end),speck(vec2(mod(floor(u),n)*(k<1.?0.:1.)+3.,k*7.+1.)));
+    }
+    float stands(vec2 p){return smoothstep(0.,.085,stones(p).x);}`,look:`
+    vec2 spot=vLocal.xz,cut=stones(spot);float up=smoothstep(0.,.085,cut.x),own=cut.y,pixel=length(fwidth(here));const float dx=.01;
+    if(up<1.&&pixel<.07)push=vec3(stands(spot+vec2(dx,0.))-up,0.,stands(spot+vec2(0.,dx))-up)/dx*.045;
+    float gray=dot(tone,vec3(.33));
+    // Each block came out of the quarry a little different, and its edges have worn pale.
+    tone=mix(vec3(gray),tone,.4)*mix(vec3(1.06,1.03,.97),vec3(.94,1.,1.05),fract(own*7.))*(.62+.34*own)*(.84+.32*big);
+    tone*=(1.+.22*smoothstep(.16,.07,cut.x)*(.4+.6*small))*mix(.3,1.,smoothstep(0.,.05,cut.x));
+    float crust=speckle(spot*2.6+20.)+.3*speckle(spot*11.);
+    if(crust>.9)tone=mix(tone,mix(vec3(.50,.52,.40),vec3(.55,.40,.15),step(.72,own))*(.7+.6*speckle(spot*60.)),.6*smoothstep(1.,1.06,crust+.14*speckle(spot*37.))*(1.-wear));
+    // Moss starts in the joints and creeps out where it stays damp.
+    float grow=.3*smoothstep(.46,.92,speckle(spot*1.05+5.))*(.35+.9*speckle(spot*5.))+.048-.2*wear,moss=0.;
+    if(grow+.03>cut.x){
+      float seen=1.-smoothstep(.01,.024,pixel),near=1.-smoothstep(.002,.005,pixel);
+      vec4 tuft=seen>0.?heaped(here/.036,0.):vec4(0.,0.,.5,.5);
+      // Single tufts stand out along the edge of a patch.
+      moss=smoothstep(0.,.012,grow-.06+.06*speckle(spot*24.)-cut.x+.05*seen*(tuft.z-.55));
+      // Up close each one is a brush of thin leaves pointing outward.
+      float out_=length(tuft.xy),turned=atan(tuft.y,tuft.x+.0001)*(1.+floor(out_*2.6)),leaf=0.;
+      if(near>0.)leaf=.6*speckle(vec2(turned*5.,out_*2.6+tuft.w*90.))+.4*speckle(vec2(turned*13.,out_*6.+tuft.w*50.));
+      vec3 green=mix(vec3(.065,.085,.018),vec3(.21,.25,.05),mix(.45,clamp(tuft.z*1.25,0.,1.),seen))*(.7+.6*speckle(spot*3.))*(.85+.3*tuft.w)*mix(1.,(.25+1.7*leaf*leaf+.3*leaf)*(1.2-.35*out_),near);
+      tone=mix(tone,green,moss*.95);push*=1.-.8*moss;lean+=tuft.xy*seen*moss*.8;
+    }
+    // Under the pools, and in a band around them that soaks it up, the stone is dark.
+    float level=row<4.6?2.45:1.04,damp=0.;
+    if((row<4.6?row>2.2&&row<4.1:row>5.&&row<6.8)&&vGround.y<level+.14){
+      float deep=shore(pool,spot);
+      damp=smoothstep(-.16,-.02,deep)*smoothstep(level+.14,level+.02,vGround.y);
+      tone*=mix(vec3(1.),vec3(.52,.56,.42),step(vGround.y,level)*smoothstep(0.,.7,deep));
+    }
+    track=mix(tone,vec3(dot(tone,vec3(.33))),.3)*vec3(1.05,1.,.9);
+    // Water spills over the rim and streaks the stone below.
     float spill=smoothstep(.5,.66,speckle(way*7.+3.)+.12*rill)*min(1.,steep*2.);
-    wet=max(.75*smoothstep(1.6,.2,vGround.y+big),.85*spill)*(1.-wear);`},
+    wet=max(max(.55*smoothstep(1.2,.1,vGround.y+big*.8),.6*spill)*(1.-wear),.9*damp);glint=.4*wet*(1.-moss);`},
   // Raked play sand, damp enough to build with low down.
   s:{photo:'sand',rough:.8,bulge:.09,look:`
     float comb=sin((vGround.x*.75+vGround.z*.66+.35*sin(vGround.x*.9)+.3*sin(vGround.z*1.3))*19.);

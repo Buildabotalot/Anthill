@@ -2,6 +2,7 @@ import * as T from 'three'
 import { ground, profile, props, scale } from '../sim/walk.ts'
 import { hills, links, spots } from '../sim/board.ts'
 import { grounds } from './hills/grounds.ts'
+import { finer, heaped } from './detail.ts'
 
 const loader=new T.TextureLoader()
 async function channel(name:string,kind:string,period:number){
@@ -23,11 +24,30 @@ const [soil,sandMat,bark,moss,worn,litter,stone,cloth,pine,plank]=await Promise.
   surface('soil',18),surface('sand',12),surface('bark',20),surface('moss',28),channel('path','color',16),
   plain('litter',22),plain('stone',26),plain('cloth',5,'path'),plain('pine',14),plain('plank',30)
 ])
-export {soil,bark,pine,plank}
+export {soil,bark,pine,plank,stone}
 const photos={soil,sand:sandMat,litter,stone,cloth}
 export function planar(g:T.BufferGeometry,dx=0,dz=0){
   const vertices=g.getAttribute('position'),uv=g.getAttribute('uv')
   for(let i=0;i<vertices.count;i++)uv.setXY(i,vertices.getX(i)+dx,vertices.getZ(i)+dz)
+  return g
+}
+
+// How far a point is from the crown if you walk there, up and down the ledges.
+const walked=(r:number)=>{
+  let s=0
+  for(let i=1;i<profile.length&&profile[i-1][0]<r;i++){
+    const [r0,y0]=profile[i-1],[r1,y1]=profile[i]
+    s+=Math.hypot(r1-r0,y1-y0)*Math.min(1,(r-r0)/(r1-r0))
+  }
+  return s+Math.max(0,r-7.9)
+}
+// Photos follow the slope, so they don't smear down a steep face.
+function draped(g:T.BufferGeometry,dx:number,dz:number){
+  const v=g.getAttribute('position'),uv=g.getAttribute('uv')
+  for(let i=0;i<v.count;i++){
+    const x=v.getX(i),z=v.getZ(i),r=Math.hypot(x,z)||1e-6,k=walked(r)/r
+    uv.setXY(i,x*k+dx,z*k+dz)
+  }
   return g
 }
 
@@ -116,8 +136,8 @@ function tracks(){
 export const define=(m:T.Material,...names:string[])=>
   Object.assign((m as T.Material&{defines:Record<string,string>}).defines,Object.fromEntries(names.map(n=>[n,''])))
 // Dry earth and wood never shine, not even with the sun low behind them.
-export const matte=(s:{fragmentShader:string},left:number)=>s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
-  reflectedLight.directSpecular*=${left.toFixed(2)};reflectedLight.indirectSpecular*=${left.toFixed(2)};`)
+export const matte=(s:{fragmentShader:string},left:number|string)=>s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+  reflectedLight.directSpecular*=${left};reflectedLight.indirectSpecular*=${left};`)
 export const speckle=`
   float speck(vec2 p){p=fract(p*vec2(.1031,.1097));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
   float speckle(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);
@@ -125,7 +145,18 @@ export const speckle=`
 export const bumpy=`
   vec3 bumpy(vec3 at,vec3 n,float h,float k){vec3 a=dFdx(at),b=dFdy(at),p=cross(b,n),q=cross(n,a);float d=dot(a,p);
     return normalize(abs(d)*n-k*sign(d)*(dFdx(h)*p+dFdy(h)*q));}`
-const uniforms={tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
+// How far each point of a basin is from the paths across it. The water and the stone under it both read this.
+function basin(h:{x:number;z:number}){
+  const n=128,data=new Uint8Array(n*n*4)
+  for(let i=0;i<n*n;i++){
+    const d=trail(h.x+((i%n+.5)/n-.5)*14,h.z+((Math.floor(i/n)+.5)/n-.5)*14)
+    data.set([255*Math.min(1,Math.max(0,(d+.5)/2)),0,0,255],4*i)
+  }
+  const t=new T.DataTexture(data,n,n);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true
+  return t
+}
+export const pool={value:basin(hills.b)}
+const uniforms={pool,tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
   bridges:{value:bridges.map(([a,b])=>new T.Vector4(a.x,a.y,b.x,b.y))}}
 // Lawn and hills share one shader. A hill's own look comes from hills/grounds.ts.
 function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
@@ -134,14 +165,14 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
   define(material,hill?'MOUND':kind,part)
   material.customProgramCacheKey=()=>kind+part
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,uniforms);matte(s,hill?.shine??.08)
+    Object.assign(s.uniforms,uniforms);matte(s,`mix(${hill?.shine??.08},1.,glint)`)
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround,vLocal;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;vGround=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef PLAIN\nvGround=position;\n#endif')
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vGround,vLocal;
-      uniform sampler2D tracks,patchwork,worn,dirt;
-      uniform vec4 bridges[${bridges.length}];${speckle}${bumpy}
-      float relief=0.;`)
+      uniform sampler2D tracks,patchwork,worn,dirt,pool;
+      uniform vec4 bridges[${bridges.length}];${speckle}${bumpy}${finer}${heaped}
+      float relief=0.,glint=0.,fine=0.;vec2 lean=vec2(0.);vec3 push=vec3(0.);${hill?.tools??''}`)
     .replace('#include <map_fragment>',`
       #if defined(LAWN) && defined(WHOLE)
         for(int i=0;i<${bridges.length};i++){
@@ -152,10 +183,8 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
       #endif
       vec2 at=vGround.xz/vec2(${width}.,${depth}.)+.5;
       vec3 tone=mix(texture2D(map,vMapUv).rgb,texture2D(map,mat2(.39,.41,-.41,.39)*vMapUv).rgb,.45);
-      // Up close, a finer copy of the same photo keeps the ground from going blurry.
-      float close=smoothstep(5.,.6,vViewPosition.z);
-      vec3 crisp=texture2D(map,mat2(.8,.6,-.6,.8)*vMapUv*4.3).rgb;
-      tone*=mix(1.,clamp(dot(crisp,vec3(.33))/max(.02,dot(textureLod(map,vMapUv,5.).rgb,vec3(.33))),.3,2.2),close*.45);
+      // Where this is, in yards along the slope.
+      vec2 here=vMapUv*${(1/material.map!.repeat.x).toFixed(3)};
       float grit=dot(tone,vec3(.33)),big=speckle(vGround.xz*.8),small=speckle(vGround.xz*6.);
       #ifdef PLAIN
         float wear=0.;
@@ -186,10 +215,22 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
         ${hill?.look??''}
         tone=mix(tone,track,wear*.85)*mix(1.,.55,wet);
       #endif
+      ${kind==='p'?'':`{
+        // Up close, finer copies of the same photos keep the ground from going blurry.
+        vec2 mx=dFdx(vMapUv),my=dFdy(vMapUv);
+        fine=1.-smoothstep(.012,.024,length(fwidth(here)));
+        if(fine>0.){
+          if(wear<.97)tone*=mix(1.,finer(map,vMapUv,mx,my),fine*(1.-wear));
+          if(wear>.03)tone*=mix(1.,finer(worn,vMapUv*1.4,mx*1.4,my*1.4),fine*wear);
+        }
+      }`}
       diffuseColor.rgb*=tone*(1.-.3*camp);`)
-    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-.3*wet;')
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(1.-.3*wet),.22,glint);')
     .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
-      .replace('mapN.xy *= normalScale;',`mapN.xy *= normalScale*(.8-.55*wear)*${(hill?.rough??1).toFixed(2)};`)+(hill?'\nnormal=bumpy(-vViewPosition,normal,relief,1.);':''))
+      .replace('mapN.xy *= normalScale;',`mapN.xy *= normalScale*(.8-.55*wear)*${(hill?.rough??1).toFixed(2)};
+        ${kind==='p'?'':`vec2 mx=dFdx(vNormalMapUv),my=dFdy(vNormalMapUv);
+        if(fine>0.)mapN.xy+=.55*fine*((textureGrad(normalMap,turn1*vNormalMapUv*4.3,turn1*mx*4.3,turn1*my*4.3).xy*2.-1.)*turn1+(textureGrad(normalMap,turn2*vNormalMapUv*17.,turn2*mx*17.,turn2*my*17.).xy*2.-1.)*turn2);`}
+        mapN.xy+=lean;`)+(hill?'\nnormal=bumpy(-vViewPosition,normal,relief,1.);\npush=(viewMatrix*vec4(push,0.)).xyz;normal=normalize(normal-push+dot(push,normal)*normal);':''))
   }
   return material
 }
@@ -215,7 +256,7 @@ function mound(id:string,h:typeof hills.g){
     if(b)v.setY(i,v.getY(i)+b*fade(0,.4,trail(x,z))*(.7*noise(x*1.7,z*1.7)+.3*noise(x*5,z*5)-.5)*grounds[id].bulge)
   }
   g.computeVertexNormals()
-  const m=new T.Mesh(planar(g,h.x*1.37,h.z*1.73),covers[id])
+  const m=new T.Mesh(draped(g,h.x*1.37,h.z*1.73),covers[id])
   m.position.set(h.x,0,h.z);m.receiveShadow=m.castShadow=true
   return m
 }
@@ -248,7 +289,7 @@ export function skirt(id:string,half:number,at:(x:number,z:number)=>[number,numb
   const old=g.index!
   for(let i=0;i<old.count;i+=3){const t=[0,1,2].map(k=>old.getX(i+k));if(!t.some(k=>gone.has(k)))index.push(...t)}
   g.setIndex(index);g.computeVertexNormals()
-  const m=new T.Mesh(planar(g,h.x*1.37,h.z*1.73),earth(photos[grounds[id].photo],id,'SKIRT'))
+  const m=new T.Mesh(draped(g,h.x*1.37,h.z*1.73),earth(photos[grounds[id].photo],id,'SKIRT'))
   m.position.set(h.x,0,h.z);m.receiveShadow=true
   return m
 }
