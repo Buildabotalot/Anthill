@@ -4,7 +4,8 @@ import { HZ } from '../random.ts'
 import { alive, arena, idle, noise, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
 
-export const HEX = 0.86
+import { HEX } from './fracture.ts'
+export { HEX }
 const N = 5
 const crackTicks = 20
 // The first cookie holds for 3.5 seconds, then sheds its outer rings. Later ones go sooner and faster.
@@ -54,8 +55,10 @@ const course:Course={speed:4.8,button:'lunge',dashSpeed:8.5,bounce:.83,minImpact
 // A new cookie. Everyone with lives left goes back to where they started, facing the middle.
 function serve(s:Arena){
   s.round={n:s.round!.n+1,began:s.tick,rest:0,winner:''}
+  s.chunks=[]
   for(const t of s.tiles){t.breaks=0;t.restored=s.tick}
   for(const p of s.ants){
+    delete p.landed
     if(!p.lives)continue
     const [x,y]=p.start
     Object.assign(p,{x,y,facing:Math.atan2(-x,-y),vx:0,vy:0,vh:0,height:.5,respawn:0,safe:12,layer:0,
@@ -83,7 +86,6 @@ export const cookie: MiniGame<Arena> = {
       else{
         // The winner takes a breath. If it slips now, it only waits for the next cookie.
         physics(s,{},course)
-        for(const p of s.ants)if(alive(p)&&p.falling)p.respawn=1
         return
       }
     }

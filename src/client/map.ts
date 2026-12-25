@@ -8,8 +8,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain } from './shop.ts'
 import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { progress, ease, reduced } from './motion.ts'
-import { storesOpen, canBuild, headStart, diveTicks, returnTicks, victoryTicks, active, available, camps, connected, forecast, goal, joinOptions, lives, destinations, score, sources, standings, truce, turnTicks,
+import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, lives, destinations, score, sources, standings, truce, turnTicks,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -478,18 +477,11 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(b?.arena&&b.game){
     const id=b.game
     prepare(id)
-    if(s.phase==='dive'){
-      const u=1-s.timer/diveTicks,t=Math.min(1,u/.68)
-      if(reduced())drawDuel(id,b.arena,seats,0,false,1,false)
-      else if(u<.68)drawYard(s,now,'',t*t*(3-2*t))
-      else drawDuel(id,b.arena,seats,0,false,.2+.8*(1-((1-u)/.32)**3),false)
-      show('dive',`<div class="flash" style="opacity:${Math.exp(-(((u-.68)*13)**2))}"></div>`)
-    }else if(s.phase==='result'&&s.timer<=returnTicks){
-      const u=1-s.timer/returnTicks
-      drawYard(s,now,'',reduced()?0:1-ease(u))
-      show('return','')
-    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',1,true,view.names,
-      progress((victoryTicks+returnTicks-s.timer)/60,'view'))
+    // Keep the same framing from the first arena frame through the result.
+    if(s.phase==='dive'||s.phase==='result'&&s.timer<=returnTicks){
+      drawDuel(id,b.arena,seats,0,false,false)
+      show(s.phase==='dive'?'dive':'return','')
+    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
     return
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'

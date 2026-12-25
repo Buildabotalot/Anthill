@@ -80,17 +80,16 @@ function create(spec:Visuals) {
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
   const shadow=new T.CylinderGeometry(1,1,.016,20)
-  let angle=0
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
-  return (s:Arena,zoom:number,seats:number[],winner:string,celebrate:number)=>{
+  return (s:Arena,seats:number[])=>{
     moving.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
-      if(!p.lives||p.respawn)continue
-      const fall=p.falling
+      if((!p.lives||p.respawn)&&!p.landed)continue
+      const fall=p.falling||!!p.landed
       const height=p.height
       const k=size(s,p)
-      const walk=p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
+      const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(!fall&&!p.edge){
         moving.add(shadow,'#503728',p.x,spec.levels[p.layer]+.026,p.y,.65*k,1,.65*k)
         moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),p.x,spec.levels[p.layer]+.04,p.y,.6*k,1,.6*k)
@@ -98,11 +97,11 @@ function create(spec:Visuals) {
       // Rotate about the thorax, keeping the feet clear during a roll.
       // When hanging by the rim the legs reach down instead.
       rotation.setFromAxisAngle(up,p.facing)
-      if(p.tilt)rotation.premultiply(tilt.copy(p.tilt))
+      if(p.tilt||p.landed)rotation.premultiply(tilt.copy(p.landed??p.tilt!))
       const pivot=.46*k
       offset.set(0,pivot,0).applyQuaternion(rotation)
       const lean=1-offset.y/pivot
-      const lift=fall||p.edge?-.12*Math.min(1,lean*6):.58*lean*(2-lean)
+      const lift=p.landed?0:fall||p.edge?-.12*Math.min(1,lean*6):.58*lean*(2-lean)
       let model
       if(fall){
         model=falling.get(p.id)
@@ -133,24 +132,15 @@ function create(spec:Visuals) {
     }
     moving.flush()
     const local=s.ants.filter(a=>seats[+a.id])
-    const me=local[0]
     // The view holds still for the whole duel and shows the whole arena, from the side you start on. Turning or
     // chasing makes people feel sick, and with a still view up is always up.
-    if(!s.tick)angle=local.length===1?Math.atan2(me.x,me.y):0
-    const distance=spec.distance*Math.max(1,1.5/camera.aspect)*zoom
+    const angle=local.length===1?Math.atan2(...local[0].start):0
+    const distance=spec.distance*Math.max(1,1.5/camera.aspect)
     camera.position.set(Math.sin(angle)*distance*.7,distance*.72,Math.cos(angle)*distance*.7)
     look.set(0,spec.at,0)
     backdrop.rotation.y=angle
     aimCamera(angle)
     camera.lookAt(look)
-    const hero=s.ants.find(p=>p.id===winner)
-    if(hero&&celebrate>0){
-      const h=hero.height+.55
-      const a=hero.facing+.72
-      const close=new T.Vector3(hero.x+4.4*Math.sin(a),h+1.2,hero.y+4.4*Math.cos(a))
-      camera.position.lerp(close,celebrate)
-      camera.lookAt(look.lerp(new T.Vector3(hero.x,h,hero.y),celebrate))
-    }
     board(s,camera)
     renderer.render(scene,camera)
   }
@@ -164,11 +154,11 @@ export function prepare(id:GameId) {
     cache[id]={render:create(spec),verb:spec.verb}
   })
 }
-export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zoom=1,overlay=true,names:string[]=[],celebrate=0) {
+export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
   const view=cache[id]
   if(!view){prepare(id);return}
   const winner=ended?games[id].result(s).ranking[0]:''
-  view.render(s,zoom,seats,winner,celebrate)
+  view.render(s,seats)
   if(!overlay)return
   const game=games[id], verb=view.verb
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'

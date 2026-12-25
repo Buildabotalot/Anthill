@@ -1,4 +1,5 @@
 // Mini game contract, serializable arena state and common duel rules.
+import type {Chunk} from './minigames/fracture.ts'
 import { boostTicks } from './content.ts'
 import { release } from './physics.ts'
 import { DT, HZ, random, type Stream } from './random.ts'
@@ -52,7 +53,7 @@ export interface Ant extends Fighter {
   drop: number; stun: number; brain: number
   start: [number,number]
   // World-space tilt is independent of the walking direction. Angular velocity is in rad/s.
-  tilt: Rotation|null; spin: Vector|null; roll:number
+  landed?: Rotation; tilt: Rotation|null; spin: Vector|null; roll:number
 }
 export interface Tile { x: number; y: number; layer: number; breaks: number; restored?: number }
 export interface Arena extends Stream {
@@ -64,6 +65,7 @@ export interface Arena extends Stream {
   // Games played in rounds: which one, the tick it began, and the ticks left before the next one.
   round?: { n: number; began: number; rest: number; winner: string }
   tiles: Tile[]
+  chunks?: Chunk[]
   effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
 }
 export const idle = { x: 0, y: 0, a: false }

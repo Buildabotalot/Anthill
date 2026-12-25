@@ -1,6 +1,5 @@
 // Connect menu, local play and room snapshots to the animation and input loops.
 import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker.ts'
-import { progress } from './motion.ts'
 import { ground } from '../sim/walk.ts'
 import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
@@ -312,7 +311,7 @@ function frame(time:number){
   const settle=blend(bank,world,practice?.s)
   if(picking())drawPicker(time/1000)
   else if(paused)pauseScreen()
-  else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s),1,true,[],progress((120-practice.ending)/60,'view'))
+  else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active,world===preview)
   settle()
   requestAnimationFrame(frame)

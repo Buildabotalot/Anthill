@@ -2,6 +2,7 @@
 import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
 import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
+import { Fracture } from './minigames/fracture.ts'
 import { DT } from './random.ts'
 
 await R.init()
@@ -16,7 +17,7 @@ function build(s:Arena,course:Course){
       .setRestitution(course.bounce).setMass((p.mass??1)*power(s,p)),body)
     return {body,hull,rotating:false}
   })
-  return {world,bodies}
+  return {world,bodies,fracture:s.round?new Fracture(world):null}
 }
 const engines=new WeakMap<Arena,ReturnType<typeof build>>()
 export function release(s:Arena){
@@ -107,7 +108,11 @@ function rotate(p:Ant,body:R.RigidBody){
 export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   let engine=engines.get(s)
   if(!engine){engine=build(s,course);engines.set(s,engine)}
-  const {world,bodies}=engine
+  const {world,bodies,fracture}=engine
+  if(fracture){
+    if(s.round!.began===s.tick)fracture.clear()
+    for(let i=0;i<s.tiles.length;i++)if(s.tiles[i].breaks===s.tick)fracture.break(s,i)
+  }
   const {levels,solid,edgeTicks,outBelow}=course
   for(let i=0;i<s.ants.length;i++){
     const p=s.ants[i],{body,hull}=bodies[i]
@@ -122,7 +127,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       continue
     }
     if(!body.isEnabled())body.setEnabled(true)
-    hull.setSensor(!!p.safe||p.falling)
+    hull.setSensor(!!p.safe||p.falling&&!fracture)
     turn(s,p,inputs[p.id]??idle,course)
     const ground=levels[p.layer]
     const support=solid(s,p.x,p.y,p.layer)
@@ -139,11 +144,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       // Damped support spring including gravity compensation.
       p.vh=(ground-p.height)*20+p.vh*.22+gravity*DT*.625
     }
-    body.setTranslation({x:p.x,y:p.height,z:p.y},true)
+    body.setTranslation({x:p.x,y:p.height+(fracture?.65:0),z:p.y},true)
     body.setLinvel({x:p.vx,y:p.vh,z:p.vy},true)
     bodies[i].rotating=rotate(p,body)
   }
   world.step()
+  fracture?.sync(s.tick)
   // A centered landing on two round colliders can balance indefinitely.
   // Redirect part of the vertical impact along the slope of the lower ant.
   if(course.button==='lunge')for(let i=0;i<s.ants.length;i++){
@@ -176,7 +182,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     }
     const dx=v.x-p.vx,dz=v.z-p.vy,impulse=Math.hypot(dx,dz)
     const oldX=p.x,oldY=p.y,oldHeight=p.height
-    p.x=pos.x;p.y=pos.z;p.height=pos.y;p.vh=v.y
+    p.x=pos.x;p.y=pos.z;p.height=pos.y-(fracture?.65:0);p.vh=v.y
     const hit=impulse>=course.minImpact
     if(hit)s.effects.push({kind:'hit',x:p.x,y:p.y,layer:p.layer,tick:s.tick})
     if(hit&&p.shield){
@@ -216,7 +222,14 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       else p.falling=true
     }
     if(p.falling){
-      if(p.height<h-outBelow)loseLife(s,p)
+      if(fracture&&p.height< -2.5&&(p.height<=-3.33||p.vh> -1)){
+        // Keep the fallen body on the soil until the next round, even on the last life.
+        p.landed=p.tilt??upright
+        const height=Math.max(-3.45,p.height)
+        if(s.round!.rest)p.respawn=1
+        else loseLife(s,p)
+        p.height=height
+      }else if(!fracture&&p.height<h-outBelow)loseLife(s,p)
     }
   }
 }
