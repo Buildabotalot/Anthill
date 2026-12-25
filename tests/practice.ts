@@ -58,6 +58,27 @@ try{
   await page.waitForFunction(()=>typeof (window as any).start==='function')
   const snap=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   const step=(t:number)=>page.evaluate(t=>(window as any).advance(t),t)
+  for(const id of ['cookie','crumb','twig']){
+    await page.evaluate(id=>(window as any).start(id,[1,0]),id)
+    await snap('locate-'+id)
+    const marks=page.locator('.duel-pointer')
+    assert.equal(await marks.count(),1,'show just the local player against a bot')
+    const before=await marks.boundingBox()
+    assert.ok(before&&before.x>0&&before.y>0&&before.x<1100&&before.y<680)
+    await page.keyboard.down('w')
+    await step(12)
+    const after=await marks.boundingBox({timeout:1000})
+    if(id==='twig'){
+      const fall=await step(24)
+      assert.ok(fall.ants[0].offAt!==undefined)
+      assert.equal(await marks.count(),0)
+    }
+    await page.keyboard.up('w')
+    assert.ok(after&&Math.abs(before.y-after.y)>2,'the pointer follows the ant')
+    await page.evaluate(id=>(window as any).start(id,[1,2]),id)
+    assert.equal(await marks.count(),2,'mark both keyboard players')
+    await snap('locate-pair-'+id)
+  }
   for(const [id,tip] of [['cookie',/breaks/],['curl',/hold.*release/i],['toss',/closest throw/i],['berry',/All ants protected/]] as const){
     await page.evaluate(id=>(window as any).start(id,[1,2]),id)
     if(id!=='berry')await page.evaluate(()=>(window as any).brief())

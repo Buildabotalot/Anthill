@@ -18,3 +18,4 @@
 .armies:has(.army:nth-child(4)) { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .armies:has(.army:nth-child(3)) .army strong { font-size: min(4.7vw, 9.5vh); }
 .armies:has(.army:nth-child(3)) .army span { font-size: 1em; }
+.duel-pointer { width: 1.55em; transform: translate(-50%, -100%); filter: drop-shadow(0 1px 2px #201407); pointer-events: none; }

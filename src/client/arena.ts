@@ -234,13 +234,20 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
     ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
+  // Keep local players visible against bark, cookie pieces and piles of crumbs.
+  const pointers=ended||!['twig','cookie','crumb'].includes(id)?'':ordered.map(p=>{
+    if(!seats[+p.id]||!p.lives||p.respawn||p.falling||p.landed||p.offAt!==undefined)return ''
+    const at=new T.Vector3(p.x,p.height+1.65*size(s,p),p.y).project(camera)
+    return `<svg aria-hidden="true" class="duel-pointer" viewBox="0 0 20 14" style="left:${50+50*at.x}%;top:${50-50*at.y}%">
+      <path d="M2 2 10 12 18 2Z" fill="${color(p.id)}" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>`
+  }).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const mouse=view.spec.steer&&keys?' Drag to move, release to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??(keys?keys+' '+verb+mouse:'')
-  show(ended?'result':intro?'brief':'duel',row+(ended?`<div class="tc"><h2>${label(winner)} ${colony[+winner]?'wins':'win'}</h2><p class="big">${decision(s,winner,second)}</p></div>`:
+  show(ended?'result':intro?'brief':'duel',row+pointers+(ended?`<div class="tc"><h2>${label(winner)} ${colony[+winner]?'wins':'win'}</h2><p class="big">${decision(s,winner,second)}</p></div>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
     view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
