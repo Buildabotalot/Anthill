@@ -45,15 +45,26 @@ test('each prize counters another, shared picks cancel before scoring',()=>{
   }
 })
 
-test('five four-second picks fit 20 seconds and tied scores favor the defender',()=>{
+test('after a clash the next bell comes sooner and tied scores still favor the defender',()=>{
   const s=tunnels.init(roster.slice(0,2).map(p=>({...p,lives:5})),13)
   while(!tunnels.over(s)&&s.tick<1200){
-    assert.equal(tunnelClock(s.tick).remaining,240-s.tick%240)
+    const bell=[240,390,540,690,840][s.history.length]
+    assert.equal(tunnelClock(s).remaining,bell-s.tick)
     stepDuel(tunnels,s,{0:right,1:right})
-    if(s.tick%240===0)assert.deepEqual(s.banked,[0,0])
+    if(s.tick===bell)assert.deepEqual(s.banked,[0,0])
   }
   assert.ok(tunnels.over(s))
   assert.equal(s.history.length,5)
-  assert.equal(s.tick,60*tunnels.seconds)
+  assert.equal(s.tick,14*60)
   assert.deepEqual(tunnels.result(s),{ranking:['1','0'],health:{0:0,1:.2}})
+})
+
+test('the full four seconds return after a scoring pick',()=>{
+  const s=tunnels.init(roster.slice(0,2),131)
+  while(s.tick<240)stepDuel(tunnels,s,{0:left,1:left})
+  assert.equal(tunnelClock(s).remaining,150)
+  while(s.tick<390)stepDuel(tunnels,s,{0:left,1:right})
+  assert.equal(tunnelClock(s).remaining,240)
+  while(!tunnels.over(s))stepDuel(tunnels,s,{0:left,1:right})
+  assert.equal(s.tick,18.5*60)
 })

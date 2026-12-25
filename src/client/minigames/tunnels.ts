@@ -65,21 +65,21 @@ function create(scene:T.Scene){
         const u=n-(count-1)/2
         piles.add(crumb,'#ffbd39',x+u*.53,.45,z+.09,.29,.27,.3,n*.7,i)
       }
-      if(!tunnelClock(s.tick).showing)return
+      if(!tunnelClock(s as Tunnels).showing)return
       const winners=s.picks.flatMap((k,j)=>k===i?[j]:[])
       signs[i][count-1].material.color.set(s.banked[winners[0]]?color(s.ants[winners[0]].id):winners.length?'#e48359':'#ffffff')
     })
-    if(!tunnelClock(s.tick).showing)for(const row of signs)for(const sign of row)sign.material.color.set('#ffffff')
+    if(!tunnelClock(s as Tunnels).showing)for(const row of signs)for(const sign of row)sign.material.color.set('#ffffff')
     piles.flush()
   }
 }
 function title(s:Arena){
-  const c=tunnelClock(s.tick)
+  const c=tunnelClock(s as Tunnels)
   return 'Round '+c.round+' of '+rounds
 }
 function hint(s:Arena){
-  const {remaining}=tunnelClock(s.tick)
-  return 'Hold ← ↑ → · '+Math.ceil(remaining/60)+' s · 3 beats 2, 2 beats 1, 1 steals 3'
+  const {remaining,clash}=tunnelClock(s as Tunnels)
+  return (clash?'Clash! ':'')+'Hold ← ↑ → · '+(clash?(remaining/60).toFixed(1):Math.ceil(remaining/60))+' s · 3 beats 2, 2 beats 1, 1 steals 3'
 }
 function status(state:Arena,id:string){
   const s=state as Tunnels,i=s.ants.findIndex(p=>p.id===id)

@@ -46,7 +46,8 @@ ants fall together, the round repeats and everyone keeps their lives.
 In **Three Tunnels**, watch the picks under each score. Hold left, up
 or right through zero. Shared picks score nothing. When two picks face
 off, 3 beats 2, 2 beats 1 and 1 steals 3. The winner takes the larger
-prize. You get five rounds of four seconds.
+prize. You get five rounds. Each pick lasts four seconds, or 2.5 seconds
+after a clash where nobody scored.
 
 In **Berry Fight**, your ant aims at a rival while you move. Hold to
 throw farther. Release when the ring covers the rival.

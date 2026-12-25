@@ -82,7 +82,8 @@ different networks still need hardware testing.
 
 ## Three Tunnels playtest
 
-Five picks take 20 seconds. The tunnels shuffle once at the start so
+Five picks take 14–20 seconds. A scoreless clash cuts the next pick to
+2.5 seconds. The tunnels shuffle once at the start so
 you can follow a rival’s choices. Hold a direction for the last 0.3 seconds
 of the countdown. Room snapshots hide picks until the bell. Bots can
 counter repeated picks using the same history players see.
@@ -90,4 +91,4 @@ counter repeated picks using the same history players see.
 Shared picks cancel. If two solo picks remain, 3 beats 2, 2 beats 1 and
 1 steals 3. The winner takes the larger prize. With one or three solo
 picks, each takes its own prize. Each life above one adds a starting point.
-In 1,000 duels against a bot, picking 3 every time won nine.
+In 1,000 duels against a bot, picking 3 every time won four.

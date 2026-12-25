@@ -4,9 +4,10 @@ import { HZ, random } from '../random.ts'
 import { arena, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
 
 export const rounds=5
-const cycle=4*HZ,hold=18
+const cycle=4*HZ,rematch=2.5*HZ,hold=18
 export const tunnelX=[-4.6,0,4.6]
 export interface Tunnels extends Arena {
+  began:number
   prizes:number[]
   picks:number[]
   history:number[][]
@@ -20,9 +21,14 @@ function shuffle(s:Tunnels){
     const old=s.prizes[i];s.prizes[i]=s.prizes[j];s.prizes[j]=old
   }
 }
-export function tunnelClock(tick:number){
-  const phase=tick%cycle
-  return {round:Math.min(rounds,1+Math.floor(tick/cycle)),remaining:tick>=cycle*rounds?0:cycle-phase,showing:tick>=cycle&&phase<48}
+function duration(s:Tunnels){
+  const shared=s.picks.some((k,i)=>k>=0&&s.picks.indexOf(k)!==i)
+  return shared&&!s.banked.some(Boolean)?rematch:cycle
+}
+export function tunnelClock(s:Tunnels){
+  const elapsed=s.tick-s.began
+  return {round:Math.min(rounds,s.history.length+1),remaining:s.history.length===rounds?0:duration(s)-elapsed,
+    clash:duration(s)===rematch,showing:s.history.length>0&&elapsed<48}
 }
 function lane(v:Input){
   if(-v.y>.35&&-v.y>=Math.abs(v.x))return 1
@@ -67,7 +73,7 @@ export const tunnels:MiniGame<Tunnels>={
   id:'tunnels',name:'Three Tunnels',category:'outsmart',seconds:cycle*rounds/HZ,
   howTo:'Hold through zero. 3 beats 2, 2 beats 1, 1 steals 3. Same pick scores 0.',
   init(fighters,seed){
-    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),prizes:[1,2,3],picks:[],history:[],banked:[]}
+    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),began:0,prizes:[1,2,3],picks:[],history:[],banked:[]}
     shuffle(s)
     s.ants.forEach((p,i)=>{
       p.x=(i-(s.ants.length-1)/2)*2.4;p.y=3.1
@@ -77,28 +83,28 @@ export const tunnels:MiniGame<Tunnels>={
   },
   step(s,inputs){
     startTick(s)
-    const t=(s.tick-1)%cycle+1
-    if(t>cycle-hold){
+    const t=s.tick-s.began,limit=duration(s)
+    if(t>limit-hold){
       // A steady direction through the bell qualifies. Never send this buffer to rivals.
       s.privatePicks=s.ants.map((p,i)=>{
         const k=lane(inputs[p.id]??idle)
         return !s.privatePicks||s.privatePicks[i]===k?k:-1
       })
     }
-    if(t===cycle)score(s)
+    if(t===limit){score(s);s.began=s.tick}
     if(s.picks.length&&t<=48)run(s,Math.min(t,48-t))
   },
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const last=s.history.at(-1),prev=s.history.at(-2)
     const rivals=s.ants.flatMap((a,i)=>a!==p&&last?.[i]?[i]:[])
-    const rival=rivals[Math.floor(noise(s,p,cycle,42)*rivals.length)]
+    const rival=rivals[Math.floor(noise(s,p,1e6,s.history.length*101+42)*rivals.length)]
     const n=last?.[rival]
     // Read only revealed choices. Repeats invite a counter, which can itself be baited.
-    const predict=n&&noise(s,p,cycle,71)<(prev?.[rival]===n ? .95 : .52)
-    const prize=predict?counter(n):1+Math.floor(noise(s,p,cycle,93)*3)
+    const predict=n&&noise(s,p,1e6,s.history.length*101+71)<(prev?.[rival]===n ? .95 : .52)
+    const prize=predict?counter(n):1+Math.floor(noise(s,p,1e6,s.history.length*101+93)*3)
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },
-  over:s=>s.tick>=rounds*cycle,result
+  over:s=>s.history.length===rounds||s.tick>=rounds*cycle,result
 }
