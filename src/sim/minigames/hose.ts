@@ -1,0 +1,58 @@
+import { alive, arena, idle, noise, result, startTick, type Arena, type MiniGame } from '../mini.ts'
+import { random } from '../random.ts'
+import { atan2,cos,sin } from '../trig.ts'
+import { firstRound, paused, resetRound } from './rounds.ts'
+import { decided, out, reactions, resolve } from './contest.ts'
+
+export interface Hose extends Arena { angle:number; rate:number; direction:number }
+const half=Math.PI
+function serve(s:Hose){
+  s.direction=random(s)<.5?-1:1
+  s.angle=-s.direction*(s.ants.length===2?1.92:2.87)
+  s.rate=.035
+  s.ants.forEach((p,i)=>{
+    // Stagger the marks slightly, so one end always reaches an ant first.
+    const a=i*2*half/s.ants.length+(i%2?.1:-.1)+(i>=2?.2:0)
+    p.x=4.5*cos(a);p.y=4.5*sin(a);p.start=[p.x,p.y]
+    p.facing=atan2(p.y*s.direction,-p.x*s.direction)
+  })
+}
+export const hose:MiniGame<Hose>={
+  id:'hose',name:'Hose Whip',category:'survive',seconds:20,
+  howTo:'Jump just before the hose sweeps under you. It speeds up!',
+  init(fs,seed){
+    const s={...arena(fs,seed,7),round:firstRound(),angle:0,rate:0,direction:1}
+    serve(s);return s
+  },
+  step(s,inputs){
+    startTick(s);reactions(s)
+    if(paused(s,()=>{resetRound(s,15);serve(s)}))return
+    const old=s.angle
+    s.angle+=s.rate*s.direction;s.rate=Math.min(.128,s.rate+.00039)
+    for(const p of s.ants)if(alive(p)){
+      const a=(inputs[p.id]??idle).a
+      if(a&&!p.pressed&&!p.cooldown){p.hop=36;p.cooldown=44}
+      p.pressed=a
+      p.height=p.hop*(36-p.hop)*.005
+      const side=(t:number)=>p.x*sin(t)-p.y*cos(t)
+      const before=side(old),after=side(s.angle)
+      if(before*after>0)continue
+      // Sample the jump at the instant the rotating arm crosses the mark.
+      const h=p.hop+after/(after-before)
+      const clearance=.68-(p.defender?.075:0)-Math.max(0,5-p.initial)*.08
+      if(h*(36-h)*.005<clearance)
+        out(s,p,-p.y*s.direction,p.x*s.direction)
+    }
+    resolve(s)
+  },
+  result,over:decided,
+  bot(s,id){
+    const p=s.ants.find(a=>a.id===id)!
+    if(p.hop>10||s.round!.rest||s.round!.ready)return idle
+    const angle=(atan2(p.y,p.x)-s.angle)*s.direction
+    const lap=Math.ceil(angle/half)
+    const gap=angle-(lap-1)*half
+    const lead=28+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*25
+    return {x:0,y:0,a:gap<=s.rate*lead&&gap>s.rate*(lead-2.5)}
+  }
+}

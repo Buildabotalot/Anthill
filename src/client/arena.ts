@@ -105,7 +105,7 @@ function create(spec:Visuals) {
     moving.clear();shade.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
-      if((!p.lives||p.respawn)&&!p.landed)continue
+      if((!p.lives||p.respawn)&&!p.landed&&!(p.offAt!==undefined&&p.stun))continue
       const fall=p.falling||!!p.landed
       const height=p.height
       const k=size(s,p)
