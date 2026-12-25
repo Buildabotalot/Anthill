@@ -286,7 +286,7 @@ let last=performance.now(),bank=0
 function frame(time:number){
   bank+=Math.min(.25,(time-last)/1000)*60;last=time
   walking.on=view.walk&&!paused&&!practice&&!!world&&!world.battle&&!world.winner
-  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to||view.gather)
+  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to||!!view.gather)
   nav(time)
   mouse()
   while(bank>=1){
