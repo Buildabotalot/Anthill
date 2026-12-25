@@ -26,9 +26,12 @@ export function fold(){
   for(const f of figures.values())if(f.landed)ghosts.push(f)
   figures.clear();plan=null;sent=0;hand.ant=armed=null
 }
-export const left=()=>plan&&!sent?waiting(plan).length:0
+// Ants you can still place, and ants with nowhere to go because every spot they could use is full.
+export const left=()=>plan&&!sent&&open(world,plan).length?waiting(plan).length:0
+export const spare=()=>plan&&!sent&&!left()?waiting(plan).length:0
 export const choices=()=>plan&&!sent?hand.ant?room(world,plan,hand.ant):open(world,plan):[]
 export const placed=()=>plan?.down.length??0
+export const latest=()=>plan?.down.at(-1)?.to??''
 export const future=()=>planned(world,plan!)
 // Numbers tick up when an ant lands, not when it's let go.
 export function count(s:World,id:string){
@@ -87,7 +90,8 @@ function setDown(to=''){
   if(hand.ant&&to)put(world,plan!,to,hand.ant)
   hand.ant=armed=null;hand.aim=hand.over='';hand.carry=false
 }
-const inRow=(x:number,y:number)=>[...figures].find(([a,f])=>!a.to&&Math.abs(f.x-x)<gap/2&&Math.abs(f.y-size*.32-y)<size)?.[0]
+// Ants still running over from the hill can't be picked up, or they'd get in the way of the spots they pass.
+const inRow=(x:number,y:number)=>[...figures].find(([a,f])=>!a.to&&Math.abs(f.y-base)<size*.6&&Math.abs(f.x-x)<gap/2&&Math.abs(f.y-size*.32-y)<size)?.[0]
 export const reachable=(x:number,y:number)=>!!plan&&!sent&&drawn&&(!!inRow(x,y)||plan.down.some(a=>nearest([a.to],x,y)))
 export function press(x:number,y:number){
   swallow=false

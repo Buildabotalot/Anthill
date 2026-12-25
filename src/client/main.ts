@@ -166,7 +166,8 @@ function pointer(e:PointerEvent){
   document.body.dataset.hand=row.hand.ant?'full':dragging()&&row.reachable(e.clientX,e.clientY)?'over':''
 }
 addEventListener('pointerdown',e=>{
-  if(e.button||!e.isPrimary||!dragging()||(e.target as HTMLElement).closest('.keys,.views'))return
+  if(e.button||!e.isPrimary||!dragging())return
+  if((e.target as HTMLElement).closest('.keys')){row.cancel();return}
   if(row.press(e.clientX,e.clientY))e.preventDefault()
   pointer(e)
 })
@@ -269,6 +270,7 @@ function frame(time:number){
     if(world.turn!==view.round)changeView(world,3)
     skipEmpty(world,send)
   }
+  if(document.body.dataset.hand==='full'&&!row.hand.ant)document.body.dataset.hand=''
   const settle=blend(bank,world,practice?.s)
   if(picking())drawPicker(time/1000)
   else if(paused)pauseScreen()

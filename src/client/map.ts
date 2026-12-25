@@ -176,10 +176,11 @@ function prompt(s:World,mine:boolean):Prompt{
   if(s.phase==='harvest'){
     const n=row.left(),undo:Key[]=row.placed()?[['Esc','Take one back','undo']]:[]
     const gift=row.gifts().map(g=>hills[g.hill].name+' makes '+kinds.map((k,i)=>button('gift-'+g.grant+'-'+i,k.resource,i===g.kind?'on':'')).join(' ')).join('<br>')
+    if(row.spare())return {say:'No room for '+ants(row.spare())+' more',why:gift||cap+' ants fit on a spot.',keys:[['Enter',nextStep(s),'next'],...undo]}
     if(!n)return {say:row.placed()?'All placed':'Choose what your hill makes',why:gift||'Drag an ant back if you change your mind.',keys:[['Enter',nextStep(s),'next'],...undo]}
     return {say:n===1?'Drag your '+(row.placed()?'last':'new')+' ant onto a spot':'Drag your <i class="n">'+n+'</i> new ants onto your spots',
       why:gift||'More ants on a spot make it harder to take, and stronger when it attacks.',
-      keys:[['Arrows','Pick a spot'],['Enter','Place 1'],...(n>1?[['Hold Enter','Place all','all'] as Key]:[]),...undo,...tab]}
+      keys:[['Arrows','Pick a spot'],['Enter',ui.querySelector('.cue .picked')?'Choose':'Place 1'],...(n>1?[['Hold Enter','Place all','all'] as Key]:[]),...undo,...tab]}
   }
   const done=endStep(s)
   if(s.phase==='build')return {
@@ -201,7 +202,7 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
   if(view.confirm||view.to||s.phase==='build'&&!view.build)return p
   if(s.phase==='harvest'){
     const n=row.left()
-    if(!n)return row.gifts().length?p:{...p,why:'You can still take one back.'}
+    if(!n)return row.gifts().length||row.spare()?p:{...p,why:'You can still take one back.'}
     return here?{...p,say:'Place '+ants(n)+' here?',keys:act('Place '+(n>1?'them':'it'))}:{...p,say:'Walk to a glowing spot to place '+(n>1?'your '+n+' new ants':'your new ant'),keys}
   }
   const end=endStep(s)
@@ -248,18 +249,16 @@ function steps(s:World,seats:number[]){
     phases.filter(([id])=>id!=='build'||storesOpen(s)).map(([id,title])=>id===s.phase?'<b>'+title+'</b>':'<span>'+title+'</span>').join('')+
     (sec<=20?'<em>0:'+String(sec).padStart(2,'0')+'</em>':'')+'</div>'
 }
-function switcher(){
-  return '<div class="br views" data-cmd="map">V <span class="'+(view.walk?'on':'')+'">Third person</span> <span class="'+(!view.walk?'on':'')+'">Bird’s-eye</span></div>'
-}
-const padKeys:Record<string,string>={Arrows:'Stick',Enter:'A','Hold Enter':'Hold A',Esc:'B',N:'RB',WASD:'Left stick',C:'Right stick click','Hold Space':'Hold A','← →':'Left and right'}
+const otherView=():Key=>['V',view.walk?'Bird’s-eye':'Third person','map']
+const padKeys:Record<string,string>={Arrows:'Stick',Enter:'A','Hold Enter':'Hold A',Esc:'B',N:'RB',WASD:'Left stick',C:'Right stick click',V:'Y','Hold Space':'Hold A','← →':'Left and right'}
 function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
   const pad=seats[+s.active]>2,looking=pad?'Right stick':'Arrows',choosing=!view.walk||!!view.confirm||s.phase==='build'&&!view.build
-  const keys=p.keys.map(([key,does,cmd])=>{
+  const keys=[...p.keys,...(view.confirm||view.to?[]:[otherView()])].map(([key,does,cmd])=>{
     const text='<b>'+(does==='Look'?looking:pad?padKeys[key]??key:key)+'</b> '+does
     // Arrows can reach the way out of a step. On foot, Enter uses the spot, so nothing here is ever picked.
     return cmd&&choosing&&/^(next|pass|confirm|keep|go)$/.test(cmd)?button(cmd,text):'<span'+(cmd?' data-cmd="'+cmd+'"':'')+'>'+text+'</span>'
   }).join('')
-  return '<div class="bc cue">'+(mine?steps(s,seats):'')+'<h2>'+p.say+'</h2><p>'+(row.remark()||about||p.why)+'</p><div class="keys">'+keys+'</div></div>'+switcher()
+  return '<div class="bc cue">'+(mine?steps(s,seats):'')+'<h2>'+p.say+'</h2><p>'+(row.remark()||about||p.why)+'</p><div class="keys">'+keys+'</div></div>'
 }
 // Enter did nothing here, so point back at what will.
 function nudge(){
@@ -311,12 +310,15 @@ export function useSpot(s:World,send:(id:string,a:Action)=>void){
 }
 // A held Enter keeps dropping ants, one after another. So does "Place all".
 let repeat=Infinity,pouring=false
+// Choosing what a hill makes sends the highlight back to the board.
+let gifted=0
 function pour(aim:string){
   const now=performance.now()
   if(!pouring&&!held('Enter')&&![3,4,5,6].some(d=>device(d).a))repeat=Infinity
   if(!row.left()){pouring=false;repeat=Infinity}
   if(now<repeat)return
-  row.drop(aim)
+  // On the way to those words the mouse crosses other spots, so keep to the last one you chose.
+  if(!row.drop(pouring&&row.latest()||aim)&&!row.drop(aim))pouring=false
   repeat=now+95
 }
 export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
@@ -381,15 +383,15 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }
   const me=seats[+follow]?follow:String(seats.findIndex(Boolean))
   const top=exploring?'':goalLine(s,me)
-  ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build,view.confirm].join('/')
-  const ordersHtml=mine&&!exploring?orderMenu(s):''
+  ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build,view.confirm,gifted].join('/')
+  const ordersHtml=mine&&!exploring&&(walking||!held('Tab'))?orderMenu(s):''
   if(walking||exploring){
     const a=s.players[+follow].ant,at=standing(a)
     const close=exploring&&walking?'':ids.filter(i=>!walking?(!hill||spots[i].hill===hill):Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9).map(i=>{
       const {x,y,z}=spots[i]
       return '<span class="at big" style="'+project(x,y+.56,z)+'">'+row.count(s,i)+'</span>'
     }).join('')
-    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Arrows Look C Look ahead '+button('pause','Esc Menu')+'</div>'+switcher():
+    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Arrows Look C Look ahead '+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>':
       cue(s,mine,seats,walkPrompt(s,mine,a,at,choices))
     show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
     return
@@ -404,9 +406,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       ${choices.includes(i)?'':'disabled'}>${visible?(level==='crown'?'<em>♛</em>':'')+(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more:''}</button>`
   }).join('')
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
-    Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?6.2:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
+    Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?7.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
   const pointed=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)??'',region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
-  const about=row.hand.ant?'':pointed&&!choices.includes(pointed)?describe(s,pointed):region?describeHill(region):''
+  const about=row.hand.ant?'':pointed&&!choices.includes(pointed)&&!(s.phase==='harvest'&&s.posts[pointed].owner===s.active)?describe(s,pointed):region?describeHill(region):''
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   const arrow=s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera)
   show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine,seats,prompt(s,mine),about))
@@ -415,13 +417,15 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   for(const i of row.landings.splice(0))ui.querySelector('[data-cmd=spot-'+i+'] span')?.animate([{scale:1.7},{scale:1}],{duration:260,easing:'ease-out'})
 }
 export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
+  // Two quick presses can beat the screen. Don't let the second one end a step you haven't seen.
+  if(s.turn!==view.round||s.phase!==view.phase)return
   const [key,i,j]=cmd.split('-'),id=s.active
   if(key==='nextHill'||key==='prevHill'){changeHill(key==='nextHill'?1:-1);return}
   if(key==='keep'){view.confirm='';return}
   if(key==='use'){useSpot(s,send);return}
   if(key==='all'){pouring=true;repeat=0;return}
   if(key==='undo'){row.takeBack();return}
-  if(key==='gift'){row.choose(+i,+j);return}
+  if(key==='gift'){row.choose(+i,+j);gifted++;return}
   if(key==='confirm'&&view.confirm==='autoPlace'){
     // The same advice as the ring on the board, for each ant that's left.
     while(row.left()){

@@ -32,7 +32,7 @@ try{
   }
   await page.waitForSelector('body[data-screen=yard] .picked')
   const picks:string[]=[]
-  for(let i=0;i<50;i++){
+  for(let i=0;i<70;i++){
     const info=await page.evaluate(()=>({
       step:document.querySelector('main')?.dataset.step??'',
       cmd:document.querySelector<HTMLElement>('.picked')?.dataset.cmd??''
@@ -44,7 +44,7 @@ try{
     await page.evaluate(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)})
   }
   console.log('Enter choices',picks.join(' '))
-  assert.ok(picks.includes('place')&&picks.includes('go')&&picks.length<50)
+  assert.ok(picks.includes('next')&&picks.includes('go')&&picks.length<70)
   assert.match(await page.locator('main').getAttribute('data-step')??'',/^2\//)
   await page.keyboard.press('Escape')
   await click('exit')

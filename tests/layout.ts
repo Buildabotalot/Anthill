@@ -44,6 +44,9 @@ try{
  await go('ant-0');await check('picker')
  await p.keyboard.press('Escape')
  await go('start');await check('yard')
+ await p.keyboard.down('Tab');await p.waitForSelector('.who');await check('yard');await p.keyboard.up('Tab')
+ await p.keyboard.press('n');await p.waitForSelector('[data-cmd=confirm]');await check('yard');await p.keyboard.press('Escape')
+ await p.keyboard.press('v');await check('walk');await p.keyboard.press('v');await p.waitForTimeout(900)
  await p.keyboard.press('2');await p.waitForSelector('.hill-name');await p.waitForTimeout(900);await check('yard')
- console.log('No text collisions in menu, setup, species, yard and hill views at three sizes')
+ console.log('No text collisions in menu, setup, species, yard, details, walking and hill views at three sizes')
 }finally{await browser.close()}
