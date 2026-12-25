@@ -18,7 +18,9 @@ export const twig:MiniGame<Twig>={
   howTo:'Run up or down against the roll. Jump to let the bark spin past.',
   init(fs,seed){
     const s={...arena(fs,seed,7),round:firstRound(),angle:0,spin:0,sign:1,reverse:0}
-    serve(s);return s
+    serve(s)
+    s.round.began=180
+    return s
   },
   step(s,inputs){
     startTick(s)
@@ -30,7 +32,10 @@ export const twig:MiniGame<Twig>={
     if(paused(s,()=>{resetRound(s,15);serve(s)}))return
     const age=s.tick-s.round!.began
     if(age===s.reverse){s.sign*=-1;s.reverse+=45+Math.floor(random(s)*24)}
-    s.spin+=(s.sign*(Math.max(0,age-12)*.111)-s.spin)*.16
+    // Let the first roll gather speed while players find their footing.
+    // The bark carries them toward the lip only after the warm-up.
+    const speed=age<=0?.55*s.tick/180:Math.max(0,age-12)*.111
+    s.spin+=(s.sign*speed-s.spin)*.16
     s.angle+=s.spin/150
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
@@ -38,7 +43,10 @@ export const twig:MiniGame<Twig>={
       p.pressed=v.a
       p.vy+=(v.y*5.6-p.vy)*.22
       if(v.y)p.facing=v.y>0?0:Math.PI
-      p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.65))/60
+      if(age<=0){
+        const target=p.start[1]+v.y*.65*(1-(s.tick/180)**6)
+        p.y+=(target-p.y)*.16
+      }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.65))/60
       p.height=surface(p.y)+p.hop*(24-p.hop)*.009
       if(Math.abs(p.y)>1.85+(p.defender?.074:0)+Math.max(0,5-p.initial)*.085){
         out(s,p,0,Math.sign(p.y)*5);p.vh=-3;p.stun=24
@@ -49,7 +57,7 @@ export const twig:MiniGame<Twig>={
   over:decided,result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    if(s.round!.rest||s.round!.ready)return idle
+    if(s.round!.rest||s.tick<s.round!.began)return idle
     const effort=.32+.65*noise(s,p,42,9)
     const lead=15+23*noise(s,p,1e6,s.reverse+s.round!.began)
     const soon=s.reverse-(s.tick-s.round!.began)<lead

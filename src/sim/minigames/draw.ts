@@ -11,7 +11,7 @@ export const draw:MiniGame<Draw>={
   id:'draw',name:'Quick Draw',category:'outsmart',seconds:20,
   howTo:'Strike as soon as the leaf drops. Strike early and you’re out.',
   init(fs,seed){
-    const s={...arena(fs,seed,7),round:firstRound(),dropAt:0,early:[]}
+    const s={...arena(fs,seed,7),round:firstRound(180),dropAt:0,early:[]}
     signal(s);return s
   },
   step(s,inputs){

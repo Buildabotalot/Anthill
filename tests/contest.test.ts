@@ -90,9 +90,24 @@ test('acorn points are earned on the downward crossing, never on release',async(
   assert.equal(s.scores![0],3)
 })
 
+for(const id of ['draw','twig'] as const)test(id+' gives everyone three safe seconds even on a held input',()=>{
+  const g=games[id]
+  for(let n=2;n<=4;n++)for(let seed=0;seed<16;seed++){
+    const s=g.init(Array.from({length:n},(_,i)=>({...pair[0],id:String(i)})),seed)
+    const held={0:{x:0,y:1,a:true}}
+    while(s.tick<180)stepDuel(g,s,held)
+    assert.ok(s.ants.every(p=>p.lives===5&&p.offAt===undefined))
+    assert.equal(s.round!.n,1)
+    if(id==='twig')assert.notEqual((s as import('../src/sim/minigames/twig.ts').Twig).angle,0)
+    while(s.tick<360&&!s.round!.rest)stepDuel(g,s,held)
+    assert.ok(s.round!.rest)
+  }
+})
+
 test('Quick Draw punishes false starts, accepts the signal tick and ignores a held button',async()=>{
   const {draw}=await import('../src/sim/minigames/draw.ts')
   const s=draw.init(pair,22),a={x:0,y:0,a:true}
+  while(s.round!.ready)draw.step(s,{},DT)
   draw.step(s,{0:a},DT)
   assert.equal(s.ants[0].lives,4)
   do draw.step(s,{0:a},DT)
@@ -105,7 +120,7 @@ test('Quick Draw punishes false starts, accepts the signal tick and ignores a he
 
 test('twig rolls under jumping ants and carries grounded ants into the water',()=>{
   const g=games.twig,s=g.init(pair,36)
-  s.tick=30
+  s.tick=s.round!.began+30
   const [a,b]=s.ants
   a.y=b.y=0
   g.step(s,{0:{x:0,y:0,a:true}},DT)

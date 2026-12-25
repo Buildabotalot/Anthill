@@ -32,4 +32,4 @@ function create(scene:T.Scene){
   }
 }
 export default {create,verb:'Jump',fixed:true,floor:surface,distance:16,at:-1.35,elevation:.7,levels:[0],backdropZ:-4,
-  title:(s:Twig)=>s.round!.ready||s.round!.rest?undefined:s.reverse-s.tick+s.round!.began<22?'Reversing!':s.spin>0?'Run ↑':'Run ↓'}
+  title:(s:Twig)=>s.round!.ready||s.round!.rest?undefined:s.tick<s.round!.began?(s.sign>0?'Run ↑':'Run ↓')+' in '+Math.ceil((s.round!.began-s.tick)/60):s.reverse-s.tick+s.round!.began<22?'Reversing!':s.spin>0?'Run ↑':'Run ↓'}

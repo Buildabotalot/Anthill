@@ -2,7 +2,7 @@
 import { atan2 } from '../trig.ts'
 import { alive, type Arena, type Ant } from '../mini.ts'
 
-export const firstRound=()=>({n:1,began:0,rest:0,winner:'',ready:0})
+export const firstRound=(ready=0)=>({n:1,began:ready,rest:0,winner:'',ready})
 export function resetRound(s:Arena,ready=24){
   const last=s.round!
   s.round={n:last.n+Number(!!last.winner),began:s.tick+ready,rest:0,winner:'',ready}

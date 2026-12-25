@@ -113,10 +113,12 @@ try{
   console.log('Cap Toss passed shared keyboards, pointer flick, four ants and pad release')
   for(const id of ['hose','berry','crumb','drain','hoops','draw','twig','soccer']){
     await page.evaluate(id=>(window as any).start(id,[1,3]),id)
+    const warmup=id==='draw'?180:0
+    if(warmup)await step(warmup)
     await page.keyboard.down('d')
     await page.keyboard.down('Space')
     await page.evaluate(()=>{(window as any).pad=-1;(window as any).pressed=true})
-    const active=await step(6)
+    const active=await step(warmup+6)
     assert.equal(active.ants.length,2)
     if(id==='berry')assert.ok(active.ants.every((p:any)=>p.buffer===6))
     else if(id==='hoops')assert.ok(active.nuts.every((n:any)=>n.held===6))
@@ -127,7 +129,7 @@ try{
     await page.keyboard.up('Space')
     await page.keyboard.up('d')
     await page.evaluate(()=>{(window as any).pad=0;(window as any).pressed=false})
-    await step(75)
+    await step(warmup+75)
     await snap('practice-'+id)
     console.log(id,'passed keyboard and pad on the same screen')
   }

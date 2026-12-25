@@ -24,7 +24,7 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Draw,u=Math.max(0,Math.min(1,(s.tick-s.dropAt)/51))
     cleared.value.set(8,1)
-    leaf.position.set(.86*Math.sin(7*u)*(1-u),.16+3.3*(1-u),.25*Math.sin(8*u))
+    leaf.position.set(.86*Math.sin(7*u)*(1-u),.16+3.3*(1-u)-2.7*(s.round!.n===1?(s.round!.ready??0)/180:0),.25*Math.sin(8*u))
     leaf.rotation.set(.82*(1-u),.55+u*3,1.13*Math.sin(9*u))
     shade.scale.setScalar(.54+u*.7)
     shade.position.x=leaf.position.x
@@ -32,6 +32,7 @@ function create(scene:T.Scene){
 }
 function title(state:Arena){
   const s=state as Draw
+  if(s.round!.n===1&&s.round!.ready)return 'Get ready · '+Math.ceil(s.round!.ready/60)
   if(s.round!.rest)return s.early.length?'Too early!':undefined
   if(!s.round!.ready)return s.tick>=s.dropAt?'Strike!':'Wait…'
 }
