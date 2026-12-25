@@ -59,3 +59,13 @@ test('drain ledges are shared, starters wait 24 ticks per life and water washes 
   assert.equal(a.height,4)
   assert.equal(b.cooldown,41)
 })
+
+test('acorn points are earned on the downward crossing, never on release',async()=>{
+  const {hoops,cross,hoop}=await import('../src/sim/minigames/hoops.ts')
+  const s=hoops.init(pair,71)
+  Object.assign(s.nuts[0],{...hoop(s,cross),age:0})
+  for(let t=0;t<cross-1;t++)hoops.step(s,{},DT)
+  assert.equal(s.scores![0],0)
+  hoops.step(s,{},DT)
+  assert.equal(s.scores![0],3)
+})
