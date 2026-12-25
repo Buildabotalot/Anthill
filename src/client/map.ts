@@ -12,6 +12,7 @@ import { storesOpen, canBuild, headStart, returnTicks, active, available, camps,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
+import { RoomDuel } from './roomDuel.ts'
 import { camera, drawDuel, prepare, show, ui } from './arena.ts'
 import { aimYard, drawYard, project } from './yard.ts'
 import { soften } from './sharp.ts'
@@ -456,6 +457,7 @@ function wayTo(id:string,a:World['players'][number]['ant']){
   const x=spots[id].x-a.x/6,z=spots[id].z-a.z/6,off=Math.atan2(-x,-z)-view3.yaw,turn=Math.atan2(Math.sin(off),Math.cos(off))
   return '<div class="way '+(turn>0?'left':'right')+'" data-turn="'+turn.toFixed(2)+'" data-far="'+Math.hypot(x,z).toFixed(1)+'"'+(Math.abs(turn)<.62?' hidden':'')+'>'+(turn>0?'‹':'›')+'</div>'
 }
+const roomDuel=new RoomDuel()
 export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
   const mine=!!seats[+s.active]
   if(s.turn!==view.round||s.phase!==view.phase){
@@ -535,7 +537,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     if(s.phase==='dive'||s.phase==='result'&&s.timer<=returnTicks){
       drawDuel(id,b.arena,seats,0,false,false)
       show(s.phase==='dive'?'dive':'return','')
-    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
+    }else{
+      const arena=s.phase==='duel'&&view.names.length?roomDuel.frame(b.arena,seats,now*1000):b.arena
+      drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
+    }
     return
   }
   const walking=view.walk&&s.phase!=='finished'
