@@ -1,5 +1,5 @@
 // Small things you can push: crumbs, seeds, pebbles, twigs, fallen leaves, bottle caps, sugar and berries. For looks only.
-// Each becomes a solid body when an ant walks into it, and turns back into scenery once it lies still.
+// Each becomes a solid body when an ant walks into it, sleeps once it lies still, and is scenery again when the ant has gone.
 import '../sim/physics.ts' // starts Rapier
 import R from '@dimforge/rapier3d-deterministic-compat'
 import * as T from 'three'
@@ -7,7 +7,7 @@ import { ground, scale, solids, stems } from '../sim/walk.ts'
 import type { Foot } from './press.ts'
 
 // weight is per volume, slow is how fast a roll dies out, and air is how much a flat thing sails.
-interface Stuff { weight:number; grip:number; bounce:number; slow:number; air?:number; heap?:boolean }
+interface Stuff { weight:number; grip:number; bounce:number; slow:number; air?:number }
 const stuff:Record<string,Stuff>={
   crumb:{weight:1,grip:.7,bounce:.15,slow:2.5},
   stone:{weight:2.6,grip:.8,bounce:.1,slow:2.5},
@@ -18,11 +18,11 @@ const stuff:Record<string,Stuff>={
   berry:{weight:1,grip:.5,bounce:.25,slow:.9},
   seed:{weight:.6,grip:.6,bounce:.2,slow:1.6},
   'bottle cap':{weight:.8,grip:.45,bounce:.3,slow:.9},
-  sugar:{weight:1.5,grip:.6,bounce:.08,slow:1.5,heap:true}
+  sugar:{weight:1.5,grip:.6,bounce:.08,slow:1.5}
 }
 interface Thing {
   mesh:T.InstancedMesh; i:number; kind:Stuff; r:number; x:number; z:number; home:T.Matrix4|null; fixed:boolean
-  body:R.RigidBody|null; size:T.Vector3; was:Pose; is:Pose; age:number; quiet:number; touched:number
+  body:R.RigidBody|null; hull:number[]; size:T.Vector3; was:Pose; is:Pose; age:number; quiet:number; tips:number; touched:number
 }
 interface Pose { p:T.Vector3; q:T.Quaternion }
 const pose=():Pose=>({p:new T.Vector3(),q:new T.Quaternion()})
@@ -31,7 +31,7 @@ const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 const cells=new Map<string,Thing[]>(),cell=(x:number,z:number)=>Math.floor(x)+','+Math.floor(z)
 const active=new Set<Thing>(),away=new Set<Thing>()
 let world:R.World|null=null,left=0,clock=0
-const patches=new Set<string>(),walkers=new Map<string,{body:R.RigidBody;x:number;y:number;z:number}>()
+const patches=new Map<string,Float32Array>(),walkers=new Map<string,{body:R.RigidBody;x:number;y:number;z:number}>()
 const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),turn=new T.Quaternion()
 
 // The outermost point of a shape in each of 26 directions. Enough for a cube's corners and a pebble's bulges.
@@ -62,7 +62,7 @@ export function gatherLoose(scene:T.Object3D,held:(x:number,z:number)=>boolean){
       if(r<smallest||r>largest)continue
       a.copy(middle).applyMatrix4(m)
       if(held(a.x,a.z))continue
-      put({mesh:o,i,kind,r,x:a.x,z:a.z,home:null,fixed:false,body:null,size:s.clone(),was:pose(),is:pose(),age:0,quiet:0,touched:0})
+      put({mesh:o,i,kind,r,x:a.x,z:a.z,home:null,fixed:false,body:null,hull:[],size:s.clone(),was:pose(),is:pose(),age:0,quiet:0,tips:0,touched:0})
     }
     // Things can roll out of the box they were placed in.
     o.computeBoundingSphere();o.boundingSphere!.radius+=2
@@ -78,13 +78,23 @@ function draw(t:Thing,at:Pose){
   t.mesh.instanceMatrix.addUpdateRange(16*t.i,16);t.mesh.instanceMatrix.needsUpdate=true
 }
 // The ground is added in patches as ants get there.
+const n=40
 function lay(x:number,z:number){
   const i=Math.round(x/patch),j=Math.round(z/patch),key=i+','+j
   if(patches.has(key))return
-  patches.add(key)
-  const n=40,heights=new Float32Array((n+1)**2)
+  const heights=new Float32Array((n+1)**2)
+  patches.set(key,heights)
   for(let c=0;c<=n;c++)for(let r=0;r<=n;r++)heights[c*(n+1)+r]=floor(patch*(i-.5+c/n),patch*(j-.5+r/n))
   world!.createCollider(R.ColliderDesc.heightfield(n,n,heights,{x:patch,y:1,z:patch}).setTranslation(i*patch,0,j*patch).setFriction(.8))
+}
+// How high those patches are, which on a sharp edge isn't quite the real ground.
+function laid(x:number,z:number){
+  const i=Math.round(x/patch),j=Math.round(z/patch),h=patches.get(i+','+j)
+  if(!h)return -9
+  const u=(x/patch-i+.5)*n,v=(z/patch-j+.5)*n,c=Math.min(n-1,Math.floor(u)),r=Math.min(n-1,Math.floor(v)),k=u-c,l=v-r
+  const at=c*(n+1)+r,h00=h[at],h01=h[at+1],h10=h[at+n+1],h11=h[at+n+2]
+  // Each square is two triangles. Whichever way it's cut, the lower one is safe.
+  return Math.min(k>l?h00+(h10-h00)*k+(h11-h10)*l:h00+(h01-h00)*l+(h11-h01)*k,k+l<1?h00+(h10-h00)*k+(h01-h00)*l:h11+(h01-h11)*(1-k)+(h10-h11)*(1-l))
 }
 function start(){
   world=new R.World({x:0,y:-7,z:0});world.timestep=step;world.integrationParameters.lengthUnit=.1
@@ -93,6 +103,11 @@ function start(){
 }
 // An ant is a narrow boat with upright sides, so it pushes things ahead and aside and never into the ground.
 const boat=(k:number)=>new Float32Array([-.3,1.4].flatMap(y=>[[0,1.6],[.5,1.1],[.7,.2],[.55,-1.1],[0,-1.6],[-.55,-1.1],[-.7,.2],[-.5,1.1]].flatMap(([x,z])=>[x*k,y*k,z*k])))
+const neighbors=(t:Thing)=>{
+  const found:Thing[]=[]
+  if(t.r>.1)near(t.x,t.z,1.2,o=>{if(o!==t&&!o.body&&!o.fixed&&o.r>.05&&Math.hypot(o.x-t.x,o.z-t.z)<(o.r+t.r)*.8)found.push(o)})
+  return found
+}
 function wake(t:Thing){
   if(t.body||t.fixed||active.size>=most&&t.r<.1)return
   t.mesh.getMatrixAt(t.i,m);m.decompose(p,q,s)
@@ -108,17 +123,34 @@ function wake(t:Thing){
     low=Math.min(low,a.y-y);a.y=Math.max(a.y,y)
     return a.sub(p).applyQuaternion(turn).toArray()
   })
+  const under=neighbors(t)
   // Hanging, floating or on top of something that can't move.
-  if(low>.05&&!t.kind.heap&&!away.has(t)){t.fixed=true;return}
+  if(low>.05&&!under.length&&!away.has(t)){t.fixed=true;return}
   const {weight,grip,bounce,slow}=t.kind
   lay(p.x,p.z)
   t.body=world!.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation(q).setLinearDamping(.4).setAngularDamping(slow).setCcdEnabled(t.r<.15))
   world!.createCollider((R.ColliderDesc.convexHull(new Float32Array(points))??R.ColliderDesc.ball(t.r*.5)).setDensity(weight).setFriction(grip).setRestitution(bounce),t.body)
+  t.hull=points
   t.was.p.copy(p);t.was.q.copy(q);t.is.p.copy(p);t.is.q.copy(q)
-  t.age=t.quiet=0;t.touched=clock
+  t.age=t.quiet=t.tips=0;t.touched=clock
   active.add(t);away.add(t)
-  // Taking one out of a heap lets the ones resting on it fall.
-  if(t.kind.heap)near(t.x,t.z,1,o=>{if(!o.body&&o.kind.heap&&Math.hypot(o.x-t.x,o.z-t.z)<o.r+t.r)wake(o)})
+  // Whatever it leans on, or leans on it, has to be solid too.
+  under.forEach(wake)
+}
+// How far its lowest corner is under the ground.
+function sunk(t:Thing,v:R.Vector,r:R.Rotation){
+  let deep=0
+  q.set(r.x,r.y,r.z,r.w)
+  for(let i=0;i<t.hull.length;i+=3){a.fromArray(t.hull,i).applyQuaternion(q);deep=Math.max(deep,laid(a.x+v.x,a.z+v.z)-a.y-v.y)}
+  return deep
+}
+// Long or flat, and up on its narrow end.
+function onEnd(t:Thing){
+  const {middle,half}=outline(t.mesh.geometry)
+  a.copy(half).multiply(t.size);const long=Math.max(a.x,a.y,a.z)
+  if(Math.min(a.x,a.y,a.z)>.45*long)return false
+  a.copy(middle).multiply(t.size).applyQuaternion(t.is.q).add(t.is.p)
+  return a.y-floor(a.x,a.z)>.7*long
 }
 function settle(t:Thing){
   world!.removeRigidBody(t.body!);t.body=null;active.delete(t)
@@ -172,44 +204,53 @@ export function pushLoose(feet:Foot[],dt:number,eye:T.Vector3,look:T.Vector3){
   for(const f of feet){
     const fast=Math.hypot(f.vx,f.vz)
     if(fast<.05||f.up>.4)continue
-    near(f.x,f.z,1.6,t=>{
-      const d=Math.hypot(t.x-f.x,t.z-f.z),reach=1.5*f.size+fast*dt+.02
-      if(!t.body&&d<t.r+reach&&gap(t,f.x+Math.sin(f.heading)*f.size*.6,f.y+.05,f.z+Math.cos(f.heading)*f.size*.6)<reach)wake(t)
-    })
+    const reach=1.5*f.size+fast*dt+.02,ahead=.6*f.size
+    const touches=(t:Thing,x:number,z:number)=>Math.hypot(x-f.x,z-f.z)<t.r+reach&&gap(t,f.x+Math.sin(f.heading)*ahead,f.y+.05,f.z+Math.cos(f.heading)*ahead)<reach
+    near(f.x,f.z,1.6,t=>{if(!t.body&&touches(t,t.x,t.z))wake(t)})
+    for(const t of active)if(t.body!.isSleeping()&&touches(t,t.is.p.x,t.is.p.z)){t.body!.wakeUp();t.age=t.quiet=t.tips=0}
   }
   // One rolling thing sets off the next.
-  for(const t of active)if(t.r>.12&&t.body!.isMoving()){
+  for(const t of active)if(t.r>.12&&!t.body!.isSleeping()){
     const v=t.body!.linvel()
     if(Math.hypot(v.x,v.z)>.25)near(t.is.p.x,t.is.p.z,1,o=>{if(!o.body&&Math.hypot(o.x-t.is.p.x,o.z-t.is.p.z)<(o.r+t.r)*.8+.05)wake(o)})
   }
   for(left=Math.min(.05,left+dt);left>=step;left-=step){
-    if(!active.size){left%=step;follow(feet,left);world!.step();break}
+    if(![...active].some(t=>!t.body!.isSleeping())){left%=step;follow(feet,left);world!.step();break}
     follow(feet,left-step)
-    for(const t of active){t.was.p.copy(t.is.p);t.was.q.copy(t.is.q);if(t.kind.air)sail(t,t.kind.air)}
+    for(const t of active){t.was.p.copy(t.is.p);t.was.q.copy(t.is.q);if(t.kind.air&&!t.body!.isSleeping())sail(t,t.kind.air)}
     world!.step()
-    for(const t of active){
-      const v=t.body!.translation(),r=t.body!.rotation(),fast=t.body!.linvel(),low=floor(v.x,v.z)-.3*t.r
-      // Should a tiny thing ever slip through, put it back on top.
-      if(v.y<low-.02){v.y=low+.6*t.r;t.body!.setTranslation(v,true);t.body!.setLinvel({x:0,y:0,z:0},true)}
+    for(const t of active)if(!t.body!.isSleeping()){
+      const v=t.body!.translation(),r=t.body!.rotation(),fast=t.body!.linvel(),deep=sunk(t,v,r)
+      // An ant pushes as hard as it likes, so what it leans on could be pressed into the ground.
+      if(deep>.01){v.y+=deep-.005;t.body!.setTranslation(v,true);t.body!.setLinvel({x:fast.x,y:Math.max(0,fast.y),z:fast.z},true)}
+      // Slow things stick, or a pile of leaves would nudge itself awake forever. Falling is always faster than this.
+      const spin=t.body!.angvel()
+      if(t.age>2&&Math.hypot(fast.x,fast.y,fast.z)<.25&&Math.hypot(spin.x,spin.y,spin.z)<2){
+        t.body!.setLinvel({x:fast.x*.75,y:fast.y*.75,z:fast.z*.75},false);t.body!.setAngvel({x:spin.x*.75,y:spin.y*.75,z:spin.z*.75},false)
+      }
       t.is.p.set(v.x,v.y,v.z);t.is.q.set(r.x,r.y,r.z,r.w);t.age+=step
       lay(v.x+Math.sign(fast.x)*.5,v.z+Math.sign(fast.z)*.5)
       const calm=t.is.p.distanceTo(t.was.p)<.04*step*(1+t.age/3)&&t.is.q.angleTo(t.was.q)<.5*step*(1+t.age/3)
       t.quiet=calm?t.quiet+step:0
+      if(t.quiet>.25)if(t.tips<4&&onEnd(t)){
+        // A twig can balance on its end here, but never in a real yard.
+        t.quiet=0;const k=t.i*2.4+t.tips++;t.body!.setAngvel({x:3*Math.cos(k),y:0,z:3*Math.sin(k)},true)
+      }else{t.body!.sleep();t.was.p.copy(t.is.p);t.was.q.copy(t.is.q);draw(t,t.is);t.touched=clock}
     }
   }
   const u=left/step
-  for(const t of active){
-    if(t.quiet>.25||t.body!.isSleeping()||t.age>15){settle(t);continue}
+  for(const t of active)if(!t.body!.isSleeping()){
     m.compose(p.lerpVectors(t.was.p,t.is.p,u),q.slerpQuaternions(t.was.q,t.is.q,u),t.size)
     t.mesh.setMatrixAt(t.i,m);t.mesh.instanceMatrix.addUpdateRange(16*t.i,16);t.mesh.instanceMatrix.needsUpdate=true
-  }
+  }else if(!feet.some(f=>Math.hypot(f.x-t.is.p.x,f.z-t.is.p.z)<2.5)&&![...active].some(o=>!o.body!.isSleeping()&&o.is.p.distanceTo(t.is.p)<1.5))settle(t)
   // Paths and spots clear up again once you've been gone a while and aren't looking.
   for(const t of away)if(!t.body&&clock-t.touched>12&&a.set(t.x,floor(t.x,t.z),t.z).sub(eye).dot(look)<-.5&&!feet.some(f=>Math.hypot(f.x-t.x,f.z-t.z)<2.5))goHome(t)
-  return active.size
+  let busy=0;for(const t of active)busy+=+!t.body!.isSleeping()
+  return busy
 }
 // For tests: where everything that has been moved is now, and how far its lowest point is above the ground, now and at home.
 const above=(t:Thing,at:T.Matrix4)=>Math.min(...outline(t.mesh.geometry).points.map(v=>{a.copy(v).applyMatrix4(at);return a.y-floor(a.x,a.z)}))
 export const moved=()=>[...away].map(t=>{
   t.mesh.getMatrixAt(t.i,m)
-  return {key:t.mesh.id+' '+t.i,x:t.x,z:t.z,r:t.r,awake:!!t.body,above:above(t,m),before:above(t,t.home!),at:new T.Vector3().setFromMatrixPosition(m).toArray()}
+  return {key:t.mesh.id+' '+t.i,x:t.x,z:t.z,r:t.r,awake:!!t.body&&!t.body.isSleeping(),above:above(t,m),before:above(t,t.home!),at:new T.Vector3().setFromMatrixPosition(m).toArray()}
 })
