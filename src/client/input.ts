@@ -67,6 +67,8 @@ export function walkingDevice(){
 // While you walk, the mouse turns the view, and so do Q and E. Without them it comes round behind you by itself. The arrows and WASD both walk,
 // unless there's something on screen for the arrows to choose. Y switches to looking from above.
 export const walking={on:false,choosing:false}
+// B used for Back must be released before it can start a jump.
+const backHeld=new Set<number>()
 let clicked=false
 export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
@@ -84,7 +86,7 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
     }
     const v=push(d,seats,!walking.choosing),go=overhead?v:heading(v.x,v.y)
     out[i]={x:go.x,y:go.y,a:v.a,
-      jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
+      jump:!(pad&&backHeld.has(pad.index))&&key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
   return out
 }
@@ -248,10 +250,14 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     for(const pad of navigator.getGamepads?.()??[]){
       if(!pad)continue
       const v=device(pad.index+3)
+      if(!pad.buttons[1]?.pressed)backHeld.delete(pad.index)
       if(pad.buttons[5]?.pressed)dir='next'
       else if(pad.buttons[3]?.pressed)dir='view'
       else if(pad.buttons[9]?.pressed)dir='pause'
-      else if(pad.buttons[1]?.pressed&&document.body.dataset.screen!=='walk')dir='back'
+      else if(pad.buttons[1]?.pressed&&(document.body.dataset.screen!=='walk'||document.querySelector('.cue [data-cmd=cancel]'))){
+        backHeld.add(pad.index)
+        dir='back'
+      }
       else if(v.a)dir=document.body.dataset.screen==='walk'?'action':'enter'
       else if(document.body.dataset.screen==='walk'&&!pad.buttons.slice(12,16).some(b=>b.pressed))continue
       else if(Math.max(Math.abs(v.x),Math.abs(v.y))>.55)

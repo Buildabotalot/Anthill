@@ -106,6 +106,23 @@ try {
   await click('next')
   await page.waitForSelector('body[data-screen=walk] .cue')
   await shot('attack-walk')
+  // Both ways of choosing Back must return the followers, just like Escape.
+  for(const control of ['click','pad']){
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.cue [data-cmd=cancel]',{timeout:3000})
+    assert.doesNotMatch(await page.locator('.party').innerText(),/\b0 following/)
+    if(control==='click')await click('cancel')
+    else await page.evaluate(async()=>{
+      const buttons=Array.from({length:16},(_,i)=>({pressed:i===1}))
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{index:0,axes:[0,0],buttons}]})
+      await new Promise(requestAnimationFrame)
+      buttons[1].pressed=false
+      await new Promise(requestAnimationFrame)
+      Reflect.deleteProperty(navigator,'getGamepads')
+    })
+    await page.waitForSelector('.party:has-text("0 following")',{timeout:3000})
+    assert.equal(await page.locator('.cue [data-cmd=cancel]').count(),0)
+  }
   await page.keyboard.press('v')
   await phase('1/march')
   await page.waitForSelector('.route .path')

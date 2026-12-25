@@ -611,6 +611,7 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   if(key==='see'){slideTo(i);return}
   if(key==='zoom'){flyIn(s);return}
   if(key==='keep'){view.confirm='';return}
+  if(key==='cancel'&&view.gather){countAnts(s,0,send);return}
   if(key==='use'){useSpot(s,send);return}
   if(key==='all'){pouring=true;repeat=0;return}
   if(key==='undo'){row.takeBack();return}
