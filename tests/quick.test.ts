@@ -47,3 +47,15 @@ test('an early poke makes a snail hide, a timed poke gives a burst, holding cann
   for(let i=0;i<65;i++)snail.step(s,{1:tap},DT)
   assert.deepEqual(s.scores,{0:8,1:11})
 })
+
+test('the bubble above an ant only pops when it jumps and scores exactly once',async()=>{
+  const {bubble}=await import('../src/sim/minigames/bubble.ts')
+  const s=bubble.init(pair,4),p=s.ants[0]
+  s.bubbles=[{x:p.x,y:p.y,vx:0,vy:0,born:0}]
+  bubble.step(s,{},DT)
+  assert.equal(s.bubbles.length,1)
+  for(let i=0;i<22;i++)bubble.step(s,{0:{x:0,y:0,a:true}},DT)
+  assert.equal(s.bubbles.length,0)
+  assert.equal(s.scores![0],5)
+  assert.equal(s.effects[0].kind,'pop')
+})

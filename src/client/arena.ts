@@ -175,8 +175,8 @@ function create(spec:Visuals) {
         const angle=i*2.4+e.tick,spread=u*(.9+(i%4)*.45)
         const radius=(.075+.035*(i%3))*(1-u)
         const lift=(e.kind==='crumb'?2.4:5.5)+1.8*Math.cos(i)
-        const y=spec.levels[e.layer]+.12+u*(lift-6*u)-(e.kind==='fall'?3.45:0)
-        const tint=e.kind==='crumb'?(i%3?'#a86a2e':'#3d2011'):(i%2?'#ffbd4d':'#fff6c6')
+        const y=(e.kind==='pop'?e.height:spec.levels[e.layer])+.12+u*(lift-6*u)-(e.kind==='fall'?3.45:0)
+        const tint=e.kind==='pop'?(i%2?'#91f5ff':'#fbd5ff'):e.kind==='crumb'?(i%3?'#a86a2e':'#3d2011'):(i%2?'#ffbd4d':'#fff6c6')
         moving.add(flake,tint,e.x+Math.sin(angle)*spread,y,e.y+Math.cos(angle)*spread,
           radius,radius*.65,radius*1.3,u*4,i,u*6)
       }
