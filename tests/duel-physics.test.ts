@@ -106,3 +106,23 @@ test('contact location, recoil, tumble and sound scale with the actual blow',()=
   assert.ok(dash.peak>tap.peak&&dash.peak<=1&&dash.kick>tap.kick)
   assert.ok(!tap.roll&&dash.roll)
 })
+
+test('smaller armies resist shoves in both games, with a cap and no bonus for losing lives',()=>{
+  for(const game of [games.sumo,games.cookie]){
+    function hit(initial:number,lives=initial){
+      const s=game.init([roster[0],{...roster[1],lives:initial}],7)
+      const [p,q]=s.ants
+      Object.assign(p,{x:-1.31,y:0,vx:14,dash:6,facing:Math.PI/2})
+      Object.assign(q,{x:0,y:0,lives,facing:-Math.PI/2})
+      try{
+        game.step(s,{},DT)
+        return q.vx
+      }finally{release(s)}
+    }
+    const equal=hit(5)
+    assert.ok(equal>0)
+    assert.equal(hit(5,2),equal)
+    assert.ok(hit(2)<hit(4)&&hit(4)<equal)
+    assert.ok(hit(1)>=.599*equal)
+  }
+})
