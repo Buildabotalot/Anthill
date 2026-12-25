@@ -9,6 +9,9 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Watched Sumo and Cookie restart | Reset once | The other ant slid one way and back by up to 1.60 units per frame. | feels wrong | — Room |
 | Watched red after a soccer goal | One clean kickoff | Red froze halfway back and jumped 3.22 units. | feels wrong | — Room |
 | Lost a life on Twig and ended Sumo | Follow the fall | One frame moved the ant 1.51 units on Twig and 1.06 on Sumo. | feels wrong | — Room |
+| Pressed N after fighting wild ants | Explain the remaining fight | “One duel every turn” sounded like I had already used it. Only rival fights count. | feels wrong | — |
+| Defended twice on the bot’s turn | See which spot changed hands | In the room, Tug ended and Crumb Rush started without a map prompt in between. | feels wrong | — |
+| Won the last sprint and lost the match | Explain the winner | The game went from “Hold 4 crowns” to 33–5 in points. | feels wrong | — |
 | Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | d1227fd · checked again |
 | Tapped Enter six times for five ants | Leave time to undo | The sixth press jumped to Attack, even with a spot still highlighted. | feels wrong | 4299dc8 · checked again |
 | Tracked red in Cookie, Twig Roll and Crumb Rush | Find my ant quickly | Red disappeared against the bark, biscuit and crumb pile. | feels wrong | 3908b97 · checked again |
@@ -29,6 +32,8 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Reached 35 s in Drain Climb in two browsers | Keep the rim above water | Water passed the rim at 24.7 s, then reached 30.2 against a rim at 16. Both finished on 0. | feels wrong | — Builder · checked again, still floods |
 | Watched a close Cap Toss in two browsers | See the lead | Both corners showed 44. The result gave the host 44.1–44. | feels wrong | b4410f6 · checked again |
 | Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | 457aa81 · checked again |
+| Sent six ants into my first fight | Explain the five lives | I couldn’t tell why the extras mattered or why Soccer started 4–0. | small | — |
+| Missed my last hoop shot | Tell me where it went | “Aim left” appeared beside “0 left” on the result. | small | — |
 | Finished Snail Derby | Show the final score | Both players were told to poke after the race ended. | small | — |
 | Read the tips for Cookie, Cap Toss, Berry and Curling | Explain the key move | Missing floor warning, best throw, who’s protected and how to charge. | small | 9819a77 · checked again |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | 202bc16 · screen only |
@@ -94,6 +99,16 @@ I won **26 of 54**, drew 2 and lost 26. I beat the bot at least once in **12 of 
 - Quick Draw strikes came 250–267 ms after the cue. All 39 Step! and 45 Pull! reactions fell between 250 and 269 ms. I scored 43 on all three sprints and 49 on all three pulls. Snail Derby used only my own Poke! prompt.
 - No wins on Cookie or Twig, including two 0–5 losses on each. I lost Crumb Rush by 4–6 and Bubble Pop by 2–8. The two draws were Hoops 10–10 and Soccer 7–7. Three tries leave plenty of room for better steering.
 - Taking the biggest prize won all three tunnel games. Aiming at the rival’s last position beat the Berry bot three times. Following the next ledge got me to the rim in 8.6–11.8 seconds, well before the water problem in the longer room fight.
+
+### Round 24 · First matches
+
+I started from the title with the lesson enabled and chose Quick, two colonies, one bot. I followed the highlighted choices with Enter, used V to get back to the map, recruited when offered, stopped attacking with N and held Space to speed up bot turns. These were complete matches without prepared positions. I’m describing my own first-time reading of the screens.
+
+- Local, 10 turns and 11 fights. I won the last sprint 41–32 and immediately lost the match 5–33. I’d been watching the crowns and had no idea how the points were calculated. Back to title worked.
+- Room, 10 turns and 11 fights as host. After the lesson I pressed Enter again on “Your turn”. It still took 7.1 seconds from the first turn banner to placing. A 7–7 curling tie went to the wild defenders with a reason. Steel blue won the match 35–0. I got back to the title.
+- The first Attack dropped me behind my ant. For a moment I thought I’d sent it. “0 following” and the V hint got me back to the highlighted target. Why did sending six give me five lives? Later I started Soccer 4–0 before kicking the ball. I had to look up the head start.
+- After winning Soccer against wild ants I pressed N. “You get one duel every turn” sounded like I’d missed a fight. The unused fight was against a rival. On the bot’s turn I sometimes went straight from one defense into another with no chance to see which post had changed hands.
+- Hoops told me to aim left when I had no shots left. In separate Snail Derby trials the corners still offered another poke. Both prompts came too late.
 
 ## Second pass on 0280615
 
