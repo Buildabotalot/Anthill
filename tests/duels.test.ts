@@ -322,3 +322,18 @@ test('later cookies crack sooner and restart faster without shortening the warni
     }
   }finally{release(s)}
 })
+
+test('a Cookie defender has one extra tick to lunge back from the lip',()=>{
+  const g=games.cookie,s=g.init(entrants.slice(0,2),51)
+  try{
+    for(const p of s.ants){
+      p.x=p.defender?9:-9
+      p.y=0;p.height=-.22;p.edge=9;p.falling=true
+    }
+    g.step(s,{},DT)
+    assert.deepEqual(s.ants.map(p=>p.edge),[0,10])
+    g.step(s,{0:{x:1,y:0,a:true},1:{x:-1,y:0,a:true}},DT)
+    assert.equal(s.ants[0].hop,0)
+    assert.ok(s.ants[1].hop>0)
+  }finally{release(s)}
+})

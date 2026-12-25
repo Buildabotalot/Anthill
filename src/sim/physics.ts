@@ -174,7 +174,8 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     }
     if(p.edge){
       // The body drops immediately. Only the feet can catch the lip for a short recovery.
-      if(++p.edge>edgeTicks||course.pastReach?.(s,p))p.edge=0
+      const grip=edgeTicks+Number(course.button==='lunge'&&!!p.defender)
+      if(++p.edge>grip||course.pastReach?.(s,p))p.edge=0
       else if(course.button==='dash'&&p.height<ground-.16)
         p.vh=(ground-.22-p.height)*12+gravity*DT*.625
     }

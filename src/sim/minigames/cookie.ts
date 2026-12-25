@@ -126,7 +126,7 @@ export const cookie: MiniGame<Arena> = {
     // Commit to a line for a few strides. Sometimes notice a turn too late
     // and carry on over a gap instead of instantly picking a new exit.
     const fast=safe<90
-    const late=noise(s,p,32,41)<(p.id==='wild' ? .6 : fast ? .52 : .36)
+    const late=noise(s,p,32,41)<(p.id==='wild' ? .6 : fast ? .24 : .18)
     if(late&&Math.hypot(p.vx,p.vy)>1)return stick(p.vx,p.vy)
     // Look a stride ahead, so steering starts before the next tile cracks.
     const {q,r} = cell(p.x+p.vx*.21,p.y+p.vy*.21)
@@ -136,10 +136,10 @@ export const cookie: MiniGame<Arena> = {
     const closing=rival&&((p.x-rival.x)*rival.vx+(p.y-rival.y)*rival.vy)>distance*2
     const patient=rival&&Math.hypot(rival.vx,rival.vy)<2.4
     // Hold the center while a distant rival camps near the rim.
-    if(time>30&&time<safe&&patient&&distance>2.6)return stick(-p.x,-p.y)
+    if(time>30&&time<safe&&(patient||distance>4.5)&&distance>2.6)return stick(-p.x,-p.y)
     // On the faster cookies take more chances on a shove. Outnumbered
     // ants favor escaping to an open tile over trading hits.
-    const caution=(fast ? .24 : .72)+.2*Math.max(0,(rival?.initial??0)-p.initial)
+    const caution=(fast ? .56 : .78)+.2*Math.max(0,(rival?.initial??0)-p.initial)
     const conserve=rival&&(distance>3.3||!closing&&noise(s,p,65,19)<caution)
     if(time>=safe&&(conserve||!rival||patient)){
       // Save fresh hexes and keep an escape route.

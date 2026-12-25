@@ -25,7 +25,7 @@
   Rapier physics and share the fighter, movement, hit and fall logic. The
   game supplies its floor, action, bot, timer and result. The view module
   loads by game ID. A held intro button has to be released before use.
-- Cookie defenders get 17% extra mass on top of caste mass. Sumo uses
+- Cookie defenders get 9% extra mass and one extra tick to catch a ledge. Sumo uses
   the normal caste mass. A grounded Sumo defender moving at half speed
   or slower absorbs 4% of a shove unless dashing, stunned or on the rim.
   Both games favor the defender on tied lives. In the last five seconds of
