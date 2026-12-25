@@ -6,7 +6,7 @@ import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendOrder } from './online.ts'
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
-import { fullRounds, quickRounds } from '../sim/board.ts'
+import { around, fullRounds, quickRounds, spots } from '../sim/board.ts'
 import { apply, goal, newWorld, turnTicks, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
@@ -87,7 +87,7 @@ function tour(s:World,time:number){
     'Each turn, place ants, attack, then move.']
   if(shownLesson!==lesson){
     shownLesson=lesson
-    if(lesson===0)flyToSpot(home+'1',8,true)
+    if(lesson===0)flyToSpot(around[home].find(i=>spots[i].level==='crown')!,8,true)
     else if(lesson===1)flyToHill(home)
     else flyHome()
   }

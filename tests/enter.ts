@@ -3,8 +3,20 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build } from './browser-build.ts'
 
+declare global {interface Window { crownOffset():number }}
 const outDir='test-results/keyboard-'+process.pid
-await build({logLevel:'error',build:{outDir,emptyOutDir:true}})
+await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
+  name:'lesson-camera',enforce:'pre',
+  transform(source,id){
+    if(id.endsWith('/client/main.ts'))return source+`
+      import {bird} from './zoom.ts'
+      import {hills} from '../sim/board.ts'
+      window.crownOffset=()=>{
+        const hill=hills[world.players[0].home]
+        return Math.hypot(bird.x-hill.x,bird.z-hill.z)
+      }`
+  }
+}]})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
   args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]})
 try{
@@ -25,6 +37,8 @@ try{
   await page.waitForSelector('[data-cmd=continue]')
   await page.waitForTimeout(950)
   await page.screenshot({path:'test-results/tour.png'})
+  const offset=await page.evaluate(()=>window.crownOffset())
+  assert.ok(offset<.1,'First lesson should center on the home crown')
   for(let n=0;n<3;n++){
     if(await page.getAttribute('body','data-screen')!=='tour')break
     await page.keyboard.press('Enter')
