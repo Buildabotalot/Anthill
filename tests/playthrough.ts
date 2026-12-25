@@ -97,6 +97,9 @@ try{
         }
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
         if(screen()==='finished'){
+          const summary=document.querySelector('main')!.textContent!
+          const reason=state.intro?'crowns at the start':'1 point per spot'
+          if(!summary.includes(reason))throw Error('Missing reason for victory: '+summary)
           if(plan==='walking'&&!checkedMove)throw Error('No Move pickup checked')
           return {turns:turns.size,duels,actions,reported}
         }

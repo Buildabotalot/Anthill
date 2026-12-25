@@ -363,6 +363,7 @@ function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
 function nudge(){
   ui.querySelector('.cue h2')?.animate([{scale:1},{scale:1.07},{scale:1}],{duration:280,easing:'ease-in-out'})
 }
+const pointsRule='1 point per spot, plus 3 more per crown.'
 function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
@@ -371,6 +372,7 @@ function announcement(s:World,seats:number[]){
   const news=truce(s)?'Beat wild ants to take their spots. Rivals can’t attack yet.':
     round===2&&s.players.length>2?'The truce is over. You can attack rivals now.':
     round===3?'Your stores are open. Build with what you’ve gathered.':
+    round===s.rounds?'Final round. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
@@ -557,8 +559,14 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }else row.hideRow()
   if(drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
+    // A crown win happens as the turn opens, before the intro counts down.
+    const rows=standings(s)
+    const tie=rows[0].points===rows[1].points&&rows[0].troops>rows[1].troops
+    const reason=s.intro?'Held '+score(s,s.winner).crowns+' crowns at the start of the turn.':
+      'Rounds over. '+pointsRule+(tie?' More ants broke the tie.':'')
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
-      ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to title','primary')}</section>`)
+      <p>${reason}</p>
+      ${rows.map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${ants(r.troops)}</div>`).join('')}${button('home','Back to title','primary')}</section>`)
     return
   }
   if(announcing&&!walking){
