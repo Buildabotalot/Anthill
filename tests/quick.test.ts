@@ -15,3 +15,13 @@ test('curling transfers momentum and a displaced crumb no longer scores',()=>{
   assert.equal(s.scores![1],0)
   assert.ok(s.scores![0]>0)
 })
+
+test('takeoff on the line records a full jump and a late press misses',async()=>{
+  const {jump}=await import('../src/sim/minigames/jump.ts')
+  const s=jump.init(pair,16),edge=s.runs[0].edge
+  const tap={x:0,y:0,a:true}
+  while(s.tick<120)jump.step(s,s.tick===edge-1?{0:tap}:s.tick===edge?{1:tap}:{},DT)
+  assert.deepEqual(s.scores,{0:120,1:0})
+  assert.equal(s.ants[0].height,0)
+  assert.equal(s.runs[1].left,3)
+})
