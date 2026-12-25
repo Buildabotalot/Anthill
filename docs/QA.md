@@ -4,7 +4,7 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 
 | What I did | Expected | What happened | How bad | Fix |
 |---|---|---|---|---|
-| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | 4ce624b · checked again |
+| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | 8c4fb0c / f482116 · checked again |
 | Played all 18 fights against a bot in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | b33714a · checked again in pairs, see round 21 |
 | Watched Sumo and Cookie restart | Reset once | The other ant slid one way and back by up to 1.60 units per frame. | feels wrong | — Room |
 | Watched red after a soccer goal | One clean kickoff | Red froze halfway back and jumped 3.22 units. | feels wrong | — Room |
@@ -74,6 +74,17 @@ I hosted on 8795, joined as Bee in a second Chrome and played both seats in real
 - The displayed tick repeated 90 times in 20,594 adjacent frames on the host and 82 in 20,593 on the guest. Round 20 had 12,624 of 18,919 and 12,623 of 18,918. Only four new frame gaps exceeded 25 ms. Sumo red on its own screen went from 49% uneven to 51%, but on the guest’s from 91% to 4%. The change helped most when watching someone else. The pea had only 32 qualifying samples per side. Switching from one throw to another can inflate the berry figure.
 - I compared consecutive images by computer, then stepped through selected losses, restarts, the goal and results. I checked 32 life losses, 27 round resets, one kickoff and 18 endings on each screen, including the jumps the table excludes. At Sumo tick 718 blue’s distance from center went 1.17, 2.39, 2.99, 1.88 while the players were waiting. On Cookie’s new floor red moved 1.60 units, reversed 0.80 and reversed again.
 - The soccer goal moved the ball 0.28 units, then put it back at midfield in one frame after the pause. On the guest screen red moved 3.36 units, froze for three frames and jumped 3.22 more. When Sumo ended on that screen red fell 1.06 units in one frame after steps of about 0.21. The result poses then held still. The Cap Toss position changed by 6.35 at the result, but that cap was hidden.
+
+### Round 22 · Mouse only
+
+Played a full Sumo and Cookie fight on one screen and again as a solo host. From the attack through the return to the map I used only left holds, drags and short clicks. All four recordings had zero key presses during the fight. I typed the room name before starting.
+
+| First hold and release | Local travel | Room travel | First separate click |
+|---|---|---|---|
+| Sumo | 3.52 units | 3.27 units | Dash on the next frame in both |
+| Cookie | 1.56 units | 1.94 units | Lunge on the next frame in both |
+
+The tips explained both gestures. Letting go after the drag didn’t fire a move. I lost all four attacks and the map reported three ants lost each time.
 
 ## Second pass on 0280615
 
