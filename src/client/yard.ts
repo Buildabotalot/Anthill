@@ -8,7 +8,8 @@ import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
 import { crowd, laid, stands } from './crowd.ts'
 import { sharpen } from './sharp.ts'
 import { clearPress, pressGrass, type Foot } from './press.ts'
-import { gatherLoose, pushLoose, tidyLoose } from './loose.ts'
+import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
+import { forget, heave } from './column.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
@@ -75,10 +76,10 @@ const paint=territory(scene),gather=crowd(scene)
 const rim=rims(scene)
 const shade=contactShadows(scene,52)
 warmUp(scene,camera,renderer)
-function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1){
+function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1,lean=0){
   const jump=y-floor(x,z),up=jump>.04
   mobile.transform=up?level.makeTranslation(x,y+.004,z):laid(x,z,heading,.065*big)
-  ant(mobile,speciesOf(id),0,0,0,heading,(hero?1/scale:.146)*big,walk,gear,hero,time,0,0,big>1.05?undefined:floor)
+  ant(mobile,speciesOf(id),0,0,0,heading,(hero?1/scale:.146)*big,walk,gear,hero,time,0,lean,big>1.05?undefined:floor)
   if(mine)mobile.add(ring,color(id),0,.03,0,.5,.5,1.4,Math.PI/2)
   mobile.transform=null
   shade.add(x,z,heading,(hero?.27:.15)*big/(1+Math.max(0,jump)),floor)
@@ -179,9 +180,9 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   trod=time
   for(const p of s.players){
     const a=p.ant
-    const {x:px,z:pz,way,size}=stands[p.id],big=size*scale
+    const {way,size,...at}=stands[p.id],big=size*scale,{x:px,z:pz,strain}=afoot?heave(p.id,at.x,at.z,load(p.id),dt):{...at,strain:0}
     if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>30)continue
-    walker(p.id,px,big>1.05?0:Math.max(a.y/scale,floor(px,pz)),pz,way,a.walk,time,true,'',p.id===follow&&!view3.behind,big)
+    walker(p.id,px,big>1.05?0:Math.max(a.y/scale,floor(px,pz)),pz,way,a.walk,time,true,'',p.id===follow&&!view3.behind,big,.13*strain)
     if(big>1.05)continue
     if(afoot)tread(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,way,.2,dt)
     const army=s.posts[a.from]?.troops
@@ -201,7 +202,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   if(afoot){
     pressGrass(feet,ant3.x,ant3.z,dt)
     pushLoose(feet,dt,camera.position,camera.getWorldDirection(v))
-  }else if(u===1){clearPress();tidyLoose()}
+  }else if(u===1){clearPress();tidyLoose();forget()}
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
