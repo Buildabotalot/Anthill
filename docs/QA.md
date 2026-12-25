@@ -4,10 +4,10 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 
 | What I did | Expected | What happened | How bad | Fix |
 |---|---|---|---|---|
-| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | — Mini games |
+| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | Round 14 · checked again |
 | Fought all 18 bots in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | — Room |
 | Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | — Cues |
-| Tapped Enter six times for five ants | Leave time to undo | The sixth press jumped to Attack, even with a spot still highlighted. | feels wrong | Round 13 · checked again |
+| Tapped Enter six times for five ants | Leave time to undo | The sixth press jumped to Attack, even with a spot still highlighted. | feels wrong | 4299dc8 · checked again |
 | Gathered on Picnic in a two-browser room | Pick a count, Esc cancels | The first press skipped the count. Left did nothing and Esc paused. A second Enter reopened it. | feels wrong | d1e00d1 |
 | Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | a12dc4f · checked again on foot |
 | Watched another player cross Picnic from the full map | Continuous motion | The icon stood still for 58 of 100 frames, then jumped by up to 2.50 units. | feels wrong | — Map |
@@ -76,6 +76,10 @@ I started a local game and hosted alone against a bot for each game. I set up th
 ### Round 13 · Accidental advance
 
 Six separate Enter taps 120 ms apart committed five placements and started Attack. At 4× CPU slowdown, 90 ms and no delay both did it. In the fastest burst the last tap still saw a spot highlighted. After the fix the same three bursts stopped on All placed. A deliberate sixth press after 300 ms advanced. Keyboard and pad navigation both reached the next turn.
+
+### Round 14 · Mouse controls
+
+In a hosted Sumo fight I dragged right, moved 2.96 units, released to dash and played through to the result and Move. I also checked a click between frames and losing focus during a drag on one screen. The second seat stayed still. Cookie uses the same drag with a lunge on release.
 
 ## First pass · Played
 

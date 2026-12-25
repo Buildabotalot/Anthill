@@ -148,4 +148,4 @@ export function sumoView(scene:T.Scene) {
   }
 }
 
-export default {create:sumoView,verb:'Dash',elevation:.55,distance:20,at:.12,levels:[0]}
+export default {create:sumoView,steer:true,verb:'Dash',elevation:.55,distance:20,at:.12,levels:[0]}

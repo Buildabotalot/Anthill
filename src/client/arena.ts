@@ -22,6 +22,7 @@ interface Visuals {
   floor?:(z:number)=>number
   fixed?:boolean
   flick?:boolean
+  steer?:boolean
   backdropZ?:number
   title?:(s:Arena)=>string
   hint?:(s:Arena)=>string
@@ -195,7 +196,8 @@ function create(spec:Visuals) {
       backdrop.rotation.y=angle
       sun.position.copy(from).applyAxisAngle(up,angle);light(scene,.039)
     }
-    aimCamera(angle,spec.flick)
+    const first=seats.findIndex((d,i)=>d&&local.some(p=>+p.id===i))
+    aimCamera(angle,spec.flick,spec.steer||spec.flick?first:-1)
     camera.lookAt(look)
     board(s,camera)
     renderer.render(scene,camera)
@@ -225,7 +227,8 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
-  const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
+  const mouse=view.spec.steer&&keys?' Drag to move, release to '+verb.toLowerCase():''
+  const hint=view.spec.hint?.(s)??(keys?keys+' '+verb+mouse:'')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
     view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:

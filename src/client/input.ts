@@ -52,20 +52,18 @@ function push(d:number,seats:number[],arrows=true):Input {
   const letters=d===1?v:device(1),others=d===1?device(2):v
   return stick(letters.x+(arrows?others.x:0),letters.y+(arrows?others.y:0),v.a)
 }
-let angle=0,throwing=false
-export function aimCamera(value:number,flick=false){angle=value;throwing=flick}
+let angle=0,throwing=false,mouseSeat=-1
+export function aimCamera(value:number,flick=false,seat=-1){
+  angle=value;throwing=flick;mouseSeat=seat
+}
 export function inputs(seats:number[]){
   const values:Record<string,Input>={}
   seats.forEach((d,i)=>{if(d){
-    const {x,y,a}=push(d,seats)
+    const pointer=i===mouseSeat?readFlick(!throwing):undefined
+    const {x,y,a}=pointer??push(d,seats)
     if(!a)blocked.delete(d)
     values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a&&!blocked.has(d))
   }})
-  if(throwing){
-    const flick=readFlick()
-    const first=seats.findIndex(Boolean)
-    if(flick&&first>=0)values[first]=flick
-  }
   return values
 }
 

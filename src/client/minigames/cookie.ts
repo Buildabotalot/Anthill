@@ -278,4 +278,4 @@ export function cookieView(scene:T.Scene) {
   }
 }
 
-export default {create:cookieView,verb:'Lunge',elevation:.87,distance:23,at:-.76,levels:[0]}
+export default {create:cookieView,steer:true,verb:'Lunge',elevation:.87,distance:23,at:-.76,levels:[0]}
