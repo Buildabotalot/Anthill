@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ant3 } from './follow.ts'
 import { sight } from './grip.ts'
 import { bird } from './zoom.ts'
 import { hills } from '../sim/board.ts'
 import { props, scale, stems } from '../sim/walk.ts'
 import { bare, bark, bridges, fade, floor, lawn, lush, noise, speckle, trail } from './terrain.ts'
-import { blade, bud, clods, clover, daisy, far, Field, girth, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
+import { blade, bud, clods, clover, daisy, dyed, far, Field, girth, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, tint, trio, tube, twigMat, twigs, sheet } from './kit.ts'
 import { barkTones, covered, deadTones, earthTones, inHill, inProp, outside, roof, sandTones, stoneTones } from './hills/place.ts'
 import { dress } from './hills/index.ts'
 import { heaped, pieces } from './detail.ts'
@@ -196,6 +196,53 @@ function litter(scene:T.Object3D){
   }
   for(const f of [patch,wood,dead,rocks,fine])f.build(scene)
 }
+// Things people drop beside the paths: sunflower seeds, bits of cookie and bottle caps. All of them can be pushed.
+const closed=(g:T.BufferGeometry)=>{g.deleteAttribute('uv');g.deleteAttribute('normal');return mergeVertices(g,1e-4)}
+const seed=(()=>{
+  const g=closed(new T.SphereGeometry(1,22,16)),at=g.getAttribute('position')
+  for(let i=0;i<at.count;i++){
+    const z=at.getZ(i),taper=1-.32*(z+1)
+    at.setXYZ(i,at.getX(i)*.46*taper,at.getY(i)*.27*taper,z)
+  }
+  g.computeVertexNormals()
+  const dark=new T.Color('#26211d'),pale=new T.Color('#d8cbb2')
+  return dyed(g,i=>tint.copy(dark).lerp(pale,fade(.35,.75,Math.sin(at.getX(i)/(1-.32*(at.getZ(i)+1)+.02)*17+1.2))*fade(1,.8,Math.abs(at.getZ(i)))))
+})()
+const crimped=(()=>{
+  const n=126,rows:Array<[number,number]>=[[0,.36],[.55,.36],[.84,.35],[.95,.29],[1,.18],[1.05,.04],[1.03,0]],g=new T.PlaneGeometry(1,1,n,rows.length-1),at=g.getAttribute('position')
+  for(let j=0;j<rows.length;j++)for(let i=0;i<=n;i++){
+    const a=i/n*Math.PI*2,[r,y]=rows[j],wave=1+.045*fade(3,5.5,j)*Math.cos(21*a)
+    at.setXYZ(j*(n+1)+i,r*wave*Math.sin(a),y,r*wave*Math.cos(a))
+  }
+  const whole=closed(g);whole.computeVertexNormals();return whole
+})()
+function dropped(scene:T.Object3D){
+  const r=stream(4711),seeds=new Field(seed,stony('seed',5,.4,.8,1.15,.006,{vertexColors:true,roughness:.55})),bits=trio(clods,soilMat)
+  const caps=new Field(crimped,stony('bottle cap',3,1,.82,1.12,.003,{roughness:.36,metalness:.45,side:T.DoubleSide}))
+  // Beside a path, never on it.
+  const beside=(gap:number,tall:number,act:(x:number,z:number)=>void)=>{
+    for(let i=0;i<400;i++){
+      const x=(r()-.5)*54,z=(r()-.5)*40,d=trail(x,z)
+      if(d>gap&&d<gap+.8&&!inHill(x,z,gap)&&!inProp(x,z,gap)&&tall<roof(x,z)){act(x,z);return}
+    }
+  }
+  const around=(x:number,z:number,wide:number,size:number,act:(x:number,z:number)=>void)=>{
+    const a=r()*6.283,d=wide*Math.sqrt(r()),px=x+d*Math.sin(a),pz=z+d*Math.cos(a)
+    if(trail(px,pz)>size&&!inHill(px,pz,size)&&!inProp(px,pz,size))act(px,pz)
+  }
+  for(let i=0;i<16;i++)beside(.25,.1,(x,z)=>{
+    for(let j=0,n=3+Math.floor(r()*6);j<n;j++)around(x,z,.8,.18,(x,z)=>{const k=.15+.05*r();seeds.add(x,k*.25,z,k,k,k,.1*(r()-.5),r()*6.3,0,pick(r,['#ffffff','#e9dfd0','#d9d2c6']))})
+  })
+  for(let i=0;i<14;i++)beside(.2,.12,(x,z)=>{
+    for(let j=0,n=5+Math.floor(r()*8);j<n;j++)around(x,z,.7,.08,(x,z)=>{const k=.03+.1*r()**2;bits.add(r,x,k*.45,z,k,k*.8,k*(.8+.4*r()),r()*6,r()*6,0,pick(r,['#b98046','#c99457','#9d6733','#4a2a18']))})
+  })
+  // No colony's color, or they'd look like pieces from above.
+  for(let i=0;i<9;i++)beside(.7,.25,(x,z)=>{
+    const k=.4,over=r()<.35
+    caps.add(x,over?k*.36+.02:.01,z,k,k,k,over?Math.PI:0,r()*6.3,0,pick(r,['#e6dcc6','#1f6f4a','#33302f','#b4b7b8']))
+  })
+  for(const f of [seeds,bits,caps])f.build(scene)
+}
 // Twigs laid side by side over a ditch, bound along both edges with dry grass. Their tops are level with the ground.
 function crossing(scene:T.Object3D){
   const r=stream(42),logs=trio(twigs.map(g=>g.clone().translate(0,-.5,0)),twigMat),cords=new Field(tube(1,5,t=>[0,t,0,1]),stemMat)
@@ -344,7 +391,7 @@ function stump(scene:T.Object3D,{x,z,r,h}:typeof props[0]){
   solo(scene,top,new T.MeshStandardMaterial({map:face,bumpMap:face,bumpScale:3,roughness:.88}),x,0,z)
 }
 export function furnish(scene:T.Object3D){
-  rubble(scene);flowers(scene);litter(scene);crossing(scene);dress(scene)
+  rubble(scene);flowers(scene);litter(scene);dropped(scene);crossing(scene);dress(scene)
   // Solid things that belong to a hill are drawn by that hill.
   const draw:Record<string,typeof can>={can,bucket,stump}
   for(const p of props)draw[p.kind]?.(scene,p)

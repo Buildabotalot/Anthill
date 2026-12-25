@@ -4,6 +4,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 import { random } from '../sim/random.ts'
 import { pieces } from './detail.ts'
 import { bumpy, define, fade, matte, noise, speckle } from './terrain.ts'
+import { pressing, springy, trodden } from './press.ts'
 
 export type Point=[number,number,number]
 type Shader=T.WebGLProgramParametersWithUniforms
@@ -135,9 +136,9 @@ const glow=(s:Shader,amount:number)=>s.fragmentShader=s.fragmentShader.replace('
   #undef RE_Direct
   #define RE_Direct leafLight`)
 function bends(s:Shader){
-  Object.assign(s.uniforms,{wind,lane,parting,girth})
+  Object.assign(s.uniforms,{wind,lane,parting,girth},pressing)
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-    attribute vec2 curl;uniform float wind,parting,girth;uniform vec4 lane;
+    attribute vec2 curl;uniform float wind,parting,girth;uniform vec4 lane;${trodden}
     vec2 root(){return (modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz;}
     float arc(){return curl.x+.06*sin(wind*1.3+curl.y+root().x*.5)+.03*sin(wind*3.7+curl.y*3.);}
     float stand(){ // Grass between the camera and your ant lies down.
@@ -147,7 +148,8 @@ function bends(s:Shader){
   .replace('#include <beginnormal_vertex>',`float bow=arc()*position.y;
     vec3 objectNormal=vec3(normal.x,-sin(bow)*normal.z,cos(bow)*normal.z);`)
   .replace('#include <begin_vertex>',`float lean=arc()*position.y;
-    vec3 transformed=vec3(position.x,sin(lean)/arc(),(1.-cos(lean))/arc())*stand();`)
+    vec3 transformed=vec3(position.x,sin(lean)/arc(),(1.-cos(lean))/arc())*stand();
+    transformed=trodden(transformed,instanceMatrix[3].y,length(instanceMatrix[1].xyz),1.);`)
 }
 export function plant(name:string,amount:number,paint:string,options:T.MeshStandardMaterialParameters={},bending=false){
   const m=new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.55,...options})
@@ -167,14 +169,14 @@ export const grassMat=plant('grass',1.1,`
   c*=1.+near*(.1*sin(vUv.x*50.)+.4*(1.-smoothstep(.03,.16,side)));`,{roughness:.72,envMapIntensity:.7},true)
 const grassDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
 grassDepth.onBeforeCompile=bends
-export const greenMat=plant('green',.8,`
+export const greenMat=springy(plant('green',.8,`
   c*=1.+.45*smoothstep(.09,.02,abs(t-.36-.3*side))*step(.01,t);
-  c*=.85+.3*t;`,{roughness:.7,envMapIntensity:.6})
+  c*=.85+.3*t;`,{roughness:.7,envMapIntensity:.6}),.9)
 export const leafMat=clearView(plant('leaf',.5,`
   float rib=abs(fract(t*7.-side*2.2)-.5),near=1.-smoothstep(.02,.07,fwidth(t)*9.);
   c*=.62+.75*speckle(vUv*vec2(7.,12.)+c.r*90.);
   c=mix(c,c*1.7+.02,near*max(smoothstep(.07,.02,side),.6*smoothstep(.1,.02,rib)));`,{roughness:.9,envMapIntensity:.45}))
-export const petalMat=plant('petal',.8,'c*=1.;',{vertexColors:true,roughness:.62})
+export const petalMat=springy(plant('petal',.8,'c*=1.;',{vertexColors:true,roughness:.62}),.2,true)
 export function stony(name:string,freq:number,stretch:number,low:number,high:number,bump:number,options:T.MeshStandardMaterialParameters={},paint='',tools=''){
   const m=new T.MeshStandardMaterial({roughness:.93,...options});m.customProgramCacheKey=()=>name
   m.onBeforeCompile=s=>{
@@ -183,7 +185,8 @@ export function stony(name:string,freq:number,stretch:number,low:number,high:num
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vSpot=position*vec3(1.,${stretch.toFixed(3)},1.)*${freq.toFixed(2)};
         #ifdef USE_INSTANCING
-          vSpot+=instanceMatrix[3].xyz*7.;
+          // Each one shows a different bit of the pattern, and keeps it when it gets pushed.
+          vSpot+=fract(float(gl_InstanceID)*vec3(.137,.271,.419))*90.;
         #endif`)
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;'+solid+tools)
       .replace('#include <color_fragment>',`#include <color_fragment>
@@ -202,7 +205,7 @@ export function stony(name:string,freq:number,stretch:number,low:number,high:num
 }
 export const soilMat=stony('crumb',2.4,1,.5,1.5,.02),stoneMat=stony('stone',2.2,1,.55,1.4,.03,{roughness:.8})
 export const twigMat=stony('twig',2.6,.9,.45,1.4,.007)
-export const stemMat=stony('stem',9,.3,.8,1.2,.004,{roughness:.6})
+export const stemMat=springy(stony('stem',9,.3,.8,1.2,.004,{roughness:.6}),.2)
 
 // Big things melt away where they'd come between the walking camera and your ant.
 export const hero={value:new T.Vector3()}
@@ -225,7 +228,9 @@ export function clearView<M extends T.Material>(m:M){
           if(vWhere.x>28.&&cameraPosition.x>28.||vWhere.z>21.&&cameraPosition.z>21.)discard;
           vec3 line=hero-cameraPosition,away=vWhere-cameraPosition;
           float k=dot(away,line)/dot(line,line);
-          if(k<1.08&&smoothstep(.4,.8,length(away-line*clamp(k,0.,1.))/girth)<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;
+          // Seen from low behind, only what's near the lens has to go. What the ant is pushing stays whole.
+          float low=1.-smoothstep(.4,.65,-line.y/length(line)),t=clamp(k,0.,1.),wide=girth*mix(1.,.4,low*t);
+          if(k<1.08&&max(smoothstep(.4,.8,length(away-line*t)/wide),low*smoothstep(.45,.85,k))<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;
         }`)
   }
   return m
