@@ -19,7 +19,7 @@ The owner: "I want to focus on the physics and graphics". This goes before every
 **The four duel physics steps are built** (checked at 7e31c53, 500 duels a line): the cap rocks, the cookie breaks, ants have three bodies and hits show their force. Seats are even, and the defender wins 57% in Sumo and 53% in Cookie Crumble. Fix these before any new mini game, one commit each:
 
 1. **Sumo: camping wins.** Walking to the middle and staying there beats the bot 55% of the time. It was 0% at 863aa6f, before the cap rocked. The middle is now the calmest place, so give a push there more effect, or make the cap tip toward whoever sits still. Under 10%.
-2. **Sumo: the bigger army wins too often.** 5 lives beat 3 in 79% (60 to 75%) and beat 2 in 90% (70 to 85%).
+2. **The bigger army wins too often in both.** 5 lives beat 3 in 79% (60 to 75%), and beat 2 in 90% in Sumo and 88% in Cookie Crumble (70 to 85%).
 3. **Cookie Crumble: nobody can beat the bot.** The same bot reacting 0.1 seconds late wins 2%, and 0% at 0.25 seconds. A person is slower than that. Get the 0.25 second bot to 15 to 35%, without letting camping, waiting or button mashing above 10%. The bot needs to misjudge, not freeze: late steps, a wrong tile, a lunge that misses.
 4. **Cookie Crumble runs long.** 39.8 seconds on average with 5 lives each. Aim for 35 or less by speeding up later rounds.
 
