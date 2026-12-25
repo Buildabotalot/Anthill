@@ -14,7 +14,7 @@ export function replay(){
       const end=id==='cookie'?100:600
       for(let k=0;k<end;k++){
         stepDuel(game,s,{})
-        if([20,32,33,39,55,80,100,160,320,471,599].includes(s.tick))frames.push(JSON.stringify(s))
+        if([20,32,33,39,55,80,100,160,320,471,599].includes(s.tick))frames.push(JSON.stringify({id,tick:s.tick,s}))
       }
     }finally{release(s)}
   }

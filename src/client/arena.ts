@@ -18,6 +18,7 @@ import { buttons, devices, aimCamera } from './input.ts'
 const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import:'default',eager:true})
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
+  side?:boolean
   fixed?:boolean
   flick?:boolean
   backdropZ?:number
@@ -108,9 +109,11 @@ function create(spec:Visuals) {
       if((!p.lives||p.respawn)&&!p.landed&&!(p.offAt!==undefined&&p.stun))continue
       const fall=p.falling||!!p.landed
       const height=p.height
-      const k=size(s,p)
+      const k=size(s,p)*(spec.side?1.5:1)
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
-      if(!fall&&!p.edge){
+      if(spec.side){
+        moving.add(ring,color(p.id),p.x,p.height+.68,p.y-1,1.45,1,1.45,Math.PI/2)
+      }else if(!fall&&!p.edge){
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
@@ -184,6 +187,7 @@ function create(spec:Visuals) {
     const angle=!spec.fixed&&local.length===1?Math.atan2(...local[0].start):0
     const distance=spec.distance*Math.max(1,1.5/camera.aspect)
     camera.position.set(Math.sin(angle)*distance*.7,distance*.72,Math.cos(angle)*distance*.7)
+    if(spec.side)camera.position.set(0,spec.at+3,distance)
     look.set(0,spec.at,0)
     // The sun turns with the view, so it always comes over the grass and every duel is lit alike.
     if(backdrop.rotation.y!==angle){

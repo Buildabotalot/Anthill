@@ -26,8 +26,12 @@ try{
   const expected=replay()
   assert.equal(actual.length,expected.length)
   expected.forEach((frame,i)=>{
-    const {tick,tiles,discs,prizes}=JSON.parse(frame)
-    assert.ok(actual[i]===frame,`${tiles.length?'Cookie':discs?'Cap Toss':prizes?'Three Tunnels':'Sumo'} differs at tick ${tick}`)
+    const {id,tick}=JSON.parse(frame)
+    if(actual[i]!==frame){
+      const at=[...frame].findIndex((c,j)=>c!==actual[i][j])
+      console.error('Snapshot',i,frame.slice(at-50,at+55),actual[i].slice(at-50,at+55))
+    }
+    assert.ok(actual[i]===frame,`${id} differs at tick ${tick}`)
   })
   console.log(`Node and Chromium agree on all ${actual.length} duel snapshots`)
 }finally{await browser.close()}

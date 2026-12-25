@@ -1,6 +1,7 @@
 // A knocked-out ant stays on the field through the reaction. Only the
 // contestants still in play take input or block a second hit.
 import { alive, type Ant, type Arena } from '../mini.ts'
+import { cos,sin } from '../trig.ts'
 import { finishRound } from './rounds.ts'
 export function impact(s:Arena,p:Ant,x:number,y:number,strength=1){
   const d=Math.hypot(x,y)||1
@@ -28,8 +29,8 @@ export function reactions(s:Arena){
     p.height=Math.max(0,p.height+p.vh/60)
     p.vh-=.9
     const angle=(18-p.stun)*.069
-    const t=Math.sin(angle)/Math.max(.001,Math.hypot(p.vx,p.vy))
-    p.tilt={x:p.vy*t,y:0,z:-p.vx*t,w:Math.cos(angle)}
+    const t=sin(angle)/Math.max(.001,Math.hypot(p.vx,p.vy))
+    p.tilt={x:p.vy*t,y:0,z:-p.vx*t,w:cos(angle)}
   }
 }
 export const decided=(s:Arena)=>s.ants.filter(p=>p.lives>0).length<=1&&!s.ants.some(p=>p.offAt!==undefined&&p.stun>1)
