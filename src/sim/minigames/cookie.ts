@@ -119,14 +119,18 @@ export const cookie: MiniGame<Arena> = {
     const p = s.ants.find(a => a.id === id)!
     if (!alive(p)||s.round!.rest) return idle
     const time=s.tick-s.round!.began,safe=opening(s.round!.n)
-    // Bots drift off for a moment now and then, wild ants more often, so a person can beat them.
-    if(noise(s,p,50,41)<(p.id==='wild'?.35:.18))return idle
+    // A 50-tick pause outlasts a cracking tile. Once the floor starts breaking,
+    // colony ants check their footing every fifth of a second. Wild ants still hesitate.
+    const wild=p.id==='wild',alert=!wild&&time>=safe
+    if(noise(s,p,alert?12:50,41)<(alert?.022:wild?.35:.18))return idle
     const {q,r} = cell(p.x,p.y)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
     const distance=rival?Math.hypot(p.x-rival.x,p.y-rival.y):Infinity
     const closing=rival&&((p.x-rival.x)*rival.vx+(p.y-rival.y)*rival.vy)>distance*2
     const patient=rival&&Math.hypot(rival.vx,rival.vy)<2.4
+    // Hold the center while a distant rival camps near the rim.
+    if(time>30&&time<safe&&patient&&distance>2.6)return stick(-p.x,-p.y)
     const conserve=rival&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
     if(time>=safe&&(conserve||!rival||patient)){
       // Save fresh hexes and keep an escape route.

@@ -256,3 +256,21 @@ test('Sumo bots press for a late hit when the defender would win on time',()=>{
     assert.deepEqual(tied,tick===1500?behind:neutral)
   }
 })
+
+test('a colony bot rechecks a cracking tile before it falls',()=>{
+  const g=games.cookie
+  for(let seed=1;seed<=100;seed++){
+    const s=g.init(entrants.slice(0,2),seed),p=s.ants[0]
+    s.tick=220
+    Object.assign(p,{x:0,y:0,height:0})
+    const tile=under(s,0,0,0)!
+    tile.breaks=s.tick+16
+    let escaped=false
+    while(s.tick<tile.breaks){
+      const v=g.bot(s,p.id)
+      if(Math.hypot(v.x,v.y)>.5){escaped=true;break}
+      s.tick++
+    }
+    assert.ok(escaped,'did not try to leave the tile for seed '+seed)
+  }
+})

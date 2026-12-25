@@ -1,23 +1,20 @@
-/* Leave the centre of the arena free for the fighters and invitations to join. */
-body[data-screen=pile] .armies {
+/* The two champions face each other at the edges. Reinforcements fill the space between them. */
+.armies {
   display: grid;
-  grid-template-columns: 1fr 1.5fr 1fr;
-  grid-template-rows: 1fr;
-  gap: 0 1em;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  align-items: end;
+  gap: 1em;
   margin-inline: calc(3 * var(--s));
 }
-.armies .army { min-width: 0; align-self: start; line-height: 1.18; }
-.armies .army:first-child { grid-area: 1 / 1 / span 12; text-align: left; }
-.armies .army:nth-child(2) { grid-area: 1 / -2 / span 12; text-align: right; }
-.armies > button { grid-column: 2; justify-self: center; font-size: 1.35em; }
-.armies .army > button { justify-self: start; }
-.armies .army:nth-child(2) > button { justify-self: end; }
-.armies .army b { font-size: min(2.15em, 4.7vh); overflow-wrap: anywhere; }
-.armies .army strong { grid-row: 1; font-size: min(4.9em, 10.5vh); letter-spacing: -.035em; }
-.armies .army > span:has(strong) { display: contents; }
-body[data-screen=pile] .armies:has(.army:nth-child(4)) { grid-template-columns: repeat(4,minmax(0,1fr)); }
-.armies .army:nth-child(n+3):last-child { grid-row: 1 / span 12; }
-.armies:has(.army:nth-child(4)) .army:nth-child(3) { grid-area: 1 / 2 / span 12; }
-.armies .army:nth-child(4) { grid-column: 3; }
-.armies:has(.army:nth-child(3)) .army strong { font-size: min(4.45vw, 9.5vh); }
-.armies:has(.army:nth-child(3)) .army b { font-size: min(2.25vw, 4.7vh); }
+.army { grid-row: 2; display: grid; justify-items: center; gap: .25em; line-height: 1.1; }
+.army:first-child { grid-column: 1; justify-items: start; text-align: left; }
+.army:nth-child(2) { grid-column: -2; justify-items: end; text-align: right; }
+.army strong { font-size: min(5.6em, 10.5vh); letter-spacing: -.035em; line-height: 1; }
+.army b { font-size: 1.9em; overflow-wrap: anywhere; }
+.army span { font-size: 1.1em; color: var(--dim); }
+.powers { display: flex; justify-content: center; flex-wrap: wrap; gap: .3em 1em; margin-bottom: .65em; font-size: 1.2em; }
+.invitations { grid-area: 2 / 2; display: grid; justify-items: center; gap: .4em; font-size: 1.3em; }
+.armies:has(.army:nth-child(3)) .invitations { grid-area: 1 / 1 / auto / -1; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.8em; }
+.armies:has(.army:nth-child(4)) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.armies:has(.army:nth-child(3)) .army strong { font-size: min(4.7vw, 9.5vh); }
+.armies:has(.army:nth-child(3)) .army span { font-size: 1em; }
