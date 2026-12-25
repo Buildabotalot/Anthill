@@ -6,10 +6,12 @@ import { color, colony, lineup as speciesList, setLineup } from './art.ts'
 import { project } from './yard.ts'
 import { blendTilt } from './blend.ts'
 import { Prediction } from './prediction.ts'
+import { RoomWalk } from './roomwalk.ts'
 import { show } from './arena.ts'
-import { beginDuel, stepChoice, held, devices, inputs, walkInputs } from './input.ts'
+import { beginDuel, stepChoice, held, devices, inputs, walking, walkInputs } from './input.ts'
 import { applyWalkingButton, button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
+import { idle } from '../sim/mini.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
 export const invite=new URL(location.href).searchParams.get('room')?.toUpperCase()??''
@@ -20,6 +22,10 @@ let assignments=[0,0,0,0],rounds=8,max=4
 let applyWorld:(s:World,seats:number[])=>void
 let target:World|null=null,model:World|null=null
 const prediction=new Prediction()
+const walkers=new RoomWalk()
+// What each local ant is asked to do on foot, and presses no step has used yet.
+let orders:Record<string,WalkInput>={}
+const pressed:Record<string,{jump:boolean;dash:boolean}>={}
 let previous=0
 let occupied:string[]=[]
 const draft:string[]=[]
@@ -123,11 +129,10 @@ function connect(token=''){
         beginDuel(assignments)
         for(const id of ids)delete pending[id]
       }
+      incoming.players.forEach((p,i)=>{
+        p.ant=walkers.receive(p.id,model?.players[i].ant,p.ant,data.frame,data.ack[i]+data.used[i])
+      })
       if(model?.turn===incoming.turn&&model?.phase===incoming.phase){
-        incoming.players.forEach((p,i)=>{
-          const a=model!.players[i].ant
-          p.ant.x=a.x;p.ant.z=a.z;p.ant.y=a.y
-        })
         for(const p of incoming.battle?.arena?.ants??[]){
           const old=model.battle?.arena?.ants.find(a=>a.id===p.id)
           if(old&&p.lives===old.lives&&!p.respawn&&!old.respawn){p.x=old.x;p.y=old.y;p.height=old.height;p.tilt=old.tilt}
@@ -194,22 +199,34 @@ export function sendOrder(id:string,action:Action){
 }
 export const inRoom=()=>setup||playing
 export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
-export function networkFrame(now:number){
+// One step of everyone's walking, 60 a second.
+export function roomStep(){
+  if(!model||model.battle||model.winner)return
+  prediction.sequence++
+  walkers.tick()
+  for(const p of model.players){
+    const v=orders[p.id],press=pressed[p.id]
+    walkers.step(p.id,p.ant,v&&{...v,jump:v.jump||press?.jump,dash:v.dash||press?.dash},prediction.sequence)
+    delete pressed[p.id]
+  }
+}
+// While you're in the menu the match goes on, but the keys belong to the menu.
+export function networkFrame(now:number,menu:boolean){
   if(!model||!target)return
-  const values:Record<string,WalkInput>=model.phase==='duel'?inputs(assignments):view.walk&&!model.battle?walkInputs(assignments,localFocus(),!view.walk):{}
+  const values:Record<string,WalkInput>=model.phase==='duel'?menu?Object.fromEntries(ids.map(id=>[id,idle])):inputs(assignments):
+    walking.on?walkInputs(assignments,localFocus(),!view.walk):{}
   if(view.walk)applyWalkingButton(model,values)
   for(const id of ids){
     const v=values[id]??{x:0,y:0,a:false}
-    pending[id]={...v,a:v.a||!!pending[id]?.a}
+    const was=pending[id]
+    pending[id]={...v,a:v.a||!!was?.a,jump:!!v.jump||!!was?.jump,dash:!!v.dash||!!was?.dash}
+    if(v.jump||v.dash)pressed[id]={jump:!!v.jump||!!pressed[id]?.jump,dash:!!v.dash||!!pressed[id]?.dash}
   }
+  orders=model.phase==='duel'?{}:values
   const predicted=prediction.advance(now,values)
   if(now-previous>=1000/30-1){
     previous=now
     for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.walk&&held('Space'),sequence:prediction.sequence});delete pending[id]}
-  }
-  for(const p of model.players){
-    const a=target.players[+p.id].ant
-    for(const key of ['x','z','y'] as const)p.ant[key]+=(a[key]-p.ant[key])*.45
   }
   for(const p of model.battle?.arena?.ants??[]){
     const goal=target.battle!.arena!.ants.find(a=>a.id===p.id)!

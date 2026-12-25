@@ -112,7 +112,9 @@ export class Rooms {
     const {names,species}=this.publicSeats(r)
     const online=names.map((_,i)=>r.peers.has(r.seats[i]?.token))
     const ack=names.map((_,i)=>r.seats[i]?.sequence??0)
-    const message=JSON.stringify({names,species,online,ack,world:r.game,rounds:r.rounds,frame:r.frame})
+    // How many steps each input has been in use for.
+    const used=names.map((_,i)=>r.frame-(r.seats[i]?.frame??r.frame))
+    const message=JSON.stringify({names,species,online,ack,used,world:r.game,rounds:r.rounds,frame:r.frame})
     for(const p of r.peers.values())p.send(message)
   }
   step(){

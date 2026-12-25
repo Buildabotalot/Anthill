@@ -3,7 +3,7 @@ import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker
 import { ground } from '../sim/walk.ts'
 import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
-import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendOrder } from './online.ts'
+import { enterRoom, invite, inRoom, networkFrame, roomCommand, roomStep, localFocus, sendOrder } from './online.ts'
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
@@ -289,9 +289,15 @@ function frame(time:number){
   walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to||view.gather)
   nav(time)
   mouse()
+  if(inRoom())networkFrame(time,paused)
   while(bank>=1){
     bank--
-    if(!inRoom())remember(world,practice?.s)
+    // Room duels smooth themselves.
+    if(inRoom()){
+      if(world)remember({...world,battle:null})
+      roomStep();continue
+    }
+    remember(world,practice?.s)
     if(paused||lesson>=0)continue
     if(practice){
       const game=games[practice.id]
@@ -300,8 +306,7 @@ function frame(time:number){
       }
       else if(!game.over(practice.s))stepDuel(game,practice.s,inputs(seats))
       else if(!--practice.ending)home()
-    }else if(inRoom()){continue}
-    else if(world===preview){
+    }else if(world===preview){
       update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=turnTicks
     }else if(world){
       const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active,!view.walk):{}
@@ -314,7 +319,6 @@ function frame(time:number){
       if(briefing&&world.phase==='duel')beginDuel(seats)
     }
   }
-  if(inRoom())networkFrame(time)
   if(lesson>=0&&world&&!world.battle&&!world.winner){tour(world,time);requestAnimationFrame(frame);return}
   lesson=-1
   if(!paused&&world&&world!==preview&&seats[+world.active]){
