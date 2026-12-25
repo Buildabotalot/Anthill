@@ -1,5 +1,7 @@
 // Shared camera, ant renderer and HUD for all duel arenas.
 import './faceoff.css'
+import { trackCap } from './duelPointer.ts'
+import { duelResult } from './duelResult.ts'
 import { categoryControls } from './categories.ts'
 import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
@@ -213,11 +215,15 @@ export function prepare(id:GameId) {
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
   const view=cache[id]
   if(!view){prepare(id);return}
-  const winner=ended?games[id].result(s).ranking[0]:''
   view.render(s,seats)
+  const local=s.ants.filter(p=>seats[+p.id]).sort((a,b)=>+a.id- +b.id)
+  const steering=id==='sumo'&&local.length>0
+  const active=steering&&overlay&&!intro&&!ended&&!s.round?.rest&&!s.round?.ready
+  trackCap(camera,active?local[0]:undefined,s.rock)
   if(!overlay)return
   const game=games[id], verb=view.spec.verb
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
+  const result=ended?duelResult(s,game.result(s).ranking,label):undefined
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
     ${s.scores ? '<div class="big">'+(id==='toss'?Math.round(s.scores[p.id]):Number(s.scores[p.id].toFixed(2)))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
@@ -225,9 +231,10 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
-  const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
-  show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
-    intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
+  const mouse=steering?(local.length>1?label(local[0].id)+' · ':'')+'Mouse · Hold to move · Click to dash':''
+  const hint=view.spec.hint?.(s)??[keys?keys+' '+verb:'',mouse].filter(Boolean).join(' ')
+  show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`:
+    intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b>${Math.ceil(intro/60)}</b></div>`:
     view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }

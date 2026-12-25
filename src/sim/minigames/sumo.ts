@@ -39,7 +39,7 @@ export const sumo: MiniGame<Arena> = {
         winner=last[0];winner.lives++;winner.deadAt=0
       }
     }
-    finishRound(s,winner)
+    finishRound(s,winner,winner?22:60)
   },
   over:matchOver, result,
   bot(s, id) {

@@ -39,7 +39,12 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Walk | WASD or arrows, mouse or Q and E to look, F to jump, left Shift to dash, Y to look from above | Left stick, right stick to look, B to jump, X to dash, right stick click to look from above |
 | Choose ants on your own spot | Space or Enter, then left and right | A, then left and right |
 
-In **Three Tunnels**, hold left, up or right at zero. Only ants that pick
+In **Bottle Cap Sumo**, the first local player can hold the mouse button
+to run toward the pointer, drag to steer and click to dash. If the last
+ants fall together, the round repeats and everyone keeps their lives.
+
+In **Three Tunnels**, each pick lasts four seconds. Hold left, up or
+right when the timer hits zero. Only ants that pick
 a tunnel alone score its crumbs. In **Cap Toss**, aim left or right and hold
 the button to move the landing marker. Release to throw. The first local
 player can also drag down and release, pulling away from the target.
@@ -86,7 +91,7 @@ the turn. Other colonies can join a contested spot for six seconds.
   `npm run smoke` saves screenshots to `test-results/`.
 - `npm run walk` checks the free run and all 30 turntable combinations.
 - `node tests/practice.ts` checks two keyboards, gamepad input and mouse
-  throws in the new arenas. `node tests/score-audit.ts` reports wins,
+  steering, dashes and throws in the arenas. `node tests/score-audit.ts` reports wins,
   score ties and comebacks over 1,000 matches per game.
 - `node tests/enter.ts` plays a turn with Enter alone and starts a practice duel.
 - `node tests/playthrough.ts` advances three quick games in Chromium with

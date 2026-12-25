@@ -1,4 +1,5 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
+import { readPointer, resetPointer } from './duelPointer.ts'
 import { readFlick, resetFlick } from './flick.ts'
 import { stick, type Input } from '../sim/mini.ts'
 import { facing, heading, steer, toggleView, turnView, view3 } from './follow.ts'
@@ -9,6 +10,7 @@ const taps = new Set<string>()
 const blocked=new Set<number>()
 // An intro press must be released before it can count as a new action.
 export function beginDuel(seats:number[]){
+  resetPointer()
   resetFlick()
   blocked.clear()
   taps.clear()
@@ -65,6 +67,11 @@ export function inputs(seats:number[]){
     const flick=readFlick()
     const first=seats.findIndex(Boolean)
     if(flick&&first>=0)values[first]=flick
+  }
+  const pointer=readPointer()
+  if(pointer&&values[pointer.id]){
+    const v=values[pointer.id]
+    values[pointer.id]=stick(pointer.input.x,pointer.input.y,pointer.input.a||v.a)
   }
   return values
 }
