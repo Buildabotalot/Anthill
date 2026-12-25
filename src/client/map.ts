@@ -212,7 +212,7 @@ function buildLine(s:World):Prompt{
   const keys:Key[]=[['← →','Compare']]
   if(purchase.to)keys.push(['↑ ↓','Pick a spot'])
   keys.push(['Enter','Buy'],endStep(s))
-  return {say:'<span class="builds">'+words+'</span>',why:explain(s,purchase)+missing,keys}
+  return {say:'<span class="builds">'+words+'</span>',why:explain(s,purchase,view.walk)+missing,keys}
 }
 function buildPreview(s:World){
   if(!purchase?.to||s.phase!=='build'||view.build||view.confirm)return ''
@@ -223,7 +223,8 @@ function buildPreview(s:World){
 function prompt(s:World,mine:boolean):Prompt{
   if(!mine){
     const r=s.steps&&s.last?.id===s.active?s.last:null
-    return {say:r?name(r.id)+' took the '+spotName(r.to)+' and lost '+(r.lost||'none'):name(s.active)+' is planning',why:'',keys:[['Hold Space','Go faster']]}
+    return {say:r?name(r.id)+' took the '+spotName(r.to)+' and lost '+(r.lost||'none'):name(s.active)+' is planning',
+      why:'',keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
   }
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
@@ -256,6 +257,10 @@ function prompt(s:World,mine:boolean):Prompt{
 function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
   const done=endStep(s)
+  if(attack&&active(s).reserve.length)return {
+    say:'Attack any foot with your '+active(s).reserve.length+' exiles',
+    why:'Win the fight to get a spot back.',
+    keys:[['← →','Pick a target'],['Enter','Send '+ants(t.amount)],done]}
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
   if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick another target, or move ants to guard your spots.',
@@ -280,6 +285,11 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
   const end=endStep(s)
   if(s.phase==='build')return here?{...p,say:'Build here?',keys:[...act('Build'),end]}:{...p,say:'Walk to a glowing spot to build',keys:[...keys,end]}
   const attack=s.phase==='march',home=s.posts[at]?.owner===s.active
+  if(attack&&active(s).reserve.length){
+    const n=active(s).reserve.length
+    return here?{say:'Attack with your '+n+' exiles?',why:odds(s,'exile',at,n),keys:[...act('Attack'),end]}:
+      {say:'Lead your '+n+' exiles to any glowing foot',why:'Win the fight to get a spot back.',keys:[...keys,end]}
+  }
   if(view.gather){
     const {count}=view.gather,stay=s.posts[at].troops.length-count
     return {say:'Bring <i class="n">'+count+'</i> '+(count===1?'ant':'ants')+' with you?',why:(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
@@ -337,7 +347,7 @@ function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
   const device=seats[+s.active],pad=device>2,choosing=!view.walk||!!view.confirm||s.phase==='build'&&!view.build
   const keys=[...p.keys,...(view.confirm||view.to?[]:[...(view.walk?footKeys():[['Scroll',isHome()?'Zoom in':'Zoom','zoom'] as Key]),otherView()])].map(([key,does,cmd])=>{
     // Two people on one keyboard have half of it each.
-    const own=does==='Walk'&&device===1&&seats.includes(2)?'WASD':pad?padKeys[key]??key:key
+    const own=does==='Walk'&&device===2&&seats.includes(1)?'Arrows':pad?padKeys[key]??key:key
     const text='<b>'+own+'</b> '+does
     // Arrows can reach the way out of a step. On foot, Enter uses the spot, so nothing here is ever picked.
     return cmd&&choosing&&/^(next|pass|confirm|keep|go)$/.test(cmd)?button(cmd,text):'<span'+(cmd?' data-cmd="'+cmd+'"':'')+'>'+text+'</span>'
@@ -442,7 +452,7 @@ function spotLabel(id:string,n:number){
 }
 // Behind your ant you can't see everything, so an arrow at the edge says which way to turn for the nearest spot.
 function wayTo(id:string,a:World['players'][number]['ant']){
-  if(!id||!view3.behind)return ''
+  if(!id||!view3.behind||standing(a)===id)return ''
   const x=spots[id].x-a.x/6,z=spots[id].z-a.z/6,off=Math.atan2(-x,-z)-view3.yaw,turn=Math.atan2(Math.sin(off),Math.cos(off))
   return '<div class="way '+(turn>0?'left':'right')+'" data-turn="'+turn.toFixed(2)+'" data-far="'+Math.hypot(x,z).toFixed(1)+'"'+(Math.abs(turn)<.62?' hidden':'')+'>'+(turn>0?'‹':'›')+'</div>'
 }
@@ -538,7 +548,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
-      ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
+      ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to title','primary')}</section>`)
     return
   }
   if(announcing&&!walking){
@@ -585,7 +595,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
     Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?7.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
   const pointed=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)??'',region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
-  const about=row.hand.ant||comparing?'':pointed&&!choices.includes(pointed)&&!(s.phase==='harvest'&&s.posts[pointed].owner===s.active)?describe(s,pointed):region?describeHill(region):''
+  // A legal drop target still has details. Keep resource choices and confirmations visible.
+  const details=mine&&s.phase==='harvest'?!row.gifts().length:!choices.includes(pointed)
+  const about=row.hand.ant||comparing||view.confirm?'':pointed&&details?describe(s,pointed):region?describeHill(region):''
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
@@ -602,6 +614,7 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   if(key==='see'){slideTo(i);return}
   if(key==='zoom'){flyIn(s);return}
   if(key==='keep'){view.confirm='';return}
+  if(key==='cancel'&&view.gather){countAnts(s,0,send);return}
   if(key==='use'){useSpot(s,send);return}
   if(key==='all'){pouring=true;repeat=0;return}
   if(key==='undo'){row.takeBack();return}

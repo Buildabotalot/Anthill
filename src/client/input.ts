@@ -32,22 +32,23 @@ addEventListener('keyup',e=>{
   if(e.code==='Enter')blocked.delete(2)
 })
 addEventListener('blur',letGo)
-export function device(which:number):Input {
+export function device(which:number,dpad=true):Input {
   if(which<3) {
     const [l,r,u,d,a]=which===1?['KeyA','KeyD','KeyW','KeyS','Space']:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter']
     const hit=taps.delete(a)
     return stick(+keys.has(r)-+keys.has(l),+keys.has(d)-+keys.has(u),hit||keys.has(a))
   }
   const pad=navigator.getGamepads?.()[which-3]
-  const down=(n:number)=>Number(!!pad?.buttons[n]?.pressed)
+  const down=(n:number)=>Number(dpad&&!!pad?.buttons[n]?.pressed)
   const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.2?pad!.axes[n]:0
   return stick(axis(0)+down(15)-down(14),axis(1)+down(13)-down(12),!!down(0))
 }
 // With one person on the keyboard, the arrows and WASD are both theirs.
 const alone=(seats:number[])=>seats.filter(d=>d===1||d===2).length===1
 function push(d:number,seats:number[],arrows=true):Input {
-  const v=device(d)
-  if(d>2||!alone(seats))return v
+  const v=device(d,arrows)
+  if(d>2)return v
+  if(!alone(seats))return d===2&&!arrows?stick(0,0,v.a):v
   const letters=d===1?v:device(1),others=d===1?device(2):v
   return stick(letters.x+(arrows?others.x:0),letters.y+(arrows?others.y:0),v.a)
 }
@@ -75,6 +76,8 @@ export function walkingDevice(){
 // While you walk, the mouse turns the view, and so do Q and E. Without them it comes round behind you by itself. The arrows and WASD both walk,
 // unless there's something on screen for the arrows to choose. Y switches to looking from above.
 export const walking={on:false,choosing:false}
+// B used for Back must be released before it can start a jump.
+const backHeld=new Set<number>()
 let clicked=false
 export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
@@ -92,7 +95,7 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
     }
     const v=push(d,seats,!walking.choosing),go=overhead?v:String(i)===follow?heading(v.x,v.y,!pad):facing(v.x,v.y)
     out[i]={x:go.x,y:go.y,a:v.a,
-      jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
+      jump:!(pad&&backHeld.has(pad.index))&&key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
   return out
 }
@@ -256,10 +259,14 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     for(const pad of navigator.getGamepads?.()??[]){
       if(!pad)continue
       const v=device(pad.index+3)
+      if(!pad.buttons[1]?.pressed)backHeld.delete(pad.index)
       if(pad.buttons[5]?.pressed)dir='next'
       else if(pad.buttons[3]?.pressed)dir='view'
       else if(pad.buttons[9]?.pressed)dir='pause'
-      else if(pad.buttons[1]?.pressed&&document.body.dataset.screen!=='walk')dir='back'
+      else if(pad.buttons[1]?.pressed&&(document.body.dataset.screen!=='walk'||document.querySelector('.cue [data-cmd=cancel]'))){
+        backHeld.add(pad.index)
+        dir='back'
+      }
       else if(v.a)dir=document.body.dataset.screen==='walk'?'action':'enter'
       else if(document.body.dataset.screen==='walk'&&!pad.buttons.slice(12,16).some(b=>b.pressed))continue
       else if(Math.max(Math.abs(v.x),Math.abs(v.y))>.55)

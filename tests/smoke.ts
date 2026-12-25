@@ -81,9 +81,14 @@ try {
   assert.equal(lines.length,4)
   assert.ok(lines.every((y,i)=>y>500&&(!i||y>lines[i-1])))
   await shot('yard')
+  await page.locator('.post.valid:has(em)').hover()
+  await cue.locator('p').filter({hasText:/crown.*Makes 1 new ant/}).waitFor({timeout:3000})
+  await page.mouse.move(1,1)
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=walk]')
   await shot('orders-walk')
+  assert.match(await cue.locator('h2').innerText(),/here\?/)
+  assert.equal(await page.locator('.way').count(),0,'No turn arrow when standing on the suggested spot')
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=yard]')
   await page.keyboard.press('z')
@@ -104,6 +109,23 @@ try {
   await click('next')
   await page.waitForSelector('body[data-screen=walk] .cue')
   await shot('attack-walk')
+  // Both ways of choosing Back must return the followers, just like Escape.
+  for(const control of ['click','pad']){
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.cue [data-cmd=cancel]',{timeout:3000})
+    assert.doesNotMatch(await page.locator('.party').innerText(),/\b0 following/)
+    if(control==='click')await click('cancel')
+    else await page.evaluate(async()=>{
+      const buttons=Array.from({length:16},(_,i)=>({pressed:i===1}))
+      Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[{index:0,axes:[0,0],buttons}]})
+      await new Promise(requestAnimationFrame)
+      buttons[1].pressed=false
+      await new Promise(requestAnimationFrame)
+      Reflect.deleteProperty(navigator,'getGamepads')
+    })
+    await page.waitForSelector('.party:has-text("0 following")',{timeout:3000})
+    assert.equal(await page.locator('.cue [data-cmd=cancel]').count(),0)
+  }
   await page.keyboard.press('v')
   await phase('1/march')
   await page.waitForSelector('.route .path')

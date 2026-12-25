@@ -67,6 +67,9 @@ try{
   for(const button of await a.locator('[data-cmd^=category-]:not([data-cmd=category-shoot])').all())await button.click()
   await click(a,'launch')
   await Promise.all([screen(a,'yard'),screen(b,'yard')])
+  const watching=b.locator('.cue')
+  assert.match(await watching.innerText(),/Oak is planning/)
+  assert.doesNotMatch(await watching.innerText(),/Go faster/)
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
   const enemy='spot-'+across+'2'
@@ -137,6 +140,9 @@ try{
     assert.ok(s.winner)
     fast=false;hub.publish(r)
     await Promise.all([screen(a,'finished'),screen(b,'finished')])
+    assert.equal(await a.locator('[data-cmd=home]').innerText(),'Back to title')
+    await click(a,'home')
+    await screen(a,'menu')
     console.log('Full room match finished on turn',s.turn,'with scripted orders after reconnect')
   }
   assert.deepEqual(errors,[])

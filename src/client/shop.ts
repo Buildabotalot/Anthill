@@ -1,5 +1,7 @@
 // Only show purchases that can be made now, with a legal destination and the actual cost.
 import { affordable, builds, cost, kindIds, resourceName, targets, unlocked } from '../sim/content.ts'
+import { hills, spots } from '../sim/board.ts'
+import { standing } from '../sim/walk.ts'
 import { active, type Action, type World } from '../sim/world.ts'
 
 type Buy=Extract<Action,{type:'buy'}>
@@ -42,12 +44,20 @@ export function shop(s:World){
   }
   return {offers,missing}
 }
-export function explain(s:World,buy:Buy){
+// In the walking view the preview marker can be behind you.
+function location(s:World,id:string){
+  if(standing(active(s).ant)===id)return 'here'
+  const p=spots[id],hill=hills[p.hill]
+  const side=(p.z<hill.z?'north':p.z>hill.z?'south':'')+(p.x<hill.x?'west':p.x>hill.x?'east':'')
+  return [hill.name,side,p.level].filter(Boolean).join(' ')
+}
+export function explain(s:World,buy:Buy,onFoot=false){
   const {stock}=active(s),id=buy.build as Build
   const name=builds.find(b=>b.id===id)!.name
   const price=[...new Set(cost(id,buy.kind))].map(k=>{
     const n=cost(id,buy.kind).filter(item=>item===k).length
     return n+' of your '+stock[k]+' '+resource(k,stock[k])
   })
-  return name+': '+effect[id]+'. Costs '+price.join(' and ')+'.'
+  const target=onFoot&&buy.to?' ('+[buy.from,buy.to].filter(Boolean).map(i=>location(s,i)).join(' → ')+')':''
+  return name+target+': '+effect[id]+'. Costs '+price.join(' and ')+'.'
 }
