@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { chromium } from 'playwright'
 const outDir='test-results/layout'
 await build({logLevel:'error',build:{outDir,emptyOutDir:true}})

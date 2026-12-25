@@ -2,7 +2,7 @@
 // The separate WebGL smoke test checks the pixels. Here we advance frames by hand.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 
 const outDir='test-results/playthrough'
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{

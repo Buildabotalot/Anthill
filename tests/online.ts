@@ -1,5 +1,5 @@
 import { chromium, type Page } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { Rooms, peer } from '../src/server/rooms.ts'
 import { decision } from '../src/sim/bots.ts'
 import assert from 'node:assert/strict'

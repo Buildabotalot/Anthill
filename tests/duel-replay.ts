@@ -1,7 +1,7 @@
 // node tests/duel-replay.ts — check actual server and browser snapshots, including chunk poses.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { replay } from './duel-frames.ts'
 
 const dir='test-results/replay'

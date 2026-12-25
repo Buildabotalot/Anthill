@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { species, speciesKeys } from '../src/sim/species.ts'
 import { kinds } from '../src/sim/content.ts'
 

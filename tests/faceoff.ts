@@ -1,6 +1,6 @@
 // Freeze the pile-on timer so all army layouts can be checked at each viewport.
 import assert from 'node:assert/strict'
-import {build} from 'vite'
+import {build} from './browser-build.ts'
 import {chromium} from 'playwright'
 const outDir='test-results/battle-check'
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
