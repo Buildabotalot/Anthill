@@ -79,7 +79,7 @@ try{
       document.querySelector<HTMLButtonElement>('[data-cmd^=rounds-]')!.click()
       document.querySelector<HTMLButtonElement>('[data-cmd=start]')!.click()
       const actions:string[]=[]
-      let reported=false
+      let reported=false,checkedMove=false
       const turns=new Set<number>()
       let previous='',idle=0,duels=0,last=''
       for(let i=0;i<8000;i++){
@@ -87,7 +87,10 @@ try{
         if(i%15===0)await new Promise(r=>setTimeout(r,0))
         const state=window.matchStatus()!
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
-        if(screen()==='finished')return {turns:turns.size,duels,actions,reported}
+        if(screen()==='finished'){
+          if(plan==='walking'&&!checkedMove)throw Error('No Move pickup checked')
+          return {turns:turns.size,duels,actions,reported}
+        }
         if(screen()==='duel'&&last!=='duel')duels++
         last=screen()!
         if(state.intro||!['walk','yard'].includes(last))continue
@@ -157,6 +160,17 @@ try{
         const forward=document.querySelectorAll('button[data-cmd=next],button[data-cmd=pass],button[data-cmd=confirm]')
         if(forward.length>1)throw Error('Competing end-step actions')
         if(plan==='walking'){
+          if(state.phase==='regroup'&&!checkedMove){
+            const cue=()=>document.querySelector('.cue h2')?.textContent??''
+            if(cue().startsWith('Running'))continue
+            if(cue().startsWith('Choose who')){
+              press('Enter');window.advanceFrame()
+              if(!cue().startsWith('Bring'))throw Error('Expected to choose a group')
+              press('Enter');window.advanceFrame()
+              if(!cue().startsWith('Lead your'))throw Error('Offered to drop ants at the pickup spot')
+              checkedMove=true
+            }
+          }
           const confirm=!!document.querySelector('[data-cmd=confirm]')
           if(confirm&&!document.querySelector('[data-cmd=confirm].picked'))throw Error('Enter would cancel the step')
           press(confirm||state.phase==='harvest'&&!idle?'Enter':'KeyN')

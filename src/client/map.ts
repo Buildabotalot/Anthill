@@ -258,7 +258,11 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
     const p=s.posts[at],n=p.troops.length
     return {say:'Attack '+(p.owner?name(p.owner)+'’s '+ants(n):n+' wild '+(n===1?'ant':'ants'))+'?',why:'Mini game. '+odds(s,a.from,at,a.count)+'.',keys:[...act('Attack'),end]}
   }
-  if(!attack&&here)return {say:'Leave your '+ants(a.count)+' here?',why:p.why,keys:[...act('Leave them'),end]}
+  if(!attack&&here){
+    const count=Math.min(a.count,cap-s.posts[at].troops.length)
+    return {say:'Leave your '+ants(count)+' here?',why:p.why,keys:[...act('Leave them'),end]}
+  }
+  if(at===a.from)return {say:'Lead your '+ants(a.count)+' to a glowing spot',why:'Follow the scent trail to another spot.',keys:[...act('Change count'),end]}
   return {say:'Lead your '+ants(a.count)+' to a glowing spot',why:attack?'That’s where you attack.':'That’s where they stay.',keys:[...keys,end]}
 }
 let skipped:World|null=null,skippedAt=-1
@@ -497,7 +501,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const a=s.players[+follow].ant,at=standing(a)
     const close=exploring?'':ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9)
       .map(i=>i===at&&s.posts[i].owner===follow?'':spotLabel(i,row.count(s,i)-(i===a.from?a.count:0))).join('')
-    const order=exploring?undefined:walkPrompt(s,mine,a,at,choices)
+    const order=exploring?undefined:walkPrompt(s,mine,a,at,glowing)
     if(order&&report&&!view.confirm&&!view.gather){
       order.say=report
       order.why=s.phase==='march'?'Attack again, or press N to move on.':'Guard the spots a rival can reach.'
