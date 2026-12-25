@@ -6,6 +6,8 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **New scenery is in main.** `scenery.ts`, `terrain.ts` and `light.ts` draw the yard now, and `yard.ts` calls them. Keep `warmUp`, which stops the first view change from freezing. Still too plain next to it: the flat-sided yellow crumbs, the thick rings around spots, and the cube confetti in duels.
 
+**The camera is locked now, and it has to stay that way.** The owner: "moving around makes me nauseous". Walking keeps one angle and slides along with the ant, and duels hold one still view of the whole arena (SPEC, Views). Nothing may turn, chase, tilt or zoom the view by itself, new mini games included. With one person on the keyboard, the arrows and WASD both move, in duels too.
+
 **Codex: the bird's-eye zoom is taken.** The owner wants to zoom all the way in (SPEC, Views). One of Claude's agents is building it on the branch `zoom`, so leave `yard.ts`, `light.ts`, `horizon.ts`, the hills and the scroll wheel alone until it's merged.
 
 ## 1. Make a turn obvious (owner's third playtest)

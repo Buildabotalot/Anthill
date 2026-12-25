@@ -1,6 +1,6 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
 import { stick, type Input } from '../sim/mini.ts'
-import { lookAhead, steer, view3 } from './follow.ts'
+import { steer, toggleLock, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
@@ -17,6 +17,7 @@ addEventListener('keydown', e => {
   if(e.code==='Space' || e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
   if(!e.repeat)taps.add(e.code)
+  if(e.code==='KeyY'&&!e.repeat&&walking.on)toggleLock()
 })
 addEventListener('keyup',e=>{
   keys.delete(e.code)
@@ -35,12 +36,20 @@ export function device(which:number):Input {
   const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.2?pad!.axes[n]:0
   return stick(axis(0)+down(15)-down(14),axis(1)+down(13)-down(12),!!down(0))
 }
+// With one person on the keyboard, the arrows and WASD are both theirs.
+const alone=(seats:number[])=>seats.filter(d=>d===1||d===2).length===1
+function push(d:number,seats:number[],arrows=true):Input {
+  const v=device(d)
+  if(d>2||!alone(seats))return v
+  const letters=d===1?v:device(1),others=d===1?device(2):v
+  return stick(letters.x+(arrows?others.x:0),letters.y+(arrows?others.y:0),v.a)
+}
 let angle=0
 export function aimCamera(value:number){angle=value}
 export function inputs(seats:number[]){
   const values:Record<string,Input>={}
   seats.forEach((d,i)=>{if(d){
-    const {x,y,a}=device(d)
+    const {x,y,a}=push(d,seats)
     if(!a)blocked.delete(d)
     values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a&&!blocked.has(d))
   }})
@@ -51,28 +60,27 @@ export function walkingDevice(){
   const pad=navigator.getGamepads?.().find(p=>p&&(p.axes.some(v=>Math.abs(v)>.18)||p.buttons.some(b=>b.pressed)))
   return pad?pad.index+3:1
 }
-// While you walk, WASD only walks. The arrows look around unless there's something on screen to choose.
+// While you walk, the arrows and WASD both walk, unless there's something on screen for the arrows to choose.
+// Y unlocks the camera. Then the arrows slide the view and WASD still walks.
 export const walking={on:false,choosing:false}
-let recentering=false
+let clicked=false
 export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
   steer(0,0)
+  const arrow=(name:string)=>Number(alone(seats)&&!walking.choosing&&keys.has('Arrow'+name))
   seats.forEach((d,i)=>{
     if(!d)return
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
     const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:taps.delete(code)||keys.has(code)
     if(!overhead&&String(i)===follow){
       const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.18?pad!.axes[n]:0
-      const arrow=(name:string,letter:string)=>Number(!pad&&!walking.choosing&&keys.has(d===2?'Key'+letter:'Arrow'+name))
-      const turn=axis(2)+arrow('Right','D')-arrow('Left','A')+Number(keys.has('KeyE'))-Number(keys.has('KeyQ'))
-      steer(-turn,arrow('Up','W')-arrow('Down','S')-axis(3))
-      const press=key('KeyC',11)
-      if(press&&!recentering)lookAhead()
-      recentering=press
+      steer(axis(2)+arrow('Right')-arrow('Left'),axis(3)+arrow('Down')-arrow('Up'))
+      const press=!!pad?.buttons[11]?.pressed
+      if(press&&!clicked)toggleLock()
+      clicked=press
     }
-    const v=device(d)
-    const heading=overhead?0:view3.yaw
-    out[i]={x:v.x*Math.cos(heading)+v.y*Math.sin(heading),y:v.y*Math.cos(heading)-v.x*Math.sin(heading),a:v.a,
+    const v=push(d,seats,!walking.choosing&&(overhead||view3.locked))
+    out[i]={x:v.x,y:v.y,a:v.a,
       jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
   return out

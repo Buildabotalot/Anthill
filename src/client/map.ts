@@ -1,4 +1,5 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
 import { decision } from '../sim/bots.ts'
@@ -196,7 +197,7 @@ function prompt(s:World,mine:boolean):Prompt{
 }
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
 function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:string,legal:string[]):Prompt{
-  const p=prompt(s,mine),keys:Key[]=[['WASD','Walk'],['Arrows','Look'],['C','Look ahead']],here=legal.includes(at)
+  const p=prompt(s,mine),keys:Key[]=[[view3.locked?'Arrows':'WASD','Walk']],here=legal.includes(at)
   const act=(does:string):Key[]=>[['Enter',does,'use'],...keys]
   if(!mine)return {...p,keys}
   if(view.confirm||view.to||s.phase==='build'&&!view.build)return p
@@ -250,11 +251,15 @@ function steps(s:World,seats:number[]){
     (sec<=20?'<em>0:'+String(sec).padStart(2,'0')+'</em>':'')+'</div>'
 }
 const otherView=():Key=>['V',view.walk?'Bird’s-eye':'Third person','map']
-const padKeys:Record<string,string>={Arrows:'Stick',Enter:'A','Hold Enter':'Hold A',Esc:'B',N:'RB',WASD:'Left stick',C:'Right stick click',V:'Y','Hold Space':'Hold A','← →':'Left and right'}
+// The camera stays put unless you unlock it. Then the arrows move it, and WASD walks.
+const footKeys=():Key[]=>view3.locked?[['Y','Unlock camera']]:[['Arrows','Move camera'],['Y','Lock camera']]
+const padKeys:Record<string,string>={Arrows:'Stick',Enter:'A','Hold Enter':'Hold A',Esc:'B',N:'RB',WASD:'Stick',Y:'Right stick click',V:'Y','Hold Space':'Hold A','← →':'Left and right'}
 function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
-  const pad=seats[+s.active]>2,looking=pad?'Right stick':'Arrows',choosing=!view.walk||!!view.confirm||s.phase==='build'&&!view.build
-  const keys=[...p.keys,...(view.confirm||view.to?[]:[otherView()])].map(([key,does,cmd])=>{
-    const text='<b>'+(does==='Look'?looking:pad?padKeys[key]??key:key)+'</b> '+does
+  const device=seats[+s.active],pad=device>2,choosing=!view.walk||!!view.confirm||s.phase==='build'&&!view.build
+  const keys=[...p.keys,...(view.confirm||view.to?[]:[...(view.walk?footKeys():[]),otherView()])].map(([key,does,cmd])=>{
+    // Two people on one keyboard have half of it each.
+    const own=does==='Walk'&&device===1&&seats.includes(2)?'WASD':pad?does==='Move camera'?'Right stick':padKeys[key]??key:key
+    const text='<b>'+own+'</b> '+does
     // Arrows can reach the way out of a step. On foot, Enter uses the spot, so nothing here is ever picked.
     return cmd&&choosing&&/^(next|pass|confirm|keep|go)$/.test(cmd)?button(cmd,text):'<span'+(cmd?' data-cmd="'+cmd+'"':'')+'>'+text+'</span>'
   }).join('')
@@ -391,7 +396,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       const {x,y,z}=spots[i]
       return '<span class="at big" style="'+project(x,y+.56,z)+'">'+row.count(s,i)+'</span>'
     }).join('')
-    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Arrows Look C Look ahead '+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>':
+    const controls=exploring?'<div class="tc keys">'+(view3.locked?'Arrows':'WASD')+' Run F Jump Shift Dash '+footKeys().map(k=>k[0]+' '+k[1]+' ').join('')+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>':
       cue(s,mine,seats,walkPrompt(s,mine,a,at,choices))
     show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
     return

@@ -1,7 +1,7 @@
 // Yard scene, height-aware walkers and camera flights.
 import { biscuit } from './crumb.ts'
 import { horizon } from './horizon.ts'
-import { followAnt, lens } from './follow.ts'
+import { followAnt, lens, view3 } from './follow.ts'
 import { ease, progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
@@ -62,13 +62,14 @@ const paint=territory(scene)
 const shade=contactShadows(scene,52)
 warmUp(scene,camera,renderer)
 const tilt=new T.Matrix4(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),align=new T.Quaternion()
-function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear=''){
+function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false){
   const e=.065
   const airborne=y>floor(x,z)+.04
   normal.set(floor(x-e,z)-floor(x+e,z),2*e,floor(x,z-e)-floor(x,z+e)).normalize()
   tilt.makeRotationFromQuaternion(align.setFromUnitVectors(up,airborne?up:normal))
   mobile.transform=tilt.setPosition(x,y+.004,z)
   ant(mobile,speciesOf(id),0,0,0,heading,hero?1/scale:.146,walk,gear,hero,time,0,0,floor)
+  if(mine)mobile.add(ring,color(id),0,.03,0,.5,.5,1.4,Math.PI/2)
   mobile.transform=null
   shade.add(x,z,heading,(hero?.27:.15)/(1+Math.max(0,y-floor(x,z))),floor)
 }
@@ -76,14 +77,14 @@ const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
 function updatePosts(s:World,follow:string,hill:string){
   const key=s.players.map(p=>p.species).join()+ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+Number(s.posts[i].wall)).join('|')+s.tunnels.length
-  const walkKey=hill+follow+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
+  const walkKey=hill+follow+Math.round(view3.x)+','+Math.round(view3.z)+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
   if(lastKey===key+walkKey)return
   lastKey=key+walkKey;troops.clear()
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
     if(follow){
       const a=s.players[+follow].ant
-      if(Math.hypot(x-a.x/scale,z-a.z/scale)>14)continue
+      if(Math.hypot(x-a.x/scale-view3.x,z-a.z/scale-view3.z)>22)continue
     }
     const c=p.owner?color(p.owner):'#cfb388'
     troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
@@ -144,8 +145,8 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
       mobile.add(pebble,color(p.id),px,a.y/scale+.09,pz,.12,.09,.24,0,a.facing)
       continue
     }
-    if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>12)continue
-    walker(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,a.facing,a.walk,time,true)
+    if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale-view3.x,pz-s.players[+follow].ant.z/scale-view3.z)>22)continue
+    walker(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,a.facing,a.walk,time,true,'',p.id===follow)
     const army=s.posts[a.from]?.troops
     followers(a).forEach(({x,z,facing},j)=>{
       const offset=Math.sin(j*4+.8)*.092

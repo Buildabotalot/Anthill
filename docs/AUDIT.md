@@ -23,7 +23,7 @@ Quick games (see MINIGAMES.md) swap 5 and 6 for these: it lasts 8 to 20 seconds,
 12. You can always tell which ant is yours, where the danger is, and why you lost a life.
 13. 60 frames a second and no console errors, with keyboard and controller.
 14. Works on one screen for two people.
-15. Matches [ui/](ui/): no boxes, low camera, and your ant never hides the edge you're about to fall off.
+15. Matches [ui/](ui/): no boxes, one still view of the whole arena, and nothing ever hides the edge you're about to fall off.
 
 ## Last word
 Bots and scripts can't tell if it's fun. A game is finished when Kobe has played it against someone and wants another go.
