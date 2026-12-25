@@ -2,7 +2,7 @@
 import * as T from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clearView, Field, leafMat, leafShape, lump, pick, plant, sheet, solo, stony, stream, trio, wind } from '../kit.ts'
-import { finer } from '../detail.ts'
+import { finer, heaped, pieces } from '../detail.ts'
 import { fade, noise, pool, speckle, stone, trail } from '../terrain.ts'
 import { shore } from './grounds.ts'
 import { clear, note, polar, stoneTones } from './place.ts'
@@ -42,21 +42,21 @@ const block=(()=>{
 // lines of light the ripples throw on the bottom, and the sky, more of it the lower you look.
 const water=new T.MeshStandardMaterial({color:'#46553f',roughness:.04,metalness:0,transparent:true,premultipliedAlpha:true,envMapIntensity:.8,depthWrite:false})
 water.onBeforeCompile=s=>{
-  s.uniforms.wind=wind;s.uniforms.pool=pool
+  s.uniforms.wind=wind;s.uniforms.pool=pool;s.uniforms.pieces=pieces
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vAt;varying vec2 vSpot;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\nvSpot=position.xz;vAt=(modelMatrix*vec4(position,1.)).xyz;')
-  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vAt;varying vec2 vSpot;uniform float wind;uniform sampler2D pool;${speckle}${shore}
-    float swell(vec2 p){return speckle(p*2.1+wind*.22)+.5*speckle(p*4.7-wind*.31);}
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vAt;varying vec2 vSpot;uniform float wind;uniform sampler2D pool;${heaped}${shore}
     float high=0.;
     float lines(vec2 p){vec2 q=p+.22*vec2(high,-high);
-      float a=1.-abs(2.*speckle(q*4.6+wind*.2)-1.),b=1.-abs(2.*speckle(q*5.3-wind*.17+30.)-1.);return pow(a,11.)*b+pow(b,11.)*a;}`)
+      float a=1.-abs(2.*swept(q*4.6+wind*.2).z-1.),b=1.-abs(2.*swept(q*5.3-wind*.17+30.).z-1.);return pow(a,11.)*b+pow(b,11.)*a;}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
       float deep=shore(pool,vSpot);if(deep<0.)discard;
       // From across the yard it's the blue you'd expect of a pool.
       float bed=smoothstep(0.,.6,deep),far=smoothstep(4.,22.,vViewPosition.z);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.36,.46),far);`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      {float e=.04,h=high=swell(vAt.xz);vec2 tip=vec2(h-swell(vAt.xz+vec2(e,0.)),h-swell(vAt.xz+vec2(0.,e)))*.1*smoothstep(0.,.25,deep);
+      {vec3 one=swept(vAt.xz*2.1+wind*.22),two=swept(vAt.xz*4.7-wind*.31);high=one.z+.5*two.z;
+      vec2 tip=-(one.xy*2.1+two.xy*2.35)*.004*smoothstep(0.,.25,deep);
       // It clings to the stone at its edge, and the curve there catches the light.
       if(deep<.16)tip+=(deep-vec2(shore(pool,vSpot+vec2(.02,0.)),shore(pool,vSpot+vec2(0.,.02))))/.02*.55*exp(-deep*28.);
       normal=normalize(normal+(viewMatrix*vec4(tip.x,0.,tip.y,0.)).xyz);}`)

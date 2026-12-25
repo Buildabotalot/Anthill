@@ -1,7 +1,8 @@
+import { tufted } from '../detail.ts'
 // How far into the water a point is. Below 0 is dry. The edge wanders, and it's the same for the stone and the water.
 export const shore=`
   float shore(sampler2D pool,vec2 p){
-    float r=length(p),rag=.2*(speckle(p*2.7)-.5)+.07*(speckle(p*9.)-.5);
+    float r=length(p),rag=.2*(swept(p*2.7).z-.5)+.07*(swept(p*9.).z-.5);
     // Paths cross it dry, and it stops at the curb.
     return min(textureLod(pool,p/14.+.5,0.).r*2.-.62,((r<4.6?3.98:6.66)-r)*1.5-.06)+rag;}`
 // What each hill is made of. Each piece of shader starts from its photo (tone) and sets the look of the ground:
@@ -45,11 +46,10 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     track=vec3(.6,.43,.25)*(.66+1.3*dot(track,vec3(.33)));
     wet=.4*smoothstep(1.,0.,vGround.y+big);`},
   // Cut stone in round tiers, with moss in the joints and pools on the ledges.
-  b:{photo:'stone',rough:1.1,shine:.35,bulge:0,tools:shore+`
+  b:{photo:'stone',rough:1.1,shine:.35,bulge:0,tools:shore+tufted+`
     const float courses[11]=float[11](0.,.55,1.36,1.9,2.45,4.12,4.7,5.3,6.82,7.35,9.);
     // How far a point is from the nearest joint, and a number for the stone it's on.
     vec2 stones(vec2 p){
-      p+=.09*(vec2(speckle(p*2.2),speckle(p.yx*2.2+9.))-.5)+.03*(vec2(speckle(p*11.),speckle(p*11.+40.))-.5);
       float r=length(p),lo=0.,hi=courses[1],k=0.;
       for(int i=1;i<10&&r>courses[i];i++){lo=courses[i];hi=courses[i+1];k=float(i);}
       float n=max(5.,floor(2.03*(lo+hi))),u=(atan(p.x,p.y)/6.2832+.5)*n+k*.37;
@@ -57,25 +57,20 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
       return vec2(min(side,end),speck(vec2(mod(floor(u),n)*(k<1.?0.:1.)+3.,k*7.+1.)));
     }
     float stands(vec2 p){return smoothstep(0.,.085,stones(p).x);}`,look:`
-    vec2 spot=vLocal.xz,cut=stones(spot);float up=smoothstep(0.,.085,cut.x),own=cut.y,pixel=length(fwidth(here));const float dx=.01;
-    if(up<1.&&pixel<.07)push=vec3(stands(spot+vec2(dx,0.))-up,0.,stands(spot+vec2(0.,dx))-up)/dx*.045;
+    vec2 spot=vLocal.xz,bent=spot+.09*(vec2(speckle(spot*2.2),speckle(spot.yx*2.2+9.))-.5)+.03*(vec2(speckle(spot*11.),speckle(spot*11.+40.))-.5),cut=stones(bent);float up=smoothstep(0.,.085,cut.x),own=cut.y;const float dx=.01;
+    if(up<1.&&pixel<.07)push=vec3(stands(bent+vec2(dx,0.))-up,0.,stands(bent+vec2(0.,dx))-up)/dx*.045;
     float gray=dot(tone,vec3(.33));
     // Each block came out of the quarry a little different, and its edges have worn pale.
     tone=mix(vec3(gray),tone,.4)*mix(vec3(1.06,1.03,.97),vec3(.94,1.,1.05),fract(own*7.))*(.62+.34*own)*(.84+.32*big);
     tone*=(1.+.22*smoothstep(.16,.07,cut.x)*(.4+.6*small))*mix(.3,1.,smoothstep(0.,.05,cut.x));
-    float crust=speckle(spot*2.6+20.)+.3*speckle(spot*11.);
+    float crust=swept(spot*2.6+20.).z+.3*swept(spot*11.).z;
     if(crust>.9)tone=mix(tone,mix(vec3(.50,.52,.40),vec3(.55,.40,.15),step(.72,own))*(.7+.6*speckle(spot*60.)),.6*smoothstep(1.,1.06,crust+.14*speckle(spot*37.))*(1.-wear));
     // Moss starts in the joints and creeps out where it stays damp.
-    float grow=.3*smoothstep(.46,.92,speckle(spot*1.05+5.))*(.35+.9*speckle(spot*5.))+.048-.2*wear,moss=0.;
+    float grow=.3*smoothstep(.46,.92,swept(spot*1.05+5.).z)*(.35+.9*swept(spot*5.).z)+.048-.2*wear,moss=0.;
     if(grow+.03>cut.x){
-      float seen=1.-smoothstep(.01,.024,pixel),near=1.-smoothstep(.002,.005,pixel);
-      vec4 tuft=seen>0.?heaped(here/.036,0.):vec4(0.,0.,.5,.5);
+      vec4 tuft;float seen;vec3 green=tufted(here,hx,hy,pixel,tuft,seen);
       // Single tufts stand out along the edge of a patch.
       moss=smoothstep(0.,.012,grow-.06+.06*speckle(spot*24.)-cut.x+.05*seen*(tuft.z-.55));
-      // Up close each one is a brush of thin leaves pointing outward.
-      float out_=length(tuft.xy),turned=atan(tuft.y,tuft.x+.0001)*(1.+floor(out_*2.6)),leaf=0.;
-      if(near>0.)leaf=.6*speckle(vec2(turned*5.,out_*2.6+tuft.w*90.))+.4*speckle(vec2(turned*13.,out_*6.+tuft.w*50.));
-      vec3 green=mix(vec3(.065,.085,.018),vec3(.21,.25,.05),mix(.45,clamp(tuft.z*1.25,0.,1.),seen))*(.7+.6*speckle(spot*3.))*(.85+.3*tuft.w)*mix(1.,(.25+1.7*leaf*leaf+.3*leaf)*(1.2-.35*out_),near);
       tone=mix(tone,green,moss*.95);push*=1.-.8*moss;lean+=tuft.xy*seen*moss*.8;
     }
     // Under the pools, and in a band around them that soaks it up, the stone is dark.

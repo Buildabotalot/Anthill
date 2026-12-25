@@ -2,7 +2,7 @@ import * as T from 'three'
 import { ground, profile, props, scale } from '../sim/walk.ts'
 import { hills, links, spots } from '../sim/board.ts'
 import { grounds } from './hills/grounds.ts'
-import { finer, heaped } from './detail.ts'
+import { finer, heaped, pieces } from './detail.ts'
 
 const loader=new T.TextureLoader()
 async function channel(name:string,kind:string,period:number){
@@ -156,7 +156,7 @@ function basin(h:{x:number;z:number}){
   return t
 }
 export const pool={value:basin(hills.b)}
-const uniforms={pool,tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
+const uniforms={pool,pieces,tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
   bridges:{value:bridges.map(([a,b])=>new T.Vector4(a.x,a.y,b.x,b.y))}}
 // Lawn and hills share one shader. A hill's own look comes from hills/grounds.ts.
 function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
@@ -185,6 +185,8 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
       vec3 tone=mix(texture2D(map,vMapUv).rgb,texture2D(map,mat2(.39,.41,-.41,.39)*vMapUv).rgb,.45);
       // Where this is, in yards along the slope.
       vec2 here=vMapUv*${(1/material.map!.repeat.x).toFixed(3)};
+      // How much of it one pixel covers, and how much of the surface is loose crumbs.
+      vec2 hx=dFdx(here),hy=dFdy(here);float pixel=length(abs(hx)+abs(hy)),crumb=1.;
       float grit=dot(tone,vec3(.33)),big=speckle(vGround.xz*.8),small=speckle(vGround.xz*6.);
       #ifdef PLAIN
         float wear=0.;
@@ -200,7 +202,8 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
         vec3 land=texture2D(patchwork,at).rgb;
         vec3 under=texture2D(dirt,vMapUv*1.5).rgb;
         tone*=mix(vec3(1.2,1.02,.55),vec3(.5,.78,.26),land.r)*(.66+.46*big);
-        tone=mix(tone,under*(1.05+.4*big)*vec3(.92,.88,.78),smoothstep(.4,.72,land.g+(small-.5)*.3+(grit-.25)*.4));
+        crumb=smoothstep(.4,.72,land.g+(small-.5)*.3+(grit-.25)*.4);
+        tone=mix(tone,under*(1.05+.4*big)*vec3(.92,.88,.78),crumb);crumb=max(crumb,wear);
         track=mix(track*vec3(1.05,.96,.8),under,.25);
         tone=mix(tone,track,wear)*(1.-.62*land.b);
       #else
@@ -218,12 +221,21 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
       ${kind==='p'?'':`{
         // Up close, finer copies of the same photos keep the ground from going blurry.
         vec2 mx=dFdx(vMapUv),my=dFdy(vMapUv);
-        fine=1.-smoothstep(.012,.024,length(fwidth(here)));
+        fine=1.-smoothstep(.012,.024,pixel);
         if(fine>0.){
           if(wear<.97)tone*=mix(1.,finer(map,vMapUv,mx,my),fine*(1.-wear));
           if(wear>.03)tone*=mix(1.,finer(worn,vMapUv*1.4,mx*1.4,my*1.4),fine*wear);
         }
       }`}
+      ${'psb'.includes(kind)?'':`
+        // Closer still, soil breaks up into crumbs. Feet press them flat, but a few loose ones always lie about.
+        float loose=crumb*mix(1.,.4,wear),near=1.-smoothstep(.004,.011,pixel),nearer=1.-smoothstep(.014,.032,pixel);
+        if(nearer>0.){
+          vec4 g=heaped(here/.019,.3,hx/.019,hy/.019),G=heaped(here/.075+7.,.25,hx/.075,hy/.075);float some=near*loose;
+          tone*=mix(1.,(.42+1.05*clamp(g.z,0.,1.))*(.75+.5*g.w),some);lean+=g.xy*some*.75;
+          float big_=smoothstep(.3,.4,G.z)*step(G.w,mix(.42,.06,wear)*crumb)*nearer;
+          tone=mix(tone,tone*(.55+.8*G.z)*(.85+1.1*G.w),big_);lean=mix(lean,lean*.7+G.xy*.85,big_);
+        }`}
       diffuseColor.rgb*=tone*(1.-.3*camp);`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(1.-.3*wet),.22,glint);')
     .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps
