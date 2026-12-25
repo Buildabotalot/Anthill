@@ -65,6 +65,9 @@ try{
   await a.screenshot({path:'test-results/friends.png'})
   await click(a,'launch')
   await Promise.all([screen(a,'yard'),screen(b,'yard')])
+  const watching=b.locator('.cue')
+  assert.match(await watching.innerText(),/Oak is planning/)
+  assert.doesNotMatch(await watching.innerText(),/Go faster/)
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
   const across=({g:'w',w:'g',p:'s',s:'p'} as Record<string,string>)[home.at(-2)!]
   const enemy='spot-'+across+'2'

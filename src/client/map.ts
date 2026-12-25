@@ -223,7 +223,8 @@ function buildPreview(s:World){
 function prompt(s:World,mine:boolean):Prompt{
   if(!mine){
     const r=s.steps&&s.last?.id===s.active?s.last:null
-    return {say:r?name(r.id)+' took the '+spotName(r.to)+' and lost '+(r.lost||'none'):name(s.active)+' is planning',why:'',keys:[['Hold Space','Go faster']]}
+    return {say:r?name(r.id)+' took the '+spotName(r.to)+' and lost '+(r.lost||'none'):name(s.active)+' is planning',
+      why:'',keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
   }
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
