@@ -47,12 +47,22 @@ test('the golden crumb is worth three back at the nest, and can be stolen',()=>{
   assert.equal(s.scores![1],7)
 })
 
+test('the whole short climb fits eight ledges and ends on the rim',async()=>{
+  const {drain,rim}=await import('../src/sim/minigames/drain.ts')
+  const s=drain.init(pair,32)
+  assert.equal(s.ledges.length,9)
+  Object.assign(s.ants[0],{x:0,height:2*rim+.01,vh:-2,layer:rim-1})
+  drain.step(s,{},DT)
+  assert.equal(s.scores![0],16)
+  assert.ok(drain.over(s))
+})
+
 test('drain ledges are shared, starters wait 24 ticks per life and water washes back two ledges',()=>{
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
   assert.equal(b.cooldown,72)
   Object.assign(a,{height:8,layer:4,x:0})
-  s.tick=900
+  s.tick=1080
   g.step(s,{},DT)
   assert.equal(a.stun,30)
   for(let k=0;k<30;k++)g.step(s,{},DT)

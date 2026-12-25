@@ -3,6 +3,7 @@ import { random } from '../random.ts'
 import { impact } from './contest.ts'
 import { run } from './field.ts'
 export interface Drain extends Arena { ledges:number[];water:number;drops:{x:number,h:number}[] }
+export const rim=8
 const width=3.45
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:35,
@@ -10,7 +11,7 @@ export const drain:MiniGame<Drain>={
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
     const ledges=[0]
-    for(let i=1;i<=20;i++)ledges.push((i%4===0?0:i%4<2?1:-1)*(2+random(s)*1.6))
+    for(let i=1;i<=rim;i++)ledges.push((i%4===0?0:i%4<2?1:-1)*(3+random(s)*1.05))
     s.ants.forEach((p,i)=>{
       p.x=(i-(fs.length-1)/2)*1.8;p.y=i*.32
       p.cooldown=(best-p.initial)*24
@@ -20,8 +21,8 @@ export const drain:MiniGame<Drain>={
   step(s,inputs){
     startTick(s)
     const t=Math.max(0,s.tick/60-2)
-    s.water=-1+.46*t+.026*t*t
-    if(s.tick%83===0)s.drops.push({x:random(s)*12-6,h:42})
+    s.water=-1+.32*t+.019*t*t
+    if(s.tick%83===0)s.drops.push({x:random(s)*12-6,h:rim*2+2})
     for(const d of s.drops)d.h-=.23
     s.drops=s.drops.filter(d=>d.h>0)
     for(const p of s.ants){
@@ -36,14 +37,14 @@ export const drain:MiniGame<Drain>={
       const v=inputs[p.id]??idle
       if(v.a&&!p.pressed)p.buffer=14
       p.pressed=v.a
-      if(p.buffer&&p.vh===0&&!p.stun){p.vh=14.6;p.buffer=0}
+      if(p.buffer&&p.vh===0&&!p.stun){p.vh=(p.layer===rim-1?10.55:11.8);p.buffer=0}
       if(p.buffer)p.buffer--
       run(s,p,stick(v.x,0),10)
       p.x=Math.max(-8,Math.min(8,p.x))
       const h=p.height
       if(p.vh||Math.abs(p.x-s.ledges[p.layer])>width){
-        p.vh-=.53;p.height+=p.vh/60
-        const k=Math.min(20,Math.floor(h/2))
+        p.vh-=.34;p.height+=p.vh/60
+        const k=Math.min(rim,Math.floor(h/2))
         if(p.height<=0||p.vh<0&&p.height<=2*k&&Math.abs(p.x-s.ledges[k])<=width+(p.defender?.41:0)){
           p.layer=p.height<=0?0:k;p.height=p.layer*2;p.vh=0
         }
@@ -69,14 +70,16 @@ export const drain:MiniGame<Drain>={
       }
     }
   },
-  over:s=>s.tick>=2100||s.ants.some(p=>p.layer===20),result,
+  over:s=>s.tick>=2100||s.ants.some(p=>p.layer===rim),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(p.cooldown)return idle
     const k=p.layer+1
     const target=s.ledges[k]??0
-    const x=target-p.x
+    // Plant for takeoff, then steer across near the apex.
+    const planting=p.vh>5.3||!p.vh&&p.height===p.layer*2
+    const x=planting?s.ledges[p.layer]+Math.sign(target-s.ledges[p.layer])*.55-p.x:target-p.x
     const elapsed=s.tick-24*(Math.max(...s.ants.map(a=>a.initial))-p.initial)
-    return stick(x/2.1,0,elapsed%56===Math.floor(noise(s,p,1e6)*18)&&noise(s,p,56,14)>.075)
+    return stick(x/2.1,0,elapsed%92===Math.floor(noise(s,p,1e6)*49)&&noise(s,p,92,14)>.09)
   }
 }

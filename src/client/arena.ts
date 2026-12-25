@@ -89,7 +89,7 @@ function create(spec:Visuals) {
   const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
-  meadow(backdrop,false,true)
+  if(!spec.side)meadow(backdrop,false,true)
   backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
   scene.add(backdrop)
   const sound=playImpacts(sounds['./sounds/impact.wav'])
@@ -228,5 +228,6 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
+    view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }
