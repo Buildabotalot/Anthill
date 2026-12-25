@@ -5,9 +5,19 @@ import { stepDuel } from '../src/sim/mini.ts'
 import { DT } from '../src/sim/random.ts'
 const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
 
+test('the hose starts clear of every mark for the first three seconds',()=>{
+  for(let n=2;n<=4;n++)for(let seed=1;seed<=12;seed++){
+    const g=games.hose,s=g.init(Array.from({length:n},(_,i)=>({...pair[0],id:String(i)})),seed)
+    while(s.tick<180)g.step(s,{},DT)
+    assert.ok(s.ants.every(p=>p.lives===5&&!p.respawn))
+    while(s.tick<240)g.step(s,{},DT)
+    assert.ok(s.ants.some(p=>p.offAt!==undefined||p.lives<5))
+  }
+})
+
 test('jumping over the hose saves a life, then both start planted again',()=>{
   const g=games.hose,s=g.init(pair,9)
-  while(!s.round!.rest&&s.tick<100)g.step(s,{0:{x:0,y:0,a:s.tick===30}},DT)
+  while(!s.round!.rest&&s.tick<250)g.step(s,{0:{x:0,y:0,a:s.tick===183}},DT)
   assert.equal(s.round!.winner,'0')
   assert.equal(s.ants[1].lives,4)
   while(s.round!.rest)stepDuel(g,s,{})
@@ -47,15 +57,78 @@ test('the golden crumb is worth three back at the nest, and can be stolen',()=>{
   assert.equal(s.scores![1],7)
 })
 
+test('the whole short climb fits eight ledges and ends on the rim',async()=>{
+  const {drain,rim}=await import('../src/sim/minigames/drain.ts')
+  const s=drain.init(pair,32)
+  assert.equal(s.ledges.length,9)
+  Object.assign(s.ants[0],{x:0,height:2*rim+.01,vh:-2,layer:rim-1})
+  drain.step(s,{},DT)
+  assert.equal(s.scores![0],16)
+  assert.ok(drain.over(s))
+})
+
 test('drain ledges are shared, starters wait 24 ticks per life and water washes back two ledges',()=>{
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
   assert.equal(b.cooldown,72)
   Object.assign(a,{height:8,layer:4,x:0})
-  s.tick=900
+  s.tick=1080
   g.step(s,{},DT)
   assert.equal(a.stun,30)
   for(let k=0;k<30;k++)g.step(s,{},DT)
   assert.equal(a.height,4)
   assert.equal(b.cooldown,41)
+})
+
+test('acorn points are earned on the downward crossing, never on release',async()=>{
+  const {hoops,cross,hoop}=await import('../src/sim/minigames/hoops.ts')
+  const s=hoops.init(pair,71)
+  Object.assign(s.nuts[0],{...hoop(s,cross),age:0})
+  for(let t=0;t<cross-1;t++)hoops.step(s,{},DT)
+  assert.equal(s.scores![0],0)
+  hoops.step(s,{},DT)
+  assert.equal(s.scores![0],3)
+})
+
+test('Quick Draw punishes false starts, accepts the signal tick and ignores a held button',async()=>{
+  const {draw}=await import('../src/sim/minigames/draw.ts')
+  const s=draw.init(pair,22),a={x:0,y:0,a:true}
+  draw.step(s,{0:a},DT)
+  assert.equal(s.ants[0].lives,4)
+  do draw.step(s,{0:a},DT)
+  while(s.round!.rest||s.round!.ready)
+  while(s.tick<s.dropAt-1)draw.step(s,{0:a},DT)
+  assert.equal(s.ants[0].lives,4)
+  draw.step(s,{0:a,1:a},DT)
+  assert.equal(s.round!.winner,'1')
+})
+
+test('twig rolls under jumping ants and carries grounded ants into the water',()=>{
+  const g=games.twig,s=g.init(pair,36)
+  s.tick=30
+  const [a,b]=s.ants
+  a.y=b.y=0
+  g.step(s,{0:{x:0,y:0,a:true}},DT)
+  assert.equal(a.y,0)
+  assert.notEqual(b.y,0)
+  for(let i=0;i<160&&!s.round!.rest;i++)g.step(s,{},DT)
+  assert.ok(s.round!.rest)
+  for(let i=0;i<22;i++)g.step(s,{},DT)
+  assert.ok(s.ants.some(p=>p.height<=-3.4))
+})
+
+test('pea crosses the line only inside a goal, then the kickoff resets every position',async()=>{
+  const {soccer}=await import('../src/sim/minigames/soccer.ts')
+  const s=soccer.init(pair,82)
+  Object.assign(s.pea,{x:9.48,y:4,vx:15,last:'0'})
+  soccer.step(s,{},DT)
+  assert.ok(s.pea.vx<0)
+  assert.equal(s.scores![0],4)
+  Object.assign(s.pea,{y:1,vx:15})
+  soccer.step(s,{},DT)
+  assert.equal(s.scores![0],5)
+  assert.ok(s.pause)
+  while(s.pause)soccer.step(s,{},DT)
+  assert.equal(s.pea.x,0)
+  assert.equal(s.pea.last,'')
 })

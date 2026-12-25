@@ -98,7 +98,8 @@ function automaticBattle(s:World,humans:string[]){
   if(!b.arena||!b.automatic&&s.phase!=='dive')return false
   b.automatic=true
   if(s.phase==='result'){
-    s.timer=Math.min(hurry?6:42,s.timer)
+    // Even a one-round knockout needs time for the map result to register.
+    s.timer=Math.min(hurry?6:HZ,s.timer)
     tick(s)
   }else{
     if(s.phase==='dive')s.phase='duel'

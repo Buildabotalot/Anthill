@@ -12,15 +12,15 @@ test('no inputs leak before the bell, then only unique picks score',()=>{
     stepDuel(tunnels,b,{0:idle,1:idle,2:left,3:left})
   }
   assert.deepEqual(a,b)
-  assert.deepEqual(a.scores,{0:2,1:2,2:1,3:0})
+  assert.deepEqual(a.scores,{0:4,1:3,2:2,3:0})
   stepDuel(tunnels,a,{0:up,1:left,2:right,3:up})
   assert.deepEqual(a.picks,[1,0,2,1])
   assert.deepEqual(a.banked,[0,a.prizes[0],a.prizes[2],0])
-  assert.deepEqual(a.scores,{0:2,1:2+a.prizes[0],2:1+a.prizes[2],3:0})
+  assert.deepEqual(a.scores,{0:4,1:3+a.prizes[0],2:2+a.prizes[2],3:0})
 })
 
 test('seven reveals fit the quick game budget and tied scores favor the defender',()=>{
-  const s=tunnels.init(roster.slice(0,2),13)
+  const s=tunnels.init(roster.slice(0,2).map(p=>({...p,lives:5})),13)
   let count=0
   while(!tunnels.over(s)&&s.tick<1200){
     stepDuel(tunnels,s,{0:right,1:right})

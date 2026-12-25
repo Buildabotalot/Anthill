@@ -175,3 +175,4 @@ body[data-close] .cue>:not(h2) *{pointer-events:none!important}
 .post .plus{position:absolute;top:96%;left:0;right:0}
 /* Points to a spot you can use that's off the screen. */
 .edge{position:absolute;transform:translate(-50%,-50%) rotate(var(--turn));color:var(--gold);font-size:1.5em;line-height:1}
+.pipe-info{left:3vw;top:42%;width:18vw;text-align:center}

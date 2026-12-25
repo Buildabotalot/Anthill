@@ -1,0 +1,47 @@
+import { alive,arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { random } from '../random.ts'
+import { firstRound,paused,resetRound } from './rounds.ts'
+import { decided,out,reactions,resolve } from './contest.ts'
+export interface Draw extends Arena {dropAt:number;early:string[]}
+function signal(s:Draw){
+  s.dropAt=s.round!.began+36+Math.floor(random(s)*54)
+  s.early=[]
+}
+export const draw:MiniGame<Draw>={
+  id:'draw',name:'Quick Draw',category:'outsmart',seconds:20,
+  howTo:'Strike as soon as the leaf drops. Strike early and you’re out.',
+  init(fs,seed){
+    const s={...arena(fs,seed,7),round:firstRound(),dropAt:0,early:[]}
+    signal(s);return s
+  },
+  step(s,inputs){
+    startTick(s);reactions(s)
+    if(paused(s,()=>{resetRound(s,14);signal(s)})){
+      for(const p of s.ants)p.pressed=!!inputs[p.id]?.a
+      return
+    }
+    const strikes=[]
+    for(const p of s.ants)if(alive(p)){
+      const a=(inputs[p.id]??idle).a
+      if(a&&!p.pressed){
+        if(s.tick<s.dropAt){s.early.push(p.id);out(s,p,p.x,p.y)}
+        else strikes.push(p)
+      }
+      p.pressed=a
+    }
+    const active=s.ants.filter(alive)
+    if(strikes.length||s.tick>=s.dropAt+65){
+      const [winner]=(strikes.length?strikes:active).sort((a,b)=>Number(!!b.defender)-Number(!!a.defender)||a.initial-b.initial)
+      for(const p of active)if(p===winner)p.dash=12
+      else out(s,p,p.x*2,p.y*2)
+    }
+    resolve(s)
+  },
+  over:decided,result,
+  bot(s,id){
+    const p=s.ants.find(a=>a.id===id)!
+    if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle
+    const reaction=3+31*noise(s,p,1e6,16)+36*noise(s,p,1e6,s.round!.began+68)
+    return {x:0,y:0,a:s.tick>=s.dropAt+Math.min(60,Math.round(reaction)-(p.defender?1:0))}
+  }
+}

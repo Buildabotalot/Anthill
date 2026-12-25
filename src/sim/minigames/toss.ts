@@ -1,7 +1,8 @@
+import { charge } from './throw.ts'
 // Throw a metal lid toward the chalk bullseye. Keep the closest resting spot.
 import { arena, idle, noise, startTick, result, type Arena, type Input, type MiniGame } from '../mini.ts'
 import { HZ, random } from '../random.ts'
-import { atan2, cos, sin } from '../trig.ts'
+import {  cos, sin } from '../trig.ts'
 
 const duration=16*HZ,chargeTicks=66,flight=41,bounce=12,slide=12,settle=flight+bounce+slide
 type Point={x:number,y:number}
@@ -73,15 +74,11 @@ export const toss:MiniGame<Toss>={
       if(!d.left||s.tick>duration-settle)return
       // Aim forward with a stick, nudge left/right or pull backward like
       // a slingshot. All three use only the two axes and the button.
-      const pull=v.a&&v.y>0
-      const aim=pull?atan2(-v.x,v.y):v.y<-.25?atan2(v.x,-v.y):d.angle+v.x*.021
       // Leave room for the gust even at maximum power.
       const low=Math.asin(Math.max(-.9,(-6.8-p.x)/12))
       const high=Math.asin(Math.min(.9,(6.8-p.x)/12))
-      d.angle=Math.max(low,Math.min(high,aim))
+      charge(d,v,chargeTicks,low,high)
       p.facing=Math.PI-d.angle
-      if(pull)d.held=Math.max(1,Math.round(Math.min(1,Math.hypot(v.x,v.y))*chargeTicks))
-      else if(v.a)d.held++
       if(d.held&&(!v.a||s.tick===duration-settle)){
         Object.assign(d,landing(s,i))
         d.left--;d.age=0;d.held=0

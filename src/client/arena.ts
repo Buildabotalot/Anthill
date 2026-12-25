@@ -19,6 +19,7 @@ const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
+  floor?:(z:number)=>number
   fixed?:boolean
   flick?:boolean
   backdropZ?:number
@@ -88,7 +89,7 @@ function create(spec:Visuals) {
   const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
-  meadow(backdrop,false,true)
+  if(!spec.side)meadow(backdrop,false,true)
   backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
   scene.add(backdrop)
   const sound=playImpacts(sounds['./sounds/impact.wav'])
@@ -113,12 +114,12 @@ function create(spec:Visuals) {
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(spec.side){
         moving.add(ring,color(p.id),p.x,p.height+.68,p.y-1,1.45,1,1.45,Math.PI/2)
-      }else if(!fall&&!p.edge){
-        const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
+      }else if(!fall&&!p.edge&&!(spec.floor&&p.offAt!==undefined)){
+        const ground=s.rock?surface(s.rock,p.x,p.y):spec.floor?.(p.y)??spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
         moving.transform=null
-        shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):()=>spec.levels[p.layer])
+        shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):(_,z)=>spec.floor?.(z)??spec.levels[p.layer])
       }else if(p.landed)shade.add(p.x,p.y,p.facing,k,()=>-3.94)
       // Rotate about the thorax, keeping the feet clear during a roll.
       // When hanging by the rim the legs reach down instead.
@@ -174,8 +175,8 @@ function create(spec:Visuals) {
         const angle=i*2.4+e.tick,spread=u*(.9+(i%4)*.45)
         const radius=(.075+.035*(i%3))*(1-u)
         const lift=(e.kind==='crumb'?2.4:5.5)+1.8*Math.cos(i)
-        const y=spec.levels[e.layer]+.12+u*(lift-6*u)-(e.kind==='fall'?3.45:0)
-        const tint=e.kind==='crumb'?(i%3?'#a86a2e':'#3d2011'):(i%2?'#ffbd4d':'#fff6c6')
+        const y=(e.kind==='pop'?e.height:spec.levels[e.layer])+.12+u*(lift-6*u)-(e.kind==='fall'?3.45:0)
+        const tint=e.kind==='pop'?(i%2?'#91f5ff':'#fbd5ff'):e.kind==='crumb'?(i%3?'#a86a2e':'#3d2011'):(i%2?'#ffbd4d':'#fff6c6')
         moving.add(flake,tint,e.x+Math.sin(angle)*spread,y,e.y+Math.cos(angle)*spread,
           radius,radius*.65,radius*1.3,u*4,i,u*6)
       }
@@ -219,7 +220,7 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
-    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
+    ${s.scores ? '<div class="big">'+(id==='toss'?Math.round(s.scores[p.id]):Number(s.scores[p.id].toFixed(2)))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
@@ -227,5 +228,6 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
+    view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }

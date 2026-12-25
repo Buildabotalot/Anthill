@@ -1,0 +1,58 @@
+import { alive,arena,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { random } from '../random.ts'
+import { sin,cos } from '../trig.ts'
+import { firstRound,paused,resetRound } from './rounds.ts'
+import { decided,out,resolve } from './contest.ts'
+export interface Twig extends Arena {angle:number;spin:number;sign:number;reverse:number}
+export const surface=(z:number)=>Math.sqrt(Math.max(0,6.25-z*z))-2.5
+function serve(s:Twig){
+  s.angle=0;s.sign=random(s)<.5?-1:1;s.spin=0
+  s.reverse=66+Math.floor(random(s)*24)
+  s.ants.forEach((p,i)=>{
+    p.x=(i-(s.ants.length-1)/2)*3;p.y=random(s)*.8-.4
+    p.start=[p.x,p.y];p.facing=s.sign>0?Math.PI:0;p.height=surface(p.y)
+  })
+}
+export const twig:MiniGame<Twig>={
+  id:'twig',name:'Twig Roll',category:'survive',seconds:20,
+  howTo:'Run up or down against the roll. Jump to let the bark spin past.',
+  init(fs,seed){
+    const s={...arena(fs,seed,7),round:firstRound(),angle:0,spin:0,sign:1,reverse:0}
+    serve(s);return s
+  },
+  step(s,inputs){
+    startTick(s)
+    for(const p of s.ants)if(p.offAt!==undefined&&p.stun){
+      p.y+=p.vy/60;p.height=Math.max(-3.45,p.height+p.vh/60);p.vh-=.88
+      const t=(24-p.stun)*.085
+      p.tilt={x:Math.sign(p.y)*sin(t),y:0,z:0,w:cos(t)}
+    }
+    if(paused(s,()=>{resetRound(s,15);serve(s)}))return
+    const age=s.tick-s.round!.began
+    if(age===s.reverse){s.sign*=-1;s.reverse+=45+Math.floor(random(s)*24)}
+    s.spin+=(s.sign*(Math.max(0,age-12)*.111)-s.spin)*.16
+    s.angle+=s.spin/150
+    for(const p of s.ants)if(alive(p)){
+      const v=inputs[p.id]??idle
+      if(v.a&&!p.pressed&&!p.cooldown){p.hop=24;p.cooldown=48}
+      p.pressed=v.a
+      p.vy+=(v.y*5.6-p.vy)*.22
+      if(v.y)p.facing=v.y>0?0:Math.PI
+      p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.65))/60
+      p.height=surface(p.y)+p.hop*(24-p.hop)*.009
+      if(Math.abs(p.y)>1.85+(p.defender?.074:0)+Math.max(0,5-p.initial)*.085){
+        out(s,p,0,Math.sign(p.y)*5);p.vh=-3;p.stun=24
+      }
+    }
+    resolve(s,26)
+  },
+  over:decided,result,
+  bot(s,id){
+    const p=s.ants.find(a=>a.id===id)!
+    if(s.round!.rest||s.round!.ready)return idle
+    const effort=.32+.65*noise(s,p,42,9)
+    const lead=15+23*noise(s,p,1e6,s.reverse+s.round!.began)
+    const soon=s.reverse-(s.tick-s.round!.began)<lead
+    return stick(0,(-p.y*1.6+(soon?1:-1)*s.sign*(s.tick-s.round!.began)*.11)*effort/5.6,soon)
+  }
+}

@@ -74,7 +74,7 @@ export interface Arena extends Stream {
   tiles: Tile[]
   chunks?: Chunk[]
   rock?: Rock
-  effects: (Hit | Effect & {kind:'fall'|'crumb'})[]
+  effects: (Hit | Effect & {kind:'pop';height:number} | Effect & {kind:'fall'|'crumb'})[]
 }
 export const idle = { x: 0, y: 0, a: false }
 export function stick(x: number, y: number, a = false): Input {

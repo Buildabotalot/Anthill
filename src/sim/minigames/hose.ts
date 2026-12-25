@@ -8,11 +8,13 @@ export interface Hose extends Arena { angle:number; rate:number; direction:numbe
 const half=Math.PI
 function serve(s:Hose){
   s.direction=random(s)<.5?-1:1
-  s.angle=-s.direction*(s.ants.length===2?1.92:2.87)
-  s.rate=.035
+  const opening=s.round!.n===1
+  s.angle=opening?-half/2:-s.direction*(s.ants.length===2?1.92:2.87)
+  s.rate=opening?.002:.035
   s.ants.forEach((p,i)=>{
     // Stagger the marks slightly, so one end always reaches an ant first.
-    const a=i*2*half/s.ants.length+(i%2?.1:-.1)+(i>=2?.2:0)
+    const a=opening&&s.ants.length>2?[-.5,half+.19,.5,half-.19][i]:
+      i*2*half/s.ants.length+(i%2?.1:-.1)+(i>=2?.2:0)
     p.x=4.5*cos(a);p.y=4.5*sin(a);p.start=[p.x,p.y]
     p.facing=atan2(p.y*s.direction,-p.x*s.direction)
   })
@@ -26,9 +28,12 @@ export const hose:MiniGame<Hose>={
   },
   step(s,inputs){
     startTick(s);reactions(s)
-    if(paused(s,()=>{resetRound(s,15);serve(s)}))return
+    if(paused(s,()=>{resetRound(s,12);serve(s)}))return
     const old=s.angle
-    s.angle+=s.rate*s.direction;s.rate=Math.min(.128,s.rate+.00039)
+    s.angle+=s.rate*s.direction
+    // At three seconds the arm has travelled only 1.05 radians. Even
+    // the nearest starting mark is more than 1.07 radians away.
+    s.rate=s.tick<=180?.002+s.tick*s.tick*.00000036:Math.min(.128,s.rate+(s.tick<217?.0011:.00039))
     for(const p of s.ants)if(alive(p)){
       const a=(inputs[p.id]??idle).a
       if(a&&!p.pressed&&!p.cooldown){p.hop=36;p.cooldown=44}
@@ -52,7 +57,7 @@ export const hose:MiniGame<Hose>={
     const angle=(atan2(p.y,p.x)-s.angle)*s.direction
     const lap=Math.ceil(angle/half)
     const gap=angle-(lap-1)*half
-    const lead=28+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*25
+    const lead=28.75+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*25
     return {x:0,y:0,a:gap<=s.rate*lead&&gap>s.rate*(lead-2.5)}
   }
 }

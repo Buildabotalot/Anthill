@@ -1,0 +1,66 @@
+import { charge } from './throw.ts'
+// The shot crosses the moving hoop on the way down. Preview and scoring
+// both use the same crossing point, including a pull with the mouse.
+import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { random } from '../random.ts'
+import { sin,cos } from '../trig.ts'
+import { distance,type Point } from './field.ts'
+
+interface Nut extends Point {angle:number;held:number;left:number;age:number;made:number}
+export interface Hoops extends Arena {phase:number;nuts:Nut[]}
+const duration=18*60
+export const cross=38
+export const hoop=(s:Hoops,t=s.tick)=>({x:2.2*sin(s.phase+t/22),y:-3})
+export function target(s:Hoops,i:number){
+  const n=s.nuts[i],p=s.ants[i]
+  const r=2+10*(1-Math.abs(n.held/60%2-1))
+  return {x:p.x+sin(n.angle)*r,y:p.y-cos(n.angle)*r}
+}
+export function path(s:Hoops,i:number){
+  const n=s.nuts[i],p=s.ants[i],u=Math.max(0,n.age/cross)
+  const startX=p.x+sin(n.angle),startY=p.y-cos(n.angle)
+  return {x:startX+(n.x-startX)*u,y:startY+(n.y-startY)*u,h:Math.max(.32,.8+1.7*u+10*u*(1-u))}
+}
+export const hoops:MiniGame<Hoops>={
+  id:'hoops',name:'Acorn Hoops',category:'shoot',seconds:18,
+  howTo:'Aim and release through the moving hoop. A perfect shot scores three.',
+  init(fs,seed){
+    const s=arena(fs,seed,9,()=>0)
+    const nuts=s.ants.map((p,i)=>{
+      p.x=(i-(fs.length-1)/2)*2.55;p.y=4.6;p.start=[p.x,p.y];p.facing=Math.PI
+      return {x:0,y:0,left:2+p.lives,age:-1,angle:0,held:0,made:0}
+    })
+    return {...s,nuts,phase:random(s)*6.28}
+  },
+  step(s,inputs){
+    startTick(s)
+    s.nuts.forEach((n,i)=>{
+      const p=s.ants[i],v=inputs[p.id]??idle
+      if(n.age>=0){
+        n.age++
+        if(n.age===cross){
+          const miss=distance(n,hoop(s))
+          n.made=miss<.52?3:miss<1.22?2:0
+          s.scores![p.id]+=n.made
+        }
+        if(n.age>=52)n.age=-1
+        return
+      }
+      if(!n.left||s.tick>duration-cross)return
+      charge(n,v,60,-.85,.85)
+      p.facing=Math.PI-n.angle
+      if(n.held&&(!v.a||s.tick===duration-cross)){
+        Object.assign(n,target(s,i));n.left--;n.age=0;n.held=0;n.made=0
+      }
+    })
+  },
+  over:s=>s.tick>=duration||s.tick>=480&&s.nuts.every(n=>!n.left&&n.age<0),result,
+  bot(s,id){
+    const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.nuts[i]
+    if(n.age>=0||!n.left)return idle
+    const x=hoop(s,s.tick+cross).x-p.x+(noise(s,p,duration,n.left*23)-.5)*3.4
+    const y=p.y+3,r=Math.hypot(x,y)
+    const delay=(noise(s,p,duration,n.left*31)-.5)*17
+    return {x:x/r,y:-y/r,a:s.tick%123<Math.round((r-2)*6+delay)}
+  }
+}
