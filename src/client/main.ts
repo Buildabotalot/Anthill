@@ -16,7 +16,7 @@ import { blend, remember } from './blend.ts'
 import { resetView, slideView } from './follow.ts'
 import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { buildKey, button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as target from './targeting.ts'
@@ -221,6 +221,7 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
     return true
   }
   if(dir==='view'){toggle();return true}
+  if(world?.phase==='build'&&seats[+world.active]&&!view.confirm&&!paused&&buildKey(dir))return true
   if(targeting()&&target.aimKey(dir,cmd))return true
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
