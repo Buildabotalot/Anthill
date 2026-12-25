@@ -4,11 +4,37 @@ Lead a colony of ants up six backyard hills and fight for their crowns. Play wit
 
 ![The six hills and their connecting paths](docs/ui/map.jpg)
 
-## Run
+## Run it
 
-Use Node 24 or newer. In this folder run `npm ci`, `npm run build`, then
-`npm start`. Open <http://127.0.0.1:8787/>. For local development `npm run dev`
-runs Vite, with rooms proxied to the game server at port 8787.
+You need [Git](https://git-scm.com/downloads), [Node 24 or newer](https://nodejs.org/en/download) and a browser such as Chrome. Then paste this into a terminal:
+
+```sh
+git clone https://github.com/Buildabotalot/Anthill.git
+cd Anthill
+npm ci
+npm run build
+npm start
+```
+
+Open <http://127.0.0.1:8787/> and pick **Play on this screen**. Leave the terminal open while you play, and press Ctrl+C in it to stop.
+
+To get the newest version later, stop the game and run this in the same folder:
+
+```sh
+git pull
+npm ci
+npm run build
+npm start
+```
+
+## Change it
+
+1. Run `npm start` in one terminal and `npm run dev` in another. Open the address `npm run dev` prints. The page reloads when you save a file.
+2. Work on your own branch: `git switch -c my-change`.
+3. Run `npm test` before you commit.
+4. Push the branch to your fork and open a pull request.
+
+The rules live in `src/sim`, the screens and graphics in `src/client`, and the mini games in the `minigames` folder of each. Start with [docs/SPEC.md](docs/SPEC.md), and [docs/MINIGAMES.md](docs/MINIGAMES.md) if you want to add a mini game.
 
 ## Play
 
@@ -39,8 +65,8 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Walk | WASD or arrows, mouse or Q and E to look, F to jump, left Shift to dash, Y to look from above | Left stick, right stick to look, B to jump, X to dash, right stick click to look from above |
 | Choose ants on your own spot | Space or Enter, then left and right | A, then left and right |
 
-In **Bottle Cap Sumo**, the first local player can hold the mouse button
-to run toward the pointer, drag to steer and click to dash. If the last
+In **Bottle Cap Sumo** and **Cookie Crumble**, the first local player can hold the mouse button
+to run toward the pointer, drag to steer and click to dash or lunge. If the last
 ants fall together, the round repeats and everyone keeps their lives.
 
 In **Three Tunnels**, watch the picks under each score. Hold left, up
