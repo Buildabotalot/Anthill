@@ -11,11 +11,13 @@ import { clearPress, pressGrass, type Foot } from './press.ts'
 import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
 import { column, forget, heave, marching } from './column.ts'
 import { contactShadows } from './contact.ts'
+import { dust } from './dust.ts'
+import { clearScuff, scuff } from './scuff.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
 import { rims } from './rim.ts'
 import * as T from 'three'
-import { bridges, landscape } from './terrain.ts'
+import { bridges, landscape, trail } from './terrain.ts'
 import { furnish, partGrass, warmUp } from './scenery.ts'
 import { look, sunFollows } from './light.ts'
 import { camera, renderer, software } from './arena.ts'
@@ -74,7 +76,7 @@ function glide(key:string,time:number){
 const level=new T.Matrix4()
 const paint=territory(scene),gather=crowd(scene)
 const rim=rims(scene)
-const shade=contactShadows(scene,52)
+const shade=contactShadows(scene,52),kickedUp=dust(scene,sun.position)
 warmUp(scene,camera,renderer)
 function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1,lean=0){
   const jump=y-floor(x,z),up=jump>.04
@@ -203,7 +205,9 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   if(afoot){
     pressGrass(feet,ant3.x,ant3.z,dt)
     pushLoose(feet,dt,camera.position,camera.getWorldDirection(v))
-  }else if(u===1){clearPress();tidyLoose();forget()}
+    scuff(feet,dt,trail)
+  }else if(u===1){clearPress();tidyLoose();forget();clearScuff()}
+  kickedUp()
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
