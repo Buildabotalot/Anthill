@@ -1,6 +1,7 @@
 // The walking camera, low behind your ant like in Fortnite. The mouse, Q and E or the right stick turn it, and while you
-// use them nothing else does. Without them, walking back brings it round behind you and walking to one side bends it gently.
-// It never moves while you stand still, rolls, bobs or zooms by itself, because that makes people feel sick.
+// use them nothing else does. Otherwise it comes round behind you when you walk back or to one side, and bends gently when
+// you walk forward and to one side. It never moves while you stand still, rolls, bobs or zooms by itself, because that
+// makes people feel sick.
 // Y looks from above instead, where nothing turns at all.
 import type { PerspectiveCamera } from 'three'
 import { hills } from '../sim/board.ts'
@@ -15,10 +16,12 @@ export const view3={behind:true,yaw:0,pitch:level}
 export const ant3={x:0,y:0,z:0}
 let now=0,fresh=true,aimed=false,foot=0,ask=0,pace=0
 const eye={at:0,speed:0},tall={at:0,speed:0},nod={at:0,speed:0},boom={at:0,speed:0}
-// Turning round. back is on while you hold back, way is the direction you set off in, and course is the same until the
-// view gets there. bend is how far you lean to one side, left is mouse movement still to come, hand is when it last moved.
-let back=false,course:number|null=null,way=0,since=0,from=0,gone=-9,last=0,hand=-9,bend=0,left=0
-export function resetView(){view3.behind=fresh=true;aimed=back=false;course=null;bend=left=0;view3.pitch=level}
+// Turning. off is on while you hold back or a side, way is the direction you set off in, and course is the same until the
+// view gets there. held is the way the keys pointed then, and gone and walked are when you last held them and last walked.
+// bend is how far you lean to one side, left is mouse movement still to come, and hand is when you last looked round.
+let off=false,course:number|null=null,way=0,since=0,from=0,held=0,gone=-9,walked=-9,last=0,bend=0,left=0
+let hand=-9,stir=0,stirred=0
+export function resetView(){view3.behind=fresh=true;aimed=off=false;course=null;bend=left=0;view3.pitch=level}
 export function toggleView(){view3.behind=!view3.behind}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 // Turn the view by hand, in radians.
@@ -28,34 +31,44 @@ export function turnView(yaw:number,pitch:number){
   left-=yaw;way-=yaw;from-=yaw
   if(course!==null)course=way
   // A hand resting on the mouse isn't looking round.
-  if(Math.abs(yaw)+Math.abs(pitch)>.002)hand=performance.now()/1000
+  const time=performance.now()/1000
+  stir=stir*Math.exp((stirred-time)/.15)+Math.abs(yaw)+Math.abs(pitch);stirred=time
+  if(stir>.012)hand=time
   view3.pitch=clamp(view3.pitch+pitch,-.45,1.05)
 }
 // Keep turning while a key or stick is held, from -1 to 1.
 export function steer(turn:number,tip=0){ask=turn;view3.pitch=clamp(view3.pitch+tip*.02,-.45,1.05)}
 export const lookToward=(x:number,z:number)=>{view3.yaw=Math.atan2(-x,-z);view3.pitch=level;aimed=true}
-// Forward on the stick is wherever you're looking. Back turns you round and keeps going that way while the view comes
-// round behind you. Measured from the moving view instead, back would send the ant in circles.
-export function heading(x:number,y:number){
+// Which way that is in the yard, for wherever you're looking.
+export function facing(x:number,y:number,yaw=view3.yaw){
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  return view3.behind?{x:x*c+y*s,y:y*c-x*s}:{x,y}
+}
+// Forward is wherever you're looking. Back or a side on the keys turns the ant that way and keeps it going straight while
+// the view comes round behind it. Measured from the moving view instead, it would walk in circles. A stick can point
+// anywhere and has another stick for looking, so there only back does this.
+export function heading(x:number,y:number,keys=true){
   if(!view3.behind)return {x,y}
-  const time=performance.now()/1000,dt=Math.min(.05,time-last),off=Math.atan2(-x,-y)
+  const time=performance.now()/1000,dt=Math.min(.05,time-last),to=Math.atan2(-x,-y)
   last=time;bend=0
-  if(Math.abs(off)>2.2&&(x||y)){
-    // Letting go for a moment and pressing back again carries on, or every tap would spin you round.
-    if(!back&&time-gone>.5){since=time;from=course??view3.yaw}
-    back=true;gone=time
+  if(!x&&!y){off=false;return {x,y}}
+  walked=time
+  if(Math.abs(to)>(keys?1.2:2.2)){
+    // Letting go for a moment and pressing the same way again carries on, or every tap would turn you further.
+    if(time-gone>.5||Math.abs(wrap(to-held))>1){since=time;from=view3.yaw}
+    off=true;gone=time
     // Two keys are never pressed at quite the same moment, so the direction settles over the first few frames.
-    if(time-since<.12)way=from+off
-    else way-=x*.8*dt
+    if(time-since<.12){held=to;way=from+to}
+    else if(Math.abs(held)>2.9)way-=x*.8*dt
     course=way
     const push=Math.hypot(x,y)
     return {x:-Math.sin(way)*push,y:-Math.cos(way)*push}
   }
-  back=false
-  if(!x&&!y)return {x,y}
-  if(time-hand>3)bend=off
-  const yaw=course??view3.yaw,c=Math.cos(yaw),s=Math.sin(yaw)
-  return {x:x*c+y*s,y:y*c-x*s}
+  // Straight on right after a turn carries on the way you set off. Anything else goes by what you see.
+  if(Math.abs(to)>.3||!off&&time-gone>.5)course=null
+  off=false
+  if(time-hand>.4)bend=to
+  return facing(x,y,course??view3.yaw)
 }
 // A spring that never overshoots. It starts gently, where plain easing starts with a jerk.
 function spring(s:{at:number;speed:number},to:number,rate:number,dt:number){
@@ -102,10 +115,12 @@ export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
     const part=left*(1-Math.exp(-28*dt)),looking=time-hand<.4||!!ask
     left-=part;view3.yaw=wrap(view3.yaw+part)
     const to=course===null?0:wrap(course-left-view3.yaw)
-    // Once you let go of back, the first touch of the mouse ends the turn.
-    if(!back&&(looking||Math.abs(to)<.02))course=null
-    const follow=looking?0:course===null?-clamp(bend*.4,-.6,.6):-clamp(to*2.6,-2.4,2.4)
-    pace+=clamp((ask?ask*1.6:follow)-pace,-7*dt,7*dt)
+    // Once you let go, the first touch of the mouse ends the turn.
+    if(!off&&(looking||Math.abs(to)<.02))course=null
+    // When you stop, so does the view.
+    const rest=performance.now()/1000-walked>.04
+    const follow=looking||rest?0:course===null?-clamp(bend*.4,-.6,.6):-clamp(to*2.6,-2,2)
+    pace+=clamp((ask?ask*1.6:follow)-pace,-(rest?20:7)*dt,(rest?20:7)*dt)
     view3.yaw=wrap(view3.yaw-pace*dt)
   }
   const swing=view3.pitch+.17,bx=Math.sin(view3.yaw),bz=Math.cos(view3.yaw)

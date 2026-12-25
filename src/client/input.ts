@@ -1,7 +1,7 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
 import { readFlick, resetFlick } from './flick.ts'
 import { stick, type Input } from '../sim/mini.ts'
-import { heading, steer, toggleView, turnView, view3 } from './follow.ts'
+import { facing, heading, steer, toggleView, turnView, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
@@ -18,6 +18,8 @@ const letGo=()=>{keys.clear();taps.clear();blocked.clear()}
 addEventListener('keydown', e => {
   if ((e.target as HTMLElement).matches('input,select')) return
   if(e.code==='Space' || e.code.startsWith('Arrow'))e.preventDefault()
+  // A shortcut isn't a step, and its keys may never report letting go.
+  if(e.metaKey||e.ctrlKey)return
   keys.add(e.code)
   if(!e.repeat)taps.add(e.code)
   if(e.code==='KeyY'&&!e.repeat&&walking.on)toggleView()
@@ -88,7 +90,7 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
       if(press&&!clicked)toggleView()
       clicked=press
     }
-    const v=push(d,seats,!walking.choosing),go=overhead?v:heading(v.x,v.y)
+    const v=push(d,seats,!walking.choosing),go=overhead?v:String(i)===follow?heading(v.x,v.y,!pad):facing(v.x,v.y)
     out[i]={x:go.x,y:go.y,a:v.a,
       jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })

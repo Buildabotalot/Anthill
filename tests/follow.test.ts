@@ -43,23 +43,55 @@ test('walking back turns you round once, in a straight line, and the view comes 
 test('tapping back does not spin you round and round',()=>{
   const {a,hold,behind}=setup()
   for(let i=0;i<8;i++){hold(0,1,.2);hold(0,0,.15)}
-  assert.ok(Math.abs(wrap(a.facing))<.1&&behind()<.2,'one turn for all the taps')
+  assert.ok(Math.abs(wrap(a.facing))<.1,'one turn for all the taps')
+  hold(0,1,1.4);hold(0,0,.3)
+  assert.ok(Math.abs(wrap(a.facing))<.1&&behind()<.2,'and the view catches up as you walk')
   const {x,z}=a
   hold(0,0,1)
   const yaw=view3.yaw
   hold(0,0,1)
   assert.ok(Math.hypot(a.x-x,a.z-z)<1.5&&view3.yaw===yaw,'then everything stands still')
 })
-test('holding a side bends the view gently and stops when you let go, and forward alone never turns it',()=>{
-  const {a,hold,fastest}=setup()
+test('a side turns the ant that way, in a straight line, and the view comes round behind',()=>{
+  for(const side of [1,-1]){
+    const {a,hold,behind,path,fastest}=setup()
+    hold(side,0,1.6)
+    assert.ok(behind()<.12,'the view is '+behind().toFixed(2)+' off')
+    const {x,z}=a,yaw=view3.yaw
+    hold(side,0,2)
+    assert.ok(Math.abs(wrap(view3.yaw-yaw))<.12&&Math.abs(a.z-z)<1&&(a.x-x)*side>20,'then straight on, not in circles')
+    assert.ok(fastest()<2.05&&path.length)
+    // Switching sides turns by what you see.
+    hold(-side,0,1.8)
+    assert.ok(Math.abs(wrap(a.facing-Math.PI-yaw-side*Math.PI/2))<.15&&behind()<.12)
+  }
+})
+test('letting go partway stops the ant and the view',()=>{
+  const {a,hold}=setup()
+  hold(1,0,.5)
+  const go=view3.yaw
+  hold(0,0,.25)
+  const {x,z}=a,yaw=view3.yaw
+  assert.ok(yaw<-.5&&go-yaw<.2,'and quickly, not '+(go-yaw).toFixed(2)+' later')
+  hold(0,0,2)
+  assert.ok(Math.hypot(a.x-x,a.z-z)<.05&&view3.yaw===yaw)
+})
+test('the mouse a moment ago does not keep the view from coming round, and forward alone never turns it',()=>{
+  const {hold,behind}=setup()
   hold(0,-1,1)
   assert.ok(Math.abs(view3.yaw)<.01)
-  hold(1,0,1)
-  assert.ok(view3.yaw<-.3&&view3.yaw>-.65,'turned '+view3.yaw.toFixed(2))
-  assert.ok(a.x>8&&fastest()<.65)
+  hold(0,-1,.3,()=>turnView(.02,0));hold(1,0,2.2)
+  assert.ok(behind()<.12,'the view is '+behind().toFixed(2)+' off')
   const yaw=view3.yaw
-  hold(0,0,1)
-  assert.ok(Math.abs(view3.yaw-yaw)<.05)
+  // A hand resting on the mouse moves it a pixel or two now and then.
+  let n=0
+  hold(0,0,.6);hold(1,0,1.8,()=>{if(n++%6===0)turnView(n%12?.0026:-.0026,0)})
+  assert.ok(behind()<.12&&wrap(view3.yaw-yaw)<-1.4)
+})
+test('forward and to one side bends the view gently',()=>{
+  const {hold,fastest}=setup()
+  hold(1,-1,1)
+  assert.ok(view3.yaw<-.15&&view3.yaw>-.65&&fastest()<.65,'turned '+view3.yaw.toFixed(2))
 })
 test('after you look round with the mouse, nothing pulls the view back',()=>{
   const {a,hold}=setup()
