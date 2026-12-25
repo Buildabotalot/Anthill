@@ -4,13 +4,17 @@ Started on qa at b151458. Headless Chrome, real controls, local server on 8795 a
 
 | What I did | Expected | What happened | How bad | Fix |
 |---|---|---|---|---|
+| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | Mini games |
 | Gathered on Picnic in a two-browser room | Pick a count, Esc cancels | The first press skipped the count. Left did nothing and Esc paused. A second Enter reopened it. | feels wrong | d1e00d1 |
 | Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | Claude, room motion |
 | Watched the first crown lesson at Picnic | See the crown | The camera centered on a foot. The crown was outside the shot. | feels wrong | 971cb03 |
-| Walked on the second keyboard seat | Show the assigned keys | W moved the other ant. Holding Left in the count picker walked me 10.6 units away and closed it. | feels wrong | This commit |
+| Walked on the second keyboard seat | Show the assigned keys | W moved the other ant. Holding Left in the count picker walked me 10.6 units away and closed it. | feels wrong | 64aa250 |
 | Placed one, switched to walking and pressed pad Start | Pause without changing orders | The ant went back to the row instead of opening the menu. | feels wrong | 45d5de6 |
-| Switched to walking after losing the last spot | Explain the four exiles | “Gather ants” sent me looking for a spot I owned. I had none. The map let me send four. | feels wrong | Open |
+| Switched to walking after losing the last spot | Explain the four exiles | “Gather ants” sent me looking for a spot I owned. I had none. The map let me send four. | feels wrong | This commit |
 | Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | Claude, camera |
+| Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | Mini games |
+| Timed Three Tunnels | Four seconds to pick | The countdown gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | Mini games |
+| Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | Open |
 | Stood still on the glowing Picnic foot at the start of Attack | No direction needed yet | A left arrow sent me away from the spot where Enter already worked. | small | Open |
 | Skipped the three room lesson lines with Enter | Start placing | The opening announcement stayed up for the unused lesson time. | small | Open |
 | Chose Back to lobby after winning | Return to setup | Returned to the title. | small | Open |
@@ -41,6 +45,13 @@ Repeated in all four setups from prepared late-turn boards and used normal contr
 - In all four setups, attacked the Compost foot from Picnic with five against five. Cookie showed the controls, fallen tiles, lost lives, fresh rounds and the winner. The defenders kept 4, 5, 4 and 5 ants respectively in local solo, shared, solo host and two browsers. No camera movement in 3,581 duel frames.
 - Selected Honeydew in the pile-on window. Saw six starting lives and three armies in Sumo. Joined from the shared keyboard’s second seat and a separate browser. A bot joined in solo games.
 
+### Round 5
+
+- Played all seven Three Tunnels rounds against a bot (10–12) and on one keyboard (2–2). Shared picks paid nothing. The camera held still.
+- On all four setups, a 240-pixel drag turned the view 7.3° to 43.6° across the nine speeds. Headless Chrome did not lock the pointer.
+- Used Tab at 1280×720, 1440×900 and 1920×1080. Counted 38 spots, read the resources and visited all six hills. Scrolled, panned, used Z and held plus and minus. Tried Q, E, back, jump, dash, Y, V, pause, Controls and resume.
+- Placed and skipped Build by clicking. Switched back to the map, dragged six into a fight and two from crown to foot in Move. The foot went from one to three.
+
 ## Still to check
 
-More camera and control checks, Practice, time limits and ties. Only Sumo and Cookie are in the draw here. Three Tunnels is Practice only.
+More time limit and tie checks. Only Sumo and Cookie are in the draw here. Three Tunnels is Practice only.

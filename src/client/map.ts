@@ -256,6 +256,10 @@ function prompt(s:World,mine:boolean):Prompt{
 function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
   const done=endStep(s)
+  if(attack&&active(s).reserve.length)return {
+    say:'Attack any foot with your '+active(s).reserve.length+' exiles',
+    why:'Win the fight to get a spot back.',
+    keys:[['← →','Pick a target'],['Enter','Send '+ants(t.amount)],done]}
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
   if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick another target, or move ants to guard your spots.',
@@ -280,6 +284,11 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
   const end=endStep(s)
   if(s.phase==='build')return here?{...p,say:'Build here?',keys:[...act('Build'),end]}:{...p,say:'Walk to a glowing spot to build',keys:[...keys,end]}
   const attack=s.phase==='march',home=s.posts[at]?.owner===s.active
+  if(attack&&active(s).reserve.length){
+    const n=active(s).reserve.length
+    return here?{say:'Attack with your '+n+' exiles?',why:odds(s,'exile',at,n),keys:[...act('Attack'),end]}:
+      {say:'Lead your '+n+' exiles to any glowing foot',why:'Win the fight to get a spot back.',keys:[...keys,end]}
+  }
   if(view.gather){
     const {count}=view.gather,stay=s.posts[at].troops.length-count
     return {say:'Bring <i class="n">'+count+'</i> '+(count===1?'ant':'ants')+' with you?',why:(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
