@@ -6,7 +6,7 @@ import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { distance,type Point } from './field.ts'
 
-interface Nut extends Point {angle:number;held:number;left:number;age:number;made:number}
+interface Nut extends Point {angle:number;held:number;left:number;age:number;made:number;miss:''|'short'|'long'|'left'|'right'}
 export interface Hoops extends Arena {phase:number;nuts:Nut[]}
 const duration=18*60
 export const cross=38
@@ -23,12 +23,12 @@ export function path(s:Hoops,i:number){
 }
 export const hoops:MiniGame<Hoops>={
   id:'hoops',name:'Acorn Hoops',category:'shoot',seconds:18,
-  howTo:'Aim and release through the moving hoop. A perfect shot scores three.',
+  howTo:'Aim ahead of the hoop. Hold for distance and release to shoot.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0)
-    const nuts=s.ants.map((p,i)=>{
+    const nuts:Nut[]=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.55;p.y=4.6;p.start=[p.x,p.y];p.facing=Math.PI
-      return {x:0,y:0,left:2+p.lives,age:-1,angle:0,held:0,made:0}
+      return {x:0,y:0,left:2+p.lives,age:-1,angle:0,held:0,made:0,miss:''}
     })
     return {...s,nuts,phase:random(s)*6.28}
   },
@@ -39,8 +39,10 @@ export const hoops:MiniGame<Hoops>={
       if(n.age>=0){
         n.age++
         if(n.age===cross){
-          const miss=distance(n,hoop(s))
+          const basket=hoop(s),miss=distance(n,basket)
           n.made=miss<.52?3:miss<1.22?2:0
+          const dx=n.x-basket.x,dy=n.y-basket.y
+          n.miss=n.made?'':Math.abs(dy)>Math.abs(dx)?(dy>0?'short':'long'):(dx<0?'left':'right')
           s.scores![p.id]+=n.made
         }
         if(n.age>=52)n.age=-1
@@ -50,7 +52,7 @@ export const hoops:MiniGame<Hoops>={
       charge(n,v,60,-.85,.85)
       p.facing=Math.PI-n.angle
       if(n.held&&(!v.a||s.tick===duration-cross)){
-        Object.assign(n,target(s,i));n.left--;n.age=0;n.held=0;n.made=0
+        Object.assign(n,target(s,i));n.left--;n.age=0;n.held=0;n.made=0;n.miss=''
       }
     })
   },

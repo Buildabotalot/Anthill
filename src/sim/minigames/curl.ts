@@ -42,7 +42,7 @@ function slide(s:Curl){
 }
 export const curl:MiniGame<Curl>={
   id:'curl',name:'Crumb Curling',category:'shoot',seconds:limit/60,
-  howTo:'Slide into the rings. Knock rivals out. The center earns three.',
+  howTo:'Hold to charge, release to slide. Aim for the center or knock rivals out.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0)
     const sliders=s.ants.map((p,i)=>{

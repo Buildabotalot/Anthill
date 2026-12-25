@@ -1,3 +1,4 @@
+import { rhythmCue } from '../rhythm.ts'
 import * as T from 'three'
 import { color } from '../art.ts'
 import { cleared } from '../terrain.ts'
@@ -29,7 +30,7 @@ function create(scene:T.Scene){
       base.position.set(p.x,.06,p.y)
       moving.position.set(p.x,.078,p.y)
       moving.scale.setScalar(1-phase/period*1.65)
-      paint.color.set(Math.abs(phase)<=5?'#ffcb04':color(p.id))
+      paint.color.set(rhythmCue(phase)?'#ffcb04':color(p.id))
     })
   }
 }
@@ -37,7 +38,7 @@ function title(s:Arena){
   const k=beat(s.tick)
   if(k<0)return 'Ready'
   if(k>=beats)return 'Finish'
-  return Math.abs(offset(s.tick))<=5?'Step!':(k+1)+' / '+beats
+  return rhythmCue(offset(s.tick))?'Step!':(k+1)+' / '+beats
 }
 function status(state:Arena,id:string){
   const s=state as Sprint

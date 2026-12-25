@@ -54,6 +54,8 @@ function create(scene:T.Scene){
 }
 function status(s:Arena,id:string){
   const n=(s as Hoops).nuts[s.ants.findIndex(p=>p.id===id)]
-  return n.made?'+'+n.made:n.left+' left'
+  const hints={short:'Short · More power',long:'Long · Less power',left:'Wide left · Aim right',right:'Wide right · Aim left'}
+  const feedback=n.made?'+'+n.made:n.miss?hints[n.miss]:''
+  return (feedback?feedback+' ':'')+n.left+' left'
 }
 export default {create,status,verb:'Hold, then release',fixed:true,flick:true,distance:21,at:1,levels:[0],elevation:.7,backdropZ:-6}

@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { games } from '../src/sim/games.ts'
+import { offset, beat, beats } from '../src/sim/minigames/sprint.ts'
+import { tension, end } from '../src/sim/minigames/tug.ts'
+import { cross, hoop, hoops } from '../src/sim/minigames/hoops.ts'
+import { DT } from '../src/sim/random.ts'
+
+const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
+for(const id of ['sprint','tug'] as const)test(id+' gives a quarter-second reaction full credit on every cue',async()=>{
+  const {rhythmCue}=await import('../src/client/rhythm.ts')
+  const g=games[id],s=g.init(pair,91)
+  let last=false,tap=-1,count=0
+  while(!g.over(s)){
+    const t=s.tick
+    const visible=id==='sprint'?beat(t)>=0&&beat(t)<beats&&rhythmCue(offset(t)):
+      t<end&&rhythmCue(tension(t).offset)
+    if(visible&&!last)tap=t+15
+    last=visible
+    const press=t+1===tap
+    const score=s.scores![0]
+    g.step(s,{0:{x:0,y:0,a:press}},DT)
+    if(press){
+      count++
+      assert.equal(s.scores![0]-score,3,'cue '+count)
+    }
+  }
+  assert.equal(count,id==='sprint'?beats:15)
+})
+
+test('hoop feedback uses the basket position at the crossing and stays until the next shot',()=>{
+  for(const [x,y,expected] of [[0,2,'short'],[0,-2,'long'],[-2,0,'left'],[2,0,'right'],[0,0,'']] as const){
+    const s=hoops.init(pair,13),target=hoop(s,cross),n=s.nuts[0]
+    Object.assign(n,{x:target.x+x,y:target.y+y,age:0})
+    while(s.tick<cross-1)hoops.step(s,{},DT)
+    assert.equal(n.miss,'')
+    while(s.tick<100)hoops.step(s,{},DT)
+    assert.equal(n.miss,expected)
+    assert.equal(n.made,expected?0:3)
+  }
+})

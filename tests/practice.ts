@@ -168,12 +168,18 @@ try{
     await page.evaluate(()=>{(window as any).pad=0;(window as any).pressed=false})
     await step(warmup+75)
     await snap('practice-'+id)
+    if(id==='hoops')assert.match(await page.locator('.tl').innerText(),/Short .*More power/)
+    if(id==='berry')assert.match(await page.locator('.tc').innerText(),/All safe/)
     console.log(id,'passed keyboard and pad on the same screen')
   }
   for(const id of ['curl','jump','sprint','snail','bubble','tug']){
     await page.evaluate(id=>(window as any).start(id,[1,3]),id)
     const when:Record<string,number>={curl:12,jump:40,sprint:68,snail:38,bubble:2,tug:33}
     const t=when[id]
+    if(id==='sprint'||id==='tug'){
+      await step(t-15)
+      assert.equal(await page.locator('.tc').innerText(),id==='sprint'?'Step!':'Pull!')
+    }
     const before=await step(t)
     await page.keyboard.down('Space')
     await page.evaluate(()=>{(window as any).pressed=true})
@@ -181,6 +187,7 @@ try{
     await page.keyboard.up('Space')
     await page.evaluate(()=>{(window as any).pressed=false})
     const after=await step(t+8)
+    if(id==='sprint'||id==='tug')assert.equal(after.scores[0]-before.scores[0],3)
     if(id==='curl')assert.equal(after.stones.length,2)
     else if(id==='jump'||id==='bubble')assert.ok(active.ants.every((p:any)=>p.height>0))
     else for(const i of [0,1])assert.ok(after.scores[i]>before.scores[i],id+' seat '+i)

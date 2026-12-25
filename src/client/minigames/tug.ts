@@ -1,3 +1,4 @@
+import { rhythmCue } from '../rhythm.ts'
 import * as T from 'three'
 import { color } from '../art.ts'
 import { cleared } from '../terrain.ts'
@@ -23,8 +24,8 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Tug
     cleared.value.set(10,1)
-    const miss=Math.abs(tension(s.tick).offset),slack=Math.min(1,miss/22)
-    const taut=miss<=5&&!s.winner
+    const phase=tension(s.tick).offset,slack=Math.min(1,Math.abs(phase)/22)
+    const taut=rhythmCue(phase)&&!s.winner
     let x=0,z=0
     for(const p of s.ants){x+=p.x/s.ants.length;z+=p.y/s.ants.length}
     belt.emissive.set(taut?'#ffc021':'#000000')
@@ -49,6 +50,6 @@ function create(scene:T.Scene){
 }
 function title(s:Arena){
   if((s as Tug).winner)return 'Splash!'
-  return Math.abs(tension(s.tick).offset)<=5?'Pull!':'Wait…'
+  return rhythmCue(tension(s.tick).offset)?'Pull!':'Wait…'
 }
 export default {create,title,verb:'Pull',fixed:true,distance:22,at:0,levels:[0],elevation:.7,backdropZ:-5}

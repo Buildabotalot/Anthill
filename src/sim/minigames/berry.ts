@@ -18,7 +18,7 @@ export function arc(b:Shot){
 }
 export const berry:MiniGame<Berry>={
   id:'berry',name:'Berry Fight',category:'shoot',seconds:30,
-  howTo:'Aim at a rival. Hold for distance, release to throw. Sugar blocks shots.',
+  howTo:'Everyone is safe for 3 seconds. Hold for distance and release to throw.',
   init(fs,seed){
     const s=arena(fs,seed,8)
     s.ants.forEach((p,i)=>{
