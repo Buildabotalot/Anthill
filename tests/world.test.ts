@@ -34,6 +34,7 @@ test('march, chain wild captures, leave one behind, connected regroup',()=>{
 })
 test('overrun after six seconds costs half, removes wall and raids home crown',()=>{
   const s=newWorld(2);s.turn=5;s.phase='march';set(s,'p4','0',10);set(s,'p6','1',3);s.posts.p6.wall=true
+  set(s,'p5','2',2) // A third colony can join but lets the clock expire.
   s.players[1].stock=[2,5,0,7]
   assert.deepEqual(forecast(s,'p4','p6',9),{loss:1})
   assert.deepEqual(forecast(s,'p4','p6',5),{attack:5,defend:5})
@@ -115,7 +116,7 @@ test('choose who comes along, lead them over, and fight wild ants in a mini game
   for(let n=0;n<240&&a.x<spots.c1.x*6-1;n++)update(s,['0'],{0:{x:1,y:0,a:false}})
   assert.equal(s.phase,'march')
   update(s,['0'],{0:{x:0,y:0,a:true}})
-  assert.equal(s.phase,'pile')
+  assert.equal(s.phase,'dive')
   assert.deepEqual(s.battle!.armies.map(v=>[v.id,v.troops.length]),[['0',4],['wild',1]])
   assert.equal(s.posts.g1.troops.length,2)
   assert.equal(a.count,0)

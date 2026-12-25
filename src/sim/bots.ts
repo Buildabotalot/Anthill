@@ -95,7 +95,7 @@ function automaticBattle(s:World,humans:string[]){
     tick(s)
     return true
   }
-  if(!b.automatic&&s.phase!=='dive')return false
+  if(!b.arena||!b.automatic&&s.phase!=='dive')return false
   b.automatic=true
   if(s.phase==='result'){
     s.timer=Math.min(hurry?6:42,s.timer)

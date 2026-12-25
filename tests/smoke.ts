@@ -129,8 +129,9 @@ try {
   await page.locator('.forecast').filter({hasText:'Mini game'}).waitFor()
   await shot('forecast')
   await page.keyboard.press('Enter')
-  await page.waitForSelector('body[data-screen=pile]')
-  await shot('pile')
+  // Only attacks with a possible reinforcement show the pile-on screen.
+  await page.waitForSelector('body[data-screen=pile],body[data-screen=dive]')
+  if(await page.locator('body[data-screen=pile]').count())await shot('pile')
   await page.waitForSelector('body[data-screen=dive]')
   await shot('dive')
   await page.waitForSelector('body[data-screen=duel]')

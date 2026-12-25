@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {update} from '../src/sim/bots.ts'
-import {apply, joinOptions, newWorld, tick, turnTicks} from '../src/sim/world.ts'
+import {apply, diveTicks, joinOptions, newWorld, tick, turnTicks} from '../src/sim/world.ts'
 
 test('solo planning can wait indefinitely and the room clock still expires',()=>{
   const s=newWorld(1,2,5,0)
@@ -11,10 +11,11 @@ test('solo planning can wait indefinitely and the room clock still expires',()=>
   for(let i=0;i<turnTicks;i++)update(s,['0','1'])
   assert.equal(s.turn,2)
 })
-function battle(seed:number){
+function battle(seed:number,reinforcements=0){
   const s=newWorld(seed,4,8,0)
   s.turn=5;s.phase='march';s.intro=0
   s.posts.g2.troops=[0,0,0,0,0]
+  if(reinforcements)s.posts.w5={owner:'1',troops:Array(reinforcements).fill(0),wall:false}
   assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:4}))
   return s
 }
@@ -31,14 +32,41 @@ test('a bot fight resolves on the board in about three seconds with the same win
     assert.equal(fast.seed,normal.seed)
   }
 })
-test('a human defender or potential joiner gets all six seconds',()=>{
-  const s=battle(12),owner=s.posts.w2.owner
-  update(s,[owner])
-  assert.equal(s.timer,359)
-  const t=battle(13)
-  t.posts.w6.owner='1';t.posts.w6.troops=[0,0,0]
-  t.posts.w4.owner='1';t.posts.w4.troops=[0,0,0]
-  t.posts.w5.owner='1';t.posts.w5.troops=[0,0,0]
+test('two colonies go directly to the duel and one guard cannot trigger a pile-on',()=>{
+  const s=newWorld(7,2,5,0)
+  s.turn=5;s.phase='march';s.intro=0;s.people=['0','1']
+  s.posts.w2={owner:'1',troops:[1,1],wall:false}
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+  assert.equal(s.phase,'dive')
+  assert.equal(s.timer,diveTicks)
+  assert.ok(s.battle!.arena)
+  assert.equal(battle(12,1).phase,'dive')
+})
+test('without a pile-on the defender can still choose a power-up during the dive',()=>{
+  const s=newWorld(7,2,5,0)
+  s.turn=5;s.phase='march';s.intro=0;s.people=['0','1']
+  s.posts.w2={owner:'1',troops:[1,1],wall:false}
+  s.players[1].items=['Honeydew']
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+  assert.equal(s.phase,'dive')
+  assert.ok(apply(s,'1',{type:'item',index:0}))
+  for(let i=0;i<diveTicks;i++)tick(s)
+  assert.equal(s.phase,'brief')
+  assert.equal(s.battle!.arena!.ants.find(a=>a.id==='1')!.lives,6)
+  assert.equal(s.players[1].items.length,0)
+  assert.ok(!apply(s,'1',{type:'item',index:-1}))
+})
+test('a tunnel to another colony with spare troops opens the full pile-on window',()=>{
+  const s=newWorld(9,4,8,0)
+  s.turn=5;s.phase='march';s.intro=0
+  s.posts.c5={owner:'1',troops:[1,1],wall:false}
+  s.tunnels.push(['w2','c5'])
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+  assert.deepEqual(joinOptions(s,'1'),['c5'])
+  assert.equal(s.timer,360)
+})
+test('an eligible third colony gets all six seconds to join',()=>{
+  const t=battle(13,3)
   const choices=joinOptions(t,'1')
   assert.ok(choices.length)
   for(let i=0;i<359;i++)update(t,['1'])

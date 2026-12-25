@@ -234,7 +234,9 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
     capture(s,to,attack,count-captureLoss(post.troops.length),'wild')
   } else {
     s.battle={to,armies:[attack,{id:post.owner||wild,from:to,troops:[...post.troops],item:-1}],arena:null,game:null}
-    s.phase='pile';s.timer=post.owner?6*HZ:2*HZ
+    s.phase='pile'
+    if(s.players.some(p=>joinOptions(s,p.id).length))s.timer=6*HZ
+    else fight(s,true)
   }
   return true
 }
@@ -278,7 +280,9 @@ export function lives(s:World,army:Army) {
   return lifeCount(army.troops.length,Math.max(...armies.map(a=>a.troops.length)),
     army.from===to?defense(s,armies[0].approach??armies[0].from,to):0)
 }
-function fight(s:World){
+// Without a pile-on, players with a power-up can choose it during the existing dive.
+export const choosingItems=(s:World)=>!!s.battle&&!s.battle.arena&&(s.phase==='pile'||s.phase==='dive')
+function fight(s:World,direct=false){
   const b=s.battle!, [a,d]=b.armies
   if(b.armies.length===2&&!b.armies.some(v=>s.people.includes(v.id))&&overrun(a.troops.length,d.troops.length)){
     capture(s,b.to,a,a.troops.length-captureLoss(d.troops.length),'overrun')
@@ -288,13 +292,26 @@ function fight(s:World){
   if(d.id!==wild)s.fights--
   const choices=(Object.keys(games) as GameId[]).filter(k=>k!==s.previous)
   b.game=s.previous=pick(s,choices)
+  s.phase='dive';s.timer=diveTicks;s.revision++
+  if(direct){
+    let choosing=false
+    for(const army of b.armies){
+      if(!s.players[+army.id]?.items.length)continue
+      if(s.people.includes(army.id))choosing=true
+      else army.item=0 // Bots normally choose on the pile-on clock.
+    }
+    if(choosing)return
+  }
+  startArena(s)
+}
+function startArena(s:World){
+  const b=s.battle!
   const fighters=b.armies.map(army=>{
     const f:Fighter={id:army.id,lives:lives(s,army),speed:1,power:1,shield:0,defender:army.from===b.to,troops:army.troops.length}
     equip(s,army,f)
     return f
   })
-  b.arena=initDuel(games[b.game],fighters,Math.floor(random(s)*4294967296))
-  s.phase='dive';s.timer=diveTicks;s.revision++
+  b.arena=initDuel(games[b.game!],fighters,Math.floor(random(s)*4294967296))
 }
 function settle(s:World){
   const b=s.battle!, r=games[b.game!].result(b.arena!)
@@ -310,6 +327,13 @@ export function apply(s:World,id:string,a:Action):boolean {
     if(!validKind(a.kind)||p.ant.crumbs<3||p.ant.trades>=2)return false
     p.ant.crumbs-=3;p.ant.trades++;p.stock[a.kind]++;s.revision++;return true
   }
+  if(a.type==='item'){
+    if(!choosingItems(s))return false
+    const army=s.battle!.armies.find(b=>b.id===id)
+    if(!army||!Number.isInteger(a.index)||a.index< -1||a.index>=s.players[+id].items.length)return false
+    army.item=a.index;s.revision++
+    return true
+  }
   if(s.phase!=='pile'&&id!==s.active)return false
   const turn=s.turn,before=s.phase
   let ok=false
@@ -318,11 +342,6 @@ export function apply(s:World,id:string,a:Action):boolean {
   else if(a.type==='buy'&&s.phase==='build'&&storesOpen(s)){
     ok=buy(s,a)
     if(ok&&!canBuild(s))s.phase='march'
-  }
-  else if(a.type==='item'&&s.phase==='pile'){
-    const army=s.battle!.armies.find(b=>b.id===id)
-    if(!army||!Number.isInteger(a.index)||a.index< -1||a.index>=s.players[+id].items.length)return false
-    army.item=a.index;ok=true
   }
   else if(a.type==='next'&&s.phase==='build'){s.phase='march';ok=true}
   else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';active(s).ant.from='';active(s).ant.count=0;ok=true}
@@ -348,7 +367,12 @@ export function tick(s:World,inputs:Record<string,Input>={}){
   switch(s.phase) {
     case 'finished':return
     case 'pile':if(!--s.timer)fight(s);return
-    case 'dive':if(!--s.timer){s.phase='brief';s.timer=180}return
+    case 'dive':
+      if(!--s.timer){
+        if(!s.battle!.arena)startArena(s)
+        s.phase='brief';s.timer=180
+      }
+      return
     case 'brief':if(!--s.timer)s.phase='duel';return
     case 'duel': {
       const b=s.battle!, game=games[b.game!]

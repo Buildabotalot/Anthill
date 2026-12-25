@@ -8,7 +8,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain } from './shop.ts'
 import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, lives, destinations, score, sources, standings, truce, turnTicks,
+import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, truce, turnTicks,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -94,7 +94,7 @@ function pile(s:World,seats:number[]){
       <span>${role} ${kinds[dominant(a.troops)].troop} ${n} ${n===1?'life':'lives'}</span>
     </div>`
   })
-  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} ${b.armies[1].id==='wild'?'Starts in':'Pile on'} <span id="pileTime"></span> s</span></section>
+  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} ${s.phase==='pile'?'Pile on':'Choose a power-up'} <span id="pileTime"></span> s</span></section>
     <section class="bc armies">${armies.join('')}${invites.length?'<div class="invitations">'+invites.join('')+'</div>':''}</section>`
 }
 function scoreboard(s:World,seats:number[]){
@@ -471,7 +471,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(comparing)compare(s)
   const picked=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
   const report=mine&&!exploring?target.attackResult(s,now):undefined
-  const front=!view.walk&&s.phase!=='pile'&&s.phase!=='finished'&&!s.battle?.arena
+  const front=!view.walk&&s.phase!=='finished'&&!s.battle
   // The build step shows its spot without picking it.
   const eyed=comparing?purchase?.to??'':view.to||picked
   zoomKey(front?zoomKeys():0,eyed)
@@ -508,6 +508,14 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       cue(s,false,seats,{say,why,keys:[['Hold Space','Go faster']]}))
     return
   }
+  if(choosingItems(s)){
+    row.hideRow();soften();faceoff(s.battle!.armies,now);show(s.phase,pile(s,seats))
+    for(const id of Object.keys(games))prepare(id as keyof typeof games)
+    const list=Object.values(games)
+    document.getElementById('rolling')!.textContent=list[Math.floor(s.timer/9)%list.length].name
+    document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
+    return
+  }
   if(b?.arena&&b.game){
     const id=b.game
     prepare(id)
@@ -518,25 +526,19 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
     return
   }
-  const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'
+  const walking=view.walk&&s.phase!=='finished'
   const hill=walking?'':hillInView(),near=between(30,10)
   if(front){
     if(s.phase==='harvest')pour(picked)
     row.moveRow(now)
     row.pointAt(comparing?purchase?.to??'':plan?.landed??plan?.aim??(view.to||picked),choices,!!plan?.carried)
   }else row.hideRow()
-  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
+  if(drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
     return
   }
-  if(s.phase==='pile'){soften();faceoff(s.battle!.armies,now);show('pile',pile(s,seats))
-    for(const id of Object.keys(games))prepare(id as keyof typeof games)
-    const list=Object.values(games)
-    document.getElementById('rolling')!.textContent=list[Math.floor(s.timer/9)%list.length].name
-    document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
-    return}
   if(announcing&&!walking){
     show('turn',announcement(s,seats))
     return

@@ -40,6 +40,7 @@ test('dig only from owned foot to neighboring slope, bidirectional, limit four',
 test('pile choice consumed on duel, engineer shield, soldier power and scout speed',()=>{
   const {s}=setup()
   s.players[0].items=['Honeydew']
+  s.posts.w5.owner='2' // A third colony can reinforce w2.
   s.phase='march';s.posts.g2.troops=[0,2,2,2,1]
   apply(s,'0',{type:'march',from:'g2',to:'w2',count:4})
   assert.ok(apply(s,'0',{type:'item',index:0}))
