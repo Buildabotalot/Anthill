@@ -26,7 +26,7 @@ export function deal(s:World,now:number){
 }
 export function fold(){
   for(const f of figures.values())if(f.landed)ghosts.push(f)
-  figures.clear();plan=null;sent=0;setDown();note.until=0
+  figures.clear();plan=null;sent=0;setDown();note=undefined
 }
 // Ants you can still place, and ants with nowhere to go because every spot they could use is full.
 export const left=()=>plan&&!sent&&open(world,plan).length?waiting(plan).length:0
@@ -58,7 +58,8 @@ export function send(id:string,order:(id:string,a:Action)=>void){
 // ---- Your hand ----
 // aim is the spot the ant would land on. over is whatever spot is under it, allowed or not.
 export const hand={ant:null as Recruit|null,x:0,y:0,aim:'',over:'',from:'',carry:false,at:0,since:0,startX:0,startY:0,moved:false}
-let armed:{ant:Recruit;x:number;y:number}|null=null,note={text:'',until:0}
+let armed:{ant:Recruit;x:number;y:number}|null=null
+let note:{text:string;spot:string;until:number}|undefined
 const corner=new T.Vector3()
 // Where a spot is on screen, and how many pixels one step on the ground takes there.
 function pixel(id:string){
@@ -86,7 +87,7 @@ function move(x:number,y:number){
   if(over!==hand.over){hand.over=over;hand.since=performance.now()}
 }
 function pickUp(a:Recruit,x:number,y:number){
-  note.until=0
+  note=undefined
   hand.from=a.to
   lift(plan!,a)
   const f=figures.get(a)
@@ -138,7 +139,7 @@ export function release(x=hand.x,y=hand.y){
     // Start the landing (or the run back) where the player actually let go.
     Object.assign(f,{goal:'hand',x,y,k:size,up:size})
   }
-  if(!hand.aim&&hand.over)note={text:refusal(),until:performance.now()+2600}
+  if(!hand.aim&&hand.over)note={text:refusal(),spot:hand.over,until:0}
   setDown(hand.aim)
   return true
 }
@@ -160,7 +161,11 @@ function refusal(){
 export function remark(){
   // Say why not once you stop over a spot, not for every one you pass.
   if(hand.ant&&hand.over&&!hand.aim&&performance.now()-hand.since>250)return refusal()
-  return performance.now()<note.until?note.text:''
+  // Start the timer on the first frame that shows the reason. Keep it while the player points there.
+  if(!note)return ''
+  note.until ||= performance.now()+2600
+  if(performance.now()>=note.until&&!document.querySelector('[data-cmd="spot-'+note.spot+'"]:hover'))note=undefined
+  return note?.text??''
 }
 
 // ---- Drawing ----
