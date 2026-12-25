@@ -81,15 +81,19 @@ export const pieces={value:(()=>{
 // dx and dy are how far p moves from one pixel to the next. Inside an if or a loop they have to be worked out beforehand.
 export const heaped=`
   uniform sampler2DArray pieces;
+  // Reads one pixel of a tile, from a smaller copy when that's all you can see. The big one would be slow from afar.
+  vec4 exact(vec2 at,float k,float texels){int l=int(clamp(log2(texels+.01),0.,4.));return texelFetch(pieces,ivec3(ivec2(fract(at)*float(1024>>l)),int(k)),l);}
   vec4 heaped(vec2 p,float chip,vec2 dx,vec2 dy){
     float k=step(.28,chip);vec4 g=textureGrad(pieces,vec3(p/32.,k),dx/32.,dy/32.);
-    return vec4(g.xy*2.-1.,g.z,texelFetch(pieces,ivec3(ivec2(floor(fract(p/32.)*1024.)),int(k)),0).w);}
+    return vec4(g.xy*2.-1.,g.z,exact(p/32.,k,32.*length(dx)).w);}
   vec4 heaped(vec2 p,float chip){return heaped(p,chip,dFdx(p),dFdy(p));}
   // Smooth noise. xy is its slope and z its height.
-  vec3 swept(vec2 p){vec3 g=textureLod(pieces,vec3(p/32.,4.),0.).xyz;return vec3((g.xy*255.-128.)/63.,g.z);}
+  vec3 swept(vec2 p){vec3 g=textureLod(pieces,vec3(p/32.,4.),2.).xyz;return vec3((g.xy*255.-128.)/63.,g.z);}
   vec4 flaked(vec2 p,float slim,vec2 dx,vec2 dy){
+    // Fray the edges, or up close you'd see the tile's pixels in them.
+    p+=.007*sin(p.yx*193.+3.*sin(p*83.));
     float k=slim<.2?3.:2.;vec4 g=textureGrad(pieces,vec3(p/16.,k),dx/16.,dy/16.);
-    return vec4(g.xy*2.-1.,texelFetch(pieces,ivec3(ivec2(floor(fract(p/16.)*1024.)),int(k)),0).z,g.w);}`
+    return vec4(g.xy*2.-1.,exact(p/16.,k,64.*length(dx)).z,g.w);}`
 // Loose sand: small clear grains with bigger ones among them. tall is how high the top grain stands.
 export const sandy=`
   void sandy(vec2 at,vec2 dx,vec2 dy,float pixel,inout vec3 tone,inout vec2 lean,inout float glint,inout float tall){

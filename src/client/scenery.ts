@@ -328,6 +328,11 @@ export function furnish(scene:T.Object3D){
 export function warmUp(scene:T.Scene,camera:T.Camera,renderer:T.WebGLRenderer){
   const hidden:T.Object3D[]=[]
   scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;hidden.push(o)}})
+  // Hand over every shader before waiting for the first, so they're made side by side.
+  const check=renderer.debug.checkShaderErrors
+  renderer.debug.checkShaderErrors=false
+  renderer.compile(scene,camera)
+  renderer.debug.checkShaderErrors=check
   renderer.render(scene,camera)
   for(const o of hidden)o.frustumCulled=true
 }

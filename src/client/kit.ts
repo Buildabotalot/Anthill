@@ -2,6 +2,7 @@
 import * as T from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { random } from '../sim/random.ts'
+import { pieces } from './detail.ts'
 import { bumpy, define, fade, matte, noise, speckle } from './terrain.ts'
 
 export type Point=[number,number,number]
@@ -116,7 +117,7 @@ export const bud=mergeGeometries([
   ...Array.from({length:9},(_,j)=>dyed(sheet(3,2,(u,t)=>[u*.06*(1-t*.6),.1+t*.3,.1-.05*t]).rotateY(j*.7),()=>tint.set('#fff2ec')))
 ])
 export const stalk=tube(7,6,t=>[.05*Math.sin(t*Math.PI*2),t,.06*Math.sin(t*Math.PI),.05-.016*t])
-export const grains=[1,2,3].map(s=>lump(0,s,.8)),clods=[4,5,6].map(s=>lump(1,s,.55,7)),stones=[7,8,9].map(s=>lump(4,s,.45))
+export const grains=[1,2,3].map(s=>lump(1,s,.75,4)),clods=[4,5,6].map(s=>lump(2,s,.5,7)),stones=[7,8,9].map(s=>lump(4,s,.45))
 
 // ---- Materials ----
 export const solid=speckle+bumpy+`
@@ -174,19 +175,24 @@ export const leafMat=clearView(plant('leaf',.5,`
   c*=.62+.75*speckle(vUv*vec2(7.,12.)+c.r*90.);
   c=mix(c,c*1.7+.02,near*max(smoothstep(.07,.02,side),.6*smoothstep(.1,.02,rib)));`,{roughness:.9,envMapIntensity:.45}))
 export const petalMat=plant('petal',.8,'c*=1.;',{vertexColors:true,roughness:.62})
-export function stony(name:string,freq:number,stretch:number,low:number,high:number,bump:number,options:T.MeshStandardMaterialParameters={},paint=''){
+export function stony(name:string,freq:number,stretch:number,low:number,high:number,bump:number,options:T.MeshStandardMaterialParameters={},paint='',tools=''){
   const m=new T.MeshStandardMaterial({roughness:.93,...options});m.customProgramCacheKey=()=>name
   m.onBeforeCompile=s=>{
+    s.uniforms.pieces=pieces
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;')
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vSpot=position*vec3(1.,${stretch.toFixed(3)},1.)*${freq.toFixed(2)};
         #ifdef USE_INSTANCING
           vSpot+=instanceMatrix[3].xyz*7.;
         #endif`)
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;'+solid)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;'+solid+tools)
       .replace('#include <color_fragment>',`#include <color_fragment>
         // Fine grain fades out before it gets smaller than a pixel.
-        float px=length(fwidth(vSpot)),shape=.5*speckle3(vSpot)+.3*(1.-smoothstep(.1,.35,px))*(speckle3(vSpot*2.9)-.5),spot=.25+shape+.2*(1.-smoothstep(.03,.11,px))*(speckle3(vSpot*8.3)-.5);
+        float px=length(fwidth(vSpot)),shape=.5*speckle3(vSpot)+.3*(1.-smoothstep(.1,.35,px))*(speckle3(vSpot*2.9)-.5);
+        float spot=.25+shape+.2*(1.-smoothstep(.03,.11,px))*(speckle3(vSpot*8.3)-.5);
+        ${tools?'':`if(px<.035)spot+=.22*(1.-smoothstep(.01,.035,px))*(speckle3(vSpot*26.)-.5);
+        if(px<.011)spot+=.2*(1.-smoothstep(.003,.011,px))*(speckle3(vSpot*81.)-.5);`}
+        shape+=.35*(spot-.25-shape);
         diffuseColor.rgb*=mix(${low.toFixed(2)},${high.toFixed(2)},spot);${paint}`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         normal=bumpy(-vViewPosition,normal,shape,${bump.toFixed(3)});`)
