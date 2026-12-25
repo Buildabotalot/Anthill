@@ -191,7 +191,7 @@ test('forward goes where you look, and turning is the same at any frame rate',()
     resetView();lookToward(0,-1);frames(hz,.1);steer(1);frames(hz,.5);steer(0);frames(hz,.4)
     return view3.yaw
   })
-  assert.ok(turned[0]<-.8&&Math.abs(turned[0]-turned[1])<.05,String(turned))
+  assert.ok(turned[0]<-.7&&Math.abs(turned[0]-turned[1])<.05,String(turned))
   lookToward(1,0)
   const go=heading(0,-1)
   assert.ok(Math.abs(go.x-1)<1e-9&&Math.abs(go.y)<1e-9)

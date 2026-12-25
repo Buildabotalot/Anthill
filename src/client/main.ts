@@ -14,7 +14,7 @@ import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { blend, remember } from './blend.ts'
 import { resetView } from './follow.ts'
-import { beginDuel, held, devices, inputs, onNavigate, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
+import { beginDuel, held, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
 import { buildKey, button, applyWalkingButton, useSpot, countAnts, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
@@ -129,6 +129,7 @@ ui.onclick=e=>{
   if(cmd==='pause'){paused=true;return}
   if(cmd==='resume'){paused=help=false;return}
   if(cmd==='controls'){help=true;return}
+  if(cmd==='look'){setLook(look.speed%9+1);return}
   if(cmd==='local'){
     if(firstLobby){
       firstLobby=false
@@ -203,7 +204,9 @@ function back(){
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
     ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
-    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
+    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('look','‹ Mouse speed '+look.speed+' ›')+button('exit','Quit')}</nav></section>`)
+  const speed=document.querySelector<HTMLElement>('[data-cmd=look]')
+  if(speed)stepChoice(speed,step=>setLook(look.speed+step))
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
   if(picking())return pickerKey(dir)

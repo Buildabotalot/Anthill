@@ -1,6 +1,7 @@
-// The walking camera, low behind your ant like in Fortnite. Walk another way and it comes round behind you. The mouse,
-// Q and E or the right stick turn it by hand. It never moves while you stand still, rolls, bobs or zooms by itself,
-// because that makes people feel sick. Y looks from above instead, where nothing turns at all.
+// The walking camera, low behind your ant like in Fortnite. The mouse, Q and E or the right stick turn it, and while you
+// use them nothing else does. Without them, walking back brings it round behind you and walking to one side bends it gently.
+// It never moves while you stand still, rolls, bobs or zooms by itself, because that makes people feel sick.
+// Y looks from above instead, where nothing turns at all.
 import type { PerspectiveCamera } from 'three'
 import { hills } from '../sim/board.ts'
 import { ground, profile, props, scale, type Champion } from '../sim/walk.ts'
@@ -14,39 +15,45 @@ export const view3={behind:true,yaw:0,pitch:level}
 export const ant3={x:0,y:0,z:0}
 let now=0,fresh=true,aimed=false,foot=0,ask=0,pace=0
 const eye={at:0,speed:0},tall={at:0,speed:0},nod={at:0,speed:0},boom={at:0,speed:0}
-// Turning round. back is on while you hold back, course is the way you set off, and turning lasts until the view is behind you.
-let back=false,course:number|null=null,since=0,from=0,last=0,hand=-9,turning=false
-export function resetView(){view3.behind=fresh=true;aimed=back=turning=false;course=null;view3.pitch=level}
+// Turning round. back is on while you hold back, way is the direction you set off in, and course is the same until the
+// view gets there. bend is how far you lean to one side, left is mouse movement still to come, hand is when it last moved.
+let back=false,course:number|null=null,way=0,since=0,from=0,gone=-9,last=0,hand=-9,bend=0,left=0
+export function resetView(){view3.behind=fresh=true;aimed=back=false;course=null;bend=left=0;view3.pitch=level}
 export function toggleView(){view3.behind=!view3.behind}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 // Turn the view by hand, in radians.
 export function turnView(yaw:number,pitch:number){
   if(!view3.behind)return
-  view3.yaw=wrap(view3.yaw-yaw)
-  if(course!==null)course=wrap(course-yaw)
-  hand=performance.now()/1000
+  // Spread over a few frames, so a coarse mouse doesn't shake the picture.
+  left-=yaw;way-=yaw;from-=yaw
+  if(course!==null)course=way
+  // A hand resting on the mouse isn't looking round.
+  if(Math.abs(yaw)+Math.abs(pitch)>.002)hand=performance.now()/1000
   view3.pitch=clamp(view3.pitch+pitch,-.45,1.05)
 }
 // Keep turning while a key or stick is held, from -1 to 1.
 export function steer(turn:number,tip=0){ask=turn;view3.pitch=clamp(view3.pitch+tip*.02,-.45,1.05)}
 export const lookToward=(x:number,z:number)=>{view3.yaw=Math.atan2(-x,-z);view3.pitch=level;aimed=true}
-// Forward on the stick is wherever you're looking. Back turns you round and keeps going that way while the view swings
-// behind you. Measured from the moving view instead, back would send the ant in circles.
+// Forward on the stick is wherever you're looking. Back turns you round and keeps going that way while the view comes
+// round behind you. Measured from the moving view instead, back would send the ant in circles.
 export function heading(x:number,y:number){
   if(!view3.behind)return {x,y}
   const time=performance.now()/1000,dt=Math.min(.05,time-last),off=Math.atan2(-x,-y)
-  last=time
-  if(!x&&!y){back=false;return {x,y}}
-  turning=true
-  if(Math.abs(off)<2.2)back=false
-  else{
-    if(!back){back=true;since=time;from=course??view3.yaw}
+  last=time;bend=0
+  if(Math.abs(off)>2.2&&(x||y)){
+    // Letting go for a moment and pressing back again carries on, or every tap would spin you round.
+    if(!back&&time-gone>.5){since=time;from=course??view3.yaw}
+    back=true;gone=time
     // Two keys are never pressed at quite the same moment, so the direction settles over the first few frames.
-    if(time-since<.12)course=wrap(from+off)
-    else course=wrap(course!-x*2*dt)
+    if(time-since<.12)way=from+off
+    else way-=x*.8*dt
+    course=way
     const push=Math.hypot(x,y)
-    return {x:-Math.sin(course)*push,y:-Math.cos(course)*push}
+    return {x:-Math.sin(way)*push,y:-Math.cos(way)*push}
   }
+  back=false
+  if(!x&&!y)return {x,y}
+  if(time-hand>3)bend=off
   const yaw=course??view3.yaw,c=Math.cos(yaw),s=Math.sin(yaw)
   return {x:x*c+y*s,y:y*c-x*s}
 }
@@ -92,13 +99,13 @@ export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
     return
   }
   if(!cut){
-    // Turning round is quick. Walking to one side bends the view gently, so you curve that way.
-    const left=wrap(a.facing-Math.PI-view3.yaw),round=back||course!==null,walking=Math.hypot(a.vx,a.vz)>1
-    if(!back&&course!==null&&(Math.abs(wrap(course-view3.yaw))<.15||time-since>1.5))course=null
-    if(!walking&&Math.abs(left)<.03)turning=false
-    const [pull,most]=round||!walking?[4,3.6]:[1.3,2]
-    const follow=turning&&(round||time-hand>1.2)?-clamp(left*pull,-most,most):0
-    pace+=clamp((ask?ask*2.3:follow)-pace,-14*dt,14*dt)
+    const part=left*(1-Math.exp(-28*dt)),looking=time-hand<.4||!!ask
+    left-=part;view3.yaw=wrap(view3.yaw+part)
+    const to=course===null?0:wrap(course-left-view3.yaw)
+    // Once you let go of back, the first touch of the mouse ends the turn.
+    if(!back&&(looking||Math.abs(to)<.02))course=null
+    const follow=looking?0:course===null?-clamp(bend*.4,-.6,.6):-clamp(to*2.6,-2.4,2.4)
+    pace+=clamp((ask?ask*1.6:follow)-pace,-7*dt,7*dt)
     view3.yaw=wrap(view3.yaw-pace*dt)
   }
   const swing=view3.pitch+.17,bx=Math.sin(view3.yaw),bz=Math.cos(view3.yaw)

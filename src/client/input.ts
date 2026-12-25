@@ -63,7 +63,7 @@ export function walkingDevice(){
   const pad=navigator.getGamepads?.().find(p=>p&&(p.axes.some(v=>Math.abs(v)>.18)||p.buttons.some(b=>b.pressed)))
   return pad?pad.index+3:1
 }
-// While you walk, the view comes round behind you. The mouse turns it too, and so do Q and E. The arrows and WASD both walk,
+// While you walk, the mouse turns the view, and so do Q and E. Without them it comes round behind you by itself. The arrows and WASD both walk,
 // unless there's something on screen for the arrows to choose. Y switches to looking from above.
 export const walking={on:false,choosing:false}
 let clicked=false
@@ -87,18 +87,30 @@ export function walkInputs(seats:number[],follow:string,overhead=false) {
   })
   return out
 }
+// How fast the mouse turns the view, from 1 to 9.
+export const look={speed:5}
+try{look.speed=+(localStorage.getItem('look')??5)}catch{}
+export function setLook(speed:number){
+  look.speed=Math.max(1,Math.min(9,speed))
+  try{localStorage.setItem('look',String(look.speed))}catch{}
+}
 // In third person the game takes the mouse, so it can turn the view without hitting the edge of the screen.
 // The browser gives it back on Escape, and quit() then opens the menu.
 export function takeMouse(quit:()=>void){
   // Some browsers refuse. Then plain mouse movement turns the view.
-  let mine=false,refused=false
+  let mine=false,refused=false,since=0
   const free=()=>document.pointerLockElement
   document.addEventListener('pointerlockchange',()=>{
     if(!free()&&mine&&walking.on)quit()
-    mine=!!free()
+    mine=!!free();since=performance.now()
   })
   addEventListener('mousemove',e=>{
-    if(walking.on&&(free()||refused||e.buttons))turnView(e.movementX*.0023,e.movementY*.0019)
+    if(walking.on&&(free()||refused||e.buttons)){
+      // Browsers can report one huge jump as they take the mouse.
+      if(performance.now()-since<120)return
+      const speed=.0013*1.25**(look.speed-5),most=(v:number)=>Math.max(-90,Math.min(90,v))
+      turnView(most(e.movementX)*speed,most(e.movementY)*speed*.85)
+    }
   })
   addEventListener('pointerdown',e=>{if(walking.on&&view3.behind&&e.pointerType==='mouse')take()})
   let asked=0
