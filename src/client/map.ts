@@ -68,11 +68,32 @@ function orders(s:World){
 }
 function pile(s:World,seats:number[]){
   const b=s.battle!
-  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} Pile on <span id="pileTime"></span> s</span></section><section class="bc">
-    <div class="armies">${b.armies.map((a,j)=>`<div class="army"> <b>${name(a.id)}</b>
-    <span>${['Attacker','Defender'][j]??'Reinforcement'}</span><span><strong>${ants(a.troops.length)}</strong> ${kinds[dominant(a.troops)].troop}</span><span>${lives(s,a)} ${lives(s,a)===1?'life':'lives'}</span>
-    ${seats[+a.id]?s.players[+a.id].items.map((item,n)=>button('item-'+a.id+'-'+n,(a.item===n?'✓ ':'')+item)).join(''):''}</div>`).join('')}
-    ${s.players.map(p=>!seats[+p.id]?'':joinOptions(s,p.id).map(i=>button('join-'+p.id+'-'+i,name(p.id)+' Send '+available(s,i)+' from '+spotName(i))).join('')).join('')}</div></section>`
+  const solo=seats.filter(Boolean).length===1
+  const label=(id:string)=>solo&&seats[+id]?'You':name(id)
+  const invites=s.players.flatMap(p=>{
+    if(!seats[+p.id])return []
+    const options=joinOptions(s,p.id)
+    return options.map(i=>{
+      const {x,z,hill}=spots[i]
+      const dir=Math.round(Math.atan2(x-hills[hill].x,hills[hill].z-z)*4/Math.PI)
+      const side=options.some(j=>i!==j&&spotName(i)===spotName(j))?
+        ' ('+['north','northeast','east','southeast','south','southwest','west','northwest'][(dir+8)%8]+')':''
+      return button('join-'+p.id+'-'+i,label(p.id)+' can join with '+available(s,i)+' from '+spotName(i)+side)
+    })
+  })
+  const armies=b.armies.map((a,j)=>{
+    const n=lives(s,a)
+    const items=seats[+a.id]?s.players[+a.id].items.map((item,k)=>
+      button('item-'+a.id+'-'+k,(a.item===k?'✓ ':'')+item)).join(''):''
+    const role=['Attacker','Defender'][j]??'Reinforcement'
+    return `<div class="army">
+      ${items?'<div class="powers">'+items+'</div>':''}
+      <strong>${ants(a.troops.length)}</strong><b>${label(a.id)}</b>
+      <span>${role} ${kinds[dominant(a.troops)].troop} ${n} ${n===1?'life':'lives'}</span>
+    </div>`
+  })
+  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} ${b.armies[1].id==='wild'?'Starts in':'Pile on'} <span id="pileTime"></span> s</span></section>
+    <section class="bc armies">${armies.join('')}${invites.length?'<div class="invitations">'+invites.join('')+'</div>':''}</section>`
 }
 function scoreboard(s:World,seats:number[]){
   if(!held('Tab'))return '<div class="tr leaders">'+s.order.map(id=>{
