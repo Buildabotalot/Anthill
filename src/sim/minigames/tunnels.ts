@@ -57,7 +57,7 @@ export const tunnels:MiniGame<Tunnels>={
   id:'tunnels',name:'Three Tunnels',category:'outsmart',seconds:cycle*rounds/HZ,
   howTo:'Hold left, up or right at zero. Pick alone to score.',
   init(fighters,seed){
-    const s:Tunnels={...arena(fighters,seed,8,f=>Math.floor(f.lives/2)),prizes:[1,2,3],picks:[],banked:[]}
+    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),prizes:[1,2,3],picks:[],banked:[]}
     shuffle(s)
     s.ants.forEach((p,i)=>{
       p.x=(i-(s.ants.length-1)/2)*2.4;p.y=3.1
@@ -79,10 +79,11 @@ export const tunnels:MiniGame<Tunnels>={
     const p=s.ants.find(a=>a.id===id)!
     const clock=tunnelClock(s.tick)
     if(clock.showing)return idle
-    // A crowded table makes the second and third prizes more attractive.
+    // Spread guesses across all three prizes. Repeated collisions on the
+    // high prize turn too many two-player matches into defender tiebreaks.
     const crowded=s.ants.length>2
     const read=noise(s,p,cycle,71)
-    const prize=read<(crowded?.4:.68)?3:read<(crowded?.76:.97)?2:1
+    const prize=read<(crowded?.4:.54)?3:read<.76?2:1
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },

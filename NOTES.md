@@ -88,8 +88,6 @@ the results, keeping the match below 20 seconds. No choice appears in
 the snapshot before the bell.
 
 With two ants, picking the highest prize every time either beats the
-other pick or cancels it. That strategy won 967 of 1,000 seeded matches
-against the bot. Could the owner change the two-player scoring rule or
-reserve the game for three and four ants? The starting bonus also gives
-five and four lives the same two points. The survival audit counts lives
-and timeouts, so use the scores for lead changes and comebacks.
+other pick or cancels it. The starting bonus now gives one
+point per life above one so five and four lives start a point apart. The
+two-player highest-prize strategy still needs a scoring change to counter it.
