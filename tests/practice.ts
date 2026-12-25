@@ -57,6 +57,15 @@ try{
   await page.waitForFunction(()=>typeof (window as any).start==='function')
   const snap=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   const step=(t:number)=>page.evaluate(t=>(window as any).advance(t),t)
+  for(const [id,beat,label] of [['sprint',69,'Step!'],['tug',34,'Pull!']] as const){
+    await page.evaluate(id=>(window as any).start(id,[1,2]),id)
+    await step(beat-15)
+    assert.equal(await page.locator('.tc').innerText(),'Get set')
+    await step(beat)
+    assert.equal(await page.locator('.tc').innerText(),label)
+    await page.keyboard.press('Space')
+    assert.equal((await step(beat+1)).scores[0],7)
+  }
   await page.evaluate(()=>(window as any).start('tunnels',[1,2]))
   await page.keyboard.down('a')
   await page.keyboard.down('ArrowLeft')

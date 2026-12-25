@@ -49,6 +49,8 @@ function create(scene:T.Scene){
 }
 function title(s:Arena){
   if((s as Tug).winner)return 'Splash!'
-  return Math.abs(tension(s.tick).offset)<=5?'Pull!':'Wait…'
+  const {offset}=tension(s.tick)
+  if(offset>=-15&&offset< -5)return 'Get set'
+  return Math.abs(offset)<=5?'Pull!':'Wait…'
 }
 export default {create,title,verb:'Pull',fixed:true,distance:22,at:0,levels:[0],elevation:.7,backdropZ:-5}

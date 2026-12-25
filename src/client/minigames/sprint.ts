@@ -37,7 +37,9 @@ function title(s:Arena){
   const k=beat(s.tick)
   if(k<0)return 'Ready'
   if(k>=beats)return 'Finish'
-  return Math.abs(offset(s.tick))<=5?'Step!':(k+1)+' / '+beats
+  const phase=offset(s.tick)
+  if(phase>=-15&&phase< -5)return 'Get set'
+  return Math.abs(phase)<=5?'Step!':(k+1)+' / '+beats
 }
 function status(state:Arena,id:string){
   const s=state as Sprint
