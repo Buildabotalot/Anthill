@@ -68,3 +68,23 @@ test('rhythm cues allow a 250 ms reaction with 20 Hz snapshots and 30 Hz input',
     assert.equal(count,id==='sprint'?13:15)
   }
 })
+
+test('a Twig Roll fall continues between packets through the life change',()=>{
+  const g=games.twig,s=g.init(pair,17),view=new RoomDuel()
+  let packet=structuredClone(s),prev=packet.ants[1],count=0,max=0
+  for(let i=0;i<300;i++){
+    if(i%3===0)packet=structuredClone(s)
+    const p=view.frame(packet,[1,0],i*1000/60).ants[1]
+    if(p.offAt!==undefined){
+      const distance=Math.hypot(p.y-prev.y,p.height-prev.height)
+      max=Math.max(max,distance)
+      if(!p.stun)break
+      if(p.stun>4)assert.ok(distance>.001,'frozen at '+i)
+      count++
+    }
+    prev=p
+    stepDuel(g,s,{0:{x:0,y:0,a:false},1:{x:0,y:0,a:false}})
+  }
+  assert.ok(count>=20)
+  assert.ok(max<.45,'jumped '+max)
+})

@@ -49,7 +49,9 @@ export class RoomDuel {
     out.ants=b.ants.map((p,i)=>{
       const old=a.ants[i]
       if(seats[+p.id])return packet.ants[i]
-      if(!old||old.id!==p.id||old.respawn||p.respawn||!near(old,p))return p
+      // A knock-out starts a visible fall. Only cut when the ant actually respawns.
+      const tumbling=p.offAt!==undefined&&p.stun>0
+      if(!old||old.id!==p.id||!tumbling&&(old.respawn||p.respawn)||!near(old,p))return p
       const turn=p.facing-old.facing
       return {...point(old,p),height:lerp(old.height,p.height),
         facing:old.facing+u*Math.atan2(Math.sin(turn),Math.cos(turn)),tilt:blendTilt(old.tilt,p.tilt,u)}

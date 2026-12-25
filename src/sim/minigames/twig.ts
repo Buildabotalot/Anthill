@@ -46,13 +46,21 @@ export const twig:MiniGame<Twig>={
       p.pressed=v.a
       p.vy+=(v.y*stride-p.vy)*.22
       if(v.y)p.facing=v.y>0?0:Math.PI
+      const edge=1.85+(p.defender?.05:0)+Math.max(0,5-p.initial)*.05
+      const y=p.y,h=p.height
       if(age<=0){
         const target=(p.start[1]+v.y*.65)*(1-s.tick/180)
         p.y+=(target-p.y)*.16
-      }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.65))/60
+      }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.3))/60
+      // Leave the log at the lip instead of snapping down its far side.
+      const slipped=Math.abs(p.y)>edge
+      if(slipped)p.y=Math.sign(p.y)*edge
       p.height=surface(p.y)+p.hop*(24-p.hop)*.009
-      if(Math.abs(p.y)>1.85+(p.defender?.074:0)+Math.max(0,5-p.initial)*.085){
-        out(s,p,0,Math.sign(p.y)*5);p.vh=-3;p.stun=24
+      if(slipped){
+        const vy=Math.max(4,Math.min(9,Math.abs(p.y-y)*60))
+        out(s,p,0,Math.sign(p.y)*vy)
+        p.vh=Math.max(-9,Math.min(-3,(p.height-h)*60))
+        p.stun=24
       }
     }
     resolve(s,26)

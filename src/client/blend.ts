@@ -33,7 +33,7 @@ export function blend(share:number,world?:World|null,arena?:Arena|null){
   for(const [p,keys] of moving(world,arena)){
     const old=before.get(p)
     // A new duel, a respawn or a longer hop than any ant can move is a cut.
-    if(!old||old.respawn||Math.hypot(...['x','y','z','height'].map(k=>p[k]-old[k]||0))>2)continue
+    if(!old||old.respawn&&p.offAt===undefined||Math.hypot(...['x','y','z','height'].map(k=>p[k]-old[k]||0))>2)continue
     real.push([p,Object.fromEntries(keys.map(k=>[k,p[k]]))])
     for(const k of keys){
       const change=p[k]-old[k]
@@ -43,7 +43,7 @@ export function blend(share:number,world?:World|null,arena?:Arena|null){
   const tilts:[Ant,Rotation|null][]=[]
   for(const p of (arena??world?.battle?.arena)?.ants??[]){
     const old=previousTilt.get(p)
-    if(old===undefined||p.respawn||(!old&&!p.tilt))continue
+    if(old===undefined||p.respawn&&p.offAt===undefined||(!old&&!p.tilt))continue
     tilts.push([p,p.tilt])
     p.tilt=blendTilt(old,p.tilt,share)
   }
