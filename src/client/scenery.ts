@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { antAhead } from './follow.ts'
+import { ant3 } from './follow.ts'
 import { hills } from '../sim/board.ts'
 import { props, scale, stems } from '../sim/walk.ts'
 import { bare, bark, bridges, fade, floor, lawn, lush, noise, speckle, trail } from './terrain.ts'
@@ -334,10 +334,12 @@ export function partGrass(scene:T.Scene){
   const update=scene.onBeforeRender,ahead=new T.Vector3()
   scene.onBeforeRender=(...a)=>{
     update.apply(scene,a)
-    const camera=a[2],reach=antAhead();camera.getWorldDirection(ahead).setY(0).normalize()
-    lane.value.set(camera.position.x,camera.position.z,camera.position.x+ahead.x*reach,camera.position.z+ahead.z*reach)
-    hero.value.set(camera.position.x+ahead.x*(reach-.4),0,camera.position.z+ahead.z*(reach-.4));hero.value.y=floor(hero.value.x,hero.value.z)+.25
-    parting.value=1-fade(3,9,camera.position.y-floor(camera.position.x,camera.position.z))
+    const camera=a[2],{x,y,z}=ant3
+    // Only the last stretch of the line to the lens is low enough for grass to be in the way.
+    ahead.copy(camera.position).setY(0).sub(hero.value.set(x,0,z)).clampLength(0,2.6)
+    lane.value.set(x+ahead.x,z+ahead.z,x,z-.4)
+    hero.value.y=y+.25
+    parting.value=1-fade(9,14,camera.position.y-y)
   }
   scene.onAfterRender=()=>{parting.value=0}
 }

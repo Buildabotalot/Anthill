@@ -8,7 +8,7 @@ Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md)
 
 ## Walking the yard
 
-1. **You are an ant in a real 3D place.** Run, jump and dash, with a camera behind your ant that you can turn. Ants grip, so you can run straight up the side of a hill, a stump or a soda can. Grass towers over you.
+1. **You are an ant in a real 3D place.** Run, jump and dash, with a camera locked above your ant that never turns. Ants grip, so you can run straight up the side of a hill, a stump or a soda can. Grass towers over you.
 2. **Marching is walking.** On your turn, stand on a spot you hold and hold the button to gather troops. They fall in behind you in a trail. Lead them along a path or up the slope. Step onto an enemy spot and the battle starts there.
 3. **Everyone keeps walking between turns.** While you wait you can roam, watch battles, and pick up crumbs that appear around the yard. 3 crumbs trade for 1 resource of your choice, up to 2 trades a round.
 4. **The map view is one key away.** It pulls up and out to show the whole yard. Place troops, build and regroup there. You can also order a march from it, and your champion runs the route on its own.
@@ -172,14 +172,15 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 
 **V flips between two views,** third person and bird's-eye. On a controller it's Y. The switch is always at the bottom right, with the view you're in bright: "Third person  Bird's-eye". The camera flies between them, and you keep whatever you had picked. You can play a whole turn in either one, and there are no other modes to learn.
 
-1. **Third person.** The low camera behind your ant. You play by walking.
+1. **Third person.** Close above your ant. You play by walking.
    - Place: stand on a spot you hold and press the button to drop new ants there.
    - Build: stand where you want it, then choose from what you can afford.
    - Attack: press the button on a spot you hold and its ants fall in behind you. Walk to the next spot and press it again to take the spot or attack.
    - Move: the same, between your own spots.
    - Spots you can use glow, and a faint scent trail on the ground leads to the nearest one.
-   - **The camera** follows behind your ant as it turns, and pulls back and tilts up near a hill so you can see the crown on top. Look around with the arrow keys, by dragging the mouse, or with the right stick. It swings back behind you once you walk on.
-   - **Moving** goes where you push, as seen on screen. The ant turns in a smooth curve and never snaps around.
+   - **The camera is locked, like in League of Legends** (the owner felt sick with the old one, which swung round behind the ant). It keeps one direction, one angle and one distance, and slides along with your ant. It never turns, tilts or zooms by itself, here or in a duel. Up on the screen is the same way as up on the map.
+   - **Arrow keys move your ant.** WASD works too. A thin ring in your color marks which ant is you.
+   - **Y unlocks the camera.** Then the arrow keys or a mouse drag slide it around the yard, and WASD still walks. Y again glides it back to your ant. On a controller, click the right stick to unlock it and push the stick to slide.
 2. **Bird's-eye.** The whole yard. It answers two questions at a glance: who owns what, by color, and what you can do now. What's on screen is under What's on screen in the bird's-eye view.
 
    **You can zoom all the way in** (the owner asked for this, because the visuals are a big part of the fun). It's one smooth move with no steps, from the whole yard down to a single ant filling half the screen, close enough to see its hairs and eyes.
@@ -195,7 +196,7 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 - A real backyard at ant scale. Grass is a forest, and the props (soda can, bucket, stump) are landmarks. Warm late-afternoon sun, soft shadows, a slight tilt-shift blur on the map view.
 - **Clean and sleek, with no boxes.** The world fills the screen and words sit straight on it. No cards, panels, pills, badges, borders, drop-down menus or button shapes, no chunky or slanted lettering, and no small all-caps labels. Menus are plain lists of words: the one you're on is bright and the rest step back. One typeface, Barlow Semi Condensed, in white. Copy [ui/ui.css](ui/ui.css).
 - **Show it in the world first.** Troops on a spot are a number floating over the ants. Seats in the lobby are real ants standing on a twig with a name under each. Power-ups are real things lying by your ant (a drop of honeydew, a piece of bark), never cards. On screen you only see what you need right now, 5 things at most, in every view. Words never touch other words, and they sit over a soft shade so scenery never makes them hard to read.
-- **Low camera, behind your own ant.** Walking and mini games both use it, so grass towers over you and rivals look their size. With several players on one screen, one low camera keeps all their ants in frame. The other two views are under Views.
+- **Nothing moves the view but you.** Walking slides it along with your ant, and a duel holds one still view of the whole arena, from the side you start on. No turning, chasing, tilting or zooming, because it makes people feel sick.
 - Spots are patches of trampled earth set into the ground with a thin ring in the owner's color, not raised game pieces.
 - Hills keep three ledges, so you can read the levels at a glance, but each one is built from what it's named after (What each hill is made of, below). Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
 - **Ants look real and cool, never cartoonish.** Think macro photography of real ants. They have a big head with working jaws, bent antennae that keep feeling around, a narrow waist, a glossy segmented abdomen, dark compound eyes, fine hairs, and six jointed legs that step three at a time and land on the ground they walk on. The shell is shiny and catches the sun along its edges.

@@ -1,4 +1,5 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import { decision } from '../sim/bots.ts'
 import { hillKind, affordable, builds, cost, kinds, resourceName, targets, dominant } from '../sim/content.ts'
@@ -209,10 +210,11 @@ function hud(s:World,mine:boolean){
     '</div><div class="tc steps">'+steps+'<span class="clock">'+time+'</span>'+advance+'</div>'
 }
 function switcher(){
-  return '<div class="br views">'+button('map','V <span class="'+(view.walk?'on':'')+'">Third person</span> <span class="'+(!view.walk?'on':'')+'">Bird’s-eye</span>')+'</div>'
+  const lock=!view.walk?'':view3.locked?'Y Unlock camera ':'Y Lock camera Arrows Move it WASD Walk '
+  return '<div class="br views">'+lock+button('map','V <span class="'+(view.walk?'on':'')+'">Third person</span> <span class="'+(!view.walk?'on':'')+'">Bird’s-eye</span>')+'</div>'
 }
 function cue(s:World,mine:boolean,line=instruction(s,mine)){
-  const keys=!mine||s.turn>s.players.length*2?[]:view.walk?['WASD Walk','Arrows Look','Space Act','N Next']:['Enter Select','N Next','Hold Tab for details']
+  const keys=!mine||s.turn>s.players.length*2?[]:view.walk?['Arrows Walk','Space Act','N Next']:['Enter Select','N Next','Hold Tab for details']
   return '<div class="bc cue"><b class="big">'+line+'</b><div class="keys dim">'+keys.map(k=>'<span>'+k+'</span>').join('')+'</div></div>'+switcher()
 }
 function announcement(s:World,seats:number[]){
@@ -332,7 +334,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
         else if(!view.from)line=choices.includes(at)?'Hold Space or Enter to gather ants':'Walk to a glowing spot to gather ants.'
       }
     }
-    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash Arrows Look '+button('pause','Esc Menu')+'</div>'+switcher():cue(s,mine,line)
+    const controls=exploring?'<div class="tc keys">Arrows Run F Jump Shift Dash '+button('pause','Esc Menu')+'</div>'+switcher():cue(s,mine,line)
     show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
     return
   }

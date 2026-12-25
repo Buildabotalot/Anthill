@@ -13,7 +13,7 @@ import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { blend, remember } from './blend.ts'
-import { lookAround, resetView } from './follow.ts'
+import { resetView, slideView } from './follow.ts'
 import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
 import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
@@ -34,7 +34,7 @@ function explore(){
   const x=-36,z=-21
   Object.assign(a,{x,z,y:ground(x,z),vx:0,vz:0,vy:0,walk:0,facing:2.35,count:3,
     trail:[[x-2,z+1],[x-4,z+1.2],[x-6,z+.8],[x-8,z]]})
-  resetView(-.65)
+  resetView()
 }
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
 let title=true,paused=false,help=false
@@ -141,7 +141,7 @@ ui.onclick=e=>{
   }else if(cmd==='start'){
     startLesson()
     world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined)
-    resetView(0)
+    resetView()
   }
   else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
@@ -158,7 +158,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyZ')changeView(world,view.mode===2?3:2)
   if(view.walk&&world!==preview&&seats[+world.active]&&e.code==='Space')useSpot(world,send)
 })
-addEventListener('pointermove',e=>{if(view.walk&&e.buttons)lookAround(-e.movementX*.006,-e.movementY*.004)})
+addEventListener('pointermove',e=>{if(view.walk&&e.buttons)slideView(-e.movementX*.011,-e.movementY*.014)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
@@ -172,7 +172,7 @@ function back(){
 }
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
-    ${help?'<p class="big">Arrows to choose Enter to confirm Esc to go back<br>WASD to walk F to jump Shift to dash<br>Space or Enter to gather and fight</p>':''}
+    ${help?'<p class="big">Arrows to walk or choose Enter to confirm Esc to go back<br>F to jump Shift to dash Space or Enter to gather and fight<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
