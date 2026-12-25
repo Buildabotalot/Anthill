@@ -26,7 +26,14 @@
   game supplies its floor, action, bot, timer and result. The view module
   loads by game ID. A held intro button has to be released before use.
 - Cookie defenders get 17% extra mass on top of caste mass. Sumo uses
-  the normal caste mass. Both games favor the defender on tied lives.
+  the normal caste mass. A grounded Sumo defender moving at half speed
+  or slower absorbs 4% of a shove unless dashing, stunned or on the rim.
+  Both games favor the defender on tied lives. In the last five seconds of
+  Sumo, a bot tied with the defender attacks as if behind. For turn-based games,
+  set `turnBased: true` and use the roster order supplied by `initDuel`.
+  The defender acts first and everyone else keeps their relative order.
+  In simultaneous map duels, the seed rotates the starting seats separately
+  from the spawn angle. Look up fighters by colony ID, not array position.
 - Rapier integrates the tilt and spin of a tumbling ant. Snapshots store
   those values separately from the walking heading. A falling ant stays
   visible in its colony color behind the far edge.

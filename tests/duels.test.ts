@@ -202,3 +202,49 @@ test('Cookie defenders dig in without altering the caste or the next Sumo match'
   assert.deepEqual(games.sumo.init(roster,5).ants.map(p=>p.mass),[1.3,1.3])
   assert.equal(roster[1].mass,1.3)
 })
+
+test('a planted Sumo defender absorbs part of the hit, with no bonus while running or stunned',()=>{
+  function knockback(defender:boolean,speed=0,stun=0){
+    const game=games.sumo
+    const s=game.init([{...entrants[0]},{...entrants[1],defender}],12)
+    const [attacker,target]=s.ants
+    Object.assign(attacker,{x:-1.31,y:0,vx:14,dash:6})
+    Object.assign(target,{x:0,y:0,vx:speed,stun})
+    try{
+      game.step(s,{},DT)
+      assert.ok(s.effects.some(e=>e.kind==='hit'))
+      return target.vx
+    }finally{release(s)}
+  }
+  assert.ok(Math.abs(knockback(true)/knockback(false)-.96)<1e-5)
+  assert.equal(knockback(true,5),knockback(false,5))
+  assert.equal(knockback(true,0,5),knockback(false,0,5))
+})
+test('both survival games award equal remaining lives to the defender in either seat',()=>{
+  for(const game of Object.values(games))for(const defender of [0,1]){
+    const roster=entrants.slice(0,2).map((p,i)=>({...p,defender:i===defender,troops:i===defender?6:4}))
+    const s=game.init(roster,21)
+    s.tick=1800
+    assert.equal(game.result(s).ranking[0],String(defender))
+    s.ants[defender].lives--
+    assert.equal(game.result(s).ranking[0],String(1-defender))
+  }
+})
+test('Sumo bots press for a late hit when the defender would win on time',()=>{
+  const game=games.sumo,s=game.init(entrants.slice(0,2),12)
+  const [p,rival]=s.ants
+  Object.assign(p,{x:0,y:0})
+  Object.assign(rival,{x:2,y:0})
+  for(const tick of [1499,1500]){
+    s.tick=tick
+    rival.lives=5
+    rival.defender=true
+    const tied=game.bot(s,p.id)
+    rival.defender=false
+    const neutral=game.bot(s,p.id)
+    rival.lives=6
+    const behind=game.bot(s,p.id)
+    assert.notDeepEqual(behind,neutral)
+    assert.deepEqual(tied,tick===1500?behind:neutral)
+  }
+})

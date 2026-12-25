@@ -23,11 +23,23 @@ export interface Input { x: number; y: number; a: boolean }
 export interface Result { ranking: string[]; health: Record<string, number> }
 export interface MiniGame<S> {
   id: string; name: string; category: Category; seconds: number; howTo: string
+  turnBased?: boolean
   init(fighters: Fighter[], seed: number): S
   step(state: S, inputs: Record<string, Input>, dt: number): void
   over(state: S): boolean
   result(state: S): Result
   bot(state: S, id: string): Input
+}
+
+function defenderFirst(a:Fighter,b:Fighter){
+  return Number(!!b.defender)-Number(!!a.defender)
+}
+// The map lists the attacker first. Rotate simultaneous games independently
+// of the spawn angle so a seat advantage cannot stack with the defender bonus.
+export function initDuel<S>(game:MiniGame<S>,fighters:Fighter[],seed:number):S{
+  if(game.turnBased)return game.init([...fighters].sort(defenderFirst),seed)
+  const first=Math.floor(random({seed:~seed})*fighters.length)
+  return game.init(fighters.slice(first).concat(fighters.slice(0,first)),seed)
 }
 
 export type Vector={x:number;y:number;z:number}
@@ -110,7 +122,7 @@ export function result(s: Arena): Result {
   const scores=s.scores
   const sorted=[...s.ants].sort((a,b)=>{
     const lead=scores ? scores[b.id]-scores[a.id] : b.lives-a.lives || b.deadAt-a.deadAt
-    return lead || Number(!!b.defender)-Number(!!a.defender) || (a.troops??a.initial)-(b.troops??b.initial)
+    return lead || defenderFirst(a,b) || (a.troops??a.initial)-(b.troops??b.initial)
   })
   const ranking=sorted.map(p=>p.id)
   if(!scores)return {ranking,health:Object.fromEntries(sorted.map(p=>[p.id,p.lives/p.initial]))}

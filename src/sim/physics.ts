@@ -182,7 +182,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     if(hit&&p.shield){
       p.shield--;p.safe=15
     }else{
-      p.vx=v.x;p.vy=v.z
+      // On the cap a planted defender can absorb a little of a shove.
+      // Only damp the collision impulse, leaving steering and dash speed alone.
+      const braced=hit&&course.button==='dash'&&p.defender&&!p.dash&&!p.stun&&!p.edge&&
+        !p.falling&&p.height<=levels[p.layer]+.045&&Math.hypot(p.vx,p.vy)<=course.speed*.5
+      p.vx=braced?v.x-dx*.04:v.x
+      p.vy=braced?v.z-dz*.04:v.z
       if(hit){
         p.stun=Math.min(25,Math.round(impulse*.93));p.dash=0
         if(p.stun>12){

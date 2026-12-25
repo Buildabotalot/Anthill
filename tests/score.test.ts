@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { arena, result, stepDuel, type Arena, type MiniGame } from '../src/sim/mini.ts'
+import { arena, initDuel, result, stepDuel, type Arena, type MiniGame } from '../src/sim/mini.ts'
 import { games } from '../src/sim/games.ts'
 import { apply, newWorld, tick } from '../src/sim/world.ts'
 import { DT } from '../src/sim/random.ts'
@@ -76,4 +76,22 @@ test('a score margin resolves a map duel and retains the correct number of troop
   tick(s)
   assert.equal(s.phase,'result')
   assert.deepEqual(s.last,{to:'w2',id:'0',kept:3,lost:2,mode:'duel'})
+})
+
+test('the defender opens turn games and can spawn in any seat in simultaneous games',()=>{
+  const match={...probe,turnBased:true}
+  const order=(s:Arena)=>s.ants.map(a=>a.id)
+  assert.deepEqual(order(initDuel(match,entrants,42)),['1','0','2','3'])
+  for(const game of Object.values(games)){
+    const seats=new Set<number>()
+    for(let seed=0;seed<32;seed++){
+      const s=initDuel(game,entrants,seed)
+      assert.deepEqual(order(s),order(initDuel(game,entrants,seed)))
+      seats.add(s.ants.findIndex(p=>p.defender))
+      assert.equal(s.ants.find(p=>p.defender)?.id,'1')
+    }
+    assert.equal(seats.size,4)
+  }
+  assert.deepEqual(order(initDuel(match,entrants.filter(p=>!p.defender),42)),['0','2','3'])
+  assert.deepEqual(entrants.map(p=>p.id),['0','1','2','3'])
 })

@@ -44,7 +44,8 @@ test('pile choice consumed on duel, engineer shield, soldier power and scout spe
   apply(s,'0',{type:'march',from:'g2',to:'w2',count:4})
   assert.ok(apply(s,'0',{type:'item',index:0}))
   for(let n=0;n<360;n++)tick(s)
-  const [attack,defend]=s.battle!.arena!.ants
+  const ants=s.battle!.arena!.ants
+  const attack=ants.find(p=>!p.defender)!,defend=ants.find(p=>p.defender)!
   assert.equal(attack.lives,6)
   assert.equal(attack.power,1.25)
   assert.equal(attack.mass,1.3)
@@ -108,7 +109,7 @@ test('Rush lets a colony fight two full duels, then forces regroup',()=>{
     assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:4}))
     for(let t=0;t<360+108+180;t++)tick(s)
     assert.equal(s.phase,'duel')
-    s.battle!.arena!.ants[0].lives=0
+    s.battle!.arena!.ants.find(p=>p.id===s.active)!.lives=0
     for(let t=0;t<1+120+72;t++)tick(s)
     assert.equal(s.phase,n?'regroup':'march')
   }

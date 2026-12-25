@@ -201,7 +201,9 @@ test('the preview matches the resolved attack across wild, wall and overrun thre
         assert.equal(s.last?.lost,estimate.loss)
         assert.equal(s.posts.p6.troops.length,count-estimate.loss)
       }else{
-        assert.deepEqual(s.battle!.arena!.ants.map(p=>p.initial),[estimate.attack,estimate.defend])
+        const fighters=s.battle!.arena!.ants
+        assert.equal(fighters.find(p=>p.id===s.active)!.initial,estimate.attack)
+        assert.equal(fighters.find(p=>p.defender)!.initial,estimate.defend)
       }
     }
   }

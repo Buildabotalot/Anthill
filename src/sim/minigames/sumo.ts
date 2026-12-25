@@ -40,7 +40,9 @@ export const sumo: MiniGame<Arena> = {
     if(s.tick<120)return stick(-p.y-p.x*.16,p.x-p.y*.16)
     if (!target || Math.hypot(p.x,p.y) > s.radius*0.83) return stick(-p.x,-p.y)
     const dx = target.x-p.x, dy = target.y-p.y
-    const risky=target.lives>p.lives
+    // A tie will cost the attacker the match. Press for a hit before time runs out.
+    const losingTie=target.defender&&target.lives===p.lives&&s.tick>=25*HZ
+    const risky=target.lives>p.lives||losingTie
     // Intangible respawns would dash straight through a rival and off the rim.
     if(p.safe && Math.hypot(target.vx,target.vy)<.12 && Math.hypot(target.x,target.y)<s.radius*.36)return stick(-p.y,p.x)
     const drift = (noise(s,p,26)-0.5)*(risky?.8:1.2)

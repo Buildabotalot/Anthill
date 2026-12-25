@@ -4,7 +4,7 @@ import { affordable, builds, targets, buy, equip, harvest, hillKind, kindIds, ra
 import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { games, type GameId } from './games.ts'
-import { stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
+import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
 // Synchronized camera windows are part of the shared match clock.
@@ -270,7 +270,7 @@ function fight(s:World){
     equip(s,army,f)
     return f
   })
-  b.arena=games[b.game].init(fighters,Math.floor(random(s)*4294967296))
+  b.arena=initDuel(games[b.game],fighters,Math.floor(random(s)*4294967296))
   s.phase='dive';s.timer=diveTicks;s.revision++
 }
 function settle(s:World){
