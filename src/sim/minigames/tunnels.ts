@@ -1,14 +1,16 @@
-// Simultaneous choices. Only read the controls at the bell, never publish intentions.
+// Shuffle once so players can watch each other instead of relearning the keys.
 import { atan2 } from '../trig.ts'
 import { HZ, random } from '../random.ts'
 import { arena, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
 
-const rounds=7,choose=4*HZ,reveal=48,cycle=choose+reveal
+export const rounds=5
+const cycle=4*HZ,hold=18
 export const tunnelX=[-4.6,0,4.6]
 export interface Tunnels extends Arena {
   prizes:number[]
   picks:number[]
-  previous:number[]
+  history:number[][]
+  privatePicks?:number[]
   banked:number[]
 }
 
@@ -20,18 +22,24 @@ function shuffle(s:Tunnels){
 }
 export function tunnelClock(tick:number){
   const phase=tick%cycle
-  return {round:Math.min(rounds,1+Math.floor(tick/cycle)),remaining:Math.max(0,choose-phase),showing:phase>=choose||tick===cycle*rounds}
+  return {round:Math.min(rounds,1+Math.floor(tick/cycle)),remaining:tick>=cycle*rounds?0:cycle-phase,showing:tick>=cycle&&phase<48}
 }
 function lane(v:Input){
   if(-v.y>.35&&-v.y>=Math.abs(v.x))return 1
   return Math.abs(v.x)>.35?(v.x<0?0:2):-1
 }
-function score(s:Tunnels,inputs:Record<string,Input>){
-  const picks=s.picks=s.ants.map(p=>lane(inputs[p.id]??idle))
-  s.previous=picks.map(pick=>s.prizes[pick]??0)
-  s.banked=picks.map((pick,i)=>{
-    if(pick<0||picks.some((k,j)=>j!==i&&pick===k))return 0
-    const won=s.prizes[pick]
+function counter(prize:number){return prize%3+1}
+
+function score(s:Tunnels){
+  const picks=s.picks=s.privatePicks!
+  delete s.privatePicks
+  const prizes=picks.map(k=>s.prizes[k]??0)
+  s.history.push(prizes)
+  // Shared tunnels cancel first. Two remaining picks face off, with 1 stealing 3.
+  const solo=prizes.filter(n=>n&&prizes.indexOf(n)===prizes.lastIndexOf(n))
+  s.banked=prizes.map((n,i)=>{
+    if(!solo.includes(n)||solo.length===2&&solo.includes(counter(n)))return 0
+    const won=solo.length===2?Math.max(...solo):n
     s.scores![s.ants[i].id]+=won
     return won
   })
@@ -57,9 +65,9 @@ function run(s:Tunnels,t:number){
 
 export const tunnels:MiniGame<Tunnels>={
   id:'tunnels',name:'Three Tunnels',category:'outsmart',seconds:cycle*rounds/HZ,
-  howTo:'Hold left, up or right at zero. Pick alone to score.',
+  howTo:'Hold through zero. 3 beats 2, 2 beats 1, 1 steals 3. Same pick scores 0.',
   init(fighters,seed){
-    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),prizes:[1,2,3],picks:[],previous:[],banked:[]}
+    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),prizes:[1,2,3],picks:[],history:[],banked:[]}
     shuffle(s)
     s.ants.forEach((p,i)=>{
       p.x=(i-(s.ants.length-1)/2)*2.4;p.y=3.1
@@ -69,25 +77,26 @@ export const tunnels:MiniGame<Tunnels>={
   },
   step(s,inputs){
     startTick(s)
-    const t=s.tick%cycle
-    if(t===choose)score(s,inputs)
-    if(t===0&&s.tick<rounds*cycle){shuffle(s);s.banked=[]}
-    if(s.picks.length){
-      if(t>=choose)run(s,t-choose)
-      else if(s.tick<rounds*cycle&&t<=24)run(s,24-t)
+    const t=(s.tick-1)%cycle+1
+    if(t>cycle-hold){
+      // A steady direction through the bell qualifies. Never send this buffer to rivals.
+      s.privatePicks=s.ants.map((p,i)=>{
+        const k=lane(inputs[p.id]??idle)
+        return !s.privatePicks||s.privatePicks[i]===k?k:-1
+      })
     }
+    if(t===cycle)score(s)
+    if(s.picks.length&&t<=48)run(s,Math.min(t,48-t))
   },
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    const clock=tunnelClock(s.tick)
-    if(clock.showing)return idle
-    // Only use the last public reveal. Take the big prize if the other
-    // player left it open, otherwise risk a clash or try a quieter tunnel.
-    const crowded=s.ants.length>2
-    const open=!crowded&&s.previous.some((value,i)=>s.ants[i]!==p&&value<3)
-    const read=noise(s,p,cycle,71)
-    const high=crowded?.4:open?.85:.6
-    const prize=read<high?3:read<(crowded?.76:.875)?2:1
+    const last=s.history.at(-1),prev=s.history.at(-2)
+    const rivals=s.ants.flatMap((a,i)=>a!==p&&last?.[i]?[i]:[])
+    const rival=rivals[Math.floor(noise(s,p,cycle,42)*rivals.length)]
+    const n=last?.[rival]
+    // Read only revealed choices. Repeats invite a counter, which can itself be baited.
+    const predict=n&&noise(s,p,cycle,71)<(prev?.[rival]===n ? .95 : .52)
+    const prize=predict?counter(n):1+Math.floor(noise(s,p,cycle,93)*3)
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },

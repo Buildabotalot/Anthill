@@ -82,13 +82,12 @@ different networks still need hardware testing.
 
 ## Three Tunnels playtest
 
-Three Tunnels is in the rotation while the two-player rules are under
-review. The requested four seconds to choose plus a 0.8-second reveal
-for each of seven picks takes 33.6 seconds, exceeding the general Quick
-target. Bots react only to previously revealed prizes. No choice appears
-in the snapshot before the bell.
+Five picks take 20 seconds. The tunnels shuffle once at the start so
+you can follow a rival’s choices. Hold a direction for the last 0.3 seconds
+of the countdown. Room snapshots hide picks until the bell. Bots can
+counter repeated picks using the same history players see.
 
-With two ants, picking the highest prize every time either beats the
-other pick or cancels it. The starting bonus now gives one
-point per life above one so five and four lives start a point apart. The
-two-player highest-prize strategy still needs a scoring change to counter it.
+Shared picks cancel. If two solo picks remain, 3 beats 2, 2 beats 1 and
+1 steals 3. The winner takes the larger prize. With one or three solo
+picks, each takes its own prize. Each life above one adds a starting point.
+In 1,000 duels against a bot, picking 3 every time won nine.

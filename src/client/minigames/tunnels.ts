@@ -1,6 +1,6 @@
 // A sandy nest with three mouths. The face of each tunnel sinks into shadow.
 import * as T from 'three'
-import { tunnelClock, tunnelX, type Tunnels } from '../../sim/minigames/tunnels.ts'
+import { rounds, tunnelClock, tunnelX, type Tunnels } from '../../sim/minigames/tunnels.ts'
 import type { Arena } from '../../sim/mini.ts'
 import { Batch, color } from '../art.ts'
 import { lump, pick, solo, stony, stream } from '../kit.ts'
@@ -65,21 +65,26 @@ function create(scene:T.Scene){
         const u=n-(count-1)/2
         piles.add(crumb,'#ffbd39',x+u*.53,.45,z+.09,.29,.27,.3,n*.7,i)
       }
-      if(!s.banked.length)return
+      if(!tunnelClock(s.tick).showing)return
       const winners=s.picks.flatMap((k,j)=>k===i?[j]:[])
-      signs[i][count-1].material.color.set(winners.length===1?color(s.ants[winners[0]].id):winners.length?'#e48359':'#ffffff')
+      signs[i][count-1].material.color.set(s.banked[winners[0]]?color(s.ants[winners[0]].id):winners.length?'#e48359':'#ffffff')
     })
-    if(!s.banked.length)for(const row of signs)for(const sign of row)sign.material.color.set('#ffffff')
+    if(!tunnelClock(s.tick).showing)for(const row of signs)for(const sign of row)sign.material.color.set('#ffffff')
     piles.flush()
   }
 }
 function title(s:Arena){
   const c=tunnelClock(s.tick)
-  return 'Round '+c.round+' of 7'
+  return 'Round '+c.round+' of '+rounds
 }
 function hint(s:Arena){
-  const {banked}=s as Tunnels
-  if(!banked.length)return 'Hold ← ↑ → · '+Math.ceil(tunnelClock(s.tick).remaining/60)+' s'
-  return banked.some(Boolean)?'Solo picks score':'No solo picks'
+  const {remaining}=tunnelClock(s.tick)
+  return 'Hold ← ↑ → · '+Math.ceil(remaining/60)+' s · 3 beats 2, 2 beats 1, 1 steals 3'
 }
-export default {create,title,hint,fixed:true,verb:'',distance:16,at:0,elevation:.7,levels:[0]}
+function status(state:Arena,id:string){
+  const s=state as Tunnels,i=s.ants.findIndex(p=>p.id===id)
+  if(!s.history.length)return 'Same pick scores 0'
+  const picks=s.history.map(round=>round[i]||'–')
+  return 'Picks '+picks.join(' ')+' +'+s.banked[i]
+}
+export default {create,title,hint,status,fixed:true,verb:'',distance:16,at:0,elevation:.7,levels:[0]}

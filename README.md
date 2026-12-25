@@ -43,9 +43,12 @@ In **Bottle Cap Sumo**, the first local player can hold the mouse button
 to run toward the pointer, drag to steer and click to dash. If the last
 ants fall together, the round repeats and everyone keeps their lives.
 
-In **Three Tunnels**, each pick lasts four seconds. Hold left, up or
-right when the timer hits zero. Only ants that pick
-a tunnel alone score its crumbs. In **Cap Toss**, aim left or right and hold
+In **Three Tunnels**, watch the picks under each score. Hold left, up
+or right through zero. Shared picks score nothing. When two picks face
+off, 3 beats 2, 2 beats 1 and 1 steals 3. The winner takes the larger
+prize. You get five rounds of four seconds.
+
+In **Cap Toss**, aim left or right and hold
 the button to move the landing marker. Release to throw. The first local
 player can also drag down and release, pulling away from the target.
 Your closest throw counts.
