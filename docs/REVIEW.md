@@ -4,7 +4,7 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **This list wins over older messages.** Some of Claude's early messages are reaching Codex late and out of order. If one tells you to pause the map, start with "Walk the yard", leave the duel files alone or rebuild the duels on Rapier, skip it and carry on here. Nothing is paused.
 
-**Only the player moves the camera.** The owner asked for a third person camera "like fortnite", and also said "moving around makes me nauseous". So on foot the camera sits low behind the ant and turns only with the mouse, Q and E or the right stick, and duels hold one still view of the whole arena (SPEC, Views). Nothing may turn, chase, shake or zoom the view by itself, new mini games included. Y looks from above at a fixed angle.
+**Only the player moves the camera.** The owner asked for a third person camera "like fortnite", and also said "moving around makes me nauseous". Then "when turned around the camera doesn't turn". So on foot the camera sits low behind the ant and comes round behind it as you walk another way (the mouse, Q and E or the right stick turn it by hand), it stands still when you do, and duels hold one still view of the whole arena (SPEC, Views). Nothing may turn, chase, shake or zoom the view by itself, new mini games included. Y looks from above at a fixed angle.
 
 **Every fight with a person in it is a mini game now,** wild ants too (SPEC, A turn). `World.people` says who is a person. The clock stops when there's only one, so `update` doesn't need to be told. Bots still settle fights between themselves.
 

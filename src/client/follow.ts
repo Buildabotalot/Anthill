@@ -1,6 +1,6 @@
-// The walking camera, low behind your ant like in Fortnite. Only you turn it, with the mouse, Q and E or the right stick.
-// It never swings round, rolls, bobs or zooms by itself, because that makes people feel sick. Y looks from above instead,
-// where nothing turns at all.
+// The walking camera, low behind your ant like in Fortnite. Walk another way and it comes round behind you. The mouse,
+// Q and E or the right stick turn it by hand. It never moves while you stand still, rolls, bobs or zooms by itself,
+// because that makes people feel sick. Y looks from above instead, where nothing turns at all.
 import type { PerspectiveCamera } from 'three'
 import { hills } from '../sim/board.ts'
 import { ground, profile, props, scale, type Champion } from '../sim/walk.ts'
@@ -14,22 +14,40 @@ export const view3={behind:true,yaw:0,pitch:level}
 export const ant3={x:0,y:0,z:0}
 let now=0,fresh=true,aimed=false,foot=0,ask=0,pace=0
 const eye={at:0,speed:0},tall={at:0,speed:0},nod={at:0,speed:0},boom={at:0,speed:0}
-export function resetView(){view3.behind=fresh=true;aimed=false;view3.pitch=level}
+// Turning round. back is on while you hold back, course is the way you set off, and turning lasts until the view is behind you.
+let back=false,course:number|null=null,since=0,from=0,last=0,hand=-9,turning=false
+export function resetView(){view3.behind=fresh=true;aimed=back=turning=false;course=null;view3.pitch=level}
 export function toggleView(){view3.behind=!view3.behind}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 // Turn the view by hand, in radians.
 export function turnView(yaw:number,pitch:number){
   if(!view3.behind)return
   view3.yaw=wrap(view3.yaw-yaw)
+  if(course!==null)course=wrap(course-yaw)
+  hand=performance.now()/1000
   view3.pitch=clamp(view3.pitch+pitch,-.45,1.05)
 }
 // Keep turning while a key or stick is held, from -1 to 1.
 export function steer(turn:number,tip=0){ask=turn;view3.pitch=clamp(view3.pitch+tip*.02,-.45,1.05)}
 export const lookToward=(x:number,z:number)=>{view3.yaw=Math.atan2(-x,-z);view3.pitch=level;aimed=true}
-// Forward on the stick is wherever you're looking.
+// Forward on the stick is wherever you're looking. Back turns you round and keeps going that way while the view swings
+// behind you. Measured from the moving view instead, back would send the ant in circles.
 export function heading(x:number,y:number){
   if(!view3.behind)return {x,y}
-  const c=Math.cos(view3.yaw),s=Math.sin(view3.yaw)
+  const time=performance.now()/1000,dt=Math.min(.05,time-last),off=Math.atan2(-x,-y)
+  last=time
+  if(!x&&!y){back=false;return {x,y}}
+  turning=true
+  if(Math.abs(off)<2.2)back=false
+  else{
+    if(!back){back=true;since=time;from=course??view3.yaw}
+    // Two keys are never pressed at quite the same moment, so the direction settles over the first few frames.
+    if(time-since<.12)course=wrap(from+off)
+    else course=wrap(course!-x*2*dt)
+    const push=Math.hypot(x,y)
+    return {x:-Math.sin(course)*push,y:-Math.cos(course)*push}
+  }
+  const yaw=course??view3.yaw,c=Math.cos(yaw),s=Math.sin(yaw)
   return {x:x*c+y*s,y:y*c-x*s}
 }
 // A spring that never overshoots. It starts gently, where plain easing starts with a jerk.
@@ -54,11 +72,13 @@ function over(x:number,z:number){
 const high=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 // far is how long the arm is, side puts the ant a little left of the middle, and low is how far below the middle it may sink.
 const far=1.55,side=.13,above=.15,low=.26
+// An attack can start somewhere else. Then the view flies there instead of sliding.
+export const hopped=(a:Champion)=>Math.hypot(a.x/scale-ant3.x,a.z/scale-ant3.z)>2
 export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
   const dt=time-now,x=a.x/scale,z=a.z/scale,land=ground(a.x,a.z)/scale
-  const cut=fresh||dt>.4||dt<0
-  if(fresh&&!aimed)view3.yaw=wrap(a.facing-Math.PI)
-  now=time;fresh=false
+  const hop=hopped(a),cut=fresh||hop||dt>.4||dt<0
+  if((fresh||hop)&&!aimed)view3.yaw=wrap(a.facing-Math.PI)
+  now=time;fresh=aimed=false
   // Jumps move the ant and not the view: stay at the height it left, unless the ground rises or it falls past that.
   foot=cut||a.y/scale<land+.01?a.y/scale:Math.min(foot,a.y/scale)
   const y=Math.max(land,foot)
@@ -72,7 +92,13 @@ export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
     return
   }
   if(!cut){
-    pace+=clamp(ask*2.3-pace,-14*dt,14*dt)
+    // Turning round is quick. Walking to one side bends the view gently, so you curve that way.
+    const left=wrap(a.facing-Math.PI-view3.yaw),round=back||course!==null,walking=Math.hypot(a.vx,a.vz)>1
+    if(!back&&course!==null&&(Math.abs(wrap(course-view3.yaw))<.15||time-since>1.5))course=null
+    if(!walking&&Math.abs(left)<.03)turning=false
+    const [pull,most]=round||!walking?[4,3.6]:[1.3,2]
+    const follow=turning&&(round||time-hand>1.2)?-clamp(left*pull,-most,most):0
+    pace+=clamp((ask?ask*2.3:follow)-pace,-14*dt,14*dt)
     view3.yaw=wrap(view3.yaw-pace*dt)
   }
   const swing=view3.pitch+.17,bx=Math.sin(view3.yaw),bz=Math.cos(view3.yaw)
