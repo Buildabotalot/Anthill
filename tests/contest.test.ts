@@ -195,3 +195,25 @@ test('pea crosses the line only inside a goal, then the kickoff resets every pos
   assert.equal(s.pea.x,0)
   assert.equal(s.pea.last,'')
 })
+
+test('only a tie at the top earns up to five more seconds of Pea Soccer',async()=>{
+  const {soccer,regulation,finalWhistle}=await import('../src/sim/minigames/soccer.ts')
+  const s=soccer.init([...pair,{...pair[0],id:'2'}],9)
+  s.tick=regulation
+  s.scores={0:5,1:4,2:4}
+  assert.ok(soccer.over(s))
+  s.scores[1]=5
+  assert.ok(!soccer.over(s))
+  Object.assign(s.pea,{x:9.48,y:0,vx:15,last:'0'})
+  soccer.step(s,{},DT)
+  assert.ok(soccer.over(s))
+  assert.equal(soccer.result(s).ranking[0],'0')
+  const tie=soccer.init([pair[0],{...pair[1],defender:true}],11)
+  tie.tick=regulation
+  while(tie.tick<finalWhistle){
+    assert.ok(!soccer.over(tie))
+    soccer.step(tie,{},DT)
+  }
+  assert.ok(soccer.over(tie))
+  assert.equal(soccer.result(tie).ranking[0],'1')
+})

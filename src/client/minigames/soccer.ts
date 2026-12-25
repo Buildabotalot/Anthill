@@ -2,7 +2,7 @@ import * as T from 'three'
 import { color } from '../art.ts'
 import { solo,stony,lump,paper } from '../kit.ts'
 import { cleared } from '../terrain.ts'
-import { goals,type Soccer } from '../../sim/minigames/soccer.ts'
+import { finalWhistle,regulation,goals,type Soccer } from '../../sim/minigames/soccer.ts'
 import type { Arena } from '../../sim/mini.ts'
 
 function create(scene:T.Scene){
@@ -49,4 +49,4 @@ function create(scene:T.Scene){
   }
 }
 export default {create,verb:'Kick',fixed:true,distance:21,at:.2,elevation:.7,levels:[0],backdropZ:-6,
-  title:(s:Arena)=>(s as Soccer).pause?'Goal!':undefined}
+  title:(s:Arena)=>(s as Soccer).pause?'Goal!':s.tick>=regulation?'Overtime · '+Math.ceil((finalWhistle-s.tick)/60):undefined}

@@ -52,6 +52,9 @@ after a clash where nobody scored.
 In **Berry Fight**, your ant aims at a rival while you move. Hold to
 throw farther. Release when the ring covers the rival.
 
+In **Pea Soccer**, a tie for first at the whistle gives you up to five
+more seconds. The first player to take the lead wins.
+
 In **Drain Climb**, jump from ledge to ledge to reach the rim first.
 If nobody can reach another dry ledge, whoever climbed highest wins.
 

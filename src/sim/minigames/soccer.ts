@@ -39,6 +39,13 @@ function play(s:Soccer,p:Ant,x:number,y:number){
   }else return
   b.last=p.id
 }
+export const regulation=30*60,finalWhistle=regulation+5*60
+function finished(s:Soccer){
+  if(s.tick<regulation)return false
+  if(s.tick>=finalWhistle)return true
+  const scores=Object.values(s.scores!),top=Math.max(...scores)
+  return scores.filter(n=>n===top).length===1
+}
 export const soccer:MiniGame<Soccer>={
   id:'soccer',name:'Pea Soccer',category:'grab',seconds:30,
   delayedControls:true,
@@ -76,7 +83,7 @@ export const soccer:MiniGame<Soccer>={
     if(Math.abs(b.x)>9.5){b.x=Math.sign(b.x)*9.5;b.vx*=-.78}
     if(Math.abs(b.y)>6.5){b.y=Math.sign(b.y)*6.5;b.vy*=-.78}
   },
-  result,over:s=>s.tick>=1800,
+  result,over:finished,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,b=s.pea
     if(s.pause)return idle
