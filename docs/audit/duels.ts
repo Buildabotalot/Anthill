@@ -29,7 +29,7 @@ function duel(id: GameId, lives: [number, number], seed: number, a: Player, b: P
     const d = Math.sign(p.lives / lives[0] - q.lives / lives[1]); if (d) { led[d > 0 ? 0 : 1] = true; if (lead && d !== lead) changes++; lead = d }
   }
   const w = +game.result(s).ranking[0]
-  return { w, secs: tick / 60, timeout: tick >= 1800, tied: s.ants[0].lives === s.ants[1].lives, knocks, exchanges, quiet: Math.max(quiet, tick - Math.max(0, lastHit)) / 60, bowled, teeters, saves, apart: apart / tick, changes, comeback: led[1 - w], falls: falls.length, first: falls[0] ?? 30 }
+  return { w, secs: tick / 60, timeout: s.ants.every((a: any) => a.lives > 0), tied: s.ants[0].lives === s.ants[1].lives, knocks, exchanges, quiet: Math.max(quiet, tick - Math.max(0, lastHit)) / 60, bowled, teeters, saves, apart: apart / tick, changes, comeback: led[1 - w], falls: falls.length, first: falls[0] ?? 30 }
 }
 const parts = process.argv[4] ?? 'even,army,skill', N = +(process.argv[3] ?? 300), avg = (v: number[]) => v.reduce((x, y) => x + y, 0) / v.length
 const pct = (v: boolean[]) => Math.round(100 * avg(v.map(Number))) + '%'

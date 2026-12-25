@@ -13,7 +13,7 @@ Whoever checks a game didn't build it. Run `node docs/audit/duels.ts <game>`, th
 6. It lasts 12 to 35 seconds, and nobody loses a life in the first 3 seconds just by standing still.
 7. Seats are fair: over 1,000 duels each seat wins 46% to 54%.
 8. The bigger army has an edge, not a lock: 5 lives beat 4 in 55% to 65% of duels, beat 3 in 60% to 75%, and beat 2 in 70% to 85%. With equal lives the defender wins 53% to 58%.
-9. Skill wins. Doing nothing, sitting still in the best spot and mashing buttons each beat the bot under 10% of the time. A bot that reacts 0.25 seconds late wins under 35%.
+9. Skill wins. Doing nothing, sitting still in the best spot and mashing buttons each beat the bot under 10% of the time. A bot that reacts 0.25 seconds late wins 15% to 35%, because that's about how fast a person reacts and people have to be able to win.
 10. Comebacks happen: the winner was behind at some point in at least 25% of duels.
 11. No boring winning plan. Try to find one: camping, running away, spamming the button.
 

@@ -16,12 +16,12 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 The owner: "I want to focus on the physics and graphics". This goes before everything below, new mini games included. Checked at ee06380: the only physical objects in the game are the ants, and each is one ball with a drawn ant on top. Cookie pieces fall on a formula, the cap can't move, and nothing in the yard reacts.
 
-**Codex: the duel half of SPEC, Everything reacts, is yours.** One commit each, in this order:
+**The four duel physics steps are built** (checked at 7e31c53, 500 duels a line): the cap rocks, the cookie breaks, ants have three bodies and hits show their force. Seats are even, and the defender wins 57% in Sumo and 53% in Cookie Crumble. Fix these before any new mini game, one commit each:
 
-1. **The cookie breaks into real chunks** (item 5). Rapier bodies, 5 to 8 to a piece, with the pieces cut ahead of time so nothing stalls. Chunks hit ants, chunks and the soil. Keep the results the same on every computer.
-2. **The cap rocks** (item 6). Then bring the defender back to 53 to 58% in `node docs/audit/duels.ts`.
-3. **Ants shaped like ants** (item 7), and nobody stands on air: they spend 1.9 seconds a duel past the edge, up to 0.6 units out, in `node docs/audit/probe-physics.ts`. An ant that lands on another should shove it, and today the lower one doesn't move.
-4. **Hits you can read** (item 8).
+1. **Sumo: camping wins.** Walking to the middle and staying there beats the bot 55% of the time. It was 0% at 863aa6f, before the cap rocked. The middle is now the calmest place, so give a push there more effect, or make the cap tip toward whoever sits still. Under 10%.
+2. **Sumo: the bigger army wins too often.** 5 lives beat 3 in 79% (60 to 75%) and beat 2 in 90% (70 to 85%).
+3. **Cookie Crumble: nobody can beat the bot.** The same bot reacting 0.1 seconds late wins 2%, and 0% at 0.25 seconds. A person is slower than that. Get the 0.25 second bot to 15 to 35%, without letting camping, waiting or button mashing above 10%. The bot needs to misjudge, not freeze: late steps, a wrong tile, a lunge that misses.
+4. **Cookie Crumble runs long.** 39.8 seconds on average with 5 lives each. Aim for 35 or less by speeding up later rounds.
 
 Budget: 60 frames a second with 4 ants and a whole cookie falling. Film each one and look at it before you commit.
 
