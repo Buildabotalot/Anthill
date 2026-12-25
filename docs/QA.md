@@ -5,7 +5,10 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | What I did | Expected | What happened | How bad | Fix |
 |---|---|---|---|---|
 | Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | 4ce624b · checked again |
-| Played all 18 fights against a bot in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | — Room |
+| Played all 18 fights against a bot in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | b33714a · checked again in pairs, see round 21 |
+| Watched Sumo and Cookie restart | Reset once | The other ant slid one way and back by up to 1.60 units per frame. | feels wrong | — Room |
+| Watched red after a soccer goal | One clean kickoff | Red froze halfway back and jumped 3.22 units. | feels wrong | — Room |
+| Lost a life on Twig and ended Sumo | Follow the fall | One frame moved the ant 1.51 units on Twig and 1.06 on Sumo. | feels wrong | — Room |
 | Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | d1227fd · checked again |
 | Tapped Enter six times for five ants | Leave time to undo | The sixth press jumped to Attack, even with a spot still highlighted. | feels wrong | 4299dc8 · checked again |
 | Tracked red in Cookie, Twig Roll and Crumb Rush | Find my ant quickly | Red disappeared against the bark, biscuit and crumb pile. | feels wrong | 3908b97 · checked again |
@@ -22,10 +25,11 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | 1b3ad5f · checked again with Y |
 | Both missed in Acorn Hoops in two browsers | Explain 0–0 | Both screens just named the winner. | feels wrong | 202bc16 · checked again |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | 202bc16 · checked again at 4–4 |
-| Timed Three Tunnels | Four seconds to pick | The countdown still gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Builder · checked again |
-| Reached 35 s in Drain Climb in two browsers | Keep the rim above water | Water passed the rim at 24.7 s, then reached 30.2 against a rim at 16. Both finished on 0. | feels wrong | — Builder |
+| Timed Three Tunnels | Four seconds to pick | The countdown still gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | 91cffa6 · checked again at 4 s |
+| Reached 35 s in Drain Climb in two browsers | Keep the rim above water | Water passed the rim at 24.7 s, then reached 30.2 against a rim at 16. Both finished on 0. | feels wrong | — Builder · checked again, still floods |
 | Watched a close Cap Toss in two browsers | See the lead | Both corners showed 44. The result gave the host 44.1–44. | feels wrong | b4410f6 · checked again |
 | Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | 457aa81 · checked again |
+| Finished Snail Derby | Show the final score | Both players were told to poke after the race ended. | small | — |
 | Read the tips for Cookie, Cap Toss, Berry and Curling | Explain the key move | Missing floor warning, best throw, who’s protected and how to charge. | small | 9819a77 · checked again |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | 202bc16 · screen only |
 | Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | ab7a0c8 |
@@ -34,6 +38,42 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Climbed the can from the west with Y set to look down | Keep my ant visible | I mistook the ant at the label edge for a hidden ant. The replay showed it throughout. | small | Checked again · no fix needed |
 | Skipped the three room lesson lines with Enter | Start placing | After the last Enter it still took 9.62 s to get a placement target. | small | — Room timing · checked again |
 | Chose Back to lobby after winning | Return to setup | Returned to the title. | small | 3e04627 |
+
+## Third pass on 4991a85
+
+### Round 21 · Two live browsers
+
+I hosted on 8795, joined as Bee in a second Chrome and played both seats in real time. Each prepared attack sent three from Picnic against three at Compost. I used the same three-step test as round 12 on the positions handed to the renderer. Each pair below is the percent of uneven samples before and after b33714a. Lower is better. Blue is the guest’s ant on **both** screens. The old pair is from round 20, printed in the round 12 table.
+
+| Game and target | Host % | Guest % | Verdict | What stood out |
+|---|---|---|---|---|
+| Bottle Cap Sumo · blue | 89 → 5 | 58 → 53 | needs work | After a shove off the rim the other ant slid back and forth during the restart. |
+| Cookie Crumble · blue | 91 → 4 | 53 → 50 | needs work | I could follow my marker as the floor broke. My rival zigzagged across the new biscuit. |
+| Three Tunnels · blue | 85 → 16 | 67 → 66 | good | Four seconds gave me time to compare prizes. Both screens explained the 4–4 tie. |
+| Cap Toss · cap | 100 → 14 | 100 → 14 | good | I could see my best mark and tell 41.82 from 40.99. |
+| Hose Whip · arm | 100 → 2 | 100 → 2 | good | I could watch the hose pass under my feet and time the next jump. |
+| Berry Fight · berry | 82 → 24 | 90 → 18 | needs work | I knew when protection ended. After 30 seconds of throws we both still had five lives. |
+| Crumb Rush · blue | 96 → 3 | 50 → 50 | good | I could find my ant in the pile and see which three crumbs never made it home. |
+| Drain Climb · water | 100 → 0 | 100 → 0 | drop it | Water hid the last ledge with ten seconds still to play. |
+| Acorn Hoops · hoop | 100 → 1 | 100 → 1 | good | The moving hoop was easy to follow. “Wide right · Aim left” gave me my next shot. |
+| Quick Draw · leaf | 100 → 6 | 100 → 5 | good | An early tap cost a life. Waiting for the drop made the choice clear. |
+| Twig Roll · log | 100 → 1 | 100 → 4 | needs work | The arrows helped. Blue jumped 1.51 units in the frame it lost a life. |
+| Pea Soccer · pea | 100 → 13 | 100 → 13 | needs work | The ball reset cleanly. Red stopped halfway back to kickoff on the guest screen. |
+| Crumb Curling · stone | 100 → 5 | 100 → 5 | good | I saw why Bee won by one. The closest stone and the charge instructions helped. |
+| Long Jump · blue | 85 → 8 | 52 → 58 | good | The line and best mark made the goal clear. Both screens explained 120–120. |
+| Leaf Sprint · blue | 75 → 16 | 53 → 64 | good | I had time to react to Step! and saw the gap open with each tap. |
+| Snail Derby · blue | 68 → 8 | 47 → 46 | needs work | Both corners still said “Poke!” after the race was over. |
+| Bubble Pop · bubble | 100 → 0 | 100 → 0 | good | The shadow gave me a place to aim even when the ants crossed. |
+| Tug of Worm · blue | 68 → 14 | 59 → 64 | good | The pull cue and tight rope made it easy to judge a hit. |
+
+**Most fun** were Hose Whip for the close calls, Cookie Crumble for the split-second choice of where to land and Crumb Rush for the risk of running home with a full load.
+
+**Least fun** were Drain Climb for the submerged finish, Berry Fight for a long stretch without a hit and Three Tunnels for the wait when we kept picking the same lane.
+
+- Cameras held still through briefing, play and result on both screens. Both browsers agreed on the winner and who held Compost in 18/18. Quick Draw took a second fight for a measurable drop because the guest kept striking early.
+- The displayed tick repeated 90 times in 20,594 adjacent frames on the host and 82 in 20,593 on the guest. Round 20 had 12,624 of 18,919 and 12,623 of 18,918. Only four new frame gaps exceeded 25 ms. Sumo red on its own screen went from 49% uneven to 51%, but on the guest’s from 91% to 4%. The change helped most when watching someone else. The pea had only 32 qualifying samples per side. Switching from one throw to another can inflate the berry figure.
+- I compared consecutive images by computer, then stepped through selected losses, restarts, the goal and results. I checked 32 life losses, 27 round resets, one kickoff and 18 endings on each screen, including the jumps the table excludes. At Sumo tick 718 blue’s distance from center went 1.17, 2.39, 2.99, 1.88 while the players were waiting. On Cookie’s new floor red moved 1.60 units, reversed 0.80 and reversed again.
+- The soccer goal moved the ball 0.28 units, then put it back at midfield in one frame after the pause. On the guest screen red moved 3.36 units, froze for three frames and jumped 3.22 more. When Sumo ended on that screen red fell 1.06 units in one frame after steps of about 0.21. The result poses then held still. The Cap Toss position changed by 6.35 at the result, but that cap was hidden.
 
 ## Second pass on 0280615
 
