@@ -131,6 +131,25 @@ try{
     await snap('practice-'+id)
     console.log(id,'passed keyboard and pad on the same screen')
   }
+  for(const id of ['curl','jump','sprint','snail','bubble','tug']){
+    await page.evaluate(id=>(window as any).start(id,[1,3]),id)
+    const when:Record<string,number>={curl:12,jump:40,sprint:68,snail:38,bubble:2,tug:33}
+    const t=when[id]
+    const before=await step(t)
+    await page.keyboard.down('Space')
+    await page.evaluate(()=>{(window as any).pressed=true})
+    const active=await step(t+6)
+    await page.keyboard.up('Space')
+    await page.evaluate(()=>{(window as any).pressed=false})
+    const after=await step(t+8)
+    if(id==='curl')assert.equal(after.stones.length,2)
+    else if(id==='jump'||id==='bubble')assert.ok(active.ants.every((p:any)=>p.height>0))
+    else for(const i of [0,1])assert.ok(after.scores[i]>before.scores[i],id+' seat '+i)
+    await snap('practice-'+id)
+    await step(1400)
+    assert.equal(await page.getAttribute('body','data-screen'),'result')
+    console.log(id,'two local players through result')
+  }
   assert.deepEqual(errors,[])
   console.log('Three Tunnels passed two keyboards, shared picks, gamepad, four ants and a fixed camera')
 }finally{await browser.close()}

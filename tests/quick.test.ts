@@ -59,3 +59,16 @@ test('the bubble above an ant only pops when it jumps and scores exactly once',a
   assert.equal(s.scores![0],5)
   assert.equal(s.effects[0].kind,'pop')
 })
+
+test('a strong tug draws the rival into the puddle, and final inputs cannot change the result',async()=>{
+  const {tug,tension,end}=await import('../src/sim/minigames/tug.ts')
+  const s=tug.init(pair,4)
+  const tap={x:0,y:0,a:true}
+  while(s.tick<end)tug.step(s,tension(s.tick+1).offset===0?{1:tap}:{},DT)
+  assert.equal(s.winner,'1')
+  const before={...s.scores}
+  while(!tug.over(s))tug.step(s,{0:tap},DT)
+  assert.deepEqual(s.scores,before)
+  assert.ok(Math.abs(s.ants[0].x)<2)
+  assert.ok(Math.abs(s.ants[1].x)>6)
+})
