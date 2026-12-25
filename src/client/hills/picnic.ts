@@ -131,7 +131,7 @@ export function picnic(scene:T.Object3D){
     if(cubes.some(c=>Math.hypot(c[0]-p.x,c[1]-p.z)<k*1.25))continue
     cubes.push([p.x,p.z]);add('sugar cube',sugar,deg,d,k,k*.5,[0,r()*6,0],.2)
   }
-  for(const [deg,d,lean] of [[146,6.2,.5],[143,6.4,0],[150,6.3,.8]])add('sugar cube',sugar,deg,d,.4,.58,[lean,r()*6,0],.2)
+  for(const [deg,d] of [[146,6.2],[143,6.4],[150,6.3]])add('sugar cube',sugar,deg,d,.4,.6,[0,r()*6,0],.2)
   for(const f of [cookies,berries,sugar])f.build(scene)
 
   const s=new T.Shape();s.moveTo(-.11,-2.4);s.lineTo(.11,-2.4);s.quadraticCurveTo(.2,-1,.09,.6);s.quadraticCurveTo(.42,.9,.42,1.4);s.lineTo(.4,2.4)
