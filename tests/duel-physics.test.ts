@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
 import { DT } from '../src/sim/random.ts'
 import { release } from '../src/sim/physics.ts'
+import { maxGrade, surface } from '../src/sim/minigames/rock.ts'
 import { cuts } from '../src/sim/minigames/fracture.ts'
 
 const roster=Array.from({length:4},(_,i)=>({id:String(i),power:1,speed:1,lives:5,shield:0}))
@@ -29,7 +30,6 @@ test('a whole cookie fractures deterministically and the fallen ants stay on the
   assert.ok(run()===run())
 })
 
-import { maxGrade, surface } from '../src/sim/minigames/rock.ts'
 test('a pile-up tips the cap toward the load, carries planted feet and pulls ants downhill',()=>{
   const g=games.sumo,s=g.init(roster,22),r=s.rock!
   s.ants.forEach((p,i)=>Object.assign(p,{x:4.7,y:1.5*(i-1.5)}))
@@ -45,4 +45,31 @@ test('a pile-up tips the cap toward the load, carries planted feet and pulls ant
     for(let i=0;i<40;i++)g.step(s,{},DT)
     assert.ok(r.x< -.095)
   }finally{release(s)}
+})
+
+test('a side blow spins the head and abdomen in opposite directions, a centered blow stays straight',()=>{
+  function strike(offset:number){
+    const s=games.sumo.init(roster.slice(0,2),7),[p,q]=s.ants
+    Object.assign(p,{x:-2.25,y:offset,vx:15,dash:7,facing:Math.PI/2})
+    Object.assign(q,{x:0,y:0,facing:0})
+    try{
+      for(let i=0;i<16;i++)games.sumo.step(s,{},DT)
+      return q.facing
+    }finally{release(s)}
+  }
+  assert.ok(Math.abs(strike(0))<.01)
+  assert.ok(strike(.64)>.5&&strike(-.8)< -.5)
+})
+
+test('the cap releases an ant the instant it crosses the lip, including a launch above the rim',()=>{
+  for(const height of [0,.7]){
+    const s=games.sumo.init(roster.slice(0,2),81),p=s.ants[0]
+    Object.assign(p,{x:6.97,y:0,vx:10,height,vh:height?3:0})
+    try{
+      games.sumo.step(s,{},DT)
+      assert.ok(p.x>s.radius&&p.falling)
+      for(let i=0;i<12;i++)games.sumo.step(s,{},DT)
+      assert.ok(p.height<height)
+    }finally{release(s)}
+  }
 })

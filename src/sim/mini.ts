@@ -54,6 +54,7 @@ export interface Ant extends Fighter {
   drop: number; stun: number; brain: number
   start: [number,number]
   // World-space tilt is independent of the walking direction. Angular velocity is in rad/s.
+  twist?:number; compression?:number
   landed?: Rotation; tilt: Rotation|null; spin: Vector|null; roll:number
 }
 export interface Tile { x: number; y: number; layer: number; breaks: number; restored?: number }
@@ -109,7 +110,7 @@ export function loseLife(s: Arena, p: Ant) {
   s.effects.push({ kind: 'fall', x: p.x, y: p.y, tick: s.tick, layer: p.layer })
   if (--p.lives === 0) p.deadAt = s.tick
   p.respawn = HZ
-  p.tilt=p.spin=null;p.roll=0
+  p.tilt=p.spin=null;p.roll=p.twist=p.compression=0
   p.falling=false;p.edge=p.buffer=p.vh=0;p.height=-2*p.layer
   p.vx = p.vy = p.dash = p.stun = p.hop = p.drop = 0
 }

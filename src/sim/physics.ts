@@ -1,4 +1,5 @@
 // Step deterministic Rapier bodies and copy their motion back to the duel snapshot.
+import { anatomy } from './shape.ts'
 import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
 import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
@@ -14,9 +15,11 @@ function build(s:Arena,course:Course){
   const bodies=s.ants.map(p=>{
     const body=world.createRigidBody(R.RigidBodyDesc.dynamic()
       .setTranslation(p.x,p.height,p.y).lockRotations().setCanSleep(false))
-    const hull=world.createCollider(R.ColliderDesc.ball(.65*size(s,p)).setFriction(.14)
-      .setRestitution(course.bounce).setMass((p.mass??1)*power(s,p)),body)
-    return {body,hull,rotating:false}
+    const k=size(s,p)
+    const hulls=anatomy.map(({z,radius,fraction})=>world.createCollider(
+      R.ColliderDesc.ball(radius*k).setTranslation(0,0,z*k).setFriction(.14)
+        .setRestitution(course.bounce).setMass(fraction*(p.mass??1)*power(s,p)),body))
+    return {body,hulls,rotating:false}
   })
   return {world,bodies,fracture:s.round?new Fracture(world):null}
 }
@@ -41,12 +44,16 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
   const {x,y,a}=stick(raw.x,raw.y,raw.a)
   if(a&&!p.pressed)p.buffer=7
   p.pressed=a
-  if(!p.dash&&!p.stun&&(x||y))p.facing=Math.atan2(x,y)
+  if(!p.dash&&!p.stun&&(x||y)){
+    const angle=Math.atan2(x,y),d=angle-p.facing
+    const change=Math.atan2(Math.sin(d),Math.cos(d))
+    p.facing+=p.buffer?change:Math.max(-.32,Math.min(.32,change))
+  }
   if(p.buffer>0){
     p.buffer--
-    if(!p.cooldown&&!p.stun&&!p.falling){
+    if(!p.cooldown&&!p.stun&&(!p.falling||p.edge&&course.button==='lunge')){
       if(course.button==='lunge'){
-        p.hop=25;p.vh=6.85;p.edge=0;p.cooldown=39
+        p.falling=false;p.hop=25;p.vh=6.85;p.edge=0;p.cooldown=39
         p.vx=course.dashSpeed*Math.sin(p.facing);p.vy=course.dashSpeed*Math.cos(p.facing)
       }else{
         p.dash=8;p.cooldown=60
@@ -62,7 +69,8 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
     // Below the static grip threshold an idle ant can hold still.
     const slide=slope?8*Math.max(0,1-.036/Math.max(.036,Math.hypot(slope.x,slope.z))):0
     const dx=x*top+(slope?.x??0)*slide-p.vx,dy=y*top+(slope?.z??0)*slide-p.vy
-    const accel=p.stun?8:p.falling||p.hop?14:42
+    const airborne=p.falling&&!p.edge||p.hop||p.height>(s.rock?surface(s.rock,p.x,p.y):0)+.12
+    const accel=p.stun?8:airborne?14:42
     const f=Math.min(1,accel*DT/Math.max(.0001,Math.hypot(dx,dy)))
     p.vx+=dx*f;p.vy+=dy*f
   }
@@ -78,20 +86,22 @@ function rotate(p:Ant,body:R.RigidBody){
   const loose=p.falling||p.roll>0||p.edge>0
   const len=Math.hypot(q.x,q.y,q.z)
   const free=loose||len>.003
-  body.lockRotations(!free,true)
+  // Keep yaw free for glancing impacts. Tilt is unlocked only for a fall or roll.
+  body.setEnabledRotations(free,true,free,true)
+  const sin=Math.sin(p.facing/2),cos=Math.cos(p.facing/2)
+  body.setRotation({x:q.x*cos-q.z*sin,y:q.y*cos+q.w*sin,z:q.z*cos+q.x*sin,w:q.w*cos-q.y*sin},true)
   if(!free){
-    if(p.tilt){body.setRotation(upright,true);body.setAngvel(rest,true)}
     p.tilt=p.spin=null
+    body.setAngvel({x:0,y:(p.twist??0)*.84,z:0},true)
     return false
   }
-  body.setRotation(q,true)
   let w=p.spin
   if(!loose){
     // Take the short way up. Cap the correction to avoid snapping after a hard hit.
     const angle=2*Math.atan2(len,Math.abs(q.w))
     const k=(q.w<0?1:-1)*Math.min(21,angle*26)/len
     w={x:q.x*k,y:q.y*k,z:q.z*k}
-  }else if(p.edge&&!p.falling&&!p.roll){
+  }else if(p.edge&&!p.roll){
     // Reach down toward the last foothold as the body tips over the lip.
     const speed=Math.hypot(p.vx,p.vy)
     const gain=7*Math.exp(-p.edge/6)
@@ -120,10 +130,14 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
   const {levels,solid,edgeTicks,outBelow}=course
   const floor=(p:Ant,level=p.layer)=>s.rock?surface(s.rock,p.x,p.y):levels[level]
   for(let i=0;i<s.ants.length;i++){
-    const p=s.ants[i],{body,hull}=bodies[i]
+    const p=s.ants[i],{body,hulls}=bodies[i]
     if(s.tick===boostTicks+1 && (p.boostSize||p.boostPower)){
-      hull.setRadius(.65)
-      hull.setMass((p.mass??1)*p.power)
+      hulls.forEach((hull,j)=>{
+        const {radius,z,fraction}=anatomy[j]
+        hull.setRadius(radius)
+        hull.setTranslationWrtParent({x:0,y:0,z})
+        hull.setMass(fraction*(p.mass??1)*p.power)
+      })
     }
     if(!alive(p)){
       if(body.isEnabled()){
@@ -132,46 +146,52 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       continue
     }
     if(!body.isEnabled())body.setEnabled(true)
-    hull.setSensor(!!p.safe||p.falling&&!fracture)
+    for(const hull of hulls)hull.setSensor(!!p.safe||p.falling&&!fracture)
     turn(s,p,inputs[p.id]??idle,course)
     const ground=floor(p)
     const support=solid(s,p.x,p.y,p.layer)
     const flying=p.height>ground+.045||p.vh>1
+    p.compression=(p.compression??0)*.72
     if(!p.falling&&!flying){
       if(support){p.edge=0;p.drop=0}
-      else if(++p.edge>=edgeTicks||course.pastReach?.(s,p)){
-        p.edge=0
-        if(p.layer+1<levels.length){p.layer++;p.drop=22}
-        else p.falling=true
-      }
+      else {p.edge=1;p.falling=true}
+    }
+    if(p.edge){
+      // The body drops immediately. Only the feet can catch the lip for a short recovery.
+      if(++p.edge>edgeTicks||course.pastReach?.(s,p))p.edge=0
+      else if(course.button==='dash'&&p.height<ground-.16)
+        p.vh=(ground-.22-p.height)*12+gravity*DT*.625
     }
     if(!p.falling&&!flying&&!p.drop) {
       // Damped support spring including gravity compensation.
       p.vh=(ground-p.height)*20+p.vh*.22+gravity*DT*.625
     }
-    body.setTranslation({x:p.x,y:p.height+(fracture?.65:0),z:p.y},true)
+    body.setTranslation({x:p.x,y:p.height+.5*size(s,p),z:p.y},true)
     body.setLinvel({x:p.vx,y:p.vh,z:p.vy},true)
     bodies[i].rotating=rotate(p,body)
   }
   world.step()
   fracture?.sync(s.tick)
-  // A centered landing on two round colliders can balance indefinitely.
+  // Use the lower ant’s side for an exactly centered landing, so the pair cannot balance.
   // Redirect part of the vertical impact along the slope of the lower ant.
   if(course.button==='lunge')for(let i=0;i<s.ants.length;i++){
     const p=s.ants[i],body=bodies[i].body
     if(!alive(p)||p.safe||p.falling||p.vh>=-.5||body.linvel().y-p.vh<.6)continue
     for(let j=0;j<s.ants.length;j++){
       const q=s.ants[j]
-      if(!alive(q)||q.safe||q.falling||p.height-q.height<.6||p.layer!==q.layer)continue
+      if(!alive(q)||q.safe||q.falling||p.height-q.height<.32||p.layer!==q.layer)continue
       const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)
-      if(d>1.15)continue
+      if(d>2.5)continue
+      // Only the actual contact partner receives the landing impulse.
+      if(!bodies[i].hulls.some(a=>bodies[j].hulls.some(b=>a.contactCollider(b,.05))))continue
       const lower=bodies[j].body
-      const impulse=-p.vh*.9/(1/body.mass()+1/lower.mass())
-      const x=impulse*(d>.01?dx/d:Math.sin(p.facing))
-      const z=impulse*(d>.01?dy/d:Math.cos(p.facing))
+      const impulse=-p.vh*1.65/(1/body.mass()+1/lower.mass())
+      const x=impulse*(d>.08?dx/d:Math.cos(q.facing))
+      const z=impulse*(d>.08?dy/d:-Math.sin(q.facing))
       const y=Math.max(0,-p.vh*.6-body.linvel().y)*body.mass()
       body.applyImpulse({x,y,z},true)
       lower.applyImpulse({x:-x,y:-y,z:-z},true)
+      q.compression=Math.min(.105,impulse*.025)
       p.hop=Math.max(p.hop,14)
       break
     }
@@ -182,12 +202,17 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     const body=bodies[i].body, pos=body.translation(),v=body.linvel()
     if(bodies[i].rotating){
       const q=body.rotation(),w=body.angvel()
-      p.tilt={x:q.x,y:q.y,z:q.z,w:q.w}
+      const sin=Math.sin(p.facing/2),cos=Math.cos(p.facing/2)
+      p.tilt={x:q.x*cos+q.z*sin,y:q.y*cos-q.w*sin,z:q.z*cos-q.x*sin,w:q.w*cos+q.y*sin}
       p.spin={x:w.x,y:w.y,z:w.z}
+      p.twist=0
+    }else{
+      p.twist=Math.max(-15,Math.min(15,body.angvel().y))
+      p.facing+=p.twist*DT
     }
     const dx=v.x-p.vx,dz=v.z-p.vy,impulse=Math.hypot(dx,dz)
     const oldX=p.x,oldY=p.y,oldHeight=p.height
-    p.x=pos.x;p.y=pos.z;p.height=pos.y-(fracture?.65:0);p.vh=v.y
+    p.x=pos.x;p.y=pos.z;p.height=pos.y-.5*size(s,p);p.vh=v.y
     const hit=impulse>=course.minImpact
     if(hit)s.effects.push({kind:'hit',x:p.x,y:p.y,layer:p.layer,tick:s.tick})
     if(hit&&p.shield){
@@ -212,16 +237,23 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     // Land on a ledge from above. Below its surface the side of the
     // platform blocks re-entry, including through a neighboring hex.
     const lip=p.falling?p.layer:p.drop?p.layer-1:-1
-    if(lip>=0 && p.height<floor(p,lip) && solid(s,p.x,p.y,lip)){
-      if(oldHeight>=floor(p,lip)-.04){
+    if(p.falling&&p.height>=floor(p)&&solid(s,p.x,p.y,p.layer)){
+      p.falling=false;p.edge=0
+    }else if(lip>=0 && p.height<floor(p,lip) && solid(s,p.x,p.y,lip)){
+      if(p.edge||oldHeight>=floor(p,lip)-.04){
         p.layer=lip;p.height=floor(p,lip);p.vh=p.drop=p.hop=p.edge=0;p.falling=false
       }else{
         p.x=oldX;p.y=oldY;p.vx=p.vy=0
       }
     }
     const h=floor(p)
-    if(!p.falling && course.pastReach?.(s,p)){p.falling=true;p.edge=0}
-    if(!p.falling && p.height<h && solid(s,p.x,p.y,p.layer)){p.height=h;p.vh=p.drop=p.hop=0}
+    if(!p.falling&&!solid(s,p.x,p.y,p.layer)&&(s.rock||p.height<=h+.045&&p.vh<=1)){
+      p.falling=true
+      p.edge=course.pastReach?.(s,p)||p.height>h+.12||p.vh>1?0:1
+    }
+    if(!p.falling&&p.height<h&&solid(s,p.x,p.y,p.layer)){
+      p.height=h-(p.compression??0);p.vh=p.drop=p.hop=0
+    }
     if(!p.falling&&p.height<h-.15){
       if(p.layer+1<levels.length){p.layer++;p.drop=18}
       else p.falling=true

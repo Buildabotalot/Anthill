@@ -62,7 +62,7 @@ function serve(s:Arena){
     if(!p.lives)continue
     const [x,y]=p.start
     Object.assign(p,{x,y,facing:Math.atan2(-x,-y),vx:0,vy:0,vh:0,height:.5,respawn:0,safe:12,layer:0,
-      falling:false,edge:0,buffer:0,cooldown:0,dash:0,hop:0,drop:0,stun:0,roll:0,tilt:null,spin:null})
+      falling:false,edge:0,buffer:0,cooldown:0,dash:0,hop:0,drop:0,stun:0,roll:0,twist:0,compression:0,tilt:null,spin:null})
   }
 }
 export const cookie: MiniGame<Arena> = {
