@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tunnels } from '../src/sim/minigames/tunnels.ts'
+import { tunnelClock, tunnels } from '../src/sim/minigames/tunnels.ts'
 import { idle, stick, stepDuel } from '../src/sim/mini.ts'
 const roster=[5,4,3,1].map((lives,i)=>({id:String(i),lives,power:1,speed:1,shield:0,defender:i===1}))
 const left=stick(-1,0),right=stick(1,0),up=stick(0,-1)
 
 test('no inputs leak before the bell, then only unique picks score',()=>{
   const a=tunnels.init(roster,12),b=tunnels.init(roster,12)
-  for(let i=0;i<119;i++){
+  for(let i=0;i<239;i++){
     stepDuel(tunnels,a,{0:left,1:right,2:up,3:right})
     stepDuel(tunnels,b,{0:idle,1:idle,2:left,3:left})
   }
@@ -19,12 +19,14 @@ test('no inputs leak before the bell, then only unique picks score',()=>{
   assert.deepEqual(a.scores,{0:4,1:3+a.prizes[0],2:2+a.prizes[2],3:0})
 })
 
-test('seven reveals fit the quick game budget and tied scores favor the defender',()=>{
+test('every round allows four full seconds and tied scores favor the defender',()=>{
   const s=tunnels.init(roster.slice(0,2).map(p=>({...p,lives:5})),13)
   let count=0
-  while(!tunnels.over(s)&&s.tick<1200){
+  while(!tunnels.over(s)&&s.tick<2016){
+    const phase=s.tick%288
+    assert.equal(tunnelClock(s.tick).remaining,Math.max(0,240-phase))
     stepDuel(tunnels,s,{0:right,1:right})
-    if(s.tick%168===120){
+    if(s.tick%288===240){
       count++
       assert.deepEqual([...s.prizes].sort(),[1,2,3])
       assert.deepEqual(s.banked,[0,0])

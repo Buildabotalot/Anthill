@@ -3,11 +3,12 @@ import { atan2 } from '../trig.ts'
 import { HZ, random } from '../random.ts'
 import { arena, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
 
-const rounds=7,choose=2*HZ,reveal=48,cycle=choose+reveal
+const rounds=7,choose=4*HZ,reveal=48,cycle=choose+reveal
 export const tunnelX=[-4.6,0,4.6]
 export interface Tunnels extends Arena {
   prizes:number[]
   picks:number[]
+  previous:number[]
   banked:number[]
 }
 
@@ -27,6 +28,7 @@ function lane(v:Input){
 }
 function score(s:Tunnels,inputs:Record<string,Input>){
   const picks=s.picks=s.ants.map(p=>lane(inputs[p.id]??idle))
+  s.previous=picks.map(pick=>s.prizes[pick]??0)
   s.banked=picks.map((pick,i)=>{
     if(pick<0||picks.some((k,j)=>j!==i&&pick===k))return 0
     const won=s.prizes[pick]
@@ -57,7 +59,7 @@ export const tunnels:MiniGame<Tunnels>={
   id:'tunnels',name:'Three Tunnels',category:'outsmart',seconds:cycle*rounds/HZ,
   howTo:'Hold left, up or right at zero. Pick alone to score.',
   init(fighters,seed){
-    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),prizes:[1,2,3],picks:[],banked:[]}
+    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),prizes:[1,2,3],picks:[],previous:[],banked:[]}
     shuffle(s)
     s.ants.forEach((p,i)=>{
       p.x=(i-(s.ants.length-1)/2)*2.4;p.y=3.1
@@ -79,11 +81,13 @@ export const tunnels:MiniGame<Tunnels>={
     const p=s.ants.find(a=>a.id===id)!
     const clock=tunnelClock(s.tick)
     if(clock.showing)return idle
-    // Spread guesses across all three prizes. Repeated collisions on the
-    // high prize turn too many two-player matches into defender tiebreaks.
+    // Only use the last public reveal. Take the big prize if the other
+    // player left it open, otherwise risk a clash or try a quieter tunnel.
     const crowded=s.ants.length>2
+    const open=!crowded&&s.previous.some((value,i)=>s.ants[i]!==p&&value<3)
     const read=noise(s,p,cycle,71)
-    const prize=read<(crowded?.4:.54)?3:read<.76?2:1
+    const high=crowded?.4:open?.85:.6
+    const prize=read<high?3:read<(crowded?.76:.875)?2:1
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },

@@ -2,6 +2,7 @@ const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, forecast, goal, lives, newWorld as setupWorld, score, tick, turnTicks, type World } from '../src/sim/world.ts'
+import { games } from '../src/sim/games.ts'
 import { update } from '../src/sim/bots.ts'
 import { base, ids, spots } from '../src/sim/board.ts'
 
@@ -257,6 +258,6 @@ for(const game of ['tunnels','toss'] as const)test(game+' plays on the map even 
   run(s,288)
   assert.equal(s.battle?.game,game)
   assert.ok(s.battle?.arena?.scores)
-  for(let n=0;n<1800&&!s.last;n++)tick(s)
+  for(let n=0;n<games[game].seconds*60&&!s.last;n++)tick(s)
   assert.ok(s.last)
 })

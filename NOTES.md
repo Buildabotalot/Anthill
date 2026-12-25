@@ -83,9 +83,10 @@ different networks still need hardware testing.
 ## Three Tunnels playtest
 
 Three Tunnels is in the rotation while the two-player rules are under
-review. Seven rounds use two seconds to choose and 0.8 seconds to reveal
-the results, keeping the match below 20 seconds. No choice appears in
-the snapshot before the bell.
+review. The requested four seconds to choose plus a 0.8-second reveal
+for each of seven picks takes 33.6 seconds, exceeding the general Quick
+target. Bots react only to previously revealed prizes. No choice appears
+in the snapshot before the bell.
 
 With two ants, picking the highest prize every time either beats the
 other pick or cancels it. The starting bonus now gives one
