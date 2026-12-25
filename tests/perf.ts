@@ -1,5 +1,5 @@
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import assert from 'node:assert/strict'
 await build({logLevel:'error',build:{outDir:'test-results/perf',emptyOutDir:true}})
 const browser=await chromium.launch({

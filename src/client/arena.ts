@@ -17,6 +17,12 @@ import { buttons, devices, aimCamera } from './input.ts'
 const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import:'default',eager:true})
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
+  fixed?:boolean
+  flick?:boolean
+  backdropZ?:number
+  title?:(s:Arena)=>string
+  hint?:(s:Arena)=>string
+  status?:(s:Arena,id:string)=>string
   verb:string
   elevation:number
   distance:number
@@ -79,7 +85,7 @@ function create(spec:Visuals) {
   light(scene,.039)
   const backdrop=new T.Group()
   meadow(backdrop,false,true)
-  backdrop.position.y=-4;backdrop.scale.y=2.5
+  backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
   scene.add(backdrop)
   const sound=playImpacts(sounds['./sounds/impact.wav'])
   const board=spec.create(scene), moving=new Batch(scene,768)
@@ -172,7 +178,7 @@ function create(spec:Visuals) {
     const local=s.ants.filter(a=>seats[+a.id])
     // The view holds still for the whole duel and shows the whole arena, from the side you start on. Turning or
     // chasing makes people feel sick, and with a still view up is always up.
-    const angle=local.length===1?Math.atan2(...local[0].start):0
+    const angle=!spec.fixed&&local.length===1?Math.atan2(...local[0].start):0
     const distance=spec.distance*Math.max(1,1.5/camera.aspect)
     camera.position.set(Math.sin(angle)*distance*.7,distance*.72,Math.cos(angle)*distance*.7)
     look.set(0,spec.at,0)
@@ -181,19 +187,19 @@ function create(spec:Visuals) {
       backdrop.rotation.y=angle
       sun.position.copy(from).applyAxisAngle(up,angle);light(scene,.039)
     }
-    aimCamera(angle)
+    aimCamera(angle,spec.flick)
     camera.lookAt(look)
     board(s,camera)
     renderer.render(scene,camera)
   }
 }
-const cache:Partial<Record<GameId,{render:ReturnType<typeof create>;verb:string}>>={}
+const cache:Partial<Record<GameId,{render:ReturnType<typeof create>;spec:Visuals}>>={}
 const loading=new Set<GameId>()
 export function prepare(id:GameId) {
   if(loading.has(id))return
   loading.add(id)
   void loaders['./minigames/'+id+'.ts']().then(({default:spec})=>{
-    cache[id]={render:create(spec),verb:spec.verb}
+    cache[id]={render:create(spec),spec}
   })
 }
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
@@ -202,14 +208,16 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const winner=ended?games[id].result(s).ranking[0]:''
   view.render(s,seats)
   if(!overlay)return
-  const game=games[id], verb=view.verb
+  const game=games[id], verb=view.spec.verb
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
-    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>' : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
+    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
+  const title=view.spec.title?.(s)??(s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
+    s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
+  const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
-    `<h2 class="tc">${s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
-      s.tick>=game.seconds*60?"Sudden death":Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' '+verb:''}</div>`))
+    `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }

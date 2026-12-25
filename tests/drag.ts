@@ -1,7 +1,7 @@
 // Drag new ants onto the board with a real mouse, and let go of them in all the wrong places.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 
 const outDir='test-results/drag'
 // Observe the authoritative board independently of optimistic HUD counts.

@@ -6,7 +6,7 @@ import R from '@dimforge/rapier3d-deterministic-compat'
 import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
 import { surface } from './minigames/rock.ts'
 import { Fracture } from './minigames/fracture.ts'
-import { DT } from './random.ts'
+import { DT, HZ } from './random.ts'
 
 await R.init()
 const gravity=32
@@ -245,13 +245,20 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       // The smooth center offers less purchase against a shove than the rim.
       const slip=hit&&s.rock&&!p.stun&&!p.dash&&Math.hypot(p.vx,p.vy)<course.speed*.5
         ? 1.35*Math.max(0,1-Math.hypot(oldX,oldY)/(s.radius*.55)):0
+      let extra=braced?slip*.96-.04:slip
+      if(hit&&s.rock&&s.tick>3*HZ){
+        // Running out of footing: the outward component of a blow carries
+        // farther on the sloping lip. Side swipes still follow their tangent.
+        const r=Math.hypot(oldX,oldY)
+        const rim=Math.max(0,r/s.radius-.25)
+        if(rim>0)extra+=rim*2.4*Math.max(0,(oldX*dx+oldY*dz)/(r*impulse))
+      }
       // A smaller starting force has a little more grip. Base it on starting
       // lives so losing a round never awards extra resistance.
-      let extra=braced?slip*.96-.04:slip
       if(hit){
         let gap=0
         for(const a of s.ants)gap=Math.max(gap,a.initial-p.initial)
-        extra-=(1+extra)*Math.min(.4,gap*(s.rock ? .1 : .14))
+        extra-=(1+extra)*Math.min(.4,gap*(s.rock ? .02 : .14))
       }
       p.vx=v.x+dx*extra
       p.vy=v.z+dz*extra

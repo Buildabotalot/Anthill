@@ -1,4 +1,5 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
+import { readFlick, resetFlick } from './flick.ts'
 import { stick, type Input } from '../sim/mini.ts'
 import { heading, steer, toggleView, turnView, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
@@ -8,6 +9,7 @@ const taps = new Set<string>()
 const blocked=new Set<number>()
 // An intro press must be released before it can count as a new action.
 export function beginDuel(seats:number[]){
+  resetFlick()
   blocked.clear()
   taps.clear()
   for(const d of seats)if(d&&device(d).a)blocked.add(d)
@@ -47,8 +49,8 @@ function push(d:number,seats:number[],arrows=true):Input {
   const letters=d===1?v:device(1),others=d===1?device(2):v
   return stick(letters.x+(arrows?others.x:0),letters.y+(arrows?others.y:0),v.a)
 }
-let angle=0
-export function aimCamera(value:number){angle=value}
+let angle=0,throwing=false
+export function aimCamera(value:number,flick=false){angle=value;throwing=flick}
 export function inputs(seats:number[]){
   const values:Record<string,Input>={}
   seats.forEach((d,i)=>{if(d){
@@ -56,6 +58,11 @@ export function inputs(seats:number[]){
     if(!a)blocked.delete(d)
     values[i]=stick(x*Math.cos(angle)+y*Math.sin(angle),y*Math.cos(angle)-x*Math.sin(angle),a&&!blocked.has(d))
   }})
+  if(throwing){
+    const flick=readFlick()
+    const first=seats.findIndex(Boolean)
+    if(flick&&first>=0)values[first]=flick
+  }
   return values
 }
 

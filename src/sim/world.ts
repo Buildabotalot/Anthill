@@ -3,7 +3,7 @@ import { defaults, type Species } from './species.ts'
 import { affordable, builds, targets, buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, scale, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
-import { games, type GameId } from './games.ts'
+import { games, rotation, type GameId } from './games.ts'
 import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
@@ -290,7 +290,7 @@ function fight(s:World,direct=false){
     return
   }
   if(d.id!==wild)s.fights--
-  const choices=(Object.keys(games) as GameId[]).filter(k=>k!==s.previous)
+  const choices=rotation.filter(k=>k!==s.previous)
   b.game=s.previous=pick(s,choices)
   s.phase='dive';s.timer=diveTicks;s.revision++
   if(direct){

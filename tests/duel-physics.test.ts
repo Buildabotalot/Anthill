@@ -126,3 +126,18 @@ test('smaller armies resist shoves in both games, with a cap and no bonus for lo
     assert.ok(hit(1)>=.599*equal)
   }
 })
+
+test('a Sumo shove gains force toward the lip but not back toward the center',()=>{
+  function shove(x:number,tick:number){
+    const s=games.sumo.init(roster.slice(0,2),7),[p,q]=s.ants
+    s.tick=tick
+    Object.assign(p,{x:x-1.31,y:0,vx:14,dash:6,facing:Math.PI/2})
+    Object.assign(q,{x,y:0,facing:-Math.PI/2})
+    try{
+      games.sumo.step(s,{},DT)
+      return q.vx
+    }finally{release(s)}
+  }
+  assert.ok(shove(4,240)>shove(4,0)*1.5)
+  assert.ok(shove(-4,240)<shove(4,240)*.75)
+})

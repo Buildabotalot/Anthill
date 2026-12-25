@@ -1,6 +1,6 @@
 // Exercise the word row, resource costs and board previews with a stocked colony.
 import assert from 'node:assert/strict'
-import {build} from 'vite'
+import {build} from './browser-build.ts'
 import {chromium} from 'playwright'
 const outDir='test-results/build-check'
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{

@@ -1,4 +1,4 @@
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 const outDir='test-results/nav'

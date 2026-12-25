@@ -1,7 +1,7 @@
 // node tests/duel-replay.ts — check actual server and browser snapshots, including chunk poses.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { replay } from './duel-frames.ts'
 
 const dir='test-results/replay'
@@ -26,8 +26,8 @@ try{
   const expected=replay()
   assert.equal(actual.length,expected.length)
   expected.forEach((frame,i)=>{
-    const {tick,round}=JSON.parse(frame)
-    assert.ok(actual[i]===frame,`${round?'Cookie':'Sumo'} differs at tick ${tick}`)
+    const {tick,round,discs,prizes}=JSON.parse(frame)
+    assert.ok(actual[i]===frame,`${round?'Cookie':discs?'Cap Toss':prizes?'Three Tunnels':'Sumo'} differs at tick ${tick}`)
   })
   console.log(`Node and Chromium agree on all ${actual.length} duel snapshots`)
 }finally{await browser.close()}

@@ -1,4 +1,4 @@
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 import { chromium } from 'playwright'
 import { mkdir } from 'node:fs/promises'
 import assert from 'node:assert/strict'

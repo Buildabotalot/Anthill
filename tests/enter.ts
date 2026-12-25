@@ -1,7 +1,7 @@
 // Browser smoke for keyboard recommendations and a practice duel.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
-import { build } from 'vite'
+import { build } from './browser-build.ts'
 
 const outDir='test-results/keyboard-'+process.pid
 await build({logLevel:'error',build:{outDir,emptyOutDir:true}})
