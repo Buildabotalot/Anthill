@@ -19,7 +19,8 @@ export class RoomDuel {
   private shown?:SceneState
   private last=0
 
-  frame(packet:SceneState,seats:number[],now:number):Arena{
+  // over: the fight has ended and nothing more is coming.
+  frame(packet:SceneState,seats:number[],now:number,over=false):Arena{
     const elapsed=(now-this.last)*.06
     this.last=now
     const fresh=packet.tick!==this.to?.tick||packet.ants[0].brain!==this.to.ants[0].brain
@@ -30,7 +31,7 @@ export class RoomDuel {
     }
     const a=this.from,b=this.to!
     if(!a||b.tick<=a.tick||b.tick-a.tick>6||a.ants[0].brain!==b.ants[0].brain||
-        a.round?.began!==b.round?.began||a.round?.n!==b.round?.n){
+        a.round?.began!==b.round?.began||a.round?.n!==b.round?.n||a.pea&&b.pea&&!near(a.pea,b.pea)){
       this.shown=undefined
       return packet
     }
@@ -38,7 +39,7 @@ export class RoomDuel {
     // to two ticks behind the newest packet, leading it by at most one tick.
     let next=this.shown?this.shown.tick+Math.max(0,elapsed):a.tick+1
     if(fresh)next+=(b.tick-2-next)*.15
-    const u=Math.max(0,(Math.min(b.tick+1,next)-a.tick)/(b.tick-a.tick))
+    const u=Math.max(0,(Math.min(b.tick+(over?0:1),next)-a.tick)/(b.tick-a.tick))
     const lerp=(x:number,y:number)=>x+(y-x)*u
     function point<T extends {x:number,y:number}>(x:T|undefined,y:T){
       if(!x||!near(x,y))return y
@@ -48,7 +49,7 @@ export class RoomDuel {
     out.ants=b.ants.map((p,i)=>{
       const old=a.ants[i]
       if(seats[+p.id])return packet.ants[i]
-      if(!old||old.id!==p.id||old.respawn||p.respawn||old.lives!==p.lives||!near(old,p))return p
+      if(!old||old.id!==p.id||old.respawn||p.respawn||!near(old,p))return p
       const turn=p.facing-old.facing
       return {...point(old,p),height:lerp(old.height,p.height),
         facing:old.facing+u*Math.atan2(Math.sin(turn),Math.cos(turn)),tilt:blendTilt(old.tilt,p.tilt,u)}

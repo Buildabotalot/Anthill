@@ -546,7 +546,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       drawDuel(id,b.arena,seats,0,false,false)
       show(s.phase==='dive'?'dive':'return','')
     }else{
-      const arena=s.phase==='duel'&&view.names.length?roomDuel.frame(b.arena,seats,now*1000):b.arena
+      const arena=(s.phase==='duel'||s.phase==='result')&&view.names.length?roomDuel.frame(b.arena,seats,now*1000,s.phase==='result'):b.arena
       const post=s.phase==='result'&&s.last?spotLocation(s.last.to)+' · '+ants(s.last.kept):''
       drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }

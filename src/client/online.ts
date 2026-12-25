@@ -132,16 +132,15 @@ function connect(token=''){
       incoming.players.forEach((p,i)=>{
         p.ant=walkers.receive(p.id,model?.players[i].ant,p.ant,data.frame,data.ack[i]+data.used[i])
       })
-      if(model?.turn===incoming.turn&&model?.phase===incoming.phase){
-        for(const p of incoming.battle?.arena?.ants??[]){
-          const old=model.battle?.arena?.ants.find(a=>a.id===p.id)
-          if(old&&p.lives===old.lives&&!p.respawn&&!old.respawn){p.x=old.x;p.y=old.y;p.height=old.height;p.tilt=old.tilt}
-        }
+      // Your own ant carries on from where you see it. RoomDuel moves the others.
+      for(const p of incoming.battle?.arena?.ants??[]){
+        const old=ids.includes(p.id)&&model?.battle?.arena?.ants.find(a=>a.id===p.id&&a.brain===p.brain)
+        if(old){p.x=old.x;p.y=old.y;p.height=old.height;p.tilt=old.tilt}
       }
       target=JSON.parse(e.data).world;model=incoming
       const duel=target!.battle
       if(incoming.phase==='duel'&&duel?.arena&&duel.game&&duel.arena.ants.some(p=>ids.includes(p.id))){
-        prediction.reconcile(duel.game,duel.arena,Math.min(...ids.map(id=>data.ack[+id])))
+        prediction.reconcile(duel.game,duel.arena,Math.min(...ids.map(id=>data.ack[+id]+data.used[+id])))
       }else prediction.reset()
       playing=true;setup=false
       applyWorld(incoming,assignments)
@@ -223,22 +222,16 @@ export function networkFrame(now:number,menu:boolean){
     if(v.jump||v.dash)pressed[id]={jump:!!v.jump||!!pressed[id]?.jump,dash:!!v.dash||!!pressed[id]?.dash}
   }
   orders=model.phase==='duel'?{}:values
-  const predicted=prediction.advance(now,values)
+  prediction.advance(now,values)
   if(now-previous>=1000/30-1){
     previous=now
     for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.walk&&held('Space'),sequence:prediction.sequence});delete pending[id]}
   }
   for(const p of model.battle?.arena?.ants??[]){
+    if(!ids.includes(p.id))continue
     const goal=target.battle!.arena!.ants.find(a=>a.id===p.id)!
-    const local=values[p.id]&&predicted?.ants.find(a=>a.id===p.id)
-    if(local&&local.lives===goal.lives&&!local.respawn&&!goal.respawn){
-      p.x+=(local.x-p.x)*.8;p.y+=(local.y-p.y)*.8
-      p.height=local.height;p.vx=local.vx;p.vy=local.vy;p.facing=local.facing
-      p.dash=local.dash;p.hop=local.hop;p.tilt=blendTilt(p.tilt,local.tilt,.8)
-      p.edge=local.edge;p.falling=local.falling
-    }else{
-      p.x+=(goal.x-p.x)*.5;p.y+=(goal.y-p.y)*.5
-      p.height+=(goal.height-p.height)*.5;p.tilt=blendTilt(p.tilt,goal.tilt,.5)
-    }
+    if(prediction.place(p,goal,model.battle!.arena!.round))continue
+    p.x+=(goal.x-p.x)*.5;p.y+=(goal.y-p.y)*.5
+    p.height+=(goal.height-p.height)*.5;p.tilt=blendTilt(p.tilt,goal.tilt,.5)
   }
 }
