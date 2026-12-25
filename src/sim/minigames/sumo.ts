@@ -16,7 +16,7 @@ export const sumo: MiniGame<Arena> = {
   step(s, inputs) {
     startTick(s)
     const progress=s.tick/(30*HZ)
-    s.radius=7-5.12*progress*(1.35-.35*progress)
+    s.radius=7-5.5*progress*(1.75-.75*progress)
     for (const p of s.ants) {
       if (!p.lives) continue
       if (p.respawn) {
