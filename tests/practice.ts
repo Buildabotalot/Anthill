@@ -92,6 +92,8 @@ try{
   await snap('toss-flight')
   const score=await step(115)
   assert.ok(score.scores[0]>0&&score.scores[1]>0)
+  const displayed=await page.locator('main > div > div.big').allTextContents()
+  assert.deepEqual(displayed,[0,1].map(i=>String(Math.round(score.scores[i]))))
   await page.mouse.move(530,380)
   await page.mouse.down()
   await page.mouse.move(495,510)
