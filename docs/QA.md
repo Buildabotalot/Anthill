@@ -11,15 +11,15 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Walked on the second keyboard seat | Show the assigned keys | W moved the other ant. Holding Left in the count picker walked me 10.6 units away and closed it. | feels wrong | 64aa250 |
 | Placed one, switched to walking and pressed pad Start | Pause without changing orders | The ant went back to the row instead of opening the menu. | feels wrong | 45d5de6 |
 | Switched to walking after losing the last spot | Explain the four exiles | “Gather ants” sent me looking for a spot I owned. I had none. The map let me send four. | feels wrong | 070dfe0 |
-| Held left on the pad while choosing how many to bring | Stay on the spot | The count went from six to three and the ant walked 12 units away. | feels wrong | This commit |
-| Clicked Back or pressed B in the count picker | Cancel the order | Clicking left all six following. B jumped and left the picker open. Esc sent them back. | feels wrong | — |
+| Held left on the pad while choosing how many to bring | Stay on the spot | The count went from six to three and the ant walked 12 units away. | feels wrong | 6ba39d3 |
+| Clicked Back or pressed B in the count picker | Cancel the order | Clicking left all six following. B jumped and left the picker open. Esc sent them back. | feels wrong | 7fe17e8 |
 | Chose Wall on foot and pressed Up | Tell me where the wall will go | The words still said “this spot” while the wall went to a different foot. | feels wrong | 5ba49a5 |
 | Climbed the can from the west with Y set to look down | Keep my ant visible | The can hid the ant during the climb. Its position stayed in the camera frame. | feels wrong | — Camera |
 | Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | — Claude, camera |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | — Mini games |
 | Timed Three Tunnels | Four seconds to pick | The countdown gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Mini games |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | — Mini games |
-| Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | — |
+| Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | This commit |
 | Stood still on the glowing Picnic foot at the start of Attack | No direction needed yet | A left arrow sent me away from the spot where Enter already worked. | small | 70cd4cf |
 | Watched a human take a room turn | Show whose turn it is | Correct name, but “Hold Space Go faster” only works on bots. | small | — |
 | Skipped the three room lesson lines with Enter | Start placing | The opening announcement stayed up for the unused lesson time. | small | — |
@@ -75,6 +75,11 @@ Used real keys, mouse input and a simulated pad. After the opening games I also 
 
 - Saw “Wall (here)” change to “Wall (Picnic south foot)” before buying. The wall landed on the second foot.
 - Held the D-pad left again locally and in a room. The count dropped to one, the picker stayed open and the ant stayed at (72, −66). Pressing B jumped from height 6 to 8 in both.
+
+### Round 9
+
+- In each setup I clicked Back with six following, then pressed B with one. Both returned the followers and left the ant on the foot at height 6.
+- Hovered the home crown during Place and read its production. All five ants were still available.
 
 ## Still to check
 

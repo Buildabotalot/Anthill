@@ -594,7 +594,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
     Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?7.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
   const pointed=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)??'',region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
-  const about=row.hand.ant||comparing?'':pointed&&!choices.includes(pointed)&&!(s.phase==='harvest'&&s.posts[pointed].owner===s.active)?describe(s,pointed):region?describeHill(region):''
+  // A legal drop target still has details. Keep resource choices and confirmations visible.
+  const details=mine&&s.phase==='harvest'?!row.gifts().length:!choices.includes(pointed)
+  const about=row.hand.ant||comparing||view.confirm?'':pointed&&details?describe(s,pointed):region?describeHill(region):''
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
