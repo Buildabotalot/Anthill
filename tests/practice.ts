@@ -21,6 +21,7 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
         beginDuel(seats)
         prepare(id)
         const draw=()=>drawDuel(id,s,seats,0,game.over(s))
+        window.brief=()=>drawDuel(id,s,seats,180)
         window.result=()=>drawDuel(id,s,seats,0,true)
         return new Promise(resolve=>{
           function ready(){
@@ -57,6 +58,12 @@ try{
   await page.waitForFunction(()=>typeof (window as any).start==='function')
   const snap=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   const step=(t:number)=>page.evaluate(t=>(window as any).advance(t),t)
+  for(const [id,tip] of [['cookie',/breaks/],['curl',/hold.*release/i],['toss',/closest throw/i],['berry',/All ants protected/]] as const){
+    await page.evaluate(id=>(window as any).start(id,[1,2]),id)
+    if(id!=='berry')await page.evaluate(()=>(window as any).brief())
+    assert.match(await page.locator('.tc').innerText(),tip)
+    await snap('tip-'+id)
+  }
   await page.evaluate(()=>(window as any).start('hoops',[1,2]))
   await page.keyboard.down('Space')
   await step(10)

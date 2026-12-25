@@ -23,8 +23,8 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Both missed in Acorn Hoops in two browsers | Explain 0–0 | Both screens just named the winner. | feels wrong | 202bc16 · checked again |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | 202bc16 · checked again at 4–4 |
 | Timed Three Tunnels | Four seconds to pick | The countdown still gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Builder · checked again |
-| Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | Round 18 · checked again |
-| Read the tips for Cookie, Cap Toss, Berry and Curling | Explain the key move | Missing floor warning, best throw, who’s protected and how to charge. | small | — Mini games |
+| Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | 457aa81 · checked again |
+| Read the tips for Cookie, Cap Toss, Berry and Curling | Explain the key move | Missing floor warning, best throw, who’s protected and how to charge. | small | Round 19 · checked again |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | 202bc16 · screen only |
 | Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | ab7a0c8 |
 | Stood still on the glowing Picnic foot at the start of Attack | No direction needed yet | A left arrow sent me away from the spot where Enter already worked. | small | 70cd4cf |
@@ -96,6 +96,10 @@ Replayed both fights with the new “Get set” lead. Space came 251–273 ms la
 ### Round 18 · Missed shots
 
 In hosted Acorn Hoops a 150 ms hold showed Short and 850 ms showed Long. Aiming left and holding for 550 ms showed Wide left. The bot missed wide right. I could still read the miss after the hoop moved on.
+
+### Round 19 · First instructions
+
+Read all four revised lines on one screen at 1100×680. Cookie warns that the floor breaks, Cap Toss says the closest throw counts, Curling explains holding and releasing, and Berry names everyone protected. The lines fit with both sets of keys.
 
 ## First pass · Played
 

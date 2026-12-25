@@ -68,7 +68,7 @@ function serve(s:Arena){
 }
 export const cookie: MiniGame<Arena> = {
   id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,
-  howTo: 'Last ant standing wins the round. Lunge!',
+  howTo: 'The cookie breaks underfoot. Lunge across gaps to stay on.',
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)
     // Extra inertia on the cookie keeps the defender planted during a lunge.
