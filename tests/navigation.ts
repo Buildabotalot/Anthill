@@ -57,7 +57,7 @@ try{
         await frame()
         delete document.body.dataset.pad
         await frame()
-      },({Enter:0,Escape:1,ArrowDown:13,ArrowUp:12,ArrowRight:15,ArrowLeft:14} as Record<string,number>)[key])
+      },({Enter:0,Escape:1,View:3,Start:9,ArrowDown:13,ArrowUp:12,ArrowRight:15,ArrowLeft:14} as Record<string,number>)[key])
     }
     const expectPick=async(cmd:string)=>{
       try{await page.waitForSelector('.picked[data-cmd^="'+cmd+'"]',{timeout:45000})}
@@ -67,6 +67,20 @@ try{
     await press('ArrowDown');await expectPick('local');await press('Enter')
     await expectPick('start');await press('Enter')
     await expectPick('spot-')
+    if(pad){
+      await press('Enter')
+      await press('View')
+      await page.waitForSelector('body[data-screen=walk]')
+      const before=await page.locator('.cue h2').innerText()
+      assert.match(before,/4 (new )?ants/)
+      await press('Start')
+      await page.waitForSelector('body[data-screen=pause]',{timeout:3000})
+      await press('Start')
+      await page.waitForSelector('body[data-screen=walk]')
+      assert.equal(await page.locator('.cue h2').innerText(),before)
+      await press('View')
+      await expectPick('spot-')
+    }
     for(let i=0;i<9&&!await page.locator('.picked[data-cmd=next]').count();i++)await press('Enter')
     await expectPick('next');await press('Enter')
     await page.waitForFunction(()=>document.querySelector('main')?.dataset.step?.includes('/march/'))

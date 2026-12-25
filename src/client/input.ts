@@ -125,7 +125,7 @@ export function takeMouse(quit:()=>void){
     else if(!want&&free()){mine=false;document.exitPointerLock()}
   }
 }
-type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'action'
+type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'action'|'pause'
 export const held=(code:string)=>keys.has(code)
 // Plus and minus zoom, and so do a controller's triggers. In is 1 and out is -1.
 export function zoomKeys(){
@@ -249,7 +249,8 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
       const v=device(pad.index+3)
       if(pad.buttons[5]?.pressed)dir='next'
       else if(pad.buttons[3]?.pressed)dir='view'
-      else if(pad.buttons[9]?.pressed||pad.buttons[1]?.pressed&&document.body.dataset.screen!=='walk')dir='back'
+      else if(pad.buttons[9]?.pressed)dir='pause'
+      else if(pad.buttons[1]?.pressed&&document.body.dataset.screen!=='walk')dir='back'
       else if(v.a)dir=document.body.dataset.screen==='walk'?'action':'enter'
       else if(document.body.dataset.screen==='walk'&&!pad.buttons.slice(12,16).some(b=>b.pressed))continue
       else if(Math.max(Math.abs(v.x),Math.abs(v.y))>.55)

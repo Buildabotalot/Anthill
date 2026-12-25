@@ -246,6 +246,10 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   attend()
   if(picking())return pickerKey(dir)
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
+  if(dir==='pause'){
+    if(world||practice){paused=!paused;help=false}
+    return true
+  }
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
   if(carrying()&&dir!=='view')return true
