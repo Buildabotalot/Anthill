@@ -25,3 +25,15 @@ test('takeoff on the line records a full jump and a late press misses',async()=>
   assert.equal(s.ants[0].height,0)
   assert.equal(s.runs[1].left,3)
 })
+
+test('sprint counts one step per beat and holding does not take another step',async()=>{
+  const {sprint,period}=await import('../src/sim/minigames/sprint.ts')
+  const s=sprint.init(pair,18)
+  while(s.tick<68)sprint.step(s,{},DT)
+  const held={0:{x:0,y:0,a:true}}
+  sprint.step(s,held,DT)
+  assert.equal(s.scores![0],7)
+  sprint.step(s,{},DT)
+  for(let i=0;i<period;i++)sprint.step(s,held,DT)
+  assert.equal(s.scores![0],7)
+})
