@@ -76,6 +76,9 @@ try{
     await order(p,turn+'/harvest',spot)
     await order(p,turn+'/harvest','all')
     await order(p,turn+'/harvest','next')
+    // Attack opens behind your ant. V goes back to the map, and it stays that way.
+    await p.waitForSelector('body[data-screen=walk] .cue')
+    await p.keyboard.press('v')
     await order(p,turn+'/march','next')
     await order(p,turn+'/regroup','pass')
   }

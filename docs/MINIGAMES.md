@@ -18,7 +18,7 @@ Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games.
 | # | Game | Category | Size | What you do | Button | What more troops give you |
 |---|---|---|---|---|---|---|
 | 1 | Bottle Cap Sumo | Survive | Full | Shove rivals off a shrinking cap | Dash | Lives |
-| 2 | Cookie Crumble | Survive | Full | Stay on a cookie that falls apart | Lunge | Lives |
+| 2 | Cookie Crumble | Survive | Full | Stay on a cookie that falls apart. Last one standing wins the round, then a fresh cookie | Lunge | Lives |
 | 3 | Hose Whip | Survive | Quick | Jump a garden hose that spins faster and faster | Jump | Lives |
 | 4 | Magnifying Glass | Survive | Full | Outrun a burning spot of sunlight | Dash | Lives |
 | 5 | Berry Fight | Shoot | Full | Throw berries across a picnic plate | Hold to aim far, let go to throw | Lives |

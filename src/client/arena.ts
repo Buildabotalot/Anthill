@@ -178,5 +178,6 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zo
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
-    `<h2 class="tc">${s.tick>=game.seconds*60?"Sudden death":Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' '+verb:''}</div>`))
+    `<h2 class="tc">${s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
+      s.tick>=game.seconds*60?"Sudden death":Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' '+verb:''}</div>`))
 }

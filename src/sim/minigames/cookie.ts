@@ -68,7 +68,7 @@ export const cookie: MiniGame<Arena> = {
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)
     // Extra inertia on the cookie keeps the defender planted during a lunge.
-    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.17
+    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.09
     s.tiles = pattern.map(t => ({...t}))
     s.round = {n:1,began:0,rest:0,winner:''}
     return s
@@ -87,10 +87,17 @@ export const cookie: MiniGame<Arena> = {
         return
       }
     }
+    const last=s.ants.filter(alive)
     physics(s,inputs,course)
-    const standing=s.ants.filter(alive)
+    let standing=s.ants.filter(alive)
     if(standing.length<2){
-      Object.assign(round,{rest:restTicks,winner:standing[0]?.id??''})
+      if(!standing.length){
+        // The last ants fell together. The tie goes to the defender, or costs nobody a life.
+        const kept=last.filter(p=>p.defender)
+        standing=kept.length?kept:last
+        for(const p of standing){p.lives++;p.deadAt=0}
+      }
+      Object.assign(round,{rest:restTicks,winner:standing.length===1?standing[0].id:''})
       for(const t of s.tiles)if(t.breaks>s.tick)t.breaks=0
       return
     }
@@ -112,19 +119,19 @@ export const cookie: MiniGame<Arena> = {
     const p = s.ants.find(a => a.id === id)!
     if (!alive(p)||s.round!.rest) return idle
     const time=s.tick-s.round!.began,safe=opening(s.round!.n)
+    // Bots drift off for a moment now and then, wild ants more often, so a person can beat them.
+    if(noise(s,p,50,41)<(p.id==='wild'?.35:.18))return idle
     const {q,r} = cell(p.x,p.y)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
-    const deficit=Math.max(...s.ants.map(other=>other.lives))-p.lives
-    const behind=deficit>0
     const distance=rival?Math.hypot(p.x-rival.x,p.y-rival.y):Infinity
     const closing=rival&&((p.x-rival.x)*rival.vx+(p.y-rival.y)*rival.vy)>distance*2
     const patient=rival&&Math.hypot(rival.vx,rival.vy)<2.4
-    const conserve=rival&&p.lives===rival.lives&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
-    if(time>=safe&&(behind||conserve||!rival||patient)){
-      // Save fresh hexes and keep an escape route while chasing the lead.
+    const conserve=rival&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
+    if(time>=safe&&(conserve||!rival||patient)){
+      // Save fresh hexes and keep an escape route.
       const here=under(s,p.x,p.y,0)
-      if(here&&(!here.breaks||here.breaks-s.tick>(deficit>=2?18:16)))
+      if(here&&(!here.breaks||here.breaks-s.tick>16))
         return stick((here.x-p.x)*4,(here.y-p.y)*4)
       for(const [u,v] of offsets){
         const t=s.tiles[index(q+u,r+v)]

@@ -103,7 +103,9 @@ function home(){
   title=true;world=null;practice=null;view.walk=false;view.round=0;target.resetTargets();reset();menu()
 }
 function toggle(){
+  view.dropped=false
   if(world)changeView(world,view.walk?3:1)
+  if(world?.phase==='march')view.lead=view.walk
 }
 ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest<HTMLElement>('button,[data-cmd]')

@@ -2,7 +2,7 @@
 
 Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and the screens to match are in [ui/](ui/), drawn in the real engine.
 
-**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
+**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random mini game of 25 to 45 seconds. More troops means more lives or a head start.
 
 **How people play:** friends online with a room link, or friends on one screen, or a mix of both. Bots fill empty seats. Runs in the browser with Three.js, so there's nothing to install.
 
@@ -332,7 +332,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 ### The two mini games for milestone 1
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
-- **Cookie Crumble (survive).** Ants fight on one cookie made of hex tiles. Nothing breaks for the first 3.5 seconds. Then a tile falls about 0.33 seconds after someone steps on it, and from 4 seconds the rim crumbles inward. Button is a lunge that knocks rivals back. Falling off costs a life and you drop back in after 1 second.
+- **Cookie Crumble (survive).** Ants fight on one cookie made of hex tiles. Nothing breaks for the first 3.5 seconds. Then a tile falls about 0.33 seconds after someone steps on it, and from 4 seconds the rim crumbles inward. Button is a lunge that knocks rivals back. It's played in rounds (the owner asked for this): fall off and you're out until the round ends. The last ant standing keeps its lives and everyone else loses one. Then everyone starts again on a fresh cookie that crumbles sooner and faster, until only one colony has lives left. If the last two fall together, only the attacker loses a life. A round takes about 5 seconds and an even fight about 45.
 
 ## Everything reacts
 

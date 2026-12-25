@@ -33,7 +33,7 @@ function stock(s:World,id:string){
     return trade?button('trade-'+p.id+'-'+k,html):'<span title="'+resourceName(k)+'">'+html+'</span>'
   }).join('')+(trade?'<small>Trade 3 crumbs</small>':'')+'</div>'
 }
-export const view={mode:3,hill:'',get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:false,round:0,phase:'',names:[] as string[]}
+export const view={mode:3,hill:'',get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:false,lead:true,dropped:false,round:0,phase:'',names:[] as string[]}
 export const name=(id:string)=>view.names[+id]||colony[+id]||'Wild ants'
 export const button=(cmd:string,label:string,cls='',disabled=false)=>
   `<button data-cmd="${cmd}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
@@ -400,15 +400,17 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const mine=!!seats[+s.active]
   if(s.turn!==view.round||s.phase!==view.phase){
     const before=view.phase
+    // The attack took you down there, so the next turn starts from above, where you place ants.
+    if(s.turn!==view.round&&view.dropped)view.walk=view.dropped=false
     reset();view.round=s.turn;view.phase=s.phase
     if(s.phase==='march'&&active(s).reserve.length)view.from='exile'
     // You lead an attack yourself, so drop down behind your ant, facing the nearest spot to start from.
-    else if(s.phase==='march'&&mine&&!exploring&&(before==='harvest'||before==='build')){
+    else if(s.phase==='march'&&mine&&!exploring&&view.lead&&(before==='harvest'||before==='build')){
       const a=active(s).ant,near=(i:string)=>Math.hypot(spots[i].x-a.x/6,spots[i].z-a.z/6)
       const from=camps(s)[0]
       if(from){
         const to=near(from)>1?from:destinations(s,from).sort((i,j)=>near(i)-near(j))[0]
-        view.walk=true;lookToward(spots[to].x-a.x/6,spots[to].z-a.z/6)
+        view.walk=view.dropped=true;lookToward(spots[to].x-a.x/6,spots[to].z-a.z/6)
       }
     }
   }

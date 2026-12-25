@@ -16,8 +16,9 @@ for (const g of Object.values(games)) {
     const b = g.init(entrants.slice(0,seats), 51)
     for(let n=0;n<36;n++)stepDuel(g,b,{})
     assert.deepEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)))
-    while (!g.over(a) && a.tick < 2101) { stepDuel(g,a,{}); stepDuel(g,b,{}) }
-    assert.ok(g.over(a) && a.tick <= 2100)
+    const limit = a.round ? 7200 : 2100
+    while (!g.over(a) && a.tick <= limit) { stepDuel(g,a,{}); stepDuel(g,b,{}) }
+    assert.ok(g.over(a) && a.tick <= limit)
     assert.deepEqual(a,b)
     assert.equal(g.result(a).ranking.length, seats)
     for (const h of Object.values(g.result(a).health)) assert.ok(h>=0 && h<=1)
@@ -39,8 +40,8 @@ test('sumo dash, cooldown, ring loss and one second recovery', () => {
   assert.equal(g.result(s).health[0],0.8)
   assert.equal(g.result(s).ranking[0],'1')
 })
-test('cookie holds for 3.5 seconds, then cracks, loses its rim and respawns grounded ants', () => {
-  const g=games.cookie, s=g.init(entrants,10), p=s.ants[0]
+test('cookie holds for 3.5 seconds, then cracks and loses its rim',()=>{
+  const g=games.cookie,s=g.init(entrants,10),p=s.ants[0]
   assert.ok(s.tiles.every(t=>t.layer===0))
   for(let i=0;i<190;i++)g.step(s,{},DT)
   assert.equal(under(s,p.x,p.y,0)?.breaks,210)
@@ -48,12 +49,13 @@ test('cookie holds for 3.5 seconds, then cracks, loses its rim and respawns grou
   assert.ok(s.tiles.every(t=>!t.breaks||t.breaks>s.tick))
   g.step(s,{},DT)
   assert.equal(under(s,p.x,p.y,0),undefined)
-  while(!p.respawn && s.tick<300)g.step(s,{},DT)
+  // Standing on a broken hex drops you. Keep the others up to see the rim go.
+  while(!p.respawn&&s.tick<300){
+    for(const q of s.ants)if(q!==p)Object.assign(q,{x:0,y:0,height:3,vh:0,falling:false,edge:0})
+    g.step(s,{},DT)
+  }
   assert.equal(p.lives,4)
   assert.equal(s.tiles.filter(t=>t.breaks===260).length,30)
-  for(let i=0;i<60;i++)g.step(s,{},DT)
-  assert.equal(p.respawn,0)
-  assert.ok(under(s,p.x,p.y,p.layer))
   release(s)
 })
 test('cookie lunge clears a collapsing hex in the requested direction',()=>{
@@ -93,16 +95,33 @@ test('leg force reaches cruising speed gradually and brakes within one body leng
     assert.ok(Math.abs(p.vx)<.01&&p.x-x<1.3)
   }
 })
-test('a tied cookie finish allows a final fall, with a hard 35 second limit',()=>{
-  const g=games.cookie,s=g.init(entrants.slice(0,2),24)
-  s.tick=1800
-  assert.equal(g.over(s),false)
-  s.ants[0].lives--
-  assert.equal(g.over(s),true)
-  s.ants[1].lives--
-  s.tick=2100
-  assert.equal(g.over(s),true)
-  assert.equal(g.result(s).ranking[0],'1')
+test('the last ant standing keeps its lives, and everyone starts again on a fresh cookie',()=>{
+  const g=games.cookie,s=g.init(entrants.slice(0,3),24),[a,b,c]=s.ants
+  const fall=(p:typeof a)=>{Object.assign(p,{falling:true,height:-3.4,vh:-9});g.step(s,{},DT)}
+  for(const t of s.tiles)t.breaks=1e6
+  fall(a)
+  assert.deepEqual(s.ants.map(p=>p.lives),[4,5,5]);assert.equal(s.round!.rest,0)
+  for(let i=0;i<120;i++)g.step(s,{},DT)
+  assert.ok(a.respawn>0,'a fallen ant waits for the round to end')
+  fall(c)
+  assert.deepEqual(s.ants.map(p=>p.lives),[4,5,4]);assert.equal(s.round!.winner,b.id)
+  for(let i=0;i<75;i++)g.step(s,{},DT)
+  assert.equal(s.round!.n,2)
+  assert.ok(s.tiles.every(t=>!t.breaks)&&s.ants.every(p=>!p.respawn&&Math.hypot(p.x-p.start[0],p.y-p.start[1])<.2))
+  a.lives=c.lives=1;for(const t of s.tiles)t.breaks=1e6
+  fall(a);assert.ok(!g.over(s));fall(c);assert.ok(g.over(s))
+  assert.deepEqual(g.result(s).ranking[0],b.id)
+  release(s)
+})
+test('when the last two fall together the defender keeps its life, and with no defender nobody pays',()=>{
+  for(const defended of [true,false]){
+    const g=games.cookie,s=g.init(entrants.slice(0,2).map((p,i)=>({...p,defender:defended&&i===1})),24)
+    s.ants.forEach((p,i)=>Object.assign(p,{x:i*4-2,y:0,falling:true,height:-3.4,vh:-9}))
+    g.step(s,{},DT)
+    assert.deepEqual(s.ants.map(p=>p.lives),defended?[4,5]:[5,5])
+    assert.ok(s.round!.rest>0)
+    release(s)
+  }
 })
 
 test('a late rim recovery cannot steer through the cap, but an early one saves the ant',()=>{
@@ -185,20 +204,9 @@ test('a rolling ant can be drawn from JSON without any Rapier objects',()=>{
   assert.equal(p.tilt,null)
   release(s)
 })
-test('even on an exhausted cookie each life buys a real landing',()=>{
-  const s=games.cookie.init(entrants.slice(0,2),12),p=s.ants[0]
-  s.tick=900
-  for(const tile of s.tiles)tile.breaks=200
-  p.respawn=1
-  games.cookie.step(s,{},DT)
-  assert.equal(p.lives,p.initial)
-  assert.equal(p.respawn,0)
-  assert.ok(under(s,p.x,p.y,p.layer))
-  release(s)
-})
 test('Cookie defenders dig in without altering the caste or the next Sumo match',()=>{
   const roster=entrants.slice(0,2).map(p=>({...p,mass:1.3}))
-  assert.deepEqual(games.cookie.init(roster,5).ants.map(p=>p.mass),[1.3,1.3*1.17])
+  assert.deepEqual(games.cookie.init(roster,5).ants.map(p=>p.mass),[1.3,1.3*1.09])
   assert.deepEqual(games.sumo.init(roster,5).ants.map(p=>p.mass),[1.3,1.3])
   assert.equal(roster[1].mass,1.3)
 })
