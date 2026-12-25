@@ -156,7 +156,9 @@ function basin(h:{x:number;z:number}){
   return t
 }
 export const pool={value:basin(hills.b)}
-const uniforms={pool,pieces,tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
+// Duels are fought over bare soil. x is how far the arena above it reaches, y how much light it keeps out.
+export const cleared={value:new T.Vector2()}
+const uniforms={pool,pieces,cleared,tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
   bridges:{value:bridges.map(([a,b])=>new T.Vector4(a.x,a.y,b.x,b.y))}}
 // Lawn and hills share one shader. A hill's own look comes from hills/grounds.ts.
 function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
@@ -171,7 +173,7 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vGround,vLocal;
       uniform sampler2D tracks,patchwork,worn,dirt,pool;
-      uniform vec4 bridges[${bridges.length}];${speckle}${bumpy}${finer}${heaped}
+      uniform vec4 bridges[${bridges.length}];uniform vec2 cleared;${speckle}${bumpy}${finer}${heaped}
       float relief=0.,glint=0.,fine=0.;vec2 lean=vec2(0.);vec3 push=vec3(0.);${hill?.tools??''}`)
     .replace('#include <map_fragment>',`
       #if defined(LAWN) && defined(WHOLE)
@@ -200,6 +202,11 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
       vec3 track=texture2D(worn,vMapUv*1.4).rgb;
       #ifdef LAWN
         vec3 land=texture2D(patchwork,at).rgb;
+        #ifdef CLEARED
+          float far=length(vGround.xz);
+          land.g=max(land.g,smoothstep(13.5,10.,far+6.*(big-.5)+2.*(small-.5)));
+          land.b=max(land.b,cleared.y*smoothstep(cleared.x+2.,cleared.x-3.,far));
+        #endif
         vec3 under=texture2D(dirt,vMapUv*1.5).rgb;
         tone*=mix(vec3(1.2,1.02,.55),vec3(.5,.78,.26),land.r)*(.66+.46*big);
         crumb=smoothstep(.4,.72,land.g+(small-.5)*.3+(grit-.25)*.4);
@@ -247,7 +254,8 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
   }
   return material
 }
-const lawnMat=earth(moss,'LAWN'),ditchMat=earth(moss,'LAWN','DITCH'),plainMat=earth(moss,'LAWN','PLAIN')
+const lawnMat=earth(moss,'LAWN'),ditchMat=earth(moss,'LAWN','DITCH'),plainMat=earth(moss,'LAWN','PLAIN'),clearMat=earth(moss,'LAWN','PLAIN')
+define(clearMat,'CLEARED')
 const covers=Object.fromEntries(Object.entries(grounds).map(([id,g])=>[id,earth(photos[g.photo],id)]))
 ditchMat.side=T.DoubleSide
 
@@ -286,12 +294,12 @@ function ditch([a,b]:T.Vector2[]){
   const m=new T.Mesh(planar(g),ditchMat);m.receiveShadow=true
   return m
 }
-export function lawn(w=140,d=110,wild=true){
+export function lawn(w=140,d=110,wild=true,clear=false){
   const g=planar(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2))
   // Duels and the lobby are seen much closer, so there the photo is stretched to match.
   const uv=g.getAttribute('uv')
   if(!wild)for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.36,uv.getY(i)*.36)
-  const m=new T.Mesh(g,wild?lawnMat:plainMat)
+  const m=new T.Mesh(g,wild?lawnMat:clear?clearMat:plainMat)
   m.receiveShadow=true
   return m
 }

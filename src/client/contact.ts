@@ -46,3 +46,24 @@ export function contactShadows(parent:T.Scene,capacity:number){
     }
   }
 }
+// The same shade under many small things lying on flat ground.
+export function smudges(parent:T.Scene,capacity:number,y:number){
+  const quad=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),g=new T.InstancedBufferGeometry()
+  g.index=quad.index;g.attributes={...quad.attributes}
+  const spots=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4)
+  spots.setUsage(T.DynamicDrawUsage);g.setAttribute('spot',spots)
+  const mesh=new T.Mesh(g,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,
+    vertexShader:`attribute vec4 spot;varying vec3 p;
+      void main(){p=vec3(uv*2.-1.,spot.w);gl_Position=projectionMatrix*viewMatrix*vec4(position.x*spot.z+spot.x,${y.toFixed(3)},position.z*spot.z+spot.y,1.);}`,
+    fragmentShader:`varying vec3 p;
+      void main(){float a=max(0.,1.-dot(p.xy,p.xy));gl_FragColor=vec4(.065,.028,.008,p.z*a*a);}`
+  }))
+  mesh.frustumCulled=false;parent.add(mesh)
+  let n=0
+  return {
+    clear(){n=0},
+    add(x:number,z:number,r:number,dark:number){if(dark>0&&n<capacity)spots.setXYZW(n++,x,z,r,dark)},
+    flush(){g.instanceCount=n;mesh.visible=n>0;spots.needsUpdate=true}
+  }
+}

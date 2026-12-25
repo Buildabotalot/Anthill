@@ -92,7 +92,7 @@ export function sceneBase() {
   scene.add(sun)
   return {scene,sun}
 }
-export function meadow(scene:T.Object3D, yard=false) {
+export function meadow(scene:T.Object3D, yard=false, clear=false) {
   if(yard)wildYard(scene)
-  else thicket(scene)
+  else thicket(scene,clear)
 }

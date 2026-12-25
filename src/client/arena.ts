@@ -4,6 +4,7 @@ import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
 import { ant } from './ant.ts'
+import { contactShadows } from './contact.ts'
 import * as T from 'three'
 import { surface } from '../sim/minigames/rock.ts'
 import { size, type Arena } from '../sim/mini.ts'
@@ -74,24 +75,25 @@ function fallingBody(scene:T.Scene){
   }
 }
 function create(spec:Visuals) {
-  const {scene}=sceneBase()
+  const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
-  meadow(backdrop)
+  meadow(backdrop,false,true)
   backdrop.position.y=-4;backdrop.scale.y=2.5
   scene.add(backdrop)
   const sound=playImpacts(sounds['./sounds/impact.wav'])
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
-  const shadow=new T.CylinderGeometry(1,1,.016,20)
+  // A ring in the colony's color, and the same soft shade under every ant as in the yard.
+  const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
   const slope=new T.Quaternion(),normal=new T.Vector3(),footing=new T.Matrix4()
   return (s:Arena,seats:number[])=>{
     if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
     else slope.identity()
     sound(s)
-    moving.clear()
+    moving.clear();shade.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
       if((!p.lives||p.respawn)&&!p.landed)continue
@@ -102,10 +104,10 @@ function create(spec:Visuals) {
       if(!fall&&!p.edge){
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
-        moving.add(shadow,'#503728',0,.026,0,.65*k,1,.65*k)
-        moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.6*k,1,.6*k)
+        moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
         moving.transform=null
-      }
+        shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):()=>spec.levels[p.layer])
+      }else if(p.landed)shade.add(p.x,p.y,p.facing,k,()=>-3.94)
       // Rotate about the thorax, keeping the feet clear during a roll.
       // When hanging by the rim the legs reach down instead.
       rotation.setFromAxisAngle(up,p.facing)
@@ -161,7 +163,7 @@ function create(spec:Visuals) {
         const radius=(.075+.035*(i%3))*(1-u)
         const lift=(e.kind==='crumb'?2.4:5.5)+1.8*Math.cos(i)
         const y=spec.levels[e.layer]+.12+u*(lift-6*u)-(e.kind==='fall'?3.45:0)
-        const tint=e.kind==='crumb'?(i%3?'#df973a':'#683b28'):(i%2?'#ffbd4d':'#fff6c6')
+        const tint=e.kind==='crumb'?(i%3?'#a86a2e':'#3d2011'):(i%2?'#ffbd4d':'#fff6c6')
         moving.add(flake,tint,e.x+Math.sin(angle)*spread,y,e.y+Math.cos(angle)*spread,
           radius,radius*.65,radius*1.3,u*4,i,u*6)
       }
@@ -174,7 +176,11 @@ function create(spec:Visuals) {
     const distance=spec.distance*Math.max(1,1.5/camera.aspect)
     camera.position.set(Math.sin(angle)*distance*.7,distance*.72,Math.cos(angle)*distance*.7)
     look.set(0,spec.at,0)
-    backdrop.rotation.y=angle
+    // The sun turns with the view, so it always comes over the grass and every duel is lit alike.
+    if(backdrop.rotation.y!==angle){
+      backdrop.rotation.y=angle
+      sun.position.copy(from).applyAxisAngle(up,angle);light(scene,.039)
+    }
     aimCamera(angle)
     camera.lookAt(look)
     board(s,camera)
