@@ -45,7 +45,11 @@ try {
   await page.keyboard.press('Escape')
   await click('exit')
   await click('local')
+  assert.equal(await page.locator('[data-cmd=count]').textContent(),'2 colonies')
   await shot('lobby')
+  // This scenario needs the four-colony truce and the direct corner crossing.
+  await click('count')
+  await click('count')
   await click('ant-0')
   await page.waitForSelector('body[data-screen=picker]')
   await page.keyboard.press('ArrowLeft')

@@ -224,6 +224,8 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
   const done=endStep(s)
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
+  if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick a target, or move ants to guard your new spots.',
+    keys:[['← →','Pick a target'],['Enter','Done attacking'],done]}
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
   return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
@@ -433,6 +435,18 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const next=guideTrail(a,view.walk&&mine&&!exploring&&!s.battle&&!s.winner&&!view.confirm?glowing:[],now,
     s.phase==='march'&&!a.count?camps(s)[0]:'')
   const b=s.battle
+  if(b?.automatic){
+    row.hideRow()
+    drawYard(s,now)
+    const [attacker,defender]=b.armies
+    const result=s.phase==='result'?s.last:null
+    const say=result?name(result.id)+' won the '+spotName(b.to):name(attacker.id)+' is attacking '+spotName(b.to)
+    const why=result?ants(result.kept)+' held the spot':name(attacker.id)+' against '+name(defender.id)
+    const arrow=orderArrow(attacker.from,b.to,camera)
+    show('yard',goalLine(s,String(seats.findIndex(Boolean)))+scoreboard(s,seats)+'<div class="route">'+arrow+'</div>'+
+      cue(s,false,seats,{say,why,keys:[['Hold Space','Go faster']]}))
+    return
+  }
   if(b?.arena&&b.game){
     const id=b.game
     prepare(id)
@@ -505,7 +519,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
   show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
-  if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.hint?'spot-'+plan.hint:undefined)
+  if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.advance?'next':plan?.hint?'spot-'+plan.hint:undefined)
   // The number jumps a little as each ant lands on it.
   for(const i of row.landings.splice(0))ui.querySelector('[data-cmd=spot-'+i+'] span')?.animate([{scale:1.7},{scale:1}],{duration:260,easing:'ease-out'})
 }

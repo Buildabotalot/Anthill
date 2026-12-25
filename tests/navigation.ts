@@ -15,6 +15,7 @@ try{
       return r.fulfill({path:outDir+(path==='/'?'/index.html':path)})
     })
     await page.addInitScript(()=>{
+      localStorage.setItem('yardTour','seen')
       Object.defineProperty(crypto,'getRandomValues',{value:(a:Uint32Array)=>{a[0]=1;return a}})
       Object.defineProperty(navigator,'getGamepads',{value:()=>[{
         index:0,axes:[0,0],buttons:Array.from({length:16},(_,i)=>({pressed:document.body?.dataset.pad===String(i)}))

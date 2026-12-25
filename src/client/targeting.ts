@@ -85,7 +85,9 @@ export function targetBoard(s:World,picked:string,now:number){
     }
   }
   if(receipt&&(now>=receipt.until||hand))receipt=undefined
-  aim=hand?hand.over:list.has(picked)?picked:hint
+  // After two opening captures, suggest guarding the new territory. All attacks remain selectable.
+  const advance=s.phase==='march'&&s.turn===1&&s.taken>=2
+  aim=hand?hand.over:list.has(picked)?picked:advance?'':hint
   const m=list.get(aim)
   if(choice!==aim){choice=aim;amount=m?(s.phase==='regroup'&&!hand?1:m.max):0}
   const active=receipt??m
@@ -98,5 +100,5 @@ export function targetBoard(s:World,picked:string,now:number){
       preview='<div class="forecast" style="'+project(x,y+.13,z)+'"><b>'+title+'</b>'+detail+'</div>'
     }
   }
-  return {hint,choices:[...list.keys()],amount,aim,arrow,preview,from:active?.from,landed:receipt?.to,report:receipt?.text}
+  return {advance,hint,choices:[...list.keys()],amount,aim,arrow,preview,from:active?.from,landed:receipt?.to,report:receipt?.text}
 }

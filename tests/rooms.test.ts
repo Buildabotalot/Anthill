@@ -92,10 +92,9 @@ test('holding fast-forward shortens only bot planning in a room',()=>{
   hub.step()
   assert.equal(s.intro,53)
   for(let i=0;i<12;i++)hub.step()
-  // One person in the room has no clock.
   const time=s.remaining
   hub.step()
-  assert.equal(s.remaining,time)
+  assert.equal(s.remaining,time-1)
 })
 
 test('a first-time host opens on their own seat and gets time for the tour',()=>{

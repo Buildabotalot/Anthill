@@ -12,7 +12,8 @@ runs Vite, with rooms proxied to the game server at port 8787.
 
 ## Play
 
-- **Play on this screen** defaults to one keyboard player and three bots.
+- **Play on this screen** starts your first game with one rival.
+  A single local player can take as long as they like.
   Select the colony count, choose a species by selecting its name, then
   select the control name under each ant to cycle devices. Pick a length
   and select **Start**. Pick either practice game to
@@ -54,9 +55,13 @@ order start with five extra ants on their crowns and the third gets two.
 
 Place troops on a highlighted spot. Enter follows the suggested move and
 Tab shows the full board while held. Save resources for the first two rounds.
-Build opens in round three when you can afford a purchase.
-Select a source and a target reachable through friendly spots, adjust the
-number, then compare the two life counts before sending your ants. Every
+Recruit and Wall open in round three, and the other builds in round four.
+Use left and right to compare affordable builds and up and down to preview
+where they go. Enter buys the one shown.
+
+For Attack and Move, pick a target with left and right. The arrow shows
+where the ants come from. Adjust the count with up and down, then press
+Enter to send them. Compare the two life counts before you do. Every
 fight you’re in is a mini game, wild ants included. Extra colonies or
 power-ups can change the result.
 

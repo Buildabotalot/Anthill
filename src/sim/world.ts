@@ -12,7 +12,7 @@ export const diveTicks=Math.round(HZ*1.8),victoryTicks=2*HZ,returnTicks=Math.rou
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
-interface Battle { to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
+interface Battle { automatic?:boolean; to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 export interface Grant { hill:string; count:number; kind:number; resources:number }
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
@@ -21,7 +21,7 @@ export interface World {
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number
-  revision:number; intro:number; botDelay:number; steps:number; crumbs:ReturnType<typeof crumb>[]
+  revision:number; intro:number; botDelay:number; botTicks:number; steps:number; crumbs:ReturnType<typeof crumb>[]
 }
 export type Phase = 'harvest'|'build'|'march'|'regroup'|'pile'|'dive'|'brief'|'duel'|'result'|'finished'
 export type Action =
@@ -97,7 +97,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,people:[],grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,people:[],grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
@@ -114,7 +114,7 @@ function begin(s:World){
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
   s.active=s.order[(s.turn-1)%s.order.length]
-  s.remaining=turnTicks; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1
+  s.remaining=turnTicks; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
   const p=active(s), held=own(s,p.id)
@@ -358,8 +358,8 @@ export function tick(s:World,inputs:Record<string,Input>={}){
       }
       return
     default:
-      // Against bots there's nobody to keep waiting, so there's no clock.
-      if(s.people.length!==1&&!--s.remaining){
+      // The only person playing never has to hurry.
+      if((s.people.length!==1||s.people[0]!==s.active)&&!--s.remaining){
         autoPlace(s)
         end(s)
       }

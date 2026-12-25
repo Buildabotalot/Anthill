@@ -3,7 +3,7 @@ import { affordable,targets } from './content.ts'
 import { cap, spots } from './board.ts'
 import { active, apply, available, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,
   type Action, type World } from './world.ts'
-import { random } from './random.ts'
+import { HZ, random } from './random.ts'
 import type { Input } from './mini.ts'
 
 // Rank reachable options by local pressure, breaking ties with seeded noise.
@@ -82,8 +82,36 @@ export function decision(s:World):Action {
   }
   return {type:'pass'}
 }
+// Run the same duel in small batches on the map. Never shorten a human's chance to pile on.
+function automaticBattle(s:World,humans:string[]){
+  const b=s.battle!
+  const hurry=s.botTicks>=7*HZ
+  if(b.armies.some(a=>humans.includes(a.id))){b.automatic=false;return false}
+  if(s.phase==='pile'){
+    if(humans.some(id=>joinOptions(s,id).length))return false
+    // Stop at the bot join tick so items and reinforcements are identical at either speed.
+    b.automatic=true
+    s.timer=Math.max(s.timer>260?261:1,s.timer-(hurry?90:14))
+    tick(s)
+    return true
+  }
+  if(!b.automatic&&s.phase!=='dive')return false
+  b.automatic=true
+  if(s.phase==='result'){
+    s.timer=Math.min(hurry?6:42,s.timer)
+    tick(s)
+  }else{
+    if(s.phase==='dive')s.phase='duel'
+    for(let i=0;i<(hurry?128:28)&&s.phase==='duel';i++)tick(s)
+  }
+  return true
+}
 export function update(s:World,humans:string[],input:Record<string,Input>={}){
   s.people=humans
+  // Keep long bot shopping trips and chains of captures from stretching the wait.
+  if(!humans.includes(s.active)&&(!s.battle||s.battle.automatic)){
+    if(++s.botTicks>=5*HZ)s.botDelay=1
+  }
   if(s.intro>0&&!s.battle&&!s.winner){s.intro--;travel(s,input);return}
   const turn=s.turn
   if(s.phase==='pile'&&s.timer===260){
@@ -97,6 +125,7 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
     const a=decision(s)
     if(!apply(s,s.active,a))throw new Error('Invalid bot action '+JSON.stringify(a))
   }
+  if(s.battle&&automaticBattle(s,humans))return
   if(['harvest','build','march','regroup'].includes(s.phase))travel(s,input)
   // A bot can end its turn above. The next player's announcement needs the full clock.
   if(s.turn===turn)tick(s,input)

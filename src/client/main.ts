@@ -24,7 +24,7 @@ import * as row from './row.ts'
 
 const seats=[1,0,0,0]
 const choices=defaults.slice()
-let count=4, rounds=fullRounds
+let count=4, rounds=fullRounds,firstLobby=true
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -129,7 +129,13 @@ ui.onclick=e=>{
   if(cmd==='pause'){paused=true;return}
   if(cmd==='resume'){paused=help=false;return}
   if(cmd==='controls'){help=true;return}
-  if(cmd==='local'){title=false;menu();return}
+  if(cmd==='local'){
+    if(firstLobby){
+      firstLobby=false
+      try{if(!localStorage.getItem('yardTour'))count=2}catch{count=2}
+    }
+    title=false;menu();return
+  }
   if(cmd==='count'){count=count===4?2:count+1;menu();return}
   if(cmd.startsWith('seat-')){
     const i=+cmd.slice(-1)
@@ -268,7 +274,7 @@ function frame(time:number){
       const briefing=world.phase==='brief'
       const humans=connectedSeats()
       update(world,humans,values)
-      for(let i=0;i<6&&!view.walk&&held('Space')&&!seats[+world.active]&&!world.battle&&!world.winner;i++)
+      for(let i=0;i<6&&!view.walk&&held('Space')&&!seats[+world.active]&&(!world.battle||world.battle.automatic)&&!world.winner;i++)
         update(world,humans)
       if(briefing&&world.phase==='duel')beginDuel(seats)
     }
