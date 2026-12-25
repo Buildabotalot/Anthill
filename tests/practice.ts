@@ -183,7 +183,14 @@ try{
     await page.evaluate(()=>{(window as any).pad=0;(window as any).pressed=false})
     await step(warmup+75)
     await snap('practice-'+id)
-    if(id==='hoops')assert.match(await page.locator('.tl').innerText(),/Short .*More power/)
+    if(id==='hoops'){
+      assert.match(await page.locator('.tl').innerText(),/Short .*More power/)
+      await step(1400)
+      assert.equal(await page.getAttribute('body','data-screen'),'result')
+      const lastShot=await page.locator('.tl').innerText()
+      assert.match(lastShot,/Short/)
+      assert.doesNotMatch(lastShot,/More power/)
+    }
     if(id==='berry')assert.match(await page.locator('.tc').innerText(),/All safe/)
     console.log(id,'passed keyboard and pad on the same screen')
   }
@@ -209,6 +216,7 @@ try{
     await snap('practice-'+id)
     await step(1400)
     assert.equal(await page.getAttribute('body','data-screen'),'result')
+    if(id==='snail')assert.doesNotMatch(await page.locator('main').innerText(),/Wait|Poke!|Hiding/)
     console.log(id,'two local players through result')
   }
   assert.deepEqual(errors,[])

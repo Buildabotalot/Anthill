@@ -52,10 +52,12 @@ function create(scene:T.Scene){
     })
   }
 }
-function status(s:Arena,id:string){
+const misses={short:'Short',long:'Long',left:'Wide left',right:'Wide right'}
+const tips={short:'More power',long:'Less power',left:'Aim right',right:'Aim left'}
+function status(s:Arena,id:string,ended:boolean){
   const n=(s as Hoops).nuts[s.ants.findIndex(p=>p.id===id)]
-  const hints={short:'Short · More power',long:'Long · Less power',left:'Wide left · Aim right',right:'Wide right · Aim left'}
-  const feedback=n.made?'+'+n.made:n.miss?hints[n.miss]:''
+  const feedback=n.made?'+'+n.made:n.miss?misses[n.miss]+(!ended&&n.left?' · '+tips[n.miss]:''):''
+  if(ended)return feedback
   return (feedback?feedback+' ':'')+n.left+' left'
 }
 export default {create,status,verb:'Hold, then release',fixed:true,flick:true,distance:21,at:1,levels:[0],elevation:.7,backdropZ:-6}
