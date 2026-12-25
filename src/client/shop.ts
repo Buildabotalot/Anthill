@@ -46,7 +46,9 @@ export function shop(s:World){
 }
 // In the walking view the preview marker can be behind you.
 function location(s:World,id:string){
-  if(standing(active(s).ant)===id)return 'here'
+  return standing(active(s).ant)===id?'here':spotLocation(id)
+}
+export function spotLocation(id:string){
   const p=spots[id],hill=hills[p.hill]
   const side=(p.z<hill.z?'north':p.z>hill.z?'south':'')+(p.x<hill.x?'west':p.x>hill.x?'east':'')
   return [hill.name,side,p.level].filter(Boolean).join(' ')

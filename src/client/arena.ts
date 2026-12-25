@@ -238,7 +238,7 @@ export function prepare(id:GameId) {
     cache[id]={render:create(spec,id),spec}
   })
 }
-export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
+export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[],post='') {
   const view=cache[id]
   if(!view){prepare(id);return}
   view.render(s,seats)
@@ -259,7 +259,8 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const mouse=steering?(local.length>1?label(local[0].id)+' · ':'')+'Mouse · Hold to move · Click to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??[keys?keys+' '+verb:'',mouse].filter(Boolean).join(' ')
-  show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`:
+  const outcome=post?'<div class="bc big">'+post+'</div>':''
+  show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b>${Math.ceil(intro/60)}</b></div>`:
     view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))

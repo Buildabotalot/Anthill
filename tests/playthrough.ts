@@ -101,6 +101,8 @@ try{
           return {turns:turns.size,duels,actions,reported}
         }
         if(screen()==='duel'&&last!=='duel')duels++
+        if(screen()==='result'&&!/(foot|slope|crown) · \d+ ants?/.test(document.querySelector('main')!.textContent!))
+          throw Error('Duel result should name the spot and surviving ants')
         last=screen()!
         if(state.intro||!['walk','yard'].includes(last))continue
         if(document.querySelector('.views .picked'))throw Error('A camera control took the turn selection')

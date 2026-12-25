@@ -5,7 +5,7 @@ import { lookToward, view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
 import { decision } from '../sim/bots.ts'
-import { shop, explain } from './shop.ts'
+import { shop, explain, spotLocation } from './shop.ts'
 import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, truce, turnTicks,
@@ -543,7 +543,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       show(s.phase==='dive'?'dive':'return','')
     }else{
       const arena=s.phase==='duel'&&view.names.length?roomDuel.frame(b.arena,seats,now*1000):b.arena
-      drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
+      const post=s.phase==='result'&&s.last?spotLocation(s.last.to)+' · '+ants(s.last.kept):''
+      drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }
     return
   }
