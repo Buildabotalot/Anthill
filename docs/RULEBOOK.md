@@ -6,11 +6,11 @@ Proposed on Dec 24, 2026. The game still plays by the rules in [SPEC.md](SPEC.md
 
 You lead a colony of ants in a backyard. It has six hills, and each hill is made of spots: three or four feet at the bottom, two slopes above them, and one crown on top. The four hills in the corners are homes. Two are in the middle.
 
-You start on one corner hill with 2 ants on every foot and slope and 3 on the crown, so your first crown is already yours. Rivals start the same way. Wild ants hold all the other hills: 1 on each foot, 2 on each slope and 4 on each crown.
+You start on one corner hill with 2 ants on every foot and slope and 3 on the crown, so your first crown is already yours. Rivals start the same way. With four players, going first is harder, so the first two to play get 5 extra ants on their crown and the third gets 2. Wild ants hold all the other hills: 1 on each foot, 2 on each slope and 4 on each crown.
 
 ## Your turn
 
-1. **Place.** You get 1 new ant for each slope and crown you hold. Holding every spot on a hill adds 2 more, or 3 if it's a middle hill. You always get at least 3. Put them on any spots you hold.
+1. **Place.** You get 1 new ant for each slope and crown you hold. Holding every spot on a hill adds 2 more, or 3 if it's a middle hill. You always get at least 3. Put them on any spots you hold, up to 12 on each.
 2. **Attack.** Pick one of your spots, choose how many ants to bring, and lead them to a spot joined to it by a path. One ant has to stay behind. Win and you can attack again, from there or from anywhere else you hold. Lose, or stop, and your attack is over. You can fight wild ants as often as you like, but rivals only twice a turn.
 3. **Move.** Once a turn, move as many ants as you like from one of your spots to another, as long as you hold a path between them. One has to stay behind here too.
 
