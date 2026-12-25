@@ -119,6 +119,8 @@ try{
             continue
           }
         }
+        // Attack opens behind your ant. Go back to the map once, and it stays that way.
+        if(plan!=='walking'&&last==='walk'){press('KeyV');continue}
         if(plan==='walking'){
           if(last!=='walk'||!document.querySelector('.cue')?.textContent)throw Error('Missing walking controls')
         }

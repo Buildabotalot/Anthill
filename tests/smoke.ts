@@ -126,7 +126,7 @@ try {
   await page.waitForSelector('.route .path')
   await page.waitForSelector('[data-cmd=spot-'+across+'2].picked')
   for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown')
-  await page.locator('.forecast').filter({hasText:'Duel'}).waitFor()
+  await page.locator('.forecast').filter({hasText:'Mini game'}).waitFor()
   await shot('forecast')
   await page.keyboard.press('Enter')
   await page.waitForSelector('body[data-screen=pile]')

@@ -43,6 +43,17 @@ try{
       cmd:document.querySelector<HTMLElement>('.picked')?.dataset.cmd??''
     }))
     if(state.step.startsWith('2/'))break
+    if(state.step.startsWith('1/march/')){
+      // Attack opens behind your ant. From above, a target is already picked, and N moves on.
+      assert.equal(await page.getAttribute('body','data-screen'),'walk')
+      assert.match(await page.locator('.cue h2').textContent()??'',/Running|Choose who/)
+      await page.keyboard.press('v')
+      await page.waitForSelector('body[data-screen=yard] .forecast')
+      picks.push(await page.locator('.picked').first().getAttribute('data-cmd')??'')
+      await page.keyboard.press('n')
+      await page.waitForFunction(()=>!document.querySelector('main')?.dataset.step?.startsWith('1/march/'))
+      continue
+    }
     picks.push(state.cmd)
     await page.keyboard.press('Enter')
     await page.waitForFunction(previous=>document.querySelector('main')?.dataset.step!==previous,state.step)
@@ -50,7 +61,7 @@ try{
     await page.evaluate(()=>new Promise(requestAnimationFrame))
   }
   console.log('Enter choices',picks.join(' '))
-  assert.ok(picks.includes('next')&&picks.filter(cmd=>cmd.startsWith('spot-')).length>=2&&picks.length<=7)
+  assert.ok(picks.includes('next')&&picks.filter(cmd=>cmd.startsWith('spot-')).length>=1&&picks.length<=7)
   assert.match(await page.locator('main').getAttribute('data-step')??'',/^2\//)
   await page.keyboard.press('Escape')
   await click('exit')
