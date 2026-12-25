@@ -83,6 +83,7 @@ export function decision(s:World):Action {
   return {type:'pass'}
 }
 export function update(s:World,humans:string[],input:Record<string,Input>={}){
+  s.people=humans
   if(s.intro>0&&!s.battle&&!s.winner){s.intro--;travel(s,input);return}
   const turn=s.turn
   if(s.phase==='pile'&&s.timer===260){

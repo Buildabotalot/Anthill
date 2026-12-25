@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Rooms, peer } from '../src/server/rooms.ts'
 import { decision } from '../src/sim/bots.ts'
+import { turnTicks } from '../src/sim/world.ts'
 
 test('rooms bind seats to a client, reject spoofed actions, restore seats and finish 8 rounds',()=>{
   const hub=new Rooms()
@@ -91,9 +92,10 @@ test('holding fast-forward shortens only bot planning in a room',()=>{
   hub.step()
   assert.equal(s.intro,53)
   for(let i=0;i<12;i++)hub.step()
+  // One person in the room has no clock.
   const time=s.remaining
   hub.step()
-  assert.equal(s.remaining,time-1)
+  assert.equal(s.remaining,time)
 })
 
 test('a first-time host opens on their own seat and gets time for the tour',()=>{
@@ -105,7 +107,5 @@ test('a first-time host opens on their own seat and gets time for the tour',()=>
   assert.equal(s.active,'3')
   assert.equal(s.posts[s.players[3].home+'6'].troops.length,8)
   for(let i=0;i<600;i++)hub.step()
-  assert.equal(s.remaining,4500)
-  hub.step()
-  assert.equal(s.remaining,4499)
+  assert.equal(s.remaining,turnTicks)
 })

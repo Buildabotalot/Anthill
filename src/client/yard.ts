@@ -77,14 +77,14 @@ const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
 function updatePosts(s:World,follow:string,hill:string){
   const key=s.players.map(p=>p.species).join()+ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+Number(s.posts[i].wall)).join('|')+s.tunnels.length
-  const walkKey=hill+follow+Math.round(view3.x)+','+Math.round(view3.z)+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
+  const walkKey=hill+follow+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
   if(lastKey===key+walkKey)return
   lastKey=key+walkKey;troops.clear()
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
     if(follow){
       const a=s.players[+follow].ant
-      if(Math.hypot(x-a.x/scale-view3.x,z-a.z/scale-view3.z)>22)continue
+      if(Math.hypot(x-a.x/scale,z-a.z/scale)>30)continue
     }
     const c=p.owner?color(p.owner):'#cfb388'
     troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
@@ -145,8 +145,8 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
       mobile.add(pebble,color(p.id),px,a.y/scale+.09,pz,.12,.09,.24,0,a.facing)
       continue
     }
-    if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale-view3.x,pz-s.players[+follow].ant.z/scale-view3.z)>22)continue
-    walker(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,a.facing,a.walk,time,true,'',p.id===follow)
+    if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>30)continue
+    walker(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,a.facing,a.walk,time,true,'',p.id===follow&&!view3.behind)
     const army=s.posts[a.from]?.troops
     followers(a).forEach(({x,z,facing},j)=>{
       const offset=Math.sin(j*4+.8)*.092

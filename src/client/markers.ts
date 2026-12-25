@@ -11,12 +11,13 @@ dots.count=0
 yardScene.add(dots)
 const matrix=new T.Matrix4()
 
-export function guideTrail(a:Champion,legal:string[],time:number){
+// The trail leads to the best spot, or to the nearest one if there's no best.
+export function guideTrail(a:Champion,legal:string[],time:number,best=''){
   dots.count=0
-  if(!legal.length)return
+  if(!legal.length)return ''
   const x=a.x/scale,z=a.z/scale
   const dist=(i:string)=>Math.hypot(x-spots[i].x,z-spots[i].z)
-  const nearest=legal.reduce((best,i)=>dist(i)<dist(best)?i:best)
+  const nearest=legal.includes(best)?best:legal.reduce((near,i)=>dist(i)<dist(near)?i:near)
   function mark(px:number,pz:number,size:number){
     const h=ground(px*scale,pz*scale)/scale
     matrix.makeScale(size,size*.65,size).setPosition(px,h+.07,pz)
@@ -35,6 +36,7 @@ export function guideTrail(a:Champion,legal:string[],time:number){
     mark(x+(p.x-x)*k/d,z+(p.z-z)*k/d,.036)
   }
   dots.instanceMatrix.needsUpdate=true
+  return nearest
 }
 
 // Keep both labels legible by stopping the arrow short of each post.

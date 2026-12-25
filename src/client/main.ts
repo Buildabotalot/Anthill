@@ -8,15 +8,15 @@ import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendO
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
-import { apply, goal, newWorld, type Action, type World } from '../sim/world.ts'
+import { apply, goal, newWorld, turnTicks, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { blend, remember } from './blend.ts'
-import { resetView, slideView } from './follow.ts'
-import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
+import { resetView } from './follow.ts'
+import { beginDuel, held, devices, inputs, onNavigate, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { button, applyWalkingButton, useSpot, countAnts, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as row from './row.ts'
@@ -175,7 +175,6 @@ addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){row.drag(e.client
 addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){row.release(e.clientX,e.clientY);pointer(e)}})
 for(const type of ['pointercancel','blur'])addEventListener(type,()=>{row.cancel();document.body.dataset.hand=''})
 addEventListener('click',e=>{if(row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
-addEventListener('pointermove',e=>{if(view.walk&&e.buttons)slideView(-e.movementX*.011,-e.movementY*.014)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
@@ -184,6 +183,7 @@ function back(){
   if(row.cancel())return
   if(view.confirm){view.confirm='';return}
   if(world&&seats[+world.active]&&row.takeBack())return
+  if(view.gather&&world){countAnts(world,0,send);return}
   if(view.to){view.to='';return}
   if(view.from&&view.from!=='exile'){view.from='';return}
   if(view.build){reset();return}
@@ -191,7 +191,7 @@ function back(){
 }
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
-    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>Arrows to walk F to jump Shift to dash<br>Enter to use the spot you’re on<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
+    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
@@ -218,6 +218,7 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
     return true
   }
   if(dir==='view'){toggle();return true}
+  if((dir==='left'||dir==='right')&&view.gather&&world){countAnts(world,dir==='left'?-1:1,send);return true}
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
     return true
@@ -232,12 +233,14 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   }
   return false
 })
+const mouse=takeMouse(()=>{paused=true})
 let last=performance.now(),bank=0
 function frame(time:number){
   bank+=Math.min(.25,(time-last)/1000)*60;last=time
   walking.on=view.walk&&!paused&&!practice&&!!world&&!world.battle&&!world.winner
-  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to)
+  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to||view.gather)
   nav(time)
+  mouse()
   while(bank>=1){
     bank--
     if(!inRoom())remember(world,practice?.s)
@@ -251,7 +254,7 @@ function frame(time:number){
       else if(!--practice.ending)home()
     }else if(inRoom()){continue}
     else if(world===preview){
-      update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=4500
+      update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=turnTicks
     }else if(world){
       const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active,!view.walk):{}
       if(view.walk)applyWalkingButton(world,values)

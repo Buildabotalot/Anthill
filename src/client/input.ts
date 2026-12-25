@@ -1,6 +1,6 @@
 // Translate keyboard and gamepad actions into walking, duel and menu inputs.
 import { stick, type Input } from '../sim/mini.ts'
-import { steer, toggleLock, view3 } from './follow.ts'
+import { heading, steer, toggleView, turnView, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
@@ -17,7 +17,7 @@ addEventListener('keydown', e => {
   if(e.code==='Space' || e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
   if(!e.repeat)taps.add(e.code)
-  if(e.code==='KeyY'&&!e.repeat&&walking.on)toggleLock()
+  if(e.code==='KeyY'&&!e.repeat&&walking.on)toggleView()
 })
 addEventListener('keyup',e=>{
   keys.delete(e.code)
@@ -60,30 +60,55 @@ export function walkingDevice(){
   const pad=navigator.getGamepads?.().find(p=>p&&(p.axes.some(v=>Math.abs(v)>.18)||p.buttons.some(b=>b.pressed)))
   return pad?pad.index+3:1
 }
-// While you walk, the arrows and WASD both walk, unless there's something on screen for the arrows to choose.
-// Y unlocks the camera. Then the arrows slide the view and WASD still walks.
+// While you walk, the mouse turns the view, and Q and E do it without one. The arrows and WASD both walk,
+// unless there's something on screen for the arrows to choose. Y switches to looking from above.
 export const walking={on:false,choosing:false}
 let clicked=false
 export function walkInputs(seats:number[],follow:string,overhead=false) {
   const out:Record<string,import('../sim/walk.ts').WalkInput>={}
   steer(0,0)
-  const arrow=(name:string)=>Number(alone(seats)&&!walking.choosing&&keys.has('Arrow'+name))
   seats.forEach((d,i)=>{
     if(!d)return
     const pad=d>=3?navigator.getGamepads?.()[d-3]:null
     const key=(code:string,button:number)=>pad?!!pad.buttons[button]?.pressed:taps.delete(code)||keys.has(code)
     if(!overhead&&String(i)===follow){
       const axis=(n:number)=>Math.abs(pad?.axes[n]??0)>.18?pad!.axes[n]:0
-      steer(axis(2)+arrow('Right')-arrow('Left'),axis(3)+arrow('Down')-arrow('Up'))
+      steer(axis(2)+Number(keys.has('KeyE'))-Number(keys.has('KeyQ')),axis(3))
       const press=!!pad?.buttons[11]?.pressed
-      if(press&&!clicked)toggleLock()
+      if(press&&!clicked)toggleView()
       clicked=press
     }
-    const v=push(d,seats,!walking.choosing&&(overhead||view3.locked))
-    out[i]={x:v.x,y:v.y,a:v.a,
+    const v=push(d,seats,!walking.choosing),go=overhead?v:heading(v.x,v.y)
+    out[i]={x:go.x,y:go.y,a:v.a,
       jump:key(d===2?'ShiftRight':'KeyF',1),dash:key(d===2?'Slash':'ShiftLeft',2)}
   })
   return out
+}
+// In third person the game takes the mouse, so it can turn the view without hitting the edge of the screen.
+// The browser gives it back on Escape, and quit() then opens the menu.
+export function takeMouse(quit:()=>void){
+  // Some browsers refuse. Then plain mouse movement turns the view.
+  let mine=false,refused=false
+  const free=()=>document.pointerLockElement
+  document.addEventListener('pointerlockchange',()=>{
+    if(!free()&&mine&&walking.on)quit()
+    mine=!!free()
+  })
+  addEventListener('mousemove',e=>{
+    if(walking.on&&(free()||refused||e.buttons))turnView(e.movementX*.0023,e.movementY*.0019)
+  })
+  addEventListener('pointerdown',e=>{if(walking.on&&view3.behind&&e.pointerType==='mouse')take()})
+  let asked=0
+  const take=()=>{
+    if(free()||performance.now()-asked<1300)return
+    asked=performance.now()
+    void Promise.resolve(document.body.requestPointerLock?.()).then(()=>{refused=false},()=>{refused=true})
+  }
+  return ()=>{
+    const want=walking.on&&view3.behind
+    if(want&&navigator.userActivation?.isActive)take()
+    else if(!want&&free()){mine=false;document.exitPointerLock()}
+  }
 }
 type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'action'
 export const held=(code:string)=>keys.has(code)

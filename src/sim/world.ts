@@ -17,7 +17,7 @@ export interface Grant { hill:string; count:number; kind:number; resources:numbe
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
-  grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
+  people:string[]; grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number
@@ -28,9 +28,13 @@ export type Action =
   | { type:'place'; to:string; count:number; kind:number }
   | { type:'buy'; build:string; from:string; to:string; kind:number }
   | { type:'march'|'regroup'|'join'; from:string; to:string; count:number }
+  | { type:'gather'; from:string; count:number }
   | { type:'trade'; kind:number }
   | { type:'item'; index:number }
   | { type:'next'|'pass'|'autoPlace' }
+// The army on a spot nobody owns. A fight with a person in it is always a mini game. Bots settle the easy ones themselves.
+const wild='wild'
+export const turnTicks=120*HZ
 export const own=(s:World,id:string)=>ids.filter(i=>s.posts[i].owner===id)
 export const active=(s:World)=>s.players[+s.active]
 export function score(s:World,id:string){
@@ -93,7 +97,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,people:[],grants:[],fights:0,rush:false,battle:null,previous:null,winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
@@ -106,11 +110,11 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
 function begin(s:World){
   s.turn++
   for(const {ant} of s.players){
-    ant.count=ant.gather=0;ant.from=''
+    ant.count=0;ant.from=''
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
   s.active=s.order[(s.turn-1)%s.order.length]
-  s.remaining=75*HZ; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1
+  s.remaining=turnTicks; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
   const p=active(s), held=own(s,p.id)
@@ -159,6 +163,17 @@ function autoPlace(s:World){
     place(s,to,to?Math.min(g.count,cap-s.posts[to].troops.length):0,Math.max(0,g.kind))
   }
 }
+// The spots to attack from, best first: next door to a fight, then with the most ants.
+export function camps(s:World){
+  const near=(i:string)=>Number(neighbors(s,i).some(n=>canAttack(s,n)))
+  return sources(s,s.active).filter(i=>destinations(s,i).length)
+    .sort((a,b)=>near(b)-near(a)||s.posts[b].troops.length-s.posts[a].troops.length)
+}
+// As the attack starts, your champion runs to the best one. Steering it yourself stops that.
+function rally(s:World){
+  const best=camps(s)[0],{ant}=active(s)
+  if(best&&standing(ant)!==best)ant.route=[best]
+}
 function end(s:World){
   s.report={id:s.active,taken:s.taken,lost:s.lost}
   s.taken=s.lost=0
@@ -170,13 +185,13 @@ export function sources(s:World,id:string){
   return own(s,id).filter(i=>s.posts[i].troops.length>1)
 }
 export function joinOptions(s:World,id:string){
-  if(s.phase!=='pile'||!s.battle||s.battle.armies.some(a=>a.id===id))return []
+  if(s.phase!=='pile'||!s.battle||s.battle.armies.some(a=>a.id===id||a.id===wild))return []
   return neighbors(s,s.battle.to).filter(i=>s.posts[i].owner===id&&s.posts[i].troops.length>1)
 }
 export function available(s:World,from:string){
   return from==='exile'?active(s).reserve.length:s.posts[from].troops.length-1
 }
-function move(s:World,id:string,a:Extract<Action,{count:number;from:string}>){
+function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:string}>){
   const {from,to,count}=a
   if(!ids.includes(to)||!Number.isInteger(count)||count<=0)return false
   const player=s.players[+id], exile=from==='exile'
@@ -195,7 +210,8 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string}>){
     end(s)
     return true
   }
-  if(!canAttack(s,to)||s.fights<=0||(!post.owner&&count<=post.troops.length))return false
+  const played=s.people.includes(id)
+  if(!canAttack(s,to)||s.fights<=0||(!post.owner&&!played&&count<=post.troops.length))return false
   let approach=from
   if(!exile){
     const path=routes(s,from)
@@ -209,11 +225,11 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string}>){
   }
   const troops=exile?player.reserve.splice(0):s.posts[from].troops.splice(-count)
   const attack={id,from,approach,troops,item:-1}
-  if(!post.owner) {
+  if(!post.owner&&!played) {
     capture(s,to,attack,count-captureLoss(post.troops.length),'wild')
   } else {
-    s.battle={to,armies:[attack,{id:post.owner,from:to,troops:[...post.troops],item:-1}],arena:null,game:null}
-    s.phase='pile';s.timer=6*HZ
+    s.battle={to,armies:[attack,{id:post.owner||wild,from:to,troops:[...post.troops],item:-1}],arena:null,game:null}
+    s.phase='pile';s.timer=post.owner?6*HZ:2*HZ
   }
   return true
 }
@@ -229,7 +245,7 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
   if(army.id===s.active&&old!==army.id)s.taken++
   if(army.id===s.active)s.lost+=army.troops.length-kept
   else if(s.battle)s.lost+=s.battle.armies[0].troops.length
-  s.posts[to]={owner:army.id,wall:p.wall,troops:army.troops.slice(0,kept)}
+  s.posts[to]={owner:army.id===wild?'':army.id,wall:p.wall,troops:army.troops.slice(0,kept)}
   s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
   s.revision++
 }
@@ -246,23 +262,25 @@ function defense(s:World,from:string,to:string){
 // Forecast the initial two armies before a third colony or an item intervenes.
 export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
-  if(!post.owner||overrun(count,n))return {loss:captureLoss(n)}
+  if(!s.people.includes(s.active)&&(!post.owner||!s.people.includes(post.owner)&&overrun(count,n)))return {loss:captureLoss(n)}
   const approach=from==='exile'?from:routes(s,from).get(to)??from
-  return {attack:lifeCount(count,biggest),defend:lifeCount(n,biggest,defense(s,approach,to))}
+  return {attack:lifeCount(count,biggest),defend:post.owner?lifeCount(n,biggest,defense(s,approach,to)):Math.min(5,n)}
 }
 export function lives(s:World,army:Army) {
   const {armies,to}=s.battle!
+  // Wild ants have one life each, so the easy fights are quick.
+  if(army.id===wild)return Math.min(5,army.troops.length)
   return lifeCount(army.troops.length,Math.max(...armies.map(a=>a.troops.length)),
     army.from===to?defense(s,armies[0].approach??armies[0].from,to):0)
 }
 function fight(s:World){
   const b=s.battle!, [a,d]=b.armies
-  if(b.armies.length===2&&overrun(a.troops.length,d.troops.length)){
+  if(b.armies.length===2&&!b.armies.some(v=>s.people.includes(v.id))&&overrun(a.troops.length,d.troops.length)){
     capture(s,b.to,a,a.troops.length-captureLoss(d.troops.length),'overrun')
     s.battle=null;s.phase='march';s.botDelay=40
     return
   }
-  s.fights--
+  if(d.id!==wild)s.fights--
   const choices=(Object.keys(games) as GameId[]).filter(k=>k!==s.previous)
   b.game=s.previous=pick(s,choices)
   const fighters=b.armies.map(army=>{
@@ -288,7 +306,7 @@ export function apply(s:World,id:string,a:Action):boolean {
     p.ant.crumbs-=3;p.ant.trades++;p.stock[a.kind]++;s.revision++;return true
   }
   if(s.phase!=='pile'&&id!==s.active)return false
-  const turn=s.turn
+  const turn=s.turn,before=s.phase
   let ok=false
   if(s.phase==='harvest'&&a.type==='autoPlace'){autoPlace(s);ok=true}
   else if(s.phase==='harvest'&&a.type==='place')ok=place(s,a.to,a.count,a.kind)
@@ -304,9 +322,17 @@ export function apply(s:World,id:string,a:Action):boolean {
   else if(a.type==='next'&&s.phase==='build'){s.phase='march';ok=true}
   else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';active(s).ant.from='';active(s).ant.count=0;ok=true}
   else if(a.type==='pass'&&['build','march','regroup'].includes(s.phase)){end(s);ok=true}
+  else if(a.type==='gather'&&(s.phase==='march'||s.phase==='regroup')){
+    // Pick who comes along. They fall in behind the champion and can still be sent back.
+    const {ant}=s.players[+id]
+    if(standing(ant)!==a.from||s.posts[a.from]?.owner!==id||!Number.isInteger(a.count)||a.count<0||a.count>available(s,a.from))return false
+    ant.from=a.count?a.from:'';ant.count=a.count
+    return true
+  }
   else if((a.type==='march'||a.type==='regroup')&&s.phase===a.type || a.type==='join'&&s.phase==='pile')ok=move(s,id,a)
   if(ok){
     s.revision++
+    if(s.phase==='march'&&before!=='march'&&s.people.includes(id))rally(s)
     if(turn===s.turn&&s.phase!=='pile'){
       s.intro=0;s.steps++;s.botDelay=s.steps<10?48:1
     }
@@ -332,7 +358,8 @@ export function tick(s:World,inputs:Record<string,Input>={}){
       }
       return
     default:
-      if(!--s.remaining){
+      // Against bots there's nobody to keep waiting, so there's no clock.
+      if(s.people.length!==1&&!--s.remaining){
         autoPlace(s)
         end(s)
       }
@@ -357,9 +384,6 @@ export function travel(s:World,inputs:Record<string,WalkInput>){
     if(s.phase==='regroup'&&ant.count&&ant.from!==at&&s.posts[at].owner===id){
       const count=Math.min(ant.count,cap-s.posts[at].troops.length)
       apply(s,id,{type:'regroup',from:ant.from,to:at,count})
-    }else if(s.posts[at].owner===id){
-      if(ant.from!==at){ant.from=at;ant.gather=ant.count=0}
-      if(ant.gather++%12===0)ant.count=Math.min(available(s,at),ant.count+1)
     }else if(s.phase==='march' && ant.count && s.posts[at].owner!==id && destinations(s,ant.from).includes(at)){
       if(apply(s,id,{type:'march',from:ant.from,to:at,count:ant.count}))ant.route=[]
     }
