@@ -21,6 +21,7 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
         beginDuel(seats)
         prepare(id)
         const draw=()=>drawDuel(id,s,seats,0,game.over(s))
+        window.brief=()=>drawDuel(id,s,seats,180)
         return new Promise(resolve=>{
           function ready(){
             draw()
@@ -104,7 +105,10 @@ try{
   await snap('tunnels-four')
   await page.keyboard.up('d');await page.keyboard.up('ArrowRight')
   await page.evaluate(()=>(window as any).start('sumo',[0,1]))
-  assert.match(await page.locator('.bc').innerText(),/Mouse .*Hold to move .*Click to dash/)
+  assert.match(await page.locator('.bc').innerText(),/or click\s+Dash/)
+  await page.evaluate(()=>(window as any).brief())
+  assert.match(await page.locator('.tc').innerText(),/use the mouse: hold to move, click to dash/)
+  await page.evaluate(()=>(window as any).start('sumo',[0,1]))
   const start=await step(0)
   const local=start.ants[1]
   await page.mouse.move(550,340)
@@ -137,7 +141,7 @@ try{
   await page.mouse.up()
   assert.equal((await step(2)).ants[0].cooldown,0,'no dash after losing focus')
   await page.evaluate(()=>(window as any).start('cookie',[1,0]))
-  assert.match(await page.locator('.bc').innerText(),/Hold to move .*Click to lunge/)
+  assert.match(await page.locator('.bc').innerText(),/or click\s+Lunge/)
   const biscuit=(await step(0)).ants[0]
   await page.mouse.click(550,340)
   const lunge=(await step(1)).ants[0]

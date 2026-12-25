@@ -106,9 +106,9 @@ function create(spec:Visuals,id:GameId) {
     let mark=pointers.get(key)
     if(mark)return mark
     mark=new T.Group()
-    const shape=new T.ConeGeometry(.24,.41,4).rotateZ(Math.PI)
-    for(const [i,tint] of ['#2b1609','#fffbce'].entries()){
-      const tip=new T.Mesh(shape,new T.MeshBasicMaterial({color:tint,depthTest:false,depthWrite:false}))
+    const shape=new T.ConeGeometry(.4,.62,4).rotateZ(Math.PI)
+    for(const [i,tint] of ['#fffbee',color(key)].entries()){
+      const tip=new T.Mesh(shape,new T.MeshBasicMaterial({color:tint,transparent:true,depthTest:false,depthWrite:false}))
       tip.renderOrder=5+i
       if(i)tip.scale.setScalar(.69)
       mark.add(tip)
@@ -257,8 +257,8 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
-  const mouse=steering?(local.length>1?label(local[0].id)+' · ':'')+'Mouse · Hold to move · Click to '+verb.toLowerCase():''
-  const hint=view.spec.hint?.(s)??[keys?keys+' '+verb:'',mouse].filter(Boolean).join(' ')
+  const mouse=steering?(local.length>1?label(local[0].id)+' can use':'Or use')+' the mouse: hold to move, click to '+verb.toLowerCase():''
+  const hint=view.spec.hint?.(s)??(keys?keys+(steering&&local.length===1?' or click':'')+' '+verb:'')
   const outcome=post?'<div class="bc big">'+post+'</div>':''
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b>${Math.ceil(intro/60)}</b></div>`:
