@@ -369,12 +369,14 @@ function announcement(s:World,seats:number[]){
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
   const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
   const reason=bonus?'<p class="big">Going '+['first','second','third'][s.turn-1]+': '+bonus+' extra ants on the crown</p>':''
+  // Skipping the local tour doesn't advance the other players' room clock.
+  const countdown=view.names.length&&s.turn===1?'<p class="big">Placing starts in '+Math.ceil(s.intro/60)+' s</p>':''
   const news=truce(s)?'Beat wild ants to take their spots. Rivals can’t attack yet.':
     round===2&&s.players.length>2?'The truce is over. You can attack rivals now.':
     round===3?'Your stores are open. Build with what you’ve gathered.':
     round===s.rounds?'Final round. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
-  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+
+  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+countdown+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){
