@@ -26,10 +26,14 @@ function duel(id: GameId, lives: [number, number], seed: number, a: Player, b: P
     s.ants.forEach((p: any, i: number) => { if (p.stun > 12 && !down[i]) bowled++; down[i] = p.stun > 12; if (p.edge >= 6 && edge[i] < 6) teeters++; if (edge[i] >= 6 && !p.edge && !p.falling && !p.drop && p.lives && !p.respawn) saves++; edge[i] = p.edge })
     if (s.ants[0].layer !== s.ants[1].layer && s.ants.every((p: any) => p.lives && !p.respawn)) apart++
     const [p, q] = s.ants; const now = p.lives + q.lives; if (now < before) { falls.push(tick / 60); before = now }
-    const d = Math.sign(p.lives / lives[0] - q.lives / lives[1]); if (d) { led[d > 0 ? 0 : 1] = true; if (lead && d !== lead) changes++; lead = d }
+    // Raw scores include the starting advantage. Ties preserve the previous leader.
+    const d = Math.sign(s.scores ? s.scores[p.id] - s.scores[q.id] : p.lives / lives[0] - q.lives / lives[1])
+    if (d) { led[d > 0 ? 0 : 1] = true; if (lead && d !== lead) changes++; lead = d }
   }
   const w = +game.result(s).ranking[0]
-  return { w, secs: tick / 60, timeout: s.ants.every((a: any) => a.lives > 0), tied: s.ants[0].lives === s.ants[1].lives, knocks, exchanges, quiet: Math.max(quiet, tick - Math.max(0, lastHit)) / 60, bowled, teeters, saves, apart: apart / tick, changes, comeback: led[1 - w], falls: falls.length, first: falls[0] ?? 30 }
+  const scoring = !!s.scores
+  const tied = scoring ? s.scores[0] === s.scores[1] : s.ants[0].lives === s.ants[1].lives
+  return { w, scoring, secs: tick / 60, timeout: !scoring && s.ants.every((a: any) => a.lives > 0), tied, knocks, exchanges, quiet: Math.max(quiet, tick - Math.max(0, lastHit)) / 60, bowled, teeters, saves, apart: apart / tick, changes, comeback: led[1 - w], falls: falls.length, first: falls[0] ?? 30 }
 }
 const parts = process.argv[4] ?? 'even,army,skill', N = +(process.argv[3] ?? 300), avg = (v: number[]) => v.reduce((x, y) => x + y, 0) / v.length
 const pct = (v: boolean[]) => Math.round(100 * avg(v.map(Number))) + '%'
@@ -37,13 +41,18 @@ for (const id of (process.argv[2] ? [process.argv[2]] : Object.keys(games)) as G
   const run = (l: [number, number], a: (i: number) => Player, b: (i: number) => Player) => Array.from({ length: N }, (_, i) => duel(id, l, 1000 + i * 7919, a(i), b(i), i % 2))
   console.log(`\n${id}: ${N} duels a line, twice that where the seats swap`)
   if (parts.includes('even')) { const even = run([5, 5], () => bot, () => bot)
-  console.log(`  length ${avg(even.map(r => r.secs)).toFixed(1)} s, ran out of time ${pct(even.map(r => r.timeout))}, tied on lives ${pct(even.map(r => r.tied))}`)
+  const scoring = even[0].scoring
+  const finish = scoring ? "tied on score" : `ran out of time ${pct(even.map(r => r.timeout))}, tied on lives`
+  console.log(`  length ${avg(even.map(r => r.secs)).toFixed(1)} s, ${finish} ${pct(even.map(r => r.tied))}`)
   const secs = avg(even.map(r => r.secs))
-  console.log(`  separate exchanges ${avg(even.map(r => r.exchanges)).toFixed(1)} (one every ${(secs / avg(even.map(r => r.exchanges))).toFixed(1)} s), longest quiet stretch ${avg(even.map(r => r.quiet)).toFixed(1)} s, single knocks ${avg(even.map(r => r.knocks)).toFixed(1)}`)
+  if (even.some(r => r.exchanges)) console.log(`  separate exchanges ${avg(even.map(r => r.exchanges)).toFixed(1)} (one every ${(secs / avg(even.map(r => r.exchanges))).toFixed(1)} s), longest quiet stretch ${avg(even.map(r => r.quiet)).toFixed(1)} s, single knocks ${avg(even.map(r => r.knocks)).toFixed(1)}`)
   console.log(`  ants bowled over ${avg(even.map(r => r.bowled)).toFixed(2)}, teetered ${avg(even.map(r => r.teeters)).toFixed(2)} and saved it ${avg(even.map(r => r.saves)).toFixed(2)}, on different floors ${Math.round(100 * avg(even.map(r => r.apart)))}% of the time`)
-  console.log(`  lives lost ${avg(even.map(r => r.falls)).toFixed(1)}, first at ${avg(even.map(r => r.first)).toFixed(1)} s`)
+  if (!scoring) console.log(`  lives lost ${avg(even.map(r => r.falls)).toFixed(1)}, first at ${avg(even.map(r => r.first)).toFixed(1)} s`)
   console.log(`  winner had been behind ${pct(even.map(r => r.comeback))}, lead changes ${avg(even.map(r => r.changes)).toFixed(2)}, first seat wins ${pct(even.map(r => r.w === 0))}, defender wins ${pct(even.map((r, i) => r.w === i % 2))}`)
-  const alone = run([5, 5], () => idle, () => bot); console.log(`  standing still loses a life after ${Math.min(...alone.map(r => r.first)).toFixed(1)} s at worst, ${avg(alone.map(r => r.first)).toFixed(1)} s on average, before 3 s in ${pct(alone.map(r => r.first < 3))}`) }
+  if (!scoring) {
+    const alone = run([5, 5], () => idle, () => bot); console.log(`  standing still loses a life after ${Math.min(...alone.map(r => r.first)).toFixed(1)} s at worst, ${avg(alone.map(r => r.first)).toFixed(1)} s on average, before 3 s in ${pct(alone.map(r => r.first < 3))}`)
+  }
+  }
   if (parts.includes('army')) console.log('  bigger army wins: ' + [[5, 4], [5, 3], [5, 2]].map(l => { const x = run(l as any, () => bot, () => bot), y = run([l[1], l[0]] as any, () => bot, () => bot); return `${l.join(' v ')} ${pct([...x.map(r => r.w === 0), ...y.map(r => r.w === 1)])}` }).join(', '))
   const against = (name: string, p: (i: number) => Player) => { const x = run([5, 5], p, () => bot), y = run([5, 5], () => bot, p); return `${name} ${pct([...x.map(r => r.w === 0), ...y.map(r => r.w === 1)])}` }
   if (parts.includes('skill')) console.log('  wins against the bot: ' + [against('doing nothing', () => idle), against('sitting in the middle', () => center), against('button mashing', i => masher(i + 1)), against('same bot 0.1 s late', () => slow(6)), against('same bot 0.25 s late', () => slow(15))].join(', '))
