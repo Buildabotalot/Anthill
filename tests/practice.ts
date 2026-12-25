@@ -57,6 +57,43 @@ try{
   await page.waitForFunction(()=>typeof (window as any).start==='function')
   const snap=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   const step=(t:number)=>page.evaluate(t=>(window as any).advance(t),t)
+  // Two keyboards, each steering from the previous reading of the next ledge.
+  const down=new Set<string>()
+  async function hold(keys:string[]){
+    for(const key of down)if(!keys.includes(key)){await page.keyboard.up(key);down.delete(key)}
+    for(const key of keys)if(!down.has(key)){await page.keyboard.down(key);down.add(key)}
+  }
+  for(const slow of [false,true]){
+    await page.evaluate(()=>(window as any).start('drain',[1,2]))
+    let s=await step(0),seen=s
+    for(let t=0;t<1500&&s.water<16;t+=6){
+      const keys:string[]=[]
+      if(!slow||t<180){
+        for(const [i,p] of seen.ants.entries()){
+          const dx=seen.ledges[p.layer+1]-p.x
+          if(Math.abs(dx)>1.75)keys.push(i?(dx<0?'ArrowLeft':'ArrowRight'):(dx<0?'a':'d'))
+          if(t%(i?72:66)===12)keys.push(i?'Enter':'Space')
+        }
+      }
+      await hold(keys)
+      if(t%12===0)seen=s
+      s=await step(t+6)
+      if(t===300)await snap(slow?'drain-slow':'drain-pair')
+      if(await page.getAttribute('body','data-screen')==='result')break
+    }
+    await hold([])
+    assert.equal(await page.getAttribute('body','data-screen'),'result')
+    assert.ok(s.water<=16)
+    if(slow){
+      assert.ok(s.ants.every((p:any)=>p.layer<8))
+      assert.deepEqual(s.scores,s.best)
+    }else{
+      assert.equal(Math.max(s.scores[0],s.scores[1]),16)
+      assert.ok(Math.min(s.scores[0],s.scores[1])>=8)
+    }
+    console.log('Drain pair',s.tick,s.water,s.scores)
+    await snap(slow?'drain-flood':'drain-rim')
+  }
   await page.evaluate(()=>(window as any).start('crumb',[1,2]))
   await page.evaluate(()=>{
     const s=(window as any).advance(1)
