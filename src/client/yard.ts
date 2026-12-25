@@ -7,12 +7,14 @@ import { mix, sight, top } from './grip.ts'
 import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
 import { crowd, laid, stands } from './crowd.ts'
 import { sharpen } from './sharp.ts'
+import { clearPress, pressGrass, type Foot } from './press.ts'
+import { gatherLoose, pushLoose, tidyLoose } from './loose.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
 import { rims } from './rim.ts'
 import * as T from 'three'
-import { landscape } from './terrain.ts'
+import { bridges, landscape } from './terrain.ts'
 import { furnish, partGrass, warmUp } from './scenery.ts'
 import { look, sunFollows } from './light.ts'
 import { camera, renderer, software } from './arena.ts'
@@ -41,6 +43,10 @@ function build(){
   furnish(scene)
 }
 build()
+gatherLoose(scene,(x,z)=>bridges.some(([p,q])=>{
+  const dx=q.x-p.x,dz=q.y-p.y,u=Math.min(1,Math.max(0,((x-p.x)*dx+(z-p.y)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(x-p.x-dx*u,z-p.y-dz*u)<.9
+}))
 scene.add(horizon())
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
 const haze=scene.fog instanceof T.FogExp2?scene.fog:null
@@ -76,6 +82,13 @@ function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,
   if(mine)mobile.add(ring,color(id),0,.03,0,.5,.5,1.4,Math.PI/2)
   mobile.transform=null
   shade.add(x,z,heading,(hero?.27:.15)*big/(1+Math.max(0,jump)),floor)
+}
+// Everyone walking near you, for the grass and loose things they push.
+const feet:Foot[]=[],were:Record<string,Foot>={}
+let trod=0
+function tread(id:string,x:number,y:number,z:number,heading:number,size:number,dt:number){
+  const was=were[id],there=was&&dt>0&&Math.hypot(x-was.x,z-was.z)<.6
+  feet.push(were[id]={id,x,y,z,vx:there?(x-was.x)/dt:0,vz:there?(z-was.z)/dt:0,heading,size,up:y-floor(x,z)})
 }
 const focus=new T.Vector3(),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
@@ -161,19 +174,23 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   rendered=moving?'':key
 
   updatePosts(s,follow)
-  mobile.clear();shade.clear()
+  mobile.clear();shade.clear();feet.length=0
+  const dt=Math.min(.1,time-trod),afoot=!!follow&&!dive&&!menu
+  trod=time
   for(const p of s.players){
     const a=p.ant
     const {x:px,z:pz,way,size}=stands[p.id],big=size*scale
     if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>30)continue
     walker(p.id,px,big>1.05?0:Math.max(a.y/scale,floor(px,pz)),pz,way,a.walk,time,true,'',p.id===follow&&!view3.behind,big)
     if(big>1.05)continue
+    if(afoot)tread(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,way,.2,dt)
     const army=s.posts[a.from]?.troops
     followers(a).forEach(({x,z,facing},j)=>{
       const offset=Math.sin(j*4+.8)*.092
       const tx=x/scale+offset*Math.cos(facing),tz=z/scale-offset*Math.sin(facing)
       const kind=army?.at(-1-j)
       walker(p.id,tx,floor(tx,tz),tz,facing,a.walk+j,time,false,kind===undefined?'':kinds[kind].gear)
+      if(afoot)tread(p.id+j,tx,floor(tx,tz),tz,facing,.17,dt)
     })
   }
   for(const c of s.crumbs)if(!c.wait){
@@ -181,6 +198,10 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
     biscuit(mobile,x,y,z,time+x)
   }
   mobile.flush()
+  if(afoot){
+    pressGrass(feet,ant3.x,ant3.z,dt)
+    pushLoose(feet,dt,camera.position,camera.getWorldDirection(v))
+  }else if(u===1){clearPress();tidyLoose()}
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
