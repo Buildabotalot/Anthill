@@ -287,13 +287,29 @@ export function moveRow(now:number){
 }
 let over:Recruit|undefined
 export function hover(x:number,y:number){over=plan&&!sent&&drawn&&!hand.ant?inRow(x,y):undefined}
-export function drawRow(now:number){
+// The same screen-space stage carries the troops pulled off a spot.
+// Keep their feet above the pointer so the drop target and forecast stay readable.
+interface GroupInHand {x:number;y:number;owner:string;troops:number[]}
+function carryGroup({x,y,owner,troops}:GroupInHand,now:number){
+  const k=size*.29,columns=Math.min(4,troops.length)
+  for(const [i,kind] of troops.entries()){
+    const col=i%columns,row=Math.floor(i/columns)
+    const width=Math.min(columns,troops.length-row*columns)
+    const dx=(col-(width-1)/2)*k*1.9,dy=(row*1.75+2.8)*k
+    const up=size*.38+Math.sin(now*4+i)*2
+    const z=depth(y-dy,up)
+    ant(batch,speciesOf(owner),px*(x+dx-innerWidth/2),px*up,z,.9,px*k,0,kinds[kind].gear,false,now*.6,0,0,()=>-1e6)
+    dot(x+dx,y-dy+up*Math.cos(slant),0,k*.9,k*1.3,[.03,.014,.003,.45],.9)
+  }
+}
+export function drawRow(now:number,carried?:GroupInHand|null){
   const w=px*innerWidth,h=px*innerHeight
   lens.left=-w/2;lens.right=w/2;lens.top=h/2;lens.bottom=-h/2;lens.near=.1;lens.far=far*2
   lens.position.set(0,Math.sin(slant)*far,Math.cos(slant)*far);lens.lookAt(0,0,0);lens.updateProjectionMatrix()
   upright.copy(lens.quaternion)
   batch.clear();used=0
   for(const f of figures.values())figure(f,now)
+  if(carried)carryGroup(carried,now)
   for(let i=ghosts.length;i--;){
     const f=ghosts[i]
     f.k*=Math.exp(-9*step)
@@ -313,8 +329,8 @@ export function drawRow(now:number){
   renderer.render(scene,lens)
   renderer.autoClear=true
 }
-export function pointAt(aim:string,on:string[]){
+export function pointAt(aim:string,on:string[],pulling=false){
   lights.aim=hand.ant?hand.aim:aim
   lights.on=on
-  lights.carrying=!!hand.ant
+  lights.carrying=!!hand.ant||pulling
 }

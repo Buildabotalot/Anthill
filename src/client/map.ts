@@ -245,8 +245,10 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
   const done=endStep(s)
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
+  if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick another target, or move ants to guard your spots.',
     keys:[['← →','Pick a target'],['Enter','Done attacking'],done]}
+  if(t.carried)return {say:'Release to '+(attack?'attack with ':'move ')+ants(t.amount),why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
   return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
@@ -496,9 +498,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(front){
     if(s.phase==='harvest')pour(picked)
     row.moveRow(now)
-    row.pointAt(comparing?purchase?.to??'':plan?.landed??plan?.aim??(view.to||picked),choices)
+    row.pointAt(comparing?purchase?.to??'':plan?.landed??plan?.aim??(view.to||picked),choices,!!plan?.carried)
   }else row.hideRow()
-  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,hill,false,front&&row.busy())&&front)row.drawRow(now)
+  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,hill,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
@@ -533,12 +535,13 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     return
   }
   const aim=row.hand.ant?row.hand.aim:picked
+  const origins=plan&&!plan.carried?sources(s,s.active):[]
   const labels=(hill?around[hill]:ids).map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
-    const visible=held('Tab')||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active
+    const visible=held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
-      class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.13,z)};--c:${color(p.owner||'4')}"
+      class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.13,z)};--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${visible?(level==='crown'?'<em>♛</em>':'')+(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more:''}</button>`
   }).join('')
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:

@@ -8,36 +8,37 @@ import { reduced } from './motion.ts'
 import { project } from './yard.ts'
 
 let list=new Map<string,March>(),key='',aim='',amount=0,choice='',turn=0,hint=''
-let drag:{from:string;x:number;y:number;moving:boolean;over:string}|undefined
-let swallowed=false
+let drag:{from:string;x:number;y:number;startX:number;startY:number;moving:boolean;step:string}|undefined
 let receipt:{text:string;until:number;from:string;to:string;phase:World['phase']}|undefined
 let sent:{to:string;from:string;count:number}|undefined
 export function cancelDrag(){const had=!!drag;drag=undefined;return had}
-export function consumed(){const had=swallowed;swallowed=false;return had}
+export const pulling=()=>!!drag?.moving
+const step=(s:World)=>[s.turn,s.phase,s.revision].join('/')
 export function resetTargets(){
   list.clear();key=aim=choice=hint='';turn=0;sent=receipt=drag=undefined
 }
 const post=(x:number,y:number)=>document.elementFromPoint(x,y)?.closest<HTMLElement>('.post')?.dataset.cmd?.slice(5)??''
 export function lift(s:World,x:number,y:number){
-  swallowed=false
   const from=post(x,y)
   if(!from||!marches(s,from).size)return false
-  drag={from,x,y,moving:false,over:''}
+  drag={from,x,y,startX:x,startY:y,moving:false,step:step(s)}
   return true
 }
 export function pull(x:number,y:number){
   if(!drag)return
-  if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moving=true
-  drag.over=post(x,y)
+  if(Math.hypot(x-drag.startX,y-drag.startY)>6)drag.moving=true
+  drag.x=x;drag.y=y
 }
 export function drop(s:World,x:number,y:number,send:(id:string,a:Action)=>void){
   pull(x,y)
   const hand=drag
   drag=undefined
-  if(!hand?.moving)return
-  swallowed=true
-  const move=marches(s,hand.from).get(hand.over)
-  if(move)submit(s,move,move.max,send)
+  if(!hand?.moving)return false
+  if(hand.step===step(s)){
+    const move=marches(s,hand.from).get(post(x,y))
+    if(move)submit(s,move,move.max,send)
+  }
+  return true
 }
 function submit(s:World,m:March,count:number,send:(id:string,a:Action)=>void){
   if(s.phase!=='march'&&s.phase!=='regroup')return
@@ -86,8 +87,9 @@ export function attackResult(s:World,now:number){
   return receipt?.text
 }
 export function targetBoard(s:World,picked:string){
+  if(drag&&drag.step!==step(s))cancelDrag()
   const hand=drag?.moving?drag:undefined
-  const next=[s.turn,s.phase,s.revision,hand?.from].join('/')
+  const next=step(s)+'/'+(hand?.from??'')
   if(next!==key){
     key=next
     list=new Map([...marches(s,hand?.from)].sort(([a],[b])=>spots[a].x-spots[b].x||spots[a].z-spots[b].z))
@@ -96,9 +98,12 @@ export function targetBoard(s:World,picked:string){
   }
   // Wild spots are duels too. Offer to move on after one fight, even after a loss.
   const advance=s.phase==='march'&&s.turn===1&&!!s.last
-  aim=hand?hand.over:list.has(picked)?picked:advance?'':hint
+  aim=hand?post(hand.x,hand.y):list.has(picked)?picked:advance?'':hint
   const m=list.get(aim)
-  if(choice!==aim){choice=aim;amount=m?(s.phase==='regroup'&&!hand?1:m.max):0}
+  if(hand){
+    aim=m?.to??''
+    amount=m?.max??s.posts[hand.from].troops.length-1
+  }else if(choice!==aim){choice=aim;amount=m?(s.phase==='regroup'?1:m.max):0}
   const active=receipt??m
   let arrow='',preview=''
   if(active){
@@ -109,5 +114,7 @@ export function targetBoard(s:World,picked:string){
       preview='<div class="forecast" style="'+project(x,y+.13,z)+'"><b>'+title+'</b>'+detail+'</div>'
     }
   }
-  return {advance,hint,choices:[...list.keys()],amount,aim,arrow,preview,from:active?.from,landed:receipt?.to,report:receipt?.text}
+  if(hand&&!m)arrow=orderArrow(hand.from,hand,camera)
+  const carried=hand?{x:hand.x,y:hand.y,owner:s.active,troops:s.posts[hand.from].troops.slice(-amount)}:null
+  return {advance,hint,choices:[...list.keys()],amount,aim,arrow,preview,carried,from:hand?.from??active?.from,landed:receipt?.to,report:receipt?.text}
 }

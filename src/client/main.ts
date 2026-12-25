@@ -172,7 +172,7 @@ addEventListener('keydown',e=>{
 // Drag ants with a mouse, a finger or a pen. The row works out what's under the pointer.
 const dragging=()=>!!world&&!view.walk&&!paused&&lesson<0
 const targeting=()=>!!world&&world!==preview&&dragging()&&!view.confirm&&!world.intro&&!!seats[+world.active]&&(world.phase==='march'||world.phase==='regroup')
-const carrying=()=>!!row.hand.ant
+const carrying=()=>!!row.hand.ant||target.pulling()
 let skipClick=false
 function pointer(e:PointerEvent){
   row.hover(e.clientX,e.clientY)
@@ -198,7 +198,7 @@ addEventListener('pointermove',e=>{
 })
 addEventListener('pointerup',e=>{
   if(!e.isPrimary||e.button)return
-  if(targeting()){target.drop(world!,e.clientX,e.clientY,send);skipClick=target.consumed()}
+  if(targeting())skipClick=target.drop(world!,e.clientX,e.clientY,send)
   else target.cancelDrag()
   if(row.release(e.clientX,e.clientY))skipClick=true
   pointer(e)

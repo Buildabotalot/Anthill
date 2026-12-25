@@ -40,19 +40,21 @@ export function guideTrail(a:Champion,legal:string[],time:number,best=''){
 }
 
 // Keep both labels legible by stopping the arrow short of each post.
-export function orderArrow(from:string,to:string,camera:T.Camera,moving=false){
-  if(!spots[from]||!spots[to]||from===to)return ''
+export function orderArrow(from:string,to:string|{x:number;y:number},camera:T.Camera,moving=false){
+  if(!spots[from]||typeof to==='string'&&(!spots[to]||from===to))return ''
   function center(id:string){
     const p=spots[id]
     const v=new T.Vector3(p.x,p.y+.13,p.z).project(camera)
     return new T.Vector2((1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2)
   }
-  const start=center(from),end=center(to),dir=end.clone().sub(start)
+  const start=center(from),end=typeof to==='string'?center(to):new T.Vector2(to.x,to.y)
+  const dir=end.clone().sub(start)
   const pad=innerWidth*.018
-  if(dir.length()<pad*2.5)return ''
+  const tip=typeof to==='string'?pad:8
+  if(dir.length()<=pad+tip+4)return ''
   dir.normalize()
   start.addScaledVector(dir,pad)
-  end.addScaledVector(dir,-pad)
+  end.addScaledVector(dir,-tip)
   const arc=start.clone().lerp(end,.5)
   arc.y-=Math.min(56,start.distanceTo(end)*.17)
   const curve='M'+start.x+' '+start.y+' Q'+arc.x+' '+arc.y+' '+end.x+' '+end.y

@@ -5,12 +5,14 @@ import { build } from 'vite'
 
 const outDir='test-results/drag'
 // Observe the authoritative board independently of optimistic HUD counts.
-declare global {interface Window {board:()=>{posts:Record<string,number>}}}
+declare global {interface Window {board:()=>{turn:number;from?:string;to?:string;sent?:number;posts:Record<string,number>}}}
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
   name:'read-board',enforce:'pre',
   transform(source,id){
     if(id.endsWith('/client/main.ts'))return source+`
-      window.board=()=>({posts:Object.fromEntries(Object.entries(world.posts).map(([id,p])=>[id,p.troops.length]))})`
+      window.board=()=>({turn:world.turn,from:world.battle?.armies[0].from,to:world.battle?.to,
+        sent:world.battle?.armies[0].troops.length,
+        posts:Object.fromEntries(Object.entries(world.posts).map(([id,p])=>[id,p.troops.length]))})`
   }
 }]})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
@@ -57,6 +59,9 @@ try{
   async function attackStep(){
     await page.keyboard.press('Enter')
     await page.waitForSelector('body[data-screen=walk] main[data-step*="/march/"]')
+    await page.keyboard.press('v')
+    await page.waitForSelector('body[data-screen=yard] .forecast')
+    await wait(1100)
   }
   async function carry(id:string,steps=8){await page.mouse.move(...await spot(id),{steps})}
   async function drop(id:string,steps=8){await grab();await carry(id,steps);await page.mouse.up();await wait(700)}
@@ -104,7 +109,7 @@ try{
     const now=await read()
     assert.equal(now.posts.s6,12);assert.equal(now.left,1)
   })
-  await test('Reassign, undo by key and drag, click and commit',async s=>{
+  await test('Reassign, undo by key and drag, click, commit and drag an attack',async s=>{
     for(const id of ['s1','s2','s3','s4','s5'])await drop(id,1)
     assert.equal((await read()).left,0)
     await page.mouse.move(...await spot('s3'));await page.mouse.down();await carry('s6',2);await page.mouse.up();await wait(700)
@@ -121,8 +126,25 @@ try{
     assert.equal((await page.evaluate(()=>window.board())).posts.s6,s.posts.s6)
     await attackStep()
     assert.equal((await page.evaluate(()=>window.board())).posts.s6,s.posts.s6+1)
+    await take('s6');await page.mouse.move(450,590)
+    await page.waitForSelector('body[data-hand=full] .route .path')
+    const path=()=>page.locator('.route .path').getAttribute('d')
+    const before=await path()
+    await page.mouse.move(360,575)
+    await page.waitForFunction(d=>document.querySelector('.route .path')?.getAttribute('d')!==d,before)
+    assert.equal(await page.locator('.forecast').count(),0)
+    await page.mouse.up()
+    assert.equal((await page.evaluate(()=>window.board())).from,undefined)
+    await take('s6');await carry('b2',1)
+    await page.getByText('Release to attack with 8 ants',{exact:true}).waitFor()
+    await page.waitForSelector('.forecast')
+    await wait(280)
+    await page.screenshot({path:'test-results/drag-attack.png'})
+    await page.mouse.up()
+    const attack=await page.evaluate(()=>window.board())
+    assert.deepEqual([attack.from,attack.to,attack.sent,attack.posts.s6],['s6','b2',8,1])
   })
-  await test('Resize, Escape, V and hold Enter',async s=>{
+  await test('Resize, Escape, V, hold Enter and drag a capacity-limited move',async s=>{
     await grab();await page.mouse.move(700,500,{steps:4})
     await page.setViewportSize({width:1280,height:720});await wait(300)
     await carry('s3',2);await page.mouse.up();await wait(700)
@@ -145,6 +167,17 @@ try{
     await page.keyboard.down('Enter')
     try{await page.getByText('All placed',{exact:true}).waitFor()}finally{await page.keyboard.up('Enter')}
     await attackStep()
+    await page.keyboard.press('n')
+    await page.waitForSelector('main[data-step*="/regroup/"]')
+    const before=await page.evaluate(()=>window.board())
+    await take('s6');await carry('s1',1)
+    const n=Math.min(before.posts.s6-1,12-before.posts.s1)
+    await page.getByText('Move '+n+' here',{exact:true}).waitFor()
+    await wait(280)
+    await page.screenshot({path:'test-results/drag-move.png'})
+    await page.mouse.up()
+    const after=await page.evaluate(()=>window.board())
+    assert.deepEqual([after.turn,after.posts.s6,after.posts.s1],[2,before.posts.s6-n,before.posts.s1+n])
   })
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
