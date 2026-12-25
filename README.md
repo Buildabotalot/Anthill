@@ -48,6 +48,9 @@ or right through zero. Shared picks score nothing. When two picks face
 off, 3 beats 2, 2 beats 1 and 1 steals 3. The winner takes the larger
 prize. You get five rounds of four seconds.
 
+In **Berry Fight**, your ant aims at a rival while you move. Hold to
+throw farther. Release when the ring covers the rival.
+
 In **Drain Climb**, jump from ledge to ledge to reach the rim first.
 If nobody can reach another dry ledge, whoever climbed highest wins.
 

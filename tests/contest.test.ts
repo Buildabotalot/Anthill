@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
-import { stepDuel } from '../src/sim/mini.ts'
+import { berry, flight } from '../src/sim/minigames/berry.ts'
+import { stepDuel, stick } from '../src/sim/mini.ts'
 import { DT } from '../src/sim/random.ts'
 const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
 
@@ -24,16 +25,31 @@ test('jumping over the hose saves a life, then both start planted again',()=>{
   assert.ok(s.ants.every(p=>!p.respawn&&!p.cooldown&&!p.height))
 })
 
+test('moving while throwing still hits a rival in the two keyboard pattern',()=>{
+  const s=berry.init(pair,10)
+  const keys=(d:string,a:boolean)=>stick(+d.includes('d')-+d.includes('a'),+d.includes('s')-+d.includes('w'),a)
+  for(let i=0;i<90&&!berry.over(s);i++){
+    const a=i%4===2,b=i%5===1
+    const red=['w','w','wd','d','a','s','a','w'][i%8],blue=['a','d','w','s'][Math.floor(i%8/2)]
+    for(let t=0;t<15+(a||b?25:0);t++){
+      stepDuel(berry,s,{0:keys(red,a&&t<25),1:keys(blue,b&&t<25)})
+      if(s.tick<180)assert.ok(s.ants.every(p=>p.lives===5))
+    }
+  }
+  assert.ok(berry.over(s)&&s.tick<=22*60)
+  assert.ok(s.ants[0].lives+s.ants[1].lives<=7)
+})
+
 test('a berry follows its advertised arc, cracks cover, and a fresh round restores it',()=>{
-  const g=games.berry,s=g.init(pair,23) as import('../src/sim/minigames/berry.ts').Berry
+  const g=berry,s=g.init(pair,23)
   const p=s.ants[0]
   for(let i=0;i<3;i++){
-    s.shots.push({x:3,y:3,from:{x:0,y:5},id:p.id,age:26})
+    s.shots.push({...s.cubes[3],from:{x:0,y:5},id:p.id,age:flight-1})
     g.step(s,{},DT)
     assert.equal(s.cubes[3].hp,2-i)
   }
   const q=s.ants[1];q.safe=0
-  s.shots.push({x:q.x,y:q.y,from:{x:0,y:5},id:p.id,age:26})
+  s.shots.push({x:q.x,y:q.y,from:{x:0,y:5},id:p.id,age:flight-1})
   g.step(s,{},DT)
   assert.equal(q.lives,4)
   while(s.round!.rest)g.step(s,{},DT)

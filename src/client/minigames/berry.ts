@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Arena } from '../../sim/mini.ts'
-import { aim,arc,type Berry } from '../../sim/minigames/berry.ts'
+import { aim,arc,splash,type Berry } from '../../sim/minigames/berry.ts'
 import { color } from '../art.ts'
 import { lump,solo,stony } from '../kit.ts'
 import { cleared } from '../terrain.ts'
@@ -17,9 +17,9 @@ function create(scene:T.Scene){
   const red=stony('berry',12,1,.54,1.26,.018,{color:'#d61037',roughness:.28})
   const markers=Array.from({length:4},()=>{
     const ball=solo(scene,fruit,red)
-    ball.scale.setScalar(.37)
-    const target=solo(scene,new T.RingGeometry(1.5,1.65,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial())
-    const shadow=solo(scene,new T.CircleGeometry(.28,18).rotateX(-Math.PI/2),
+    ball.scale.setScalar(.51)
+    const target=solo(scene,new T.RingGeometry(splash-.13,splash,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial())
+    const shadow=solo(scene,new T.CircleGeometry(.4,18).rotateX(-Math.PI/2),
       new T.MeshBasicMaterial({transparent:true,opacity:.32,color:'#461621'}))
     return {ball,target,shadow}
   })
