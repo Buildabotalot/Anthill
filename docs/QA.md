@@ -43,28 +43,28 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 
 ### Round 21 · Two live browsers
 
-I hosted on 8795, joined as Bee in a second Chrome and played both seats in real time. Each prepared attack sent three from Picnic against three at Compost. I used the same three-step test as round 12 on the positions handed to the renderer. Each pair below is the percent of uneven samples before and after b33714a. Lower is better. Blue is the guest’s ant on **both** screens. The old pair is from round 20, printed in the round 12 table.
+I hosted on 8795, joined as Bee in a second Chrome and played both seats in real time. Each prepared attack sent three from Picnic against three at Compost. I used the same three-step test as round 12 on the positions handed to the renderer. Each pair below is the percent of uneven samples before and after b33714a. Lower is better. The wins come from round 23. Blue is the guest’s ant on **both** screens. The old pair is from round 20, printed in the round 12 table.
 
-| Game and target | Host % | Guest % | Verdict | What stood out |
-|---|---|---|---|---|
-| Bottle Cap Sumo · blue | 89 → 5 | 58 → 53 | needs work | After a shove off the rim the other ant slid back and forth during the restart. |
-| Cookie Crumble · blue | 91 → 4 | 53 → 50 | needs work | I could follow my marker as the floor broke. My rival zigzagged across the new biscuit. |
-| Three Tunnels · blue | 85 → 16 | 67 → 66 | good | Four seconds gave me time to compare prizes. Both screens explained the 4–4 tie. |
-| Cap Toss · cap | 100 → 14 | 100 → 14 | good | I could see my best mark and tell 41.82 from 40.99. |
-| Hose Whip · arm | 100 → 2 | 100 → 2 | good | I could watch the hose pass under my feet and time the next jump. |
-| Berry Fight · berry | 82 → 24 | 90 → 18 | needs work | I knew when protection ended. After 30 seconds of throws we both still had five lives. |
-| Crumb Rush · blue | 96 → 3 | 50 → 50 | good | I could find my ant in the pile and see which three crumbs never made it home. |
-| Drain Climb · water | 100 → 0 | 100 → 0 | drop it | Water hid the last ledge with ten seconds still to play. |
-| Acorn Hoops · hoop | 100 → 1 | 100 → 1 | good | The moving hoop was easy to follow. “Wide right · Aim left” gave me my next shot. |
-| Quick Draw · leaf | 100 → 6 | 100 → 5 | good | An early tap cost a life. Waiting for the drop made the choice clear. |
-| Twig Roll · log | 100 → 1 | 100 → 4 | needs work | The arrows helped. Blue jumped 1.51 units in the frame it lost a life. |
-| Pea Soccer · pea | 100 → 13 | 100 → 13 | needs work | The ball reset cleanly. Red stopped halfway back to kickoff on the guest screen. |
-| Crumb Curling · stone | 100 → 5 | 100 → 5 | good | I saw why Bee won by one. The closest stone and the charge instructions helped. |
-| Long Jump · blue | 85 → 8 | 52 → 58 | good | The line and best mark made the goal clear. Both screens explained 120–120. |
-| Leaf Sprint · blue | 75 → 16 | 53 → 64 | good | I had time to react to Step! and saw the gap open with each tap. |
-| Snail Derby · blue | 68 → 8 | 47 → 46 | needs work | Both corners still said “Poke!” after the race was over. |
-| Bubble Pop · bubble | 100 → 0 | 100 → 0 | good | The shadow gave me a place to aim even when the ants crossed. |
-| Tug of Worm · blue | 68 → 14 | 59 → 64 | good | The pull cue and tight rope made it easy to judge a hit. |
+| Game and target | Host % | Guest % | My wins vs bot | Verdict | What stood out |
+|---|---|---|---|---|---|
+| Bottle Cap Sumo · blue | 89 → 5 | 58 → 53 | 1/3 | needs work | After a shove off the rim the other ant slid back and forth during the restart. |
+| Cookie Crumble · blue | 91 → 4 | 53 → 50 | 0/3 | needs work | I could follow my marker as the floor broke. My rival zigzagged across the new biscuit. |
+| Three Tunnels · blue | 85 → 16 | 67 → 66 | 3/3 | good | Four seconds gave me time to compare prizes. Both screens explained the 4–4 tie. |
+| Cap Toss · cap | 100 → 14 | 100 → 14 | 1/3 | good | I could see my best mark and tell 41.82 from 40.99. |
+| Hose Whip · arm | 100 → 2 | 100 → 2 | 1/3 | good | I could watch the hose pass under my feet and time the next jump. |
+| Berry Fight · berry | 82 → 24 | 90 → 18 | 3/3 | needs work | I knew when protection ended. After 30 seconds of throws we both still had five lives. |
+| Crumb Rush · blue | 96 → 3 | 50 → 50 | 0/3 | good | I could find my ant in the pile and see which three crumbs never made it home. |
+| Drain Climb · water | 100 → 0 | 100 → 0 | 3/3 | drop it | Water hid the last ledge with ten seconds still to play. |
+| Acorn Hoops · hoop | 100 → 1 | 100 → 1 | 0/3 | good | The moving hoop was easy to follow. “Wide right · Aim left” gave me my next shot. |
+| Quick Draw · leaf | 100 → 6 | 100 → 5 | 2/3 | good | An early tap cost a life. Waiting for the drop made the choice clear. |
+| Twig Roll · log | 100 → 1 | 100 → 4 | 0/3 | needs work | The arrows helped. Blue jumped 1.51 units in the frame it lost a life. |
+| Pea Soccer · pea | 100 → 13 | 100 → 13 | 0/3 | needs work | The ball reset cleanly. Red stopped halfway back to kickoff on the guest screen. |
+| Crumb Curling · stone | 100 → 5 | 100 → 5 | 1/3 | good | I saw why Bee won by one. The closest stone and the charge instructions helped. |
+| Long Jump · blue | 85 → 8 | 52 → 58 | 3/3 | good | The line and best mark made the goal clear. Both screens explained 120–120. |
+| Leaf Sprint · blue | 75 → 16 | 53 → 64 | 3/3 | good | I had time to react to Step! and saw the gap open with each tap. |
+| Snail Derby · blue | 68 → 8 | 47 → 46 | 2/3 | needs work | Both corners still said “Poke!” after the race was over. |
+| Bubble Pop · bubble | 100 → 0 | 100 → 0 | 0/3 | good | The shadow gave me a place to aim even when the ants crossed. |
+| Tug of Worm · blue | 68 → 14 | 59 → 64 | 3/3 | good | The pull cue and tight rope made it easy to judge a hit. |
 
 **Most fun** were Hose Whip for the close calls, Cookie Crumble for the split-second choice of where to land and Crumb Rush for the risk of running home with a full load.
 
@@ -85,6 +85,15 @@ Played a full Sumo and Cookie fight on one screen and again as a solo host. From
 | Cookie | 1.56 units | 1.94 units | Lunge on the next frame in both |
 
 The tips explained both gestures. Letting go after the drag didn’t fire a move. I lost all four attacks and the map reported three ants lost each time.
+
+### Round 23 · A quarter second to react
+
+I won **26 of 54**, drew 2 and lost 26. I beat the bot at least once in **12 of 18** games. The table in round 21 gives the wins for each.
+
+- Played three live Practice games apiece, Fire ant versus Steel blue, five lives each, seeds 17, 41 and 83. A Playwright script read positions and cues from the displayed game and used real keys. It chose inputs from observations 250–269 ms old. Holds and releases used planned timings. Exact positions help aiming, so these runs tell us what was possible with the delay. They can’t predict a new player’s odds.
+- Quick Draw strikes came 250–267 ms after the cue. All 39 Step! and 45 Pull! reactions fell between 250 and 269 ms. I scored 43 on all three sprints and 49 on all three pulls. Snail Derby used only my own Poke! prompt.
+- No wins on Cookie or Twig, including two 0–5 losses on each. I lost Crumb Rush by 4–6 and Bubble Pop by 2–8. The two draws were Hoops 10–10 and Soccer 7–7. Three tries leave plenty of room for better steering.
+- Taking the biggest prize won all three tunnel games. Aiming at the rival’s last position beat the Berry bot three times. Following the next ledge got me to the rim in 8.6–11.8 seconds, well before the water problem in the longer room fight.
 
 ## Second pass on 0280615
 
