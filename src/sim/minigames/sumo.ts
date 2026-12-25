@@ -46,8 +46,16 @@ export const sumo: MiniGame<Arena> = {
     // A tie will cost the attacker the match. Press for a hit before time runs out.
     const losingTie=target.defender&&target.lives===p.lives&&s.tick>=25*HZ
     const risky=target.lives>p.lives||losingTie
-    // Intangible respawns would dash straight through a rival and off the rim.
-    if(p.safe && Math.hypot(target.vx,target.vy)<.12 && Math.hypot(target.x,target.y)<s.radius*.36)return stick(-p.y,p.x)
+    // Line up a square hit on a slow rival holding the middle. A glancing dash
+    // here carries the attacker straight past the target and over the far lip.
+    if(Math.hypot(target.x,target.y)<s.radius*.36 && Math.hypot(target.vx,target.vy)<2){
+      if(p.safe)return stick(-p.y,p.x)
+      return stick(dx,dy,!p.cooldown&&d2<6.25)
+    }
+    if(target.falling||p.safe>12)return stick(-p.x,-p.y)
+    // After connecting, let momentum carry the opponent out instead of
+    // following them downhill with the dash on cooldown.
+    if(p.cooldown&&target.stun)return stick(-p.x,-p.y)
     const drift = (noise(s,p,26)-0.5)*(risky?.8:1.2)
     return stick(dx+dy*drift, dy-dx*drift, !p.cooldown && d2 < 16 && noise(s,p,14,91) < (risky?.68:.48))
   }

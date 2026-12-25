@@ -242,8 +242,12 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       // Only damp the collision impulse, leaving steering and dash speed alone.
       const braced=hit&&course.button==='dash'&&p.defender&&!p.dash&&!p.stun&&!p.edge&&
         !p.falling&&p.height<=floor(p)+.045&&Math.hypot(p.vx,p.vy)<=course.speed*.5
-      p.vx=braced?v.x-dx*.04:v.x
-      p.vy=braced?v.z-dz*.04:v.z
+      // The smooth center offers less purchase against a shove than the rim.
+      const slip=hit&&s.rock&&!p.stun&&!p.dash&&Math.hypot(p.vx,p.vy)<course.speed*.5
+        ? 1.35*Math.max(0,1-Math.hypot(oldX,oldY)/(s.radius*.55)):0
+      const extra=braced?slip*.96-.04:slip
+      p.vx=v.x+dx*extra
+      p.vy=v.z+dz*extra
       if(hit){
         p.stun=Math.min(25,Math.round(impulse*.93));p.dash=0
         if(p.stun>12){

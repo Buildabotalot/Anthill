@@ -214,18 +214,19 @@ test('Cookie defenders dig in without altering the caste or the next Sumo match'
 })
 
 test('a planted Sumo defender absorbs part of the hit, with no bonus while running or stunned',()=>{
-  function knockback(defender:boolean,speed=0,stun=0){
+  function knockback(defender:boolean,speed=0,stun=0,x=0){
     const game=games.sumo
     const s=game.init([{...entrants[0]},{...entrants[1],defender}],12)
     const [attacker,target]=s.ants
-    Object.assign(attacker,{x:-1.31,y:0,vx:14,dash:6})
-    Object.assign(target,{x:0,y:0,vx:speed,stun})
+    Object.assign(attacker,{x:x-1.31,y:0,vx:14,dash:6})
+    Object.assign(target,{x,y:0,vx:speed,stun})
     try{
       game.step(s,{},DT)
       assert.ok(s.effects.some(e=>e.kind==='hit'))
       return target.vx
     }finally{release(s)}
   }
+  assert.ok(knockback(false)>knockback(false,0,0,4))
   assert.ok(Math.abs(knockback(true)/knockback(false)-.96)<1e-5)
   assert.equal(knockback(true,5),knockback(false,5))
   assert.equal(knockback(true,0,5),knockback(false,0,5))
@@ -245,6 +246,7 @@ test('Sumo bots press for a late hit when the defender would win on time',()=>{
   const [p,rival]=s.ants
   Object.assign(p,{x:0,y:0})
   Object.assign(rival,{x:2,y:0})
+  s.radius=2.6
   for(const tick of [1499,1500]){
     s.tick=tick
     rival.lives=5
