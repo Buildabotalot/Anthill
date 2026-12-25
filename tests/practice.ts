@@ -56,6 +56,17 @@ try{
   await page.waitForFunction(()=>typeof (window as any).start==='function')
   const snap=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   const step=(t:number)=>page.evaluate(t=>(window as any).advance(t),t)
+  await page.evaluate(()=>(window as any).start('crumb',[1,2]))
+  await page.evaluate(()=>{
+    const s=(window as any).advance(1)
+    s.ants[0].x=-3
+    s.ants[1].x=3
+    s.bags[0]=[1,1,1]
+    s.bags[1]=[3]
+  })
+  await step(2)
+  for(const seat of ['.tl','.tr'])assert.match(await page.locator(seat).innerText(),/Return home!/)
+  await snap('crumb-return')
   await page.evaluate(()=>(window as any).start('tunnels',[1,2]))
   await page.keyboard.down('a');await page.keyboard.down('ArrowUp')
   assert.match(await page.locator('.bc').innerText(),/4 s/)

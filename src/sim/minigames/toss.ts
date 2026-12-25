@@ -45,7 +45,7 @@ export function pose(s:Toss,i:number){
 
 export const toss:MiniGame<Toss>={
   id:'toss',name:'Cap Toss',category:'shoot',seconds:duration/HZ,
-  howTo:'Hold and release or flick toward the gold. Only your best throw counts.',
+  howTo:'Hold and release or flick toward the gold. Only your closest throw counts.',
   init(fighters,seed){
     const base=arena(fighters,seed,9,()=>0)
     const target={x:(random(base)-.5)*3,y:-3-random(base)}

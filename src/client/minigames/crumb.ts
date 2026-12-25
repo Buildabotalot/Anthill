@@ -29,6 +29,10 @@ function create(scene:T.Scene){
       const [x,y]=p.start
       batch.add(bed,'#4c2315',x,.01,y,1,1,1)
       batch.add(basket,color(p.id),x,.1,y,1,1,1)
+      if(returnHome(s,p.id)){
+        const pulse=1.18+.1*Math.sin(s.tick/6)
+        batch.add(basket,'#fff8c0',x,.12,y,pulse,1,pulse)
+      }
       s.bags[p.id].forEach((v,i)=>toast(v,p.x,1.1+i*.52,p.y))
     }
     for(const c of s.food){
@@ -39,10 +43,14 @@ function create(scene:T.Scene){
     batch.flush()
   }
 }
+function returnHome(s:Rush,id:string){
+  const n=s.bags[id].length
+  return n===3||n>0&&(s.tick>=1500||s.bags[id].includes(3))
+}
 function status(s:Arena,id:string){
   const n=(s as Rush).bags[id].length
   if(n&&s.tick>=1800)return n+' unbanked'
-  return n+' / 3 carried'+(n&&(n===3||s.tick>1500)?' · Return home!':'')
+  return n+' / 3 carried'+(returnHome(s as Rush,id)?' · Return home!':'')
 }
 export default {create,status,verb:'Bump',fixed:true,distance:27,at:0,elevation:.7,levels:[0],backdropZ:-6,
   title:(s:Arena)=>s.tick>=720&&s.tick<900?'Gold in '+Math.ceil(15-s.tick/60):undefined}
