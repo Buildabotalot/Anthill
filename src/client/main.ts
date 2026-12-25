@@ -5,7 +5,8 @@ import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, roomStep, localFocus, sendOrder } from './online.ts'
 import './style.css'
-import { games, type GameId } from '../sim/games.ts'
+import { categoryControls, selectedCategories, toggleCategory } from './categories.ts'
+import { enabledGames, games, type GameId } from '../sim/games.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
 import { apply, goal, newWorld, turnTicks, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
@@ -57,8 +58,9 @@ function menu(){
     <div class="tr big">${button('count',count+' colonies')}</div>
     ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
       <button class="big" data-cmd="ant-${i}" style="color:${color(String(i))}">${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
-    <div class="bl big"><div class="row"><span class="label">Practice</span>
+    <div class="bl big settings"><div class="row"><span class="label">Practice</span>
       ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
+      <div class="row">${categoryControls()}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
     <h2 class="br">${button('start','Start','primary')}</h2>`)
 }
@@ -152,6 +154,9 @@ ui.onclick=e=>{
     menu();return
   }
   if(cmd==='host'){hostRoom();return}
+  if(cmd.startsWith('category-')){toggleCategory(el,cmd);return}
+  // Queue the host's selection before the start message on the same socket.
+  if(cmd==='launch')sendOrder('0',{type:'categories',categories:selectedCategories()})
   if(roomCommand(cmd))return
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
@@ -159,6 +164,7 @@ ui.onclick=e=>{
   }else if(cmd==='start'){
     startLesson()
     world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined)
+    world.duels=enabledGames(selectedCategories())
     resetZoom()
     resetView()
   }

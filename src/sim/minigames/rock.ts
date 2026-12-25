@@ -18,6 +18,11 @@ export function rock(s:Arena){
     const load=(p.mass??1)*power(s,p)/s.radius
     x+=p.x*load;z+=p.y*load
   }
+  // An unloaded, balanced cap still wobbles on its stone after a replay.
+  // This breaks perfect symmetry when both players leave the sticks alone.
+  if(s.round&&s.round.began>0&&s.tick-s.round.began>42&&Math.hypot(x,z)<.1){
+    x+=.9
+  }
   const gain=maxGrade/Math.max(1.25,Math.hypot(x,z))
   r.vx+=((gain*x-r.x)*92-r.vx*11)*DT
   r.vz+=((gain*z-r.z)*92-r.vz*11)*DT

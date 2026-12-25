@@ -1,5 +1,6 @@
 // Shared camera, ant renderer and HUD for all duel arenas.
 import './faceoff.css'
+import { categoryControls } from './categories.ts'
 import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
@@ -17,6 +18,7 @@ import { buttons, devices, aimCamera } from './input.ts'
 const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import:'default',eager:true})
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
+  side?:boolean
   fixed?:boolean
   flick?:boolean
   backdropZ?:number
@@ -50,6 +52,8 @@ resize()
 addEventListener('resize',resize)
 export const ui = document.querySelector('main')!
 export function show(screen:string,html:string){
+  if(screen==='room'&&html.includes('data-cmd="launch"'))
+    html+='<div class="bc big row room-fights">'+categoryControls()+'</div>'
   present(ui,screen,html)
 }
 // Behind the far lip of the cap or a cookie tile, keep the falling ant
@@ -102,12 +106,14 @@ function create(spec:Visuals) {
     moving.clear();shade.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
-      if((!p.lives||p.respawn)&&!p.landed)continue
+      if((!p.lives||p.respawn)&&!p.landed&&!(p.offAt!==undefined&&p.stun))continue
       const fall=p.falling||!!p.landed
       const height=p.height
-      const k=size(s,p)
+      const k=size(s,p)*(spec.side?1.5:1)
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
-      if(!fall&&!p.edge){
+      if(spec.side){
+        moving.add(ring,color(p.id),p.x,p.height+.68,p.y-1,1.45,1,1.45,Math.PI/2)
+      }else if(!fall&&!p.edge){
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
@@ -181,6 +187,7 @@ function create(spec:Visuals) {
     const angle=!spec.fixed&&local.length===1?Math.atan2(...local[0].start):0
     const distance=spec.distance*Math.max(1,1.5/camera.aspect)
     camera.position.set(Math.sin(angle)*distance*.7,distance*.72,Math.cos(angle)*distance*.7)
+    if(spec.side)camera.position.set(0,spec.at+3,distance)
     look.set(0,spec.at,0)
     // The sun turns with the view, so it always comes over the grass and every duel is lit alike.
     if(backdrop.rotation.y!==angle){
@@ -214,7 +221,8 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
     ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
-  const title=view.spec.title?.(s)??(s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
+  const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
+  const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:

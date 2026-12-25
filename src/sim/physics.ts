@@ -22,7 +22,7 @@ function build(s:Arena,course:Course){
         .setRestitution(course.bounce).setMass(fraction*(p.mass??1)*power(s,p)),body))
     return {body,hulls,rotating:false}
   })
-  return {world,bodies,fracture:s.round?new Fracture(world):null}
+  return {world,bodies,fracture:s.tiles.length?new Fracture(world):null}
 }
 // The largest contact locates the spray even when a side swipe clips two segments.
 function contactPoint(world:R.World,hulls:R.Collider[],center:R.Vector){
@@ -247,6 +247,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
         ? 1.35*Math.max(0,1-Math.hypot(oldX,oldY)/(s.radius*.55)):0
       let extra=braced?slip*.96-.04:slip
       if(hit&&s.rock&&s.tick>3*HZ){
+        if(p.defender)extra-=(1+extra)*.066
         // Running out of footing: the outward component of a blow carries
         // farther on the sloping lip. Side swipes still follow their tangent.
         const r=Math.hypot(oldX,oldY)
@@ -258,7 +259,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       if(hit){
         let gap=0
         for(const a of s.ants)gap=Math.max(gap,a.initial-p.initial)
-        extra-=(1+extra)*Math.min(.4,gap*(s.rock ? .02 : .14))
+        extra-=(1+extra)*Math.min(.4,gap*(s.rock ? .012 : .14))
       }
       p.vx=v.x+dx*extra
       p.vy=v.z+dz*extra
@@ -304,7 +305,11 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
         if(s.round!.rest)p.respawn=1
         else loseLife(s,p)
         p.height=height
-      }else if(!fracture&&p.height< -outBelow)loseLife(s,p)
+      }else if(!fracture&&p.height< -outBelow){
+        p.landed=p.tilt??upright
+        loseLife(s,p)
+        p.height=-outBelow
+      }
     }
   }
 }

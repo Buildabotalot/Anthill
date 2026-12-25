@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { arena, initDuel, result, stepDuel, type Arena, type MiniGame } from '../src/sim/mini.ts'
-import { games, rotation } from '../src/sim/games.ts'
+import { games, rotation, enabledGames } from '../src/sim/games.ts'
 import { apply, newWorld, tick } from '../src/sim/world.ts'
 import { DT } from '../src/sim/random.ts'
 
@@ -11,7 +11,10 @@ const entrants=[5,3,2,1].map((lives,i)=>({
 
 test('the duel registry includes the first score game',()=>{
   assert.ok(games.tunnels)
-  assert.deepEqual(rotation,['sumo','cookie'])
+  assert.deepEqual(rotation,Object.keys(games))
+  assert.ok(enabledGames(['outsmart']).includes('tunnels'))
+  assert.ok(enabledGames(['shoot']).includes('toss'))
+  assert.deepEqual(enabledGames(['oops']),rotation)
 })
 
 test('starting points, banked crumbs and race delays use the equipped life count',()=>{
@@ -70,8 +73,10 @@ test('a score margin resolves a map duel and retains the correct number of troop
   s.posts.g2.troops=Array(6).fill(2)
   s.turn=5;s.phase='march'
   assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:5}))
-  for(let t=0;t<360+108+180;t++)tick(s)
-  const match=s.battle!.arena!
+  for(let t=0;t<648&&String(s.phase)!=='duel';t++)tick(s)
+  const b=s.battle!
+  b.game='tunnels'
+  const match=b.arena=games.tunnels.init(b.arena!.ants,10)
   match.scores={0:10,3:5}
   match.tick=2100
   tick(s)

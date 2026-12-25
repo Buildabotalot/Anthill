@@ -59,6 +59,7 @@ test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat
     assert.ok(apply(s,id,a));assert.ok(!apply(s,id,a))
   }
   assert.deepEqual(s.battle!.armies.map(a=>lives(s,a)),[5,3,2,2])
+  s.duels=['sumo','cookie']
   s.previous='cookie'
   run(s,360)
   assert.equal(s.phase,'dive')
@@ -246,4 +247,16 @@ test('the preview matches the resolved attack across wild, wall and overrun thre
       }
     }
   }
+})
+
+for(const game of ['tunnels','toss'] as const)test(game+' plays on the map even when the only choice just played',()=>{
+  const s=newWorld(2,2)
+  s.people=['0'];s.phase='march';s.turn=5;s.duels=[game];s.previous=game
+  set(s,'p4','0',8);set(s,'p6','1',5)
+  assert.ok(march(s,'p4','p6',5))
+  run(s,288)
+  assert.equal(s.battle?.game,game)
+  assert.ok(s.battle?.arena?.scores)
+  for(let n=0;n<1800&&!s.last;n++)tick(s)
+  assert.ok(s.last)
 })

@@ -62,6 +62,8 @@ try{
   await screen(b,'room')
   await a.getByText('Fern',{exact:true}).first().waitFor()
   await a.screenshot({path:'test-results/friends.png'})
+  assert.equal(await b.locator('[data-cmd^=category-]').count(),0)
+  for(const button of await a.locator('[data-cmd^=category-]:not([data-cmd=category-shoot])').all())await button.click()
   await click(a,'launch')
   await Promise.all([screen(a,'yard'),screen(b,'yard')])
   const home=(await a.locator('.post.valid[data-cmd$="2"]').first().getAttribute('data-cmd'))!
@@ -92,6 +94,9 @@ try{
   await a.keyboard.press('Enter')
   await Promise.all([screen(a,'duel'),screen(b,'duel')])
   if(!server){
+    const match=[...hub.rooms.values()][0].game!
+    assert.ok(match.duels.includes('toss')&&!match.duels.includes('sumo'))
+    assert.ok(match.duels.includes(match.battle!.game!))
     assert.match(await a.locator('.tl').innerText(),/Oak/)
     assert.match(await b.locator('.tl').innerText(),/Fern/)
   }

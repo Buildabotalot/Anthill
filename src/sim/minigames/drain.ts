@@ -1,0 +1,82 @@
+import { arena, idle, noise, result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { random } from '../random.ts'
+import { impact } from './contest.ts'
+import { run } from './field.ts'
+export interface Drain extends Arena { ledges:number[];water:number;drops:{x:number,h:number}[] }
+const width=3.45
+export const drain:MiniGame<Drain>={
+  id:'drain',name:'Drain Climb',category:'race',seconds:35,
+  howTo:'Jump up the ledges to the rim. Watch the drips and rising water.',
+  init(fs,seed){
+    const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
+    const ledges=[0]
+    for(let i=1;i<=20;i++)ledges.push((i%4===0?0:i%4<2?1:-1)*(2+random(s)*1.6))
+    s.ants.forEach((p,i)=>{
+      p.x=(i-(fs.length-1)/2)*1.8;p.y=i*.32
+      p.cooldown=(best-p.initial)*24
+    })
+    return {...s,ledges,drops:[],water:-1}
+  },
+  step(s,inputs){
+    startTick(s)
+    const t=Math.max(0,s.tick/60-2)
+    s.water=-1+.46*t+.026*t*t
+    if(s.tick%83===0)s.drops.push({x:random(s)*12-6,h:42})
+    for(const d of s.drops)d.h-=.23
+    s.drops=s.drops.filter(d=>d.h>0)
+    for(const p of s.ants){
+      if(p.cooldown)continue
+      if(p.drop){
+        // Slide back two ledges over the half-second washout.
+        p.height+=(2*p.layer-p.height)/p.drop
+        p.x+=(s.ledges[p.layer]-p.x)/p.drop
+        s.scores![p.id]=p.height
+        continue
+      }
+      const v=inputs[p.id]??idle
+      if(v.a&&!p.pressed)p.buffer=14
+      p.pressed=v.a
+      if(p.buffer&&p.vh===0&&!p.stun){p.vh=14.6;p.buffer=0}
+      if(p.buffer)p.buffer--
+      run(s,p,stick(v.x,0),10)
+      p.x=Math.max(-8,Math.min(8,p.x))
+      const h=p.height
+      if(p.vh||Math.abs(p.x-s.ledges[p.layer])>width){
+        p.vh-=.53;p.height+=p.vh/60
+        const k=Math.min(20,Math.floor(h/2))
+        if(p.height<=0||p.vh<0&&p.height<=2*k&&Math.abs(p.x-s.ledges[k])<=width+(p.defender?.41:0)){
+          p.layer=p.height<=0?0:k;p.height=p.layer*2;p.vh=0
+        }
+      }
+      if(!p.safe){
+        if(p.height<=s.water&&s.water>=0){
+          p.layer=Math.max(0,p.layer-2)
+          p.vx=p.vh=0;p.stun=30;p.safe=240;p.drop=31
+          impact(s,p,0,1)
+        }else for(const d of s.drops)if(Math.abs(p.x-d.x)<.66&&Math.abs(p.height+.6-d.h)<.38){
+          p.stun=p.defender?8:12;p.safe=35;p.vx=(p.x<d.x?-1:1)*(p.defender?6:8)
+          impact(s,p,p.vx,0);break
+        }
+      }
+      s.scores![p.id]=p.layer*2
+    }
+    for(const [i,p] of s.ants.entries())for(const q of s.ants.slice(i+1)){
+      if(p.safe||q.safe||p.cooldown||q.cooldown||Math.abs(p.height-q.height)>1||Math.abs(p.x-q.x)>1.32)continue
+      for(const a of [p,q]){
+        const x=(p.x<q.x?-1:1)*(a===p?1:-1)
+        a.vx=x*(a.defender?5.5:7)/(a.mass??1);a.stun=a.defender?4:5;a.safe=24
+        impact(s,a,x,0,.58)
+      }
+    }
+  },
+  over:s=>s.tick>=2100||s.ants.some(p=>p.layer===20),result,
+  bot(s,id){
+    const p=s.ants.find(a=>a.id===id)!
+    if(p.cooldown)return idle
+    const k=p.layer+1
+    const target=s.ledges[k]??0
+    const x=target-p.x
+    const elapsed=s.tick-24*(Math.max(...s.ants.map(a=>a.initial))-p.initial)
+    return stick(x/2.1,0,elapsed%56===Math.floor(noise(s,p,1e6)*18)&&noise(s,p,56,14)>.075)
+  }
+}

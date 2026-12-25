@@ -108,3 +108,17 @@ test('a first-time host opens on their own seat and gets time for the tour',()=>
   for(let i=0;i<600;i++)hub.step()
   assert.equal(s.remaining,turnTicks)
 })
+
+test('only the host can filter battles, and only before starting the room',()=>{
+  const hub=new Rooms(),host=peer(()=>{}),guest=peer(()=>{})
+  const send=(p:typeof host,m:object)=>hub.receive(p,JSON.stringify(m))
+  send(host,{type:'host',max:2,rounds:5,seats:[{id:'1'}]})
+  send(guest,{type:'join',code:host.code,seats:[{id:'0'}]})
+  const choose=(p:typeof host,category:string)=>send(p,{type:'action',action:{type:'categories',categories:[category]}})
+  choose(host,'shoot')
+  choose(guest,'survive')
+  send(host,{type:'start'})
+  choose(host,'outsmart')
+  const pool=hub.rooms.get(host.code)!.game!.duels
+  assert.ok(pool.includes('toss')&&!pool.includes('tunnels')&&!pool.includes('sumo'))
+})

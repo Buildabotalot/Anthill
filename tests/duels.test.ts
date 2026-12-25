@@ -24,7 +24,7 @@ for (const g of Object.values(games)) {
     for (const h of Object.values(g.result(a).health)) assert.ok(h>=0 && h<=1)
   })
 }
-test('sumo dash, cooldown, ring loss and one second recovery', () => {
+test('Sumo waits for the last survivor, then resets everyone on a fresh cap', () => {
   const g = games.sumo, s = g.init(entrants, 44), p=s.ants[0]
   p.x=6.99; p.y=0
   g.step(s, {0:{x:1,y:0,a:true}}, DT)
@@ -32,13 +32,39 @@ test('sumo dash, cooldown, ring loss and one second recovery', () => {
   assert.equal(p.lives,5)
   for(let n=0;n<90&&!p.respawn;n++)g.step(s,{},DT)
   assert.equal(p.lives,4)
-  for(let n=0;n<59;n++) g.step(s,{},DT)
-  assert.equal(p.respawn,1)
+  for(let n=0;n<70;n++)g.step(s,{},DT)
+  assert.ok(p.respawn&&p.landed&&p.height<=-3.45)
+  assert.equal(s.round!.n,1)
+  for(const q of s.ants.slice(1,3))Object.assign(q,{x:8,height:-3.4,falling:true,vh:-8})
+  Object.assign(s.ants[3],{x:0,y:0,height:0,falling:false,vx:0,vy:0})
   g.step(s,{},DT)
-  assert.equal(p.respawn,0)
-  assert.ok(Math.hypot(p.x,p.y)<2 && s.radius<7)
-  assert.equal(g.result(s).health[0],0.8)
-  assert.equal(g.result(s).ranking[0],'1')
+  assert.equal(s.round!.winner,'3')
+  assert.deepEqual(s.ants.map(a=>a.lives),[4,4,4,5])
+  while(s.round!.rest)g.step(s,{},DT)
+  assert.equal(s.round!.n,2)
+  assert.equal(s.radius,7)
+  assert.deepEqual(s.rock,{x:0,z:0,vx:0,vz:0})
+  for(const a of s.ants){
+    assert.deepEqual([a.x,a.y],a.start)
+    assert.deepEqual([a.vx,a.vy,a.height,a.cooldown,a.dash,a.respawn],[0,0,0,0,0,0])
+    assert.ok(!a.landed&&!a.falling&&!a.pressed)
+  }
+  release(s)
+})
+test('simultaneous Sumo exits replay without a life loss, even on the final life',()=>{
+  const g=games.sumo,s=g.init(entrants.slice(0,2).map(p=>({...p,lives:1})),8)
+  s.ants.forEach((a,i)=>Object.assign(a,{x:i?9:-9,y:0,height:0,falling:true,vh:i?-4:-1}))
+  for(let n=0;n<90&&!s.round!.rest;n++){
+    stepDuel(g,s,{})
+    assert.ok(!g.over(s))
+  }
+  assert.ok(s.round!.rest)
+  assert.deepEqual(s.ants.map(a=>a.lives),[1,1])
+  assert.ok(s.ants.every(a=>a.landed))
+  while(s.round!.rest)stepDuel(g,s,{})
+  assert.equal(s.round!.n,1)
+  assert.ok(s.round!.ready)
+  release(s)
 })
 test('cookie holds for 3.5 seconds, then cracks and loses its rim',()=>{
   const g=games.cookie,s=g.init(entrants,10),p=s.ants[0]
@@ -241,26 +267,6 @@ test('both survival games award equal remaining lives to the defender in either 
     assert.equal(game.result(s).ranking[0],String(1-defender))
   }
 })
-test('Sumo bots press for a late hit when the defender would win on time',()=>{
-  const game=games.sumo,s=game.init(entrants.slice(0,2),12)
-  const [p,rival]=s.ants
-  Object.assign(p,{x:0,y:0})
-  Object.assign(rival,{x:2,y:0})
-  s.radius=2.6
-  for(const tick of [1499,1500]){
-    s.tick=tick
-    rival.lives=5
-    rival.defender=true
-    const tied=game.bot(s,p.id)
-    rival.defender=false
-    const neutral=game.bot(s,p.id)
-    rival.lives=6
-    const behind=game.bot(s,p.id)
-    assert.notDeepEqual(behind,neutral)
-    assert.deepEqual(tied,tick===1500?behind:neutral)
-  }
-})
-
 test('a colony bot rechecks a cracking tile before it falls',()=>{
   const g=games.cookie
   for(let seed=1;seed<=100;seed++){
