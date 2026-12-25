@@ -6,7 +6,8 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 |---|---|---|---|---|
 | Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | — Mini games |
 | Gathered on Picnic in a two-browser room | Pick a count, Esc cancels | The first press skipped the count. Left did nothing and Esc paused. A second Enter reopened it. | feels wrong | d1e00d1 |
-| Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | — Claude, room motion |
+| Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | a12dc4f · checked again on foot |
+| Watched another player cross Picnic from the full map | Continuous motion | The icon stood still for 58 of 100 frames, then jumped by up to 2.50 units. | feels wrong | — Map |
 | Watched the first crown lesson at Picnic | See the crown | The camera centered on a foot. The crown was outside the shot. | feels wrong | 971cb03 |
 | Walked on the second keyboard seat | Show the assigned keys | W moved the other ant. Holding Left in the count picker walked me 10.6 units away and closed it. | feels wrong | 64aa250 |
 | Placed one, switched to walking and pressed pad Start | Pause without changing orders | The ant went back to the row instead of opening the menu. | feels wrong | 45d5de6 |
@@ -15,7 +16,7 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Clicked Back or pressed B in the count picker | Cancel the order | Clicking left all six following. B jumped and left the picker open. Esc sent them back. | feels wrong | 7fe17e8 |
 | Chose Wall on foot and pressed Up | Tell me where the wall will go | The words still said “this spot” while the wall went to a different foot. | feels wrong | 5ba49a5 |
 | Climbed the can from the west with Y set to look down | Keep my ant visible | The can hid the ant during the climb. Its position stayed in the camera frame. | feels wrong | — Camera |
-| Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | — Claude, camera |
+| Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | 1b3ad5f · checked again with Y |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | — Mini games |
 | Timed Three Tunnels | Four seconds to pick | The countdown gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Mini games |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | — Mini games |
@@ -25,7 +26,18 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Skipped the three room lesson lines with Enter | Start placing | The opening announcement stayed up for the unused lesson time. | small | — Room timing |
 | Chose Back to lobby after winning | Return to setup | Returned to the title. | small | 3e04627 |
 
-## Played
+## Second pass on 0280615
+
+### Round 11 · Room walking
+
+- Hosted alone and with a second Chrome browser. Used prepared Attack turns, gathered five through the picker and logged the drawn leader, followers and camera each frame. The second browser also watched on foot. The solo opponent had a prepared route with five followers.
+- At 60 Hz on flat ground between Picnic and Compost the leader and camera moved 14.00 units/s in both runs. The guest saw 13.90–14.19. The bot ran at 13.53–14.23. In the guest view the fifth follower ranged from 4.35 to 21.42 through the out-and-back turn. The column stretched and caught up. The full map skipped frames even though the nearby view was smooth.
+- Held D, A and S for about 1.7 s each. The resting mouse gave 88°, 88° and 165° turns. Dragging 168 pixels during each hold turned the view 7–8°. Y and back peaked at 4.31° per frame. No single-frame cut.
+- Tried a click during D, W+D, letting S go before A, Left in the count picker, Escape and resume, V away and back, switching tabs and releasing D there, and D across End turn into the other turn. Both windows reported focus loss in their respective runs. On D release I coasted 1.17 units with a guest and 1.22 alone. After 400 ms the largest remaining shift was 0.23 after Left. After 700 ms it was below 0.001 in those trials.
+- Also pressed D just after clicking to send, released during the dive and tried it again during Sumo. After the fight the existing map order walked the ant about 33 units to Compost. The route ended. I did not reproduce endless movement.
+- Tried 120 Hz with the frame cap removed. The forward runs delivered 66–83 fps with intervals from 2.9 to 22.4 ms. No steady 120 Hz result.
+
+## First pass · Played
 
 I used keys, clicks, drags, mouse movement and a simulated pad. I also loaded late turns with specific boards, then played from there through the normal controls.
 
@@ -43,13 +55,13 @@ I used keys, clicks, drags, mouse movement and a simulated pad. I also loaded la
 - **Rounds 8–9** — The Wall preview changed from “here” to “Picnic south foot” and the wall landed there. Used pad A, Y, both sticks, jump, dash, right-stick click and Start. Held D-pad Left, then used B and clicked Back. All four setups ended with zero following and no jump. Hovering the home crown gave its production.
 - **Round 10** — The guest saw the host’s name without the bot shortcut. A second browser left during a duel and rejoined its seat after a bot took over. Scripted orders finished two games on turns 27 and 32. In the second I clicked Back to title and reached the title screen.
 
-## Frame checks
+## First pass · Frame checks
 
 On the same flat path, local travel was 0.232–0.234 units per frame. Five consecutive room frames moved 0.207, 0.429, 0.236, 0.130 and 0.071 units at 16.6–16.8 ms each. Both room setups jerked.
 
 I compared recorded frames by computer and inspected selected sequences and screenshots by eye. Across saved traces, the camera held still in 26,858 adjacent duel frame comparisons. Some traces overlap.
 
-## Could not check
+## First pass · Could not check
 
 - Only Sumo and Cookie are in the draw at b151458. Three Tunnels is local Practice only. The other 33 listed games are unavailable.
 - I did not reach Cookie’s 120-second cutoff, verify an exact simultaneous fall or get a Sumo timeout against a bot.
