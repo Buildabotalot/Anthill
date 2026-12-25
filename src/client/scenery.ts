@@ -349,11 +349,11 @@ export function partGrass(scene:T.Scene){
 }
 
 // ---- Behind the duels and the lobby ----
-export function thicket(parent:T.Object3D){
+export function thicket(parent:T.Object3D,clear=false){
   const g=new T.Group(),r=stream(321),place=g.updateMatrixWorld
   // Duels stretch this group upward. Undo that, so petals keep their shape.
   g.updateMatrixWorld=function(force){g.scale.y=1/parent.scale.y;place.call(g,force)}
-  parent.add(g);g.add(lawn(90,90,false))
+  parent.add(g);g.add(lawn(90,90,false,clear))
   const tall=new Field(blade,grassMat),stems_=new Field(stalk,stemMat),heads=new Field(daisy,petalMat),patch=new Field(clover,greenMat),dead=trio(leaves,leafMat)
   for(let i=0;i<620;i++){
     const x=(r()-.5)*52,z=-4.6-17*r()

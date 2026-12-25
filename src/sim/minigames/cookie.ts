@@ -21,7 +21,7 @@ const width = Math.sqrt(3) * HEX
 const offsets = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]
 const key = (q: number, r: number) => (q+N)*(2*N+1) + r+N
 const lookup = new Map<number, number>()
-const pattern: Tile[] = []
+export const pattern: Tile[] = []
 for (let q=-N; q<=N; q++) for (let r=-N; r<=N; r++) {
   if (Math.abs(q+r)>N) continue
   lookup.set(key(q,r), pattern.length)
