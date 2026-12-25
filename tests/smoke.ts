@@ -84,6 +84,8 @@ try {
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=walk]')
   await shot('orders-walk')
+  assert.match(await cue.locator('h2').innerText(),/here\?/)
+  assert.equal(await page.locator('.way').count(),0,'No turn arrow when standing on the suggested spot')
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=yard]')
   await page.keyboard.press('z')

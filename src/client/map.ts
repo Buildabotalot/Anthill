@@ -451,7 +451,7 @@ function spotLabel(id:string,n:number){
 }
 // Behind your ant you can't see everything, so an arrow at the edge says which way to turn for the nearest spot.
 function wayTo(id:string,a:World['players'][number]['ant']){
-  if(!id||!view3.behind)return ''
+  if(!id||!view3.behind||standing(a)===id)return ''
   const x=spots[id].x-a.x/6,z=spots[id].z-a.z/6,off=Math.atan2(-x,-z)-view3.yaw,turn=Math.atan2(Math.sin(off),Math.cos(off))
   return '<div class="way '+(turn>0?'left':'right')+'" data-turn="'+turn.toFixed(2)+'" data-far="'+Math.hypot(x,z).toFixed(1)+'"'+(Math.abs(turn)<.62?' hidden':'')+'>'+(turn>0?'‹':'›')+'</div>'
 }
