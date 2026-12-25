@@ -16,11 +16,12 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
       import {beginDuel,inputs} from './input.ts'
       import './style.css'
       Object.defineProperty(navigator,'getGamepads',{value:()=>[{axes:[Number(window.pad||0),0],buttons:[{pressed:!!window.pressed}]}]})
-      window.start=(id,seats)=>{
-        const game=games[id],s=game.init(seats.map((_,i)=>({id:String(i),speed:1,power:1,shield:0,lives:5})),77)
+      window.start=(id,seats,defender=-1)=>{
+        const game=games[id],s=game.init(seats.map((_,i)=>({id:String(i),speed:1,power:1,shield:0,lives:5,defender:i===defender})),77)
         beginDuel(seats)
         prepare(id)
         const draw=()=>drawDuel(id,s,seats,0,game.over(s))
+        window.result=()=>drawDuel(id,s,seats,0,true)
         return new Promise(resolve=>{
           function ready(){
             draw()
@@ -56,6 +57,23 @@ try{
   await page.waitForFunction(()=>typeof (window as any).start==='function')
   const snap=async(name:string)=>page.screenshot({path:'test-results/'+name+'.png'})
   const step=(t:number)=>page.evaluate(t=>(window as any).advance(t),t)
+  await page.evaluate(()=>(window as any).start('tunnels',[1,2]))
+  await page.keyboard.down('a')
+  await page.keyboard.down('ArrowLeft')
+  const tie=await step(1200)
+  await page.keyboard.up('a')
+  await page.keyboard.up('ArrowLeft')
+  assert.deepEqual(tie.scores,{'0':4,'1':4})
+  assert.match(await page.locator('.tc').innerText(),/4–4 tie.*first in play order/i)
+  await snap('tunnels-tie')
+  await page.evaluate(()=>(window as any).start('hoops',[1,2],1))
+  await step(1080)
+  assert.match(await page.locator('.tc').innerText(),/0–0 tie.*Defender holds the spot/)
+  await page.evaluate(()=>(window as any).start('sumo',[1,2],1))
+  // A result-screen fixture only. Current Sumo plays until elimination.
+  await page.evaluate(()=>(window as any).result())
+  assert.match(await page.locator('.tc').innerText(),/lives tie.*Defender holds the spot/)
+  await snap('sumo-tie')
   await page.evaluate(()=>(window as any).start('sumo',[1,2]))
   const opening=await step(1)
   await page.mouse.move(400,350)

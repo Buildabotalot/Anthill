@@ -212,10 +212,21 @@ export function prepare(id:GameId) {
     cache[id]={render:create(spec),spec}
   })
 }
+// Use the final ranking, including any tiebreak, from the game itself.
+function decision(s:Arena,first:string,second:string){
+  const a=s.ants.find(p=>p.id===first)!,b=s.ants.find(p=>p.id===second)!
+  const x=s.scores?.[first]??a.lives,y=s.scores?.[second]??b.lives
+  const tally=x+'–'+y+(s.scores?'':' lives')
+  if(x!==y)return tally
+  if(!s.scores&&a.deadAt!==b.deadAt)return tally+' · Survived longer'
+  const why=a.defender&&!b.defender?'Defender holds the spot':
+    (a.troops??a.initial)<(b.troops??b.initial)?'Smaller army wins':'First in play order wins'
+  return tally+' tie · '+why
+}
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
   const view=cache[id]
   if(!view){prepare(id);return}
-  const winner=ended?games[id].result(s).ranking[0]:''
+  const [winner,second]=ended?games[id].result(s).ranking:[]
   view.render(s,seats)
   if(!overlay)return
   const game=games[id], verb=view.spec.verb
@@ -229,7 +240,7 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const mouse=view.spec.steer&&keys?' Drag to move, release to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??(keys?keys+' '+verb+mouse:'')
-  show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
+  show(ended?'result':intro?'brief':'duel',row+(ended?`<div class="tc"><h2>${label(winner)} ${colony[+winner]?'wins':'win'}</h2><p class="big">${decision(s,winner,second)}</p></div>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
     view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
