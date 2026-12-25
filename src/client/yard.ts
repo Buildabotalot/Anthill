@@ -9,7 +9,7 @@ import { crowd, laid, stands } from './crowd.ts'
 import { sharpen } from './sharp.ts'
 import { clearPress, pressGrass, type Foot } from './press.ts'
 import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
-import { forget, heave } from './column.ts'
+import { column, forget, heave, marching } from './column.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
@@ -23,7 +23,7 @@ import { ant } from './ant.ts'
 import { Batch, ball, box, color, meadow, pebble, sceneBase } from './art.ts'
 import { kinds } from '../sim/content.ts'
 import { crossings, ids, spots } from '../sim/board.ts'
-import { followers, ground, scale } from '../sim/walk.ts'
+import { ground, scale } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 
 const {scene,sun}=sceneBase()
@@ -169,7 +169,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   const u=aimYard(s,time,follow,dive,menu)
   const key=s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const painting=paint(s,!follow&&!dive,time),alive=gather(s,time,follow)
-  const moving=busy||painting||u<1||!!follow||!!dive||alive||sight.moving||s.players.some(p=>p.ant.route.length)
+  const moving=busy||painting||u<1||!!follow||!!dive||alive||marching()||sight.moving||s.players.some(p=>p.ant.route.length)
   const sharper=!dive&&!menu&&sharpen(u<1||sight.moving,moving,time)
   if(!moving&&!sharper&&rendered===key)return false
   rendered=moving?'':key
@@ -186,12 +186,13 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
     if(big>1.05)continue
     if(afoot)tread(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,way,.2,dt)
     const army=s.posts[a.from]?.troops
-    followers(a).forEach(({x,z,facing},j)=>{
-      const offset=Math.sin(j*4+.8)*.092
-      const tx=x/scale+offset*Math.cos(facing),tz=z/scale-offset*Math.sin(facing)
+    // New ones set off from their place on the spot. crowd.ts puts the rest of the troop around it the same way.
+    const stay=(army?.length??0)-a.count,spot=spots[a.from]
+    const seat=(j:number)=>{const n=stay+j,turn=Math.PI+n*2.4,r=n<4?.52:.91;return spot?[spot.x+Math.cos(turn)*r,spot.z+Math.sin(turn)*r]:null}
+    column(p.id,px,pz,way,a.count,dt,a.trail.map(([x,z])=>[x/scale,z/scale]),seat,j=>load(p.id+j)).forEach((m,j)=>{
       const kind=army?.at(-1-j)
-      walker(p.id,tx,floor(tx,tz),tz,facing,a.walk+j,time,false,kind===undefined?'':kinds[kind].gear)
-      if(afoot)tread(p.id+j,tx,floor(tx,tz),tz,facing,.17,dt)
+      walker(p.id,m.x,floor(m.x,m.z),m.z,m.way,m.walk,time,false,kind===undefined?'':kinds[kind].gear)
+      if(afoot)tread(p.id+j,m.x,floor(m.x,m.z),m.z,m.way,.17,dt)
     })
   }
   for(const c of s.crumbs)if(!c.wait){
