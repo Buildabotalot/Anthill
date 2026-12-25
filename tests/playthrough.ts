@@ -164,6 +164,8 @@ try{
         }
         const current=[state.revision,step(),last,document.querySelector('.cue h2')?.textContent,document.querySelector<HTMLElement>('.picked')?.dataset.cmd].join(' ')
         idle=current===previous?idle+1:0
+        // Next ignores Enter for a fifth of a second after the last ant lands. This match runs faster than that, so wait as a player would.
+        if(idle===1&&state.phase==='harvest')await new Promise(r=>setTimeout(r,200))
         if(idle>=12)throw Error('No progress in six seconds: '+current)
         previous=current
         const forward=document.querySelectorAll('button[data-cmd=next],button[data-cmd=pass],button[data-cmd=confirm]')
