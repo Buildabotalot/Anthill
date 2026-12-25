@@ -87,29 +87,44 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   let focus='',screen='',heldPad='',repeat=0
   let repeatPick=0
   let opener:{screen:string;id:string}|undefined
+  let boardPick:{step:string;id:string}|undefined
   const id=(el:HTMLElement)=>el.dataset.cmd||el.dataset.game||el.id||el.getAttribute('href')||''
+  // V and Y own the camera. A turn with no available orders must not
+  // hand Enter to the view switch just because it's the only button.
+  const navigable=(el:HTMLElement)=>el.dataset.cmd!=='map'&&el.offsetWidth&&el.offsetHeight
   const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')]
-    .filter(el=>el.offsetWidth&&el.offsetHeight)
+    .filter(navigable)
   function select(el:HTMLElement){
     const old=document.querySelector('.picked')
     if(old!==el){old?.classList.remove('picked');el.classList.add('picked')}
     focus=id(el)
   }
   function sync(){
-    const key=document.body.dataset.screen+'-'+(document.querySelector('main')?.dataset.step??'')
+    const step=document.querySelector('main')?.dataset.step??''
+    const key=document.body.dataset.screen+'-'+step
     if(key!==screen){
       // Returning from a picker or pause should restore the invoking control.
       const overlay=document.body.dataset.screen
+      // Walking has its own controls. Restore the exact highlighted spot on
+      // return, unless an order has changed the turn, phase or selection.
+      if(overlay==='walk'&&screen==='yard-'+step)boardPick={step,id:focus}
+      if(boardPick&&(boardPick.step!==step||!['yard','walk','pause'].includes(overlay??'')))boardPick=undefined
       if(overlay==='picker'||overlay==='pause')opener={screen,id:focus}
       focus=opener?.screen===key?opener.id:''
+      if(overlay==='yard'&&boardPick){
+        focus=boardPick.id
+        boardPick=undefined
+      }
       if(overlay!=='picker'&&overlay!=='pause')opener=undefined
       screen=key
     }
     const list=controls()
-    const main=list.find(e=>e.matches('[data-main]'))
+    // On foot a confirmation is an order too. Enter accepts it, Escape backs out.
+    const main=list.find(e=>e.matches('[data-main]'))??list.find(e=>id(e)==='confirm')
     const current=(document.body.dataset.screen==='picker'?main:list.find(e=>focus&&id(e)===focus))??main??
       list.find(e=>e.matches('.post.valid,.primary'))??list[0]
     if(current)select(current)
+    else document.querySelector('.picked')?.classList.remove('picked')
     return current
   }
   function key(dir:Direction){
@@ -142,7 +157,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   function point(e:Event){
     if(!enabled()||!(e.target instanceof Element))return
     const el=e.target.closest<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')
-    if(el)select(el)
+    if(el&&navigable(el))select(el)
   }
   addEventListener('pointermove',e=>{if(e.movementX||e.movementY)point(e)})
   addEventListener('pointerdown',point)

@@ -1,3 +1,4 @@
+// Shrink the cap, resolve the match and steer Bottle Cap Sumo bots.
 import { HZ, random } from '../random.ts'
 import { physics, type Course } from '../physics.ts'
 import { alive, arena, noise, over, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'

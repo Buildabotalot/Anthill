@@ -1,3 +1,4 @@
+// Controls and render loop for the standalone ant turntable.
 import './style.css'
 import { renderer, ui } from './arena.ts'
 import { onNavigate } from './input.ts'

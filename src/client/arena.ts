@@ -1,4 +1,5 @@
 // Shared camera, ant renderer and HUD for all duel arenas.
+import './faceoff.css'
 import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
@@ -7,7 +8,8 @@ import * as T from 'three'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
-import { Batch, box, pebble, colony, color, meadow, sceneBase } from './art.ts'
+import { flake } from './crumb.ts'
+import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
@@ -110,14 +112,26 @@ function create(spec:Visuals) {
       ant(model?.body??moving,speciesOf(p.id),p.x-offset.x,height+.055+pivot-offset.y+k*lift,p.y-offset.z,
         rotation,k,walk,p.gear,false,s.tick/60)
       model?.show(p.id)
-      if(p.dash)for(let i=1;i<5;i++)moving.add(box,'#fff2c8',p.x-p.vx*i*.025,.26,p.y-p.vy*i*.025,.19,.15,.36,0,p.facing)
+      if(p.dash&&!fall)for(let i=1;i<=8;i++){
+        const side=.12*Math.sin(i*4+s.tick*.5),r=.105-i*.009
+        moving.add(flake,i%2?'#ffdfa4':'#fff4d1',
+          p.x-p.vx*i*.013+side*Math.cos(p.facing),height+.08+i*.026,
+          p.y-p.vy*i*.013-side*Math.sin(p.facing),r,r*.66,r*1.8,i,p.facing)
+      }
     }
     let shake=0
     for (const e of s.effects.slice(-60)){
       const u=(s.tick-e.tick)/25
       if(e.kind!=='crumb')shake=Math.max(shake,(1-u)**3)
-      for(let i=0;i<9;i++)moving.add(pebble,i%2?'#ffbd4d':'#fff6c6',e.x+Math.sin(i*7)*u*2,
-        1.7*Math.sin(u*Math.PI)+spec.levels[e.layer]+.2-(e.kind==='fall'?3.45:0),e.y+Math.cos(i*7)*u*2,.18*(1-u),.18*(1-u),.21*(1-u),u*4,i,u*6)
+      for(let i=0;i<9;i++){
+        const angle=i*2.4+e.tick,spread=u*(.9+(i%4)*.45)
+        const radius=(.075+.035*(i%3))*(1-u)
+        const lift=(e.kind==='crumb'?2.4:5.5)+1.8*Math.cos(i)
+        const y=spec.levels[e.layer]+.12+u*(lift-6*u)-(e.kind==='fall'?3.45:0)
+        const tint=e.kind==='crumb'?(i%3?'#df973a':'#683b28'):(i%2?'#ffbd4d':'#fff6c6')
+        moving.add(flake,tint,e.x+Math.sin(angle)*spread,y,e.y+Math.cos(angle)*spread,
+          radius,radius*.65,radius*1.3,u*4,i,u*6)
+      }
     }
     moving.flush()
     const elapsed=Math.min(4,Math.max(0,s.tick-lastTick))

@@ -1,3 +1,4 @@
+// Draw the cookie floor, warning cracks and crumbling tiles from the duel snapshot.
 import * as T from 'three'
 import { Batch, pebble, box } from '../art.ts'
 import type { Arena } from '../../sim/mini.ts'

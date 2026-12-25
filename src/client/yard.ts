@@ -1,4 +1,6 @@
 // Yard scene, height-aware walkers and camera flights.
+import { biscuit } from './crumb.ts'
+import { horizon } from './horizon.ts'
 import { followAnt, lens } from './follow.ts'
 import { ease, progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
@@ -33,6 +35,7 @@ function build(){
   furnish(scene)
 }
 build()
+scene.add(horizon())
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
 const haze=scene.fog instanceof T.FogExp2?scene.fog:null
 const walkingHaze=haze?.density??0
@@ -153,11 +156,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
   }
   for(const c of s.crumbs)if(!c.wait){
     const x=c.x/scale,z=c.z/scale,y=floor(x,z)+.21+.04*Math.sin(3*time+x)
-    mobile.add(pebble,'#e9aa50',x,y,z,.14,.12,.12,.3,time)
-    for(let i=0;i<5;i++){
-      const a=time+1.26*i
-      mobile.add(pebble,i%2?'#ffe5a1':'#bc7328',x+.078*Math.cos(a),y+.056*Math.sin(3*a),z+.078*Math.sin(a),.052,.069,.053,0,a)
-    }
+    biscuit(mobile,x,y,z,time+x)
   }
   mobile.flush()
   if(follow && !dive){

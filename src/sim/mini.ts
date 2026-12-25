@@ -1,3 +1,4 @@
+// Mini game contract, serializable arena state and common duel rules.
 import { boostTicks } from './content.ts'
 import { release } from './physics.ts'
 import { DT, HZ, random, type Stream } from './random.ts'

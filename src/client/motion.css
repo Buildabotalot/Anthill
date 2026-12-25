@@ -1,0 +1,4 @@
+/* Keep the edge shading in place while pause darkens the world underneath it. */
+body[data-screen=pause] main#ui::before { background: var(--under-pause); }
+body[data-screen=pause] #ui { background-color: #150b05a6; }
+#ui { transition: background-color var(--pause-time, 0s) ease-in-out; }

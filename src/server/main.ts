@@ -1,3 +1,4 @@
+// Serve the built game and WebSocket room connections on the same port.
 import { createServer } from 'node:http'
 import { createReadStream, stat } from 'node:fs'
 import { extname } from 'node:path'

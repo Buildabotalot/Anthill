@@ -55,8 +55,12 @@ Place troops on a highlighted spot. Enter follows the suggested move and
 Tab shows the full board while held. Save resources for the first two rounds.
 Build opens in round three when you can afford a purchase.
 Select a source and a target reachable through friendly spots, adjust the
-number, then confirm. With three or four colonies, only wild spots can be
-attacked in round one. In three-player games puddles block the direct
+number, then check the forecast. An easy win shows how many ants you’ll lose.
+For a duel, compare the two life counts before sending your ants. Extra
+colonies or power-ups can change the result.
+
+With three or four colonies, only wild spots can be attacked in round one.
+In three-player games puddles block the direct
 paths from Garden to Woodpile and from Picnic to Sandbox.
 An attacking army leaves at least one ant at home. Move once or end
 the turn. Other colonies can join a contested spot for six seconds.
@@ -69,6 +73,8 @@ the turn. Other colonies can join a contested spot for six seconds.
   `npm run smoke` saves screenshots to `test-results/`.
 - `npm run walk` checks the free run and all 30 turntable combinations.
 - `node tests/enter.ts` plays a turn with Enter alone and starts a practice duel.
+- `node tests/playthrough.ts` advances three quick games in Chromium with
+  drawing disabled. It checks full turns, interruptions and switching views.
 - `npm run navigation` plays a first turn using only the keyboard and
   repeats with simulated controller input.
 - `npm run layout` checks the title, setup, species picker and both overhead

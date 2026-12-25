@@ -1,7 +1,7 @@
 const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, forecast, lives, newWorld as setupWorld, score, tick, type World } from '../src/sim/world.ts'
+import { apply, forecast, goal, lives, newWorld as setupWorld, score, tick, type World } from '../src/sim/world.ts'
 import { update } from '../src/sim/bots.ts'
 import { base, ids, spots } from '../src/sim/board.ts'
 
@@ -165,6 +165,43 @@ test('all colonies save resources for two rounds before Build opens',()=>{
         assert.equal(s.phase,'march')
         assert.equal(apply(s,s.active,{type:'buy',build:'recruit',kind:0,from:'',to:'g1'}),false)
         assert.ok(apply(s,s.active,{type:'pass'}))
+      }
+    }
+  }
+})
+
+test('the crown goal only awards victory at the start of the holding colony’s turn',()=>{
+  for(const count of [2,3,4]){
+    const s=newWorld(7,count)
+    assert.equal(goal(s),count===2?4:3)
+    const next=s.order[1]
+    const crowns=ids.filter(i=>spots[i].level==='crown')
+    for(const i of crowns)set(s,i,'',4)
+    for(const i of crowns.slice(0,goal(s)))set(s,i,next,2)
+    assert.equal(score(s,next).crowns,goal(s))
+    assert.equal(s.winner,'')
+    s.phase='regroup'
+    assert.ok(apply(s,s.active,{type:'pass'}))
+    assert.equal(s.winner,next)
+    assert.equal(s.phase,'finished')
+  }
+})
+
+test('the preview matches the resolved attack across wild, wall and overrun thresholds',()=>{
+  for(const [owner,wall] of [['',false],['1',false],['1',true]] as const)for(const defenders of [1,2,3]){
+    for(const count of new Set([defenders+1,3*defenders-1,3*defenders])){
+      const s=newWorld(2)
+      s.turn=5;s.phase='march'
+      set(s,'p4','0',count+1);set(s,'p6',owner,defenders)
+      s.posts.p6.wall=wall
+      const estimate=forecast(s,'p4','p6',count)
+      assert.ok(march(s,'p4','p6',count))
+      if(s.battle)run(s,360)
+      if(estimate.loss!==undefined){
+        assert.equal(s.last?.lost,estimate.loss)
+        assert.equal(s.posts.p6.troops.length,count-estimate.loss)
+      }else{
+        assert.deepEqual(s.battle!.arena!.ants.map(p=>p.initial),[estimate.attack,estimate.defend])
       }
     }
   }

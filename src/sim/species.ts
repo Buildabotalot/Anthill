@@ -1,3 +1,4 @@
+// Species names, colours and distinct seat assignments for local and online games.
 export const species={
   fire:{name:'Fire ant',color:'#f4533e',description:'A compact, bristly ant with a raised stinger.'},
   bullet:{name:'Bullet ant',color:'#bd81ff',description:'Heavy legs, dark armor and a long stinger.'},

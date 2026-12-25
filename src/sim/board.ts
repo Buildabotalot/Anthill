@@ -1,3 +1,4 @@
+// Read the six hills and construct the paths available at each player count.
 import map from '../../docs/map.json' with { type:'json' }
 export const hills: Record<string,typeof map.hills.g> = map.hills
 export const spots: Record<string,typeof map.spots.g1> = map.spots

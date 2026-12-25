@@ -1,0 +1,23 @@
+/* Leave the centre of the arena free for the fighters and invitations to join. */
+body[data-screen=pile] .armies {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 0 1em;
+  margin-inline: calc(3 * var(--s));
+}
+.armies .army { min-width: 0; align-self: start; line-height: 1.18; }
+.armies .army:first-child { grid-area: 1 / 1 / span 12; text-align: left; }
+.armies .army:nth-child(2) { grid-area: 1 / -2 / span 12; text-align: right; }
+.armies > button { grid-column: 2; justify-self: center; font-size: 1.35em; }
+.armies .army > button { justify-self: start; }
+.armies .army:nth-child(2) > button { justify-self: end; }
+.armies .army b { font-size: min(2.15em, 4.7vh); overflow-wrap: anywhere; }
+.armies .army strong { grid-row: 1; font-size: min(4.9em, 10.5vh); letter-spacing: -.035em; }
+.armies .army > span:has(strong) { display: contents; }
+body[data-screen=pile] .armies:has(.army:nth-child(4)) { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.armies .army:nth-child(n+3):last-child { grid-row: 1 / span 12; }
+.armies:has(.army:nth-child(4)) .army:nth-child(3) { grid-area: 1 / 2 / span 12; }
+.armies .army:nth-child(4) { grid-column: 3; }
+.armies:has(.army:nth-child(3)) .army strong { font-size: min(4.45vw, 9.5vh); }
+.armies:has(.army:nth-child(3)) .army b { font-size: min(2.25vw, 4.7vh); }

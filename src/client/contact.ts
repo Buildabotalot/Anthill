@@ -1,7 +1,7 @@
-import * as T from 'three'
-
 // Soft occlusion beneath the thorax and abdomen stays visible even on
 // renderers with shadow maps disabled. Drape the mesh over the actual floor.
+import * as T from 'three'
+
 export function contactShadows(parent:T.Scene,capacity:number){
   const segments=8,side=segments+1,vertices=side*side
   const positions=new T.BufferAttribute(new Float32Array(capacity*vertices*3),3)

@@ -1,3 +1,4 @@
+// Shared ground height, walking, jumping and the trail followed by troops.
 import { hills, ids, spots } from './board.ts'
 import { DT, random } from './random.ts'
 import { stick, type Input } from './mini.ts'

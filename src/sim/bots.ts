@@ -1,3 +1,4 @@
+// Choose legal colony orders and automate unoccupied seats between battles.
 import { affordable,targets } from './content.ts'
 import { cap, spots } from './board.ts'
 import { active, apply, available, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,

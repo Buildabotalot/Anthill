@@ -1,3 +1,4 @@
+// Shared meshes, colony colours and the instancing batch used throughout the yard.
 import { defaults, species, type Species } from '../sim/species.ts'
 import * as T from 'three'
 import { thicket, wildYard } from './scenery.ts'

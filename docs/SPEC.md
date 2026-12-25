@@ -182,7 +182,13 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
    - **Moving** goes where you push, as seen on screen. The ant turns in a smooth curve and never snaps around.
 2. **Bird's-eye.** The whole yard. It answers two questions at a glance: who owns what, by color, and what you can do now. What's on screen is under What's on screen in the bird's-eye view.
 
-   Z zooms in on the hill you're pointing at and back out.
+   **You can zoom all the way in** (the owner asked for this, because the visuals are a big part of the fun). It's one smooth move with no steps, from the whole yard down to a single ant filling half the screen, close enough to see its hairs and eyes.
+   - Scroll or pinch to zoom toward whatever is under the pointer. Drag empty ground to slide around. Plus and minus zoom on the spot you've picked, and the triggers do it on a controller.
+   - The view starts looking down and tips over as you get close, so the last stretch is a low macro shot with the garden blurred behind it. It never goes through the ground or an object.
+   - Z flies in to the spot you've picked, and Z again flies back out.
+   - Color patches fade to a thin ring as you get close, so you see the sand, soil or cloth. Numbers stay small and step aside for the ants.
+   - It gets sharper as you get closer: full screen resolution, real ants instead of dots, tight shadows, and grain you can make out on every surface. Up close the ants idle, clean their antennae and look around.
+   - You can still play while zoomed in. When the turn needs you to see something off screen, the view eases out to show it.
 
 ## Look
 

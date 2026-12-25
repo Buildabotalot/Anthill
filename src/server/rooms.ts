@@ -1,3 +1,4 @@
+// Manage seats, reconnects and the authoritative simulation for each room.
 import { isSpecies, roster, type Species } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
 import { randomBytes, randomInt } from 'node:crypto'
