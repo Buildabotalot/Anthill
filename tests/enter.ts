@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { build } from './browser-build.ts'
 
-declare global {interface Window { crownOffset():number }}
+declare global {interface Window { crownOffset():number; walkAcrossMap():{steps:number[],rest:number} }}
 const outDir='test-results/keyboard-'+process.pid
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
   name:'lesson-camera',enforce:'pre',
@@ -11,6 +11,21 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
     if(id.endsWith('/client/main.ts'))return source+`
       import {bird} from './zoom.ts'
       import {hills} from '../sim/board.ts'
+      import {stands} from './crowd.ts'
+      window.walkAcrossMap=()=>{
+        const s=structuredClone(world),a=s.players[1].ant
+        // A person holding a direction has no route. Replay a steady
+        // stretch of their walk while the viewer stays on the map.
+        const start=performance.now()/1000
+        resetZoom()
+        a.vx=12
+        const positions=[]
+        for(let i=1;i<=60;i++){
+          a.x+=.2
+          if(drawYard(s,start+i/60)&&i>48)positions.push(stands['1'].x*6)
+        }
+        return {steps:positions,rest:stands['1'].rest}
+      }
       window.crownOffset=()=>{
         const hill=hills[world.players[0].home]
         return Math.hypot(bird.x-hill.x,bird.z-hill.z)
@@ -47,6 +62,10 @@ try{
   await page.waitForSelector('body[data-screen=yard] .picked')
   assert.equal(await page.locator('.leaders > div').count(),2)
   await page.screenshot({path:'test-results/place.png'})
+  const {steps,rest}=await page.evaluate(()=>window.walkAcrossMap())
+  assert.equal(steps.length,12,'render every step of the other player')
+  assert.ok(steps.slice(1).every((x,i)=>Math.abs(x-steps[i]-.2)<.03),'stay on the walking path')
+  assert.ok(rest<.01,'a walking ant should not step aside like a parked one')
   await page.keyboard.down('Enter')
   await page.waitForSelector('[data-cmd=next].picked')
   await page.keyboard.up('Enter')

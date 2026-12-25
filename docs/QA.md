@@ -4,13 +4,13 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 
 | What I did | Expected | What happened | How bad | Fix |
 |---|---|---|---|---|
-| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | Round 14 · checked again |
+| Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | 4ce624b · checked again |
 | Fought all 18 bots in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | — Room |
 | Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | — Cues |
 | Tapped Enter six times for five ants | Leave time to undo | The sixth press jumped to Attack, even with a spot still highlighted. | feels wrong | 4299dc8 · checked again |
 | Gathered on Picnic in a two-browser room | Pick a count, Esc cancels | The first press skipped the count. Left did nothing and Esc paused. A second Enter reopened it. | feels wrong | d1e00d1 |
 | Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | a12dc4f · checked again on foot |
-| Watched another player cross Picnic from the full map | Continuous motion | The icon stood still for 58 of 100 frames, then jumped by up to 2.50 units. | feels wrong | — Map |
+| Watched another player cross Picnic from the full map | Continuous motion | The icon stood still for 58 of 100 frames, then jumped by up to 2.50 units. | feels wrong | Round 15 · checked again |
 | Watched the first crown lesson at Picnic | See the crown | The camera centered on a foot. The crown was outside the shot. | feels wrong | 971cb03 |
 | Walked on the second keyboard seat | Show the assigned keys | W moved the other ant. Holding Left in the count picker walked me 10.6 units away and closed it. | feels wrong | 64aa250 |
 | Placed one, switched to walking and pressed pad Start | Pause without changing orders | The ant went back to the row instead of opening the menu. | feels wrong | 45d5de6 |
@@ -80,6 +80,10 @@ Six separate Enter taps 120 ms apart committed five placements and started Attac
 ### Round 14 · Mouse controls
 
 In a hosted Sumo fight I dragged right, moved 2.96 units, released to dash and played through to the result and Move. I also checked a click between frames and losing focus during a drag on one screen. The second seat stayed still. Cookie uses the same drag with a lunge on release.
+
+### Round 15 · Watching the other player
+
+Repeated the hosted walk with five following while the guest watched from the full map. In 100 moving frames there were no stops. The drawn ant moved 0.224–0.344 units per frame and the underlying position moved 0.224–0.239. The icon still eased out of its parked position at the start.
 
 ## First pass · Played
 

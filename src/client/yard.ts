@@ -5,7 +5,7 @@ import { ant3, followAnt, hopped, lens, view3 } from './follow.ts'
 import { ease, progress } from './motion.ts'
 import { mix, sight, top } from './grip.ts'
 import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
-import { crowd, laid, stands } from './crowd.ts'
+import { crowd, laid, stands, traveling } from './crowd.ts'
 import { sharpen } from './sharp.ts'
 import { clearPress, pressGrass, type Foot } from './press.ts'
 import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
@@ -171,7 +171,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   const u=aimYard(s,time,follow,dive,menu)
   const key=s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const painting=paint(s,!follow&&!dive,time),alive=gather(s,time,follow)
-  const moving=busy||painting||u<1||!!follow||!!dive||alive||marching()||sight.moving||s.players.some(p=>p.ant.route.length)
+  const moving=busy||painting||u<1||!!follow||!!dive||alive||marching()||sight.moving||s.players.some(p=>traveling(p.ant))
   const sharper=!dive&&!menu&&sharpen(u<1||sight.moving,moving,time)
   if(!moving&&!sharper&&rendered===key)return false
   rendered=moving?'':key
