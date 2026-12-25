@@ -2,7 +2,7 @@ import * as T from 'three'
 import { color } from '../art.ts'
 import { solo,stony,lump } from '../kit.ts'
 import { cleared } from '../terrain.ts'
-import { hoop,path,target,type Hoops } from '../../sim/minigames/hoops.ts'
+import { cross,hoop,path,target,type Hoops } from '../../sim/minigames/hoops.ts'
 import type { Arena } from '../../sim/mini.ts'
 
 function create(scene:T.Scene){
@@ -52,8 +52,19 @@ function create(scene:T.Scene){
     })
   }
 }
-function status(s:Arena,id:string){
-  const n=(s as Hoops).nuts[s.ants.findIndex(p=>p.id===id)]
-  return n.made?'+'+n.made:n.left+' left'
+// Keep the last miss readable until the next attempt. The moving hoop
+// must be sampled where it was when the nut crossed, not where it is now.
+const misses=new Map<string,string>()
+function status(state:Arena,id:string){
+  const s=state as Hoops,n=s.nuts[s.ants.findIndex(p=>p.id===id)]
+  if(s.tick<cross||n.held||n.age>=0&&n.age<cross)misses.delete(id)
+  if(n.made)return '+'+n.made
+  if(n.age>=cross){
+    const goal=hoop(s,s.tick-n.age+cross)
+    const x=n.x-goal.x,y=n.y-goal.y
+    misses.set(id,Math.abs(y)>Math.abs(x)?y>0?'Short':'Long':x<0?'Wide left':'Wide right')
+  }
+  const miss=misses.get(id)
+  return (miss?miss+' · ':'')+n.left+' left'
 }
 export default {create,status,verb:'Hold, then release',fixed:true,flick:true,distance:21,at:1,levels:[0],elevation:.7,backdropZ:-6}

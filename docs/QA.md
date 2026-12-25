@@ -6,7 +6,7 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 |---|---|---|---|---|
 | Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | 4ce624b · checked again |
 | Fought all 18 bots in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | — Room |
-| Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | Round 17 · checked again |
+| Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | d1227fd · checked again |
 | Tapped Enter six times for five ants | Leave time to undo | The sixth press jumped to Attack, even with a spot still highlighted. | feels wrong | 4299dc8 · checked again |
 | Gathered on Picnic in a two-browser room | Pick a count, Esc cancels | The first press skipped the count. Left did nothing and Esc paused. A second Enter reopened it. | feels wrong | d1e00d1 |
 | Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | a12dc4f · checked again on foot |
@@ -23,7 +23,7 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Both missed in Acorn Hoops in two browsers | Explain 0–0 | Both screens just named the winner. | feels wrong | 202bc16 · checked again |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | 202bc16 · checked again at 4–4 |
 | Timed Three Tunnels | Four seconds to pick | The countdown still gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Builder · checked again |
-| Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | — Mini games |
+| Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | Round 18 · checked again |
 | Read the tips for Cookie, Cap Toss, Berry and Curling | Explain the key move | Missing floor warning, best throw, who’s protected and how to charge. | small | — Mini games |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | 202bc16 · screen only |
 | Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | ab7a0c8 |
@@ -92,6 +92,10 @@ Repeated 0–0 in two Acorn Hoops browsers. Both said “Defender holds the spot
 ### Round 17 · Timing cues
 
 Replayed both fights with the new “Get set” lead. Space came 251–273 ms later. Leaf Sprint went from 17–25 to 43–25 locally and 16–25 to 43–25 online. Tug of Worm went from 19–34 to 49–34 locally and 18–34 to 39–34 online. The scoring windows stayed the same.
+
+### Round 18 · Missed shots
+
+In hosted Acorn Hoops a 150 ms hold showed Short and 850 ms showed Long. Aiming left and holding for 550 ms showed Wide left. The bot missed wide right. I could still read the miss after the hoop moved on.
 
 ## First pass · Played
 
