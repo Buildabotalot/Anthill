@@ -25,7 +25,7 @@ function words(node:Node,next:string){
     counters.delete(node)
   }
   if(old===next)return
-  if(!reduced()&&parent.matches('.who td,.post,.stock span')&&/^\d+$/.test(old)&&/^\d+$/.test(next)){
+  if(!reduced()&&parent.matches('.who td,.post span,.stock span,.cue .n')&&/^\d+$/.test(old)&&/^\d+$/.test(next)&&Math.abs(+next- +old)>1){
     const start=performance.now()
     const counter={target:next,frame:0}
     function step(time:number){
@@ -44,7 +44,7 @@ function words(node:Node,next:string){
     previous.setAttribute('data-title',old)
     previous.animate([{opacity:1},{opacity:0}],{duration:reduced()?90:duration.text*1000,easing:'ease-in-out'})
     fade(parent,'text')
-  }else if(parent.matches('.cue b,.picker .big.dim,.turn b,.tip,.detail'))fade(parent,'text')
+  }else if(parent.matches('.cue h2,.cue p,.picker .big.dim,.tip'))fade(parent,'text')
 }
 // Keep active controls, focus, and animated numbers alive across HUD refreshes.
 function sync(node:Element,source:Element){
@@ -56,7 +56,7 @@ function sync(node:Element,source:Element){
     if(node.getAttribute(name)!==v)node.setAttribute(name,v)
   }
   if(!source.hasAttribute('class')&&node.hasAttribute('class')&&!node.classList.contains('picked'))node.removeAttribute('class')
-  if(node.matches('.detail,#rolling,#pileTime'))return
+  if(node.matches('#rolling,#pileTime'))return
   for(let i=0;i<source.childNodes.length;i++){
     const a=node.childNodes[i],b=source.childNodes[i]
     if(!a)node.appendChild(b.cloneNode(true))

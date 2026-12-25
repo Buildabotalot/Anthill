@@ -7,7 +7,7 @@ const clamp=(v:number,low:number,high:number)=>Math.min(high,Math.max(low,v))
 export const lens=50
 // Where the lens sits, seen from the ant, and how far down it looks. At 50 degrees up, hills almost never hide the ant.
 // Looking down a little less than that puts the ant below the middle, with more of the way ahead in view.
-const reach=6,rise=.87,down=.64
+const reach=6,rise=.87,down=.72
 // The view points the same way as the bird's-eye map, so up is always up. x and z are how far it has slid off the ant.
 export const view3={locked:true,x:0,z:0}
 // Where the ant is, so what stands between it and the lens can get out of the way.

@@ -2,7 +2,7 @@
 @import '@fontsource/barlow-semi-condensed/500.css';
 @import '@fontsource/barlow-semi-condensed/600.css';
 /* The look: the game world fills the screen and words sit straight on it. No panels, pills, badges, borders or button shapes. */
-:root { --ink: #fff; --dim: rgb(255 255 255 / .84); --s: clamp(12px, 1.12vw, 20px); }
+:root { --ink: #fff; --dim: rgb(255 255 255 / .84); --s: clamp(12px, 1.12vw, 20px); --gold: #ffd66b; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #1b140e; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -67,7 +67,8 @@ body[data-screen=finished] #ui:before{background:#130e087a}
 .room-seat input:focus{outline:none;text-decoration:underline}
 .room-help{max-width:54vw}
 input.room-link{width:45vw;padding:0;cursor:text}
-body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,transparent 23%,transparent 77%,#100601aa),linear-gradient(0deg,#10060199,transparent 15%,transparent 85%,#10060166)}
+/* The yard draws its own shade at the bottom, behind the row of ants. */
+body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,transparent 23%,transparent 77%,#100601aa),linear-gradient(180deg,#10060166,transparent 15%)}
 @media(max-width:900px){.scores,.orders{font-size:1em}.row{gap:.7em}.big{font-size:1.3em}.orders{right:1em;width:14vw}.scores{left:1em}.post{font-size:1.3em}.hint{font-size:1em}}
 .orders button small{display:block;font-size:.69em;color:var(--dim)}
 .orders button.primary{font-weight:600;font-size:1.35em}
@@ -76,23 +77,26 @@ body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,tra
 .stock span{pointer-events:auto}
 .player{font-weight:600}
 #ui .picked{opacity:1;color:white;text-shadow:0 1px 4px #170c03,0 0 .5em #fff7b4;scale:1.09}
-#ui .post.picked{scale:1;outline:2px solid white;border-radius:50%;outline-offset:1px}
+#ui .post.picked{scale:1}
 #ui button:focus-visible:not(.picked){text-decoration:none}
 body[data-screen=pause] #ui:before{background:#150b05a6}
 .pause .menu>*{margin:auto}
-.steps { display: flex; justify-content: center; align-items: baseline; gap: 1.5em; font-size: 1.35em; color: rgb(255 255 255 / .62); } .steps b { color: #fff; font-size: 1.3em; } .steps .clock { color: #fff; margin-left: 1em; }
-.keys { display: flex; justify-content: center; gap: 2em; margin-top: .35em; }
+/* The one place that says what to do: the steps, the instruction, a reason, and what each key does. */
+.cue{white-space:nowrap;bottom:1.1em}
+.cue h2{font-size:2.85em;margin:.05em 0 .12em}
+.cue p{font-size:1.18em;min-height:1.35em}
+.cue p button{margin-left:.7em;color:var(--dim)} .cue p .on{color:var(--gold);font-weight:600}
+.cue .n{font-style:normal;display:inline-block;min-width:.56em}
+.steps{display:flex;justify-content:center;align-items:baseline;gap:1.3em;font-size:1.32em;color:rgb(255 255 255 / .62)}
+.steps b{color:var(--gold)} .steps em{font-style:normal;color:#ffae7c;font-weight:600} .steps strong{font-weight:600}
+.goal{font-size:1.12em} .goal span{font-size:1.5em;letter-spacing:.12em;color:#ffffff59} .goal b{color:var(--c)}
+.keys { display: flex; justify-content: center; gap: 1.6em; margin-top: .45em; font-size: 1.08em; } .cue .keys b { color: var(--gold); } .cue .keys [data-cmd] { pointer-events: auto; cursor: pointer; }
 .scores,.orders{top:19%}
-.urgent{font-size:1.65em;color:#ffae7c!important}
-.turn,.cue,.steps{white-space:nowrap}
-.cue{bottom:1.2em}
-.cue .keys{gap:1.2em;font-size:.98em}
 body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}
 body[data-screen=turn] #ui:before{background:#130e0866}
 .hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; } .hill .any svg { margin: 0 .05em; } .hill .any { margin: 0 .2em 0 .4em; }
 .who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
 body[data-screen=yard] .orders{top:26%;right:1.8em;gap:.48em}
-body[data-screen=yard] .steps{font-size:min(1.29em,1.43vw);gap:1.2em}
 .who{font-size:min(1em,1.05vw);right:2.2em;white-space:nowrap}
 .who td{padding-left:.84em}
 .who td:first-child{max-width:10em;text-overflow:ellipsis;overflow:hidden}
@@ -101,13 +105,12 @@ body[data-screen=yard] .steps{font-size:min(1.29em,1.43vw);gap:1.2em}
 .hill-name button{padding:0 .7em}
 .post,.post:disabled,.post:hover:enabled,.post.chosen{color:white;line-height:1;transform:translate(-50%,-50%);width:2em;height:1.72em;font-size:1.63em;padding:0;text-shadow:0 1px 4px #211107,0 1px 7px #281707}
 .post em{left:0;right:0;bottom:78%;font-size:.63em}
-.post i{position:absolute;font-size:.58em;top:85%;left:0;right:0;font-style:normal}
+.post u{position:absolute;font-size:.58em;top:85%;left:0;right:0;text-decoration:none}
+.post span{display:inline-block} .post .plus{font-style:normal;color:var(--gold)}
 .post.valid:after,.post.chosen:after{display:none}
 .post.wild{color:#ffefd5;font-size:1.42em}
 .post:enabled{font-weight:600}
-.post.valid,.post.chosen{text-decoration:underline;text-underline-offset:.2em}
-#ui .post.picked,.post.chosen{outline:2px solid white;border-radius:50%}
-.detail{left:50%;transform:translateX(-50%);bottom:10.2%;white-space:nowrap;text-shadow:0 1px 5px #140901,0 0 10px #221100}
+.post.chosen{outline:2px solid white;border-radius:50%}
 body[data-screen=yard] .area{font-size:1.22em}
 .picker .row { justify-content: center; margin-top: .9em; color: rgb(255 255 255 / .66); } .picker .row > span { position: relative; } .picker .on { color: #fff; font-weight: 600; } .picker .taken { color: rgb(255 255 255 / .45); } .picker small { position: absolute; left: 0; right: 0; top: 2.15em; font-size: .62em; } .picker .keys { margin-top: 1.7em; }
 .picker .row button{position:relative}
@@ -119,11 +122,7 @@ body[data-screen=yard] .area{font-size:1.22em}
 .who td:first-child{max-width:none}
 .who{font-size:min(1em,1vw)}
 .post em{bottom:92%;line-height:1}
-@media(min-aspect-ratio:5/3){.detail{bottom:10.9%}.cue{bottom:1em}}
-.views,.party{right:2.3em;bottom:1.2em;font-size:1.09em;white-space:nowrap}
-.party{bottom:3.2em}
-.views span{color:#fff9}
-.views .on{color:white;font-weight:600}
+.party{right:2.3em;bottom:1.2em;font-size:1.09em;white-space:nowrap}
 .price svg{width:1.15em;vertical-align:middle}
 .missing svg{filter:brightness(.55) sepia(1) saturate(15) hue-rotate(320deg)}
 .armies{display:flex;align-items:end;justify-content:space-around;gap:1em;flex-wrap:wrap}
@@ -132,15 +131,12 @@ body[data-screen=yard] .area{font-size:1.22em}
 .army strong{display:block;font-size:2.6em}
 body[data-screen=walk] .orders{right:2.3em;top:21%;gap:.45em}
 body[data-screen=walk] .stock{bottom:1em;font-size:1.15em}
-#ui .post.valid{filter:drop-shadow(0 0 .34em #ffffaa)}
 #ui .post:disabled:not(.chosen){opacity:.69}
 .leaders{display:grid;gap:.2em;min-width:13em;text-align:left;color:#fffc;font-size:1.08em}
 .leaders .mine{color:white;font-weight:600}
 .leaders i{display:inline-block;background:var(--c);height:.78em;width:.78em;border-radius:50%;margin-right:.55em}
 .leaders span{float:right;margin-left:1em;color:#ffffff59}
 .leaders b{color:var(--c)}
-.steps button{color:white;font-size:.88em}
-#ui .steps{font-size:min(1.15em,1.25vw);gap:1.1em}
 #ui .selection{display:flex;gap:.7em;align-items:center;transform:translate(-50%,1.35em);white-space:nowrap;width:max-content;right:auto;z-index:2;text-shadow:0 1px 5px #130801,0 0 8px #140801}
 .selection .row{gap:.3em}
 .selection .row button{min-width:1.5em}
@@ -148,7 +144,9 @@ body[data-screen=walk] .stock{bottom:1em;font-size:1.15em}
 #ui .area:empty{width:12vw;height:6vh;pointer-events:auto}
 #ui .post:empty{opacity:0}
 body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
-.cue .big{display:inline-block;white-space:normal;max-width:55vw;font-size:min(1.48em,1.6vw)}
 
 .price.missing{color:#ffb19a;font-weight:600}
 .route{inset:0;pointer-events:none;filter:drop-shadow(0 1px 3px #311801)}
+html,body{touch-action:none;overscroll-behavior:none}
+body[data-hand=over],body[data-hand=over] .post{cursor:grab}
+body[data-hand=full],body[data-hand=full] *{cursor:grabbing!important}
