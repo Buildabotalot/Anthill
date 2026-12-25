@@ -270,7 +270,9 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
   return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
-    why:!attack?'Guard the spots a rival can reach.':rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',keys}
+    why:!attack?'Guard the spots a rival can reach.':
+      s.turn===1||t.amount>5?'Your army size gives you up to 5 lives or a head start.':
+      rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',keys}
 }
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
 function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:string,legal:string[]):Prompt{

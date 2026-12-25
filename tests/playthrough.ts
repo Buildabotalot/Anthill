@@ -128,6 +128,10 @@ try{
             if(/^You (took|lost)/.test(text))reported=true
             const cmd=document.querySelector<HTMLElement>('.picked')?.dataset.cmd
             if(!cmd)continue
+            if(state.phase==='march'&&cmd.startsWith('spot-')&&!duels){
+              const cue=document.querySelector('.cue')!.textContent!
+              if(!cue.includes('Send 6 ants')||!cue.includes('up to 5 lives'))throw Error('Unexplained life count: '+cue)
+            }
             actions.push(cmd.split('-')[0]);press('Enter')
           }
           if(actions.length>6)throw Error('Too many opening steps: '+actions.join(' '))
