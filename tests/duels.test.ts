@@ -50,7 +50,7 @@ test('cookie holds for 3.5 seconds, then cracks and loses its rim',()=>{
   g.step(s,{},DT)
   assert.equal(under(s,p.x,p.y,0),undefined)
   // Standing on a broken hex drops you. Keep the others up to see the rim go.
-  while(!p.respawn&&s.tick<300){
+  while((!p.respawn||s.tick<260)&&s.tick<300){
     for(const q of s.ants)if(q!==p)Object.assign(q,{x:0,y:0,height:3,vh:0,falling:false,edge:0})
     g.step(s,{},DT)
   }
@@ -72,7 +72,8 @@ test('mass, impact speed and a glancing contact change physical momentum',()=>{
     const g=games.sumo
     const s=g.init([{...entrants[0]},{...entrants[1],mass}],1)
     const [a,b]=s.ants
-    a.x=-1.32;a.y=offset;a.vx=v;a.dash=8;b.x=b.y=0
+    a.x=-2.04;a.y=offset;a.vx=v;a.dash=8;b.x=b.y=0
+    a.facing=Math.PI/2;b.facing=-Math.PI/2
     for(let i=0;i<4;i++)g.step(s,{},DT)
     return b
   }
@@ -147,7 +148,7 @@ test('a repeated shove settles into contact instead of a sequence of bounces',()
   for(let i=0;i<180;i++){
     games.sumo.step(s,{0:{x:1,y:0,a:false},1:{x:-1,y:0,a:false}},DT)
     if(i>75){
-      assert.ok(Math.abs(b.x-a.x-1.3)<.05)
+      assert.ok(Math.abs(b.x-a.x-2.02)<.05)
       assert.equal(a.stun+b.stun,0)
     }
   }
@@ -164,6 +165,7 @@ test('a direct cookie landing separates the two ants and returns both to the flo
     if(a.vh>1)bounced=true
   }
   assert.ok(bounced)
+  assert.ok(Math.hypot(b.x,b.y)>.2,"landing should shove the lower ant")
   assert.ok(Math.hypot(a.x-b.x,a.y-b.y)>1.2)
   assert.ok(Math.abs(a.height)+Math.abs(b.height)<.05)
   release(s)

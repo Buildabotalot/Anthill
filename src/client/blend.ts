@@ -20,6 +20,7 @@ const before=new WeakMap<object,Moving>()
 function moving(world?:World|null,arena?:Arena|null){
   const duel=arena??world?.battle?.arena
   return [...world?.players.map(p=>[p.ant,['x','y','z','facing','walk']])??[],
+    ...duel?.rock?[[duel.rock,['x','z']]]:[],
     ...duel?[[duel,['tick']],...duel.ants.map(p=>[p,['x','y','height','facing']])]:[]] as [Moving,string[]][]
 }
 export function remember(world?:World|null,arena?:Arena|null){

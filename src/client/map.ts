@@ -8,8 +8,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain } from './shop.ts'
 import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { progress, ease, reduced } from './motion.ts'
-import { storesOpen, canBuild, headStart, diveTicks, returnTicks, victoryTicks, active, available, camps, connected, forecast, goal, joinOptions, lives, destinations, score, sources, standings, truce, turnTicks,
+import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, lives, destinations, score, sources, standings, truce, turnTicks,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -258,8 +257,10 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
   const done=endStep(s)
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
+  if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick another target, or move ants to guard your spots.',
     keys:[['← →','Pick a target'],['Enter','Done attacking'],done]}
+  if(t.carried)return {say:'Release to '+(attack?'attack with ':'move ')+ants(t.amount),why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
   return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
@@ -510,18 +511,11 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(b?.arena&&b.game){
     const id=b.game
     prepare(id)
-    if(s.phase==='dive'){
-      const u=1-s.timer/diveTicks,t=Math.min(1,u/.68)
-      if(reduced())drawDuel(id,b.arena,seats,0,false,1,false)
-      else if(u<.68)drawYard(s,now,'',t*t*(3-2*t))
-      else drawDuel(id,b.arena,seats,0,false,.2+.8*(1-((1-u)/.32)**3),false)
-      show('dive',`<div class="flash" style="opacity:${Math.exp(-(((u-.68)*13)**2))}"></div>`)
-    }else if(s.phase==='result'&&s.timer<=returnTicks){
-      const u=1-s.timer/returnTicks
-      drawYard(s,now,'',reduced()?0:1-ease(u))
-      show('return','')
-    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',1,true,view.names,
-      progress((victoryTicks+returnTicks-s.timer)/60,'view'))
+    // Keep the same framing from the first arena frame through the result.
+    if(s.phase==='dive'||s.phase==='result'&&s.timer<=returnTicks){
+      drawDuel(id,b.arena,seats,0,false,false)
+      show(s.phase==='dive'?'dive':'return','')
+    }else drawDuel(id,b.arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
     return
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'
@@ -529,9 +523,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(front){
     if(s.phase==='harvest')pour(picked)
     row.moveRow(now)
-    row.pointAt(comparing?purchase?.to??'':plan?.landed??plan?.aim??(view.to||picked),choices)
+    row.pointAt(comparing?purchase?.to??'':plan?.landed??plan?.aim??(view.to||picked),choices,!!plan?.carried)
   }else row.hideRow()
-  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,front&&row.busy())&&front)row.drawRow(now)
+  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
@@ -566,17 +560,18 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     return
   }
   const aim=row.hand.ant?row.hand.aim:picked,numbers:[number,number][]=[]
+  const origins=plan&&!plan.carried?sources(s,s.active):[]
   // From far out the number stands beside the ant.
   const step=beside()*pixels()
   const labels=ids.map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
     // As you get close, the number steps back behind the ants.
     const at=project(x,y+.13-.09*near,z-1.3*near,true),shown=isHome()||onScreen(at)
-    const visible=shown&&(held('Tab')||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active)
+    const visible=shown&&(held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active)
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
     if(visible&&!isHome())numbers.push((at.match(/-?[\d.]+/g)??[]).map(Number) as [number,number])
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
-      class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
+      class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${visible?(level==='crown'?'<em>♛</em>':'')+(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more:''}</button>`
   }).join('')
   const beyond=isHome()?'':edges(choices).map(e=>{

@@ -144,7 +144,7 @@ body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
 .price.missing{color:#ffb19a;font-weight:600}
 .route{inset:0;pointer-events:none;filter:drop-shadow(0 1px 3px #311801)}
 html,body{touch-action:none;overscroll-behavior:none}
-body[data-hand=over],body[data-hand=over] .post{cursor:grab}
+body[data-hand=over],body[data-hand=over] .post,#ui .post.origin{cursor:grab}
 body[data-hand=full],body[data-hand=full] *,body[data-pan],body[data-pan] *{cursor:grabbing!important}
 /* On foot the picture comes first, so the words are smaller and your ant stays clear of them. */
 [data-screen=walk] .cue h2{font-size:1.35em}

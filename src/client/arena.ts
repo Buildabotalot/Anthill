@@ -5,12 +5,15 @@ import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
 import { ant } from './ant.ts'
 import * as T from 'three'
+import { surface } from '../sim/minigames/rock.ts'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
+import { playImpacts, recoil } from './impact.ts'
 import { flake } from './crumb.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
+const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import:'default',eager:true})
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   verb:string
@@ -77,40 +80,55 @@ function create(spec:Visuals) {
   meadow(backdrop)
   backdrop.position.y=-4;backdrop.scale.y=2.5
   scene.add(backdrop)
+  const sound=playImpacts(sounds['./sounds/impact.wav'])
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
   const shadow=new T.CylinderGeometry(1,1,.016,20)
-  let angle=0
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
-  return (s:Arena,zoom:number,seats:number[],winner:string,celebrate:number)=>{
+  const slope=new T.Quaternion(),normal=new T.Vector3(),footing=new T.Matrix4()
+  return (s:Arena,seats:number[])=>{
+    if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
+    else slope.identity()
+    sound(s)
     moving.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
-      if(!p.lives||p.respawn)continue
-      const fall=p.falling
+      if((!p.lives||p.respawn)&&!p.landed)continue
+      const fall=p.falling||!!p.landed
       const height=p.height
       const k=size(s,p)
-      const walk=p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
+      const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(!fall&&!p.edge){
-        moving.add(shadow,'#503728',p.x,spec.levels[p.layer]+.026,p.y,.65*k,1,.65*k)
-        moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),p.x,spec.levels[p.layer]+.04,p.y,.6*k,1,.6*k)
+        const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
+        moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
+        moving.add(shadow,'#503728',0,.026,0,.65*k,1,.65*k)
+        moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.6*k,1,.6*k)
+        moving.transform=null
       }
       // Rotate about the thorax, keeping the feet clear during a roll.
       // When hanging by the rim the legs reach down instead.
       rotation.setFromAxisAngle(up,p.facing)
-      if(p.tilt)rotation.premultiply(tilt.copy(p.tilt))
+      if(!fall)rotation.premultiply(slope)
+      if(p.tilt||p.landed)rotation.premultiply(tilt.copy(p.landed??p.tilt!))
+      // A glancing blow flexes the legs. Heavy blows already rotate in Rapier.
+      const kick=!fall&&recoil(s,p.id)
+      if(kick&&!p.tilt){
+        const {dx,dz}=kick.hit
+        rotation.premultiply(tilt.setFromAxisAngle(normal.set(dz,0,-dx),.51*kick.amount))
+      }
       const pivot=.46*k
       offset.set(0,pivot,0).applyQuaternion(rotation)
       const lean=1-offset.y/pivot
-      const lift=fall||p.edge?-.12*Math.min(1,lean*6):.58*lean*(2-lean)
+      const lift=p.landed?0:fall||p.edge?-.12*Math.min(1,lean*6):.58*lean*(2-lean)
+      const bounce=kick&&p.roll?.36*kick.amount**2:0
       let model
       if(fall){
         model=falling.get(p.id)
         if(!model){model=fallingBody(scene);falling.set(p.id,model)}
         model.body.clear()
       }
-      ant(model?.body??moving,speciesOf(p.id),p.x-offset.x,height+.055+pivot-offset.y+k*lift,p.y-offset.z,
+      ant(model?.body??moving,speciesOf(p.id),p.x-offset.x,height+.055+pivot-offset.y+k*(lift+bounce),p.y-offset.z,
         rotation,k,walk,p.gear,false,s.tick/60)
       model?.show(p.id)
       if(p.dash&&!fall)for(let i=1;i<=8;i++){
@@ -120,7 +138,23 @@ function create(spec:Visuals) {
           p.y-p.vy*i*.013-side*Math.sin(p.facing),r,r*.66,r*1.8,i,p.facing)
       }
     }
+    // At most 12 flakes per event + 8 dash flecks per ant fit the 768-instance batch.
     for (const e of s.effects.slice(-60)){
+      if(e.kind==='hit'){
+        const f=e.strength,u=(s.tick-e.tick)/(10+15*f)
+        if(u>=1)continue
+        // A cone of fragments follows each side of the collision from the contact point.
+        for(let i=0;i<2+Math.floor(10*f);i++){
+          const angle=i*2.4+e.tick,side=Math.sin(angle)*1.25
+          const spread=(.09+u*(.55+2.9*f))*(.68+.35*Math.cos(angle))
+          const x=e.x+(e.dx-e.dz*side)*spread,z=e.y+(e.dz+e.dx*side)*spread
+          const y=e.height+u*((1.2+f*4.6)*(.8+.36*Math.cos(i))-u*(2.2+4*f))
+          const r=(.045+f*.12)*(1-u)*(.7+.21*(i%3))
+          const tint=i%3===0?'#6b371e':i%3===1?'#ffaf32':'#fff4c7'
+          moving.add(flake,tint,x,y,z,r,r*.6,r*(1+f),u*7,i,u*5)
+        }
+        continue
+      }
       const u=(s.tick-e.tick)/25
       for(let i=0;i<9;i++){
         const angle=i*2.4+e.tick,spread=u*(.9+(i%4)*.45)
@@ -134,24 +168,15 @@ function create(spec:Visuals) {
     }
     moving.flush()
     const local=s.ants.filter(a=>seats[+a.id])
-    const me=local[0]
     // The view holds still for the whole duel and shows the whole arena, from the side you start on. Turning or
     // chasing makes people feel sick, and with a still view up is always up.
-    if(!s.tick)angle=local.length===1?Math.atan2(me.x,me.y):0
-    const distance=spec.distance*Math.max(1,1.5/camera.aspect)*zoom
+    const angle=local.length===1?Math.atan2(...local[0].start):0
+    const distance=spec.distance*Math.max(1,1.5/camera.aspect)
     camera.position.set(Math.sin(angle)*distance*.7,distance*.72,Math.cos(angle)*distance*.7)
     look.set(0,spec.at,0)
     backdrop.rotation.y=angle
     aimCamera(angle)
     camera.lookAt(look)
-    const hero=s.ants.find(p=>p.id===winner)
-    if(hero&&celebrate>0){
-      const h=hero.height+.55
-      const a=hero.facing+.72
-      const close=new T.Vector3(hero.x+4.4*Math.sin(a),h+1.2,hero.y+4.4*Math.cos(a))
-      camera.position.lerp(close,celebrate)
-      camera.lookAt(look.lerp(new T.Vector3(hero.x,h,hero.y),celebrate))
-    }
     board(s,camera)
     renderer.render(scene,camera)
   }
@@ -165,11 +190,11 @@ export function prepare(id:GameId) {
     cache[id]={render:create(spec),verb:spec.verb}
   })
 }
-export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zoom=1,overlay=true,names:string[]=[],celebrate=0) {
+export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
   const view=cache[id]
   if(!view){prepare(id);return}
   const winner=ended?games[id].result(s).ranking[0]:''
-  view.render(s,zoom,seats,winner,celebrate)
+  view.render(s,seats)
   if(!overlay)return
   const game=games[id], verb=view.verb
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'

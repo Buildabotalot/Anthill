@@ -1,4 +1,7 @@
 // Mini game contract, serializable arena state and common duel rules.
+import { sin, cos } from './trig.ts'
+import type {Rock} from './minigames/rock.ts'
+import type {Chunk} from './minigames/fracture.ts'
 import { boostTicks } from './content.ts'
 import { release } from './physics.ts'
 import { DT, HZ, random, type Stream } from './random.ts'
@@ -52,9 +55,14 @@ export interface Ant extends Fighter {
   drop: number; stun: number; brain: number
   start: [number,number]
   // World-space tilt is independent of the walking direction. Angular velocity is in rad/s.
-  tilt: Rotation|null; spin: Vector|null; roll:number
+  twist?:number; compression?:number
+  landed?: Rotation; tilt: Rotation|null; spin: Vector|null; roll:number
 }
 export interface Tile { x: number; y: number; layer: number; breaks: number; restored?: number }
+interface Effect { x:number; y:number; tick:number; layer:number }
+export interface Hit extends Effect {
+  kind:'hit'; id:string; height:number; dx:number; dz:number; strength:number
+}
 export interface Arena extends Stream {
   tick: number
   ants: Ant[]
@@ -64,7 +72,9 @@ export interface Arena extends Stream {
   // Games played in rounds: which one, the tick it began, and the ticks left before the next one.
   round?: { n: number; began: number; rest: number; winner: string }
   tiles: Tile[]
-  effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
+  chunks?: Chunk[]
+  rock?: Rock
+  effects: (Hit | Effect & {kind:'fall'|'crumb'})[]
 }
 export const idle = { x: 0, y: 0, a: false }
 export function stick(x: number, y: number, a = false): Input {
@@ -78,7 +88,7 @@ export function arena(fighters: Fighter[], seed: number, radius: number, startSc
   const angle = random(stream) * 2 * Math.PI
   const ants = fighters.map((f, i) => {
     const theta = angle + 2 * Math.PI * i / fighters.length
-    const x = 3.6 * Math.sin(theta), y = 3.6 * Math.cos(theta)
+    const x = 3.6 * sin(theta), y = 3.6 * cos(theta)
     return { ...f, initial: f.lives, x, y, start: [x, y] as [number,number],
       facing: theta + Math.PI, vx: 0, vy: 0, deadAt: 0, respawn: 0, safe: 0,
       height:0,vh:0,falling:false,edge:0,buffer:0, cooldown: 0, dash: 0, layer: 0, hop: 0, drop: 0, stun: 0, tilt:null, spin:null, roll:0, pressed: false,
@@ -105,7 +115,7 @@ export function loseLife(s: Arena, p: Ant) {
   s.effects.push({ kind: 'fall', x: p.x, y: p.y, tick: s.tick, layer: p.layer })
   if (--p.lives === 0) p.deadAt = s.tick
   p.respawn = HZ
-  p.tilt=p.spin=null;p.roll=0
+  p.tilt=p.spin=null;p.roll=p.twist=p.compression=0
   p.falling=false;p.edge=p.buffer=p.vh=0;p.height=-2*p.layer
   p.vx = p.vy = p.dash = p.stun = p.hop = p.drop = 0
 }

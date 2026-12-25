@@ -1,6 +1,5 @@
 // Connect menu, local play and room snapshots to the animation and input loops.
 import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker.ts'
-import { progress } from './motion.ts'
 import { ground } from '../sim/walk.ts'
 import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
@@ -108,7 +107,7 @@ function home(){
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
-  title=true;world=null;practice=null;view.walk=false;view.round=0;target.resetTargets();reset();menu()
+  title=true;world=null;practice=null;view.walk=false;view.round=0;target.resetTargets();row.fold();reset();menu()
 }
 function toggle(){
   view.dropped=false
@@ -182,21 +181,40 @@ addEventListener('keydown',e=>{
 // Drag ants with a mouse, a finger or a pen. The row works out what's under the pointer.
 const dragging=()=>!!world&&!view.walk&&!paused&&lesson<0
 const targeting=()=>!!world&&world!==preview&&dragging()&&!view.confirm&&!world.intro&&!!seats[+world.active]&&(world.phase==='march'||world.phase==='regroup')
+const carrying=()=>!!row.hand.ant||target.pulling()
+let skipClick=false
 function pointer(e:PointerEvent){
   row.hover(e.clientX,e.clientY)
-  document.body.dataset.hand=row.hand.ant?'full':dragging()&&row.reachable(e.clientX,e.clientY)?'over':''
+  document.body.dataset.hand=carrying()?'full':dragging()&&row.reachable(e.clientX,e.clientY)?'over':''
+  // Capture on the persistent HUD, since a post may disappear during the drag.
+  // Wait until the gesture starts so ordinary clicks still reach their buttons.
+  if(e.buttons&1&&carrying()&&!ui.hasPointerCapture(e.pointerId))ui.setPointerCapture(e.pointerId)
 }
 addEventListener('pointerdown',e=>{
-  if(e.button||!e.isPrimary||!dragging())return
+  if(e.button||!e.isPrimary)return
+  skipClick=false
+  if(!dragging()||view.confirm)return
   if((e.target as HTMLElement).closest('.keys')){row.cancel();return}
   if(targeting()&&target.lift(world!,e.clientX,e.clientY))return
-  if(row.press(e.clientX,e.clientY))e.preventDefault()
+  if(row.press(e.clientX,e.clientY)){skipClick=true;e.preventDefault()}
   pointer(e)
 })
-addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){target.pull(e.clientX,e.clientY);row.drag(e.clientX,e.clientY);pointer(e)}})
-addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){if(targeting())target.drop(world!,e.clientX,e.clientY,send);row.release(e.clientX,e.clientY);pointer(e)}})
+addEventListener('pointermove',e=>{
+  if(!e.isPrimary||!dragging())return
+  target.pull(e.clientX,e.clientY)
+  row.drag(e.clientX,e.clientY)
+  pointer(e)
+})
+addEventListener('pointerup',e=>{
+  if(!e.isPrimary||e.button)return
+  if(targeting())skipClick=target.drop(world!,e.clientX,e.clientY,send)
+  else target.cancelDrag()
+  if(row.release(e.clientX,e.clientY))skipClick=true
+  pointer(e)
+})
 for(const type of ['pointercancel','blur'])addEventListener(type,()=>{target.cancelDrag();row.cancel();document.body.dataset.hand=''})
-addEventListener('click',e=>{if(target.consumed()||row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
+// The click after a release must never spend another ant. Keyboard/controller clicks have detail zero.
+addEventListener('click',e=>{if(skipClick&&e.detail){skipClick=false;e.stopPropagation();e.preventDefault()}},true)
 // From above, scroll or pinch to zoom, and drag empty ground to slide.
 listen(()=>!world||view.walk||paused||practice||lesson>=0||world.battle&&!world.battle.automatic||world.winner||picking()?null:{
   zoom:zoomAt,
@@ -230,7 +248,7 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false
-  if(row.hand.ant&&dir!=='view')return true
+  if(carrying()&&dir!=='view')return true
   if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
   if(dir==='next'&&world&&world!==preview&&!world.battle&&seats[+world.active]){
     mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
@@ -303,11 +321,11 @@ function frame(time:number){
     if(world.turn!==view.round)changeView(world,3)
     skipEmpty(world,send)
   }
-  if(document.body.dataset.hand==='full'&&!row.hand.ant)document.body.dataset.hand=''
+  if(document.body.dataset.hand==='full'&&!carrying())document.body.dataset.hand=''
   const settle=blend(bank,world,practice?.s)
   if(picking())drawPicker(time/1000)
   else if(paused)pauseScreen()
-  else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s),1,true,[],progress((120-practice.ending)/60,'view'))
+  else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active,world===preview)
   settle()
   requestAnimationFrame(frame)
