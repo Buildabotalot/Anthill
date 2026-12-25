@@ -116,6 +116,20 @@ test('walk, gather, and lead a legal march without spending the champion',()=>{
   assert.equal(s.posts.g1.troops.length,1)
   assert.equal(a.count,0)
 })
+test('a bot ending the round leaves the next player the full announcement and turn clock',()=>{
+  const s=newWorld(13)
+  s.turn=4;s.active=s.order[3];s.phase='regroup';s.intro=0
+  update(s,['0'])
+  assert.equal(s.turn,5)
+  assert.equal(s.active,'0')
+  assert.equal(s.intro,60)
+  assert.equal(s.remaining,4500)
+  for(let i=0;i<60;i++)update(s,['0'])
+  assert.equal(s.intro,0)
+  assert.equal(s.remaining,4500)
+  update(s,['0'])
+  assert.equal(s.remaining,4499)
+})
 test('opening camera time is free, and confirmed auto-placement uses the timeout rules',()=>{
   const s=newWorld(13)
   for(let i=0;i<60;i++)update(s,['0'])

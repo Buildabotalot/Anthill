@@ -84,6 +84,7 @@ export function decision(s:World):Action {
 }
 export function update(s:World,humans:string[],input:Record<string,Input>={}){
   if(s.intro>0&&!s.battle&&!s.winner){s.intro--;travel(s,input);return}
+  const turn=s.turn
   if(s.phase==='pile'&&s.timer===260){
     for(const {id} of s.players){
       if(humans.includes(id))continue
@@ -96,5 +97,6 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
     if(!apply(s,s.active,a))throw new Error('Invalid bot action '+JSON.stringify(a))
   }
   if(['harvest','build','march','regroup'].includes(s.phase))travel(s,input)
-  tick(s,input)
+  // A bot can end its turn above. The next player's announcement needs the full clock.
+  if(s.turn===turn)tick(s,input)
 }
