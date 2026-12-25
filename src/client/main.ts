@@ -19,6 +19,7 @@ import { color, colony, lineup, setLineup } from './art.ts'
 import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
+import * as target from './targeting.ts'
 import * as row from './row.ts'
 
 const seats=[1,0,0,0]
@@ -99,7 +100,7 @@ function home(){
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
-  title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
+  title=true;world=null;practice=null;view.walk=false;view.round=0;target.resetTargets();reset();menu()
 }
 function toggle(){
   if(world)changeView(world,view.walk?3:1)
@@ -161,6 +162,7 @@ addEventListener('keydown',e=>{
 })
 // Drag ants with a mouse, a finger or a pen. The row works out what's under the pointer.
 const dragging=()=>!!world&&!view.walk&&!paused&&lesson<0
+const targeting=()=>!!world&&world!==preview&&dragging()&&!view.confirm&&!world.intro&&!!seats[+world.active]&&(world.phase==='march'||world.phase==='regroup')
 function pointer(e:PointerEvent){
   row.hover(e.clientX,e.clientY)
   document.body.dataset.hand=row.hand.ant?'full':dragging()&&row.reachable(e.clientX,e.clientY)?'over':''
@@ -168,20 +170,21 @@ function pointer(e:PointerEvent){
 addEventListener('pointerdown',e=>{
   if(e.button||!e.isPrimary||!dragging())return
   if((e.target as HTMLElement).closest('.keys')){row.cancel();return}
+  if(targeting()&&target.lift(world!,e.clientX,e.clientY))return
   if(row.press(e.clientX,e.clientY))e.preventDefault()
   pointer(e)
 })
-addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){row.drag(e.clientX,e.clientY);pointer(e)}})
-addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){row.release(e.clientX,e.clientY);pointer(e)}})
-for(const type of ['pointercancel','blur'])addEventListener(type,()=>{row.cancel();document.body.dataset.hand=''})
-addEventListener('click',e=>{if(row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
+addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){target.pull(e.clientX,e.clientY);row.drag(e.clientX,e.clientY);pointer(e)}})
+addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){if(targeting())target.drop(world!,e.clientX,e.clientY,send);row.release(e.clientX,e.clientY);pointer(e)}})
+for(const type of ['pointercancel','blur'])addEventListener(type,()=>{target.cancelDrag();row.cancel();document.body.dataset.hand=''})
+addEventListener('click',e=>{if(target.consumed()||row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
 addEventListener('pointermove',e=>{if(view.walk&&e.buttons)slideView(-e.movementX*.011,-e.movementY*.014)})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
   if(paused){paused=false;return}
   if(!world&&!practice){if(!title||inRoom())home();return}
-  if(row.cancel())return
+  if(target.cancelDrag()||row.cancel())return
   if(view.confirm){view.confirm='';return}
   if(world&&seats[+world.active]&&row.takeBack())return
   if(view.to){view.to='';return}
@@ -218,6 +221,7 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
     return true
   }
   if(dir==='view'){toggle();return true}
+  if(targeting()&&target.aimKey(dir,cmd))return true
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
     return true

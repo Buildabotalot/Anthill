@@ -1,5 +1,6 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
 import { Vector3 } from 'three'
+import * as target from './targeting.ts'
 import { view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
@@ -122,7 +123,7 @@ function describeHill(id:string){
 }
 export function changeView(s:World,mode:number){
   if(s.battle||s.winner)return
-  row.cancel()
+  row.cancel();target.cancelDrag()
   if(mode===2){
     const selected=view.to||view.from||ui.querySelector<HTMLElement>('.post:hover,.post.picked')?.dataset.cmd?.slice(5)
     view.hill=spots[selected??'']?.hill??active(s).home
@@ -153,8 +154,7 @@ function preferred(s:World){
   if(a.type==='march'||a.type==='regroup')return 'spot-'+(view.from?a.to:a.from)
   return a.type
 }
-function highlight(s:World){
-  const pick=preferred(s)
+function highlight(s:World,pick=preferred(s)){
   ui.querySelector('[data-main]')?.removeAttribute('data-main')
   const target=ui.querySelector('[data-cmd="'+pick+'"]:enabled')
   if(target)target.setAttribute('data-main','')
@@ -195,6 +195,15 @@ function prompt(s:World,mine:boolean):Prompt{
   return {say:view.from==='exile'?'Attack any foot with your 4 exiles':attack?view.from?'Pick a glowing spot to attack':'Pick a spot to attack from':view.from?'Pick where they go':'Move ants once, or end your turn',
     why:!attack?'Guard the spots a rival can reach.':rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',
     keys:[['Arrows','Pick a spot'],['Enter','Choose'],...(view.from&&view.from!=='exile'?[['Esc','Back','cancel'] as Key]:[]),done,...tab]}
+}
+function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
+  const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
+  const done=endStep(s)
+  const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
+  if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
+  if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
+  return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
+    why:!attack?'Guard the spots a rival can reach.':rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',keys}
 }
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
 function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:string,legal:string[]):Prompt{
@@ -344,7 +353,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const announcing=s.intro>0&&s.remaining===4500&&!view.walk
   if(mine&&!exploring&&s.phase==='harvest'&&!s.battle&&!announcing)row.deal(s,now)
   else row.fold()
-  const choices=mine&&!view.confirm&&!s.winner&&!s.battle?options(s):[]
+  const picked=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
+  const ordersOpen=mine&&!view.confirm&&!s.winner&&!s.battle&&!announcing&&!exploring
+  const plan=ordersOpen&&!view.walk&&(s.phase==='march'||s.phase==='regroup')?target.targetBoard(s,picked,now):null
+  const choices=plan?.choices??(ordersOpen?options(s):[])
   const a=s.players[+follow].ant
   let glowing=choices
   if(view.walk&&a.count&&a.from){
@@ -373,11 +385,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'
   const hill=view.mode===2?view.hill:''
   const front=!walking&&s.phase!=='pile'&&s.phase!=='finished'
-  const picked=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
   if(front){
     if(s.phase==='harvest')pour(picked)
     row.moveRow(now)
-    row.pointAt(view.to||picked,choices)
+    row.pointAt(plan?.landed??plan?.aim??(view.to||picked),choices)
   }else row.hideRow()
   if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,hill,false,front&&row.busy())&&front)row.drawRow(now)
   if(s.phase==='finished'){
@@ -397,8 +408,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }
   const me=seats[+follow]?follow:String(seats.findIndex(Boolean))
   const top=exploring?'':goalLine(s,me)
-  ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build,view.confirm,gifted].join('/')
-  const ordersHtml=mine&&!exploring&&(walking||!held('Tab'))?orderMenu(s):''
+  ui.dataset.step=[s.turn,s.phase,view.from,view.to,view.build,view.confirm,gifted,plan?s.revision:''].join('/')
+  const ordersHtml=mine&&!exploring&&!plan&&(walking||!held('Tab'))?orderMenu(s):''
   if(walking||exploring){
     const a=s.players[+follow].ant,at=standing(a)
     const close=exploring?'':ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9)
@@ -411,7 +422,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const aim=row.hand.ant?row.hand.aim:picked
   const labels=(hill?around[hill]:ids).map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
-    const visible=held('Tab')||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active
+    const visible=held('Tab')||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
       class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.13,z)};--c:${color(p.owner||'4')}"
@@ -422,9 +433,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const pointed=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)??'',region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
   const about=row.hand.ant?'':pointed&&!choices.includes(pointed)&&!(s.phase==='harvest'&&s.posts[pointed].owner===s.active)?describe(s,pointed):region?describeHill(region):''
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
-  const arrow=s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera)
-  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+scoreboard(s,seats)+ordersHtml+cue(s,mine,seats,prompt(s,mine),about))
-  if(mine)highlight(s)
+  const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
+  const words=plan?targetPrompt(s,plan):prompt(s,mine)
+  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
+  if(mine)highlight(s,plan?.hint?'spot-'+plan.hint:undefined)
   // The number jumps a little as each ant lands on it.
   for(const i of row.landings.splice(0))ui.querySelector('[data-cmd=spot-'+i+'] span')?.animate([{scale:1.7},{scale:1}],{duration:260,easing:'ease-out'})
 }
@@ -477,6 +489,7 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
     return
   }
   if(key==='spot'&&s.phase==='harvest'){row.drop(i);repeat=performance.now()+420;return}
+  if(key==='spot'&&!view.walk){target.sendTo(s,i,send);return}
   if(key==='spot'){
     if(view.from){
       view.to=i;view.n=maxSend(s)

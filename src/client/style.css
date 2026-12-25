@@ -150,3 +150,5 @@ body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
 html,body{touch-action:none;overscroll-behavior:none}
 body[data-hand=over],body[data-hand=over] .post{cursor:grab}
 body[data-hand=full],body[data-hand=full] *{cursor:grabbing!important}
+.forecast{width:max-content;max-width:20em;text-align:center;transform:translate(-50%,1.55em);font-size:1.12em;font-weight:600;line-height:1.18;text-shadow:0 1px 4px #170902,0 0 9px #170902}
+.forecast b{display:block;font-size:1.22em}
