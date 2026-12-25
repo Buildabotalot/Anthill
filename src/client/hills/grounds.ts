@@ -13,9 +13,9 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
   // Dug and raked into rows that follow the ledges.
   g:{photo:'soil',rough:.8,bulge:.13,look:`
     float ridge=.5+.5*sin((row+.13*speckle(vGround.xz*1.3))*13.);
-    tone*=vec3(.74,.55,.43)*(.5+.75*ridge)*(.8+.4*big)*mix(1.,.75+.5*rill,steep);
+    float lum=dot(tone,vec3(.33));tone=mix(vec3(lum),tone,.55)*vec3(.55,.45,.375)*(.5+.75*ridge)*(.8+.4*big)*mix(1.,.75+.5*rill,steep);
     relief=.05*ridge*(1.-wear);
-    track=track*vec3(.62,.48,.37);
+    track=mix(vec3(dot(track,vec3(.33))),track,.5)*vec3(.56,.455,.375);
     wet=.8*smoothstep(1.5,0.,vGround.y+big);`},
   // Rotting leaves, black coffee grounds and straw, in layers where the side is cut.
   c:{photo:'litter',rough:1.,bulge:.17,look:`
