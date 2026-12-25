@@ -1,8 +1,8 @@
 // Free walking uses the same ground and stepped inputs as a real match.
 import test from 'node:test'
-import { PerspectiveCamera } from 'three'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { blend, remember } from '../src/client/blend.ts'
-import { followAnt, resetView, slideView, steer, toggleLock, view3 } from '../src/client/follow.ts'
+import { followAnt, heading, lookToward, resetView, steer, toggleView, turnView, view3 } from '../src/client/follow.ts'
 import assert from 'node:assert/strict'
 import { hills, links, spots } from '../src/sim/board.ts'
 import { champion, climbs, crumb, followers, ground, props, scale, solids, walk } from '../src/sim/walk.ts'
@@ -105,10 +105,11 @@ test('a jump pressed just before landing or just after an edge works once',()=>{
   assert.equal(jumps(8,i=>i===0,1),1)
   assert.equal(jumps(8,i=>i===4,1),0)
 })
-test('hills almost never hide the ant from the locked view, wherever it stands on them',()=>{
+test('hills almost never hide the ant from the view from above, wherever it stands on them',()=>{
   const camera=new PerspectiveCamera(),a=champion('g')
   const high=(x:number,z:number)=>ground(x*scale,z*scale)/scale
   let seen=0,all=0,time=0
+  resetView();toggleView()
   for(const h of Object.values(hills))for(let r=.3;r<9;r+=.3)for(let k=0;k<24;k++){
     const x=h.x+r*Math.cos(k*Math.PI/12),z=h.z+r*Math.sin(k*Math.PI/12),y=high(x,z)
     Object.assign(a,{x:x*scale,y:y*scale,z:z*scale})
@@ -139,10 +140,10 @@ test('drawing blends between steps, turns the short way, cuts on a respawn and l
   settle()
   assert.deepEqual({s,duel},now)
 })
-test('the locked view never turns, tilts or changes distance, and a jump does not move it',()=>{
+test('the view from above never turns, tilts or changes distance, and a jump does not move it',()=>{
   const camera=new PerspectiveCamera(),a=champion('g'),h=hills.g
   Object.assign(a,{x:(h.x+11)*scale,y:0,z:h.z*scale})
-  resetView()
+  resetView();toggleView()
   let time=2000
   followAnt(camera,a,time)
   const turned=camera.quaternion.clone(),from=camera.position.x-a.x/scale,back=camera.position.z-a.z/scale
@@ -162,21 +163,40 @@ test('the locked view never turns, tilts or changes distance, and a jump does no
   for(let i=0;i<60;i++){walk(a,{...idle,jump:i<3});followAnt(camera,a,time+=1/60)}
   assert.ok(Math.abs(camera.position.y-rest)<1e-6)
 })
-test('an unlocked view slides the same at any frame rate, stays over the yard and glides back when locked',()=>{
+test('from behind, only you turn the view, and it stays over the ground with your ant in it',()=>{
+  const camera=new PerspectiveCamera(55,1.6,.1,200),a=champion('g'),h=hills.g,p=new Vector3()
+  let time=4000,tip=0,out=0,n=0
+  for(let k=0;k<8;k++){
+    const w=k*Math.PI/4+.2,dx=Math.sin(w),dz=Math.cos(w)
+    Object.assign(a,{x:(h.x-dx*9.5)*scale,z:(h.z-dz*9.5)*scale,vx:0,vy:0,vz:0,facing:w});a.y=ground(a.x,a.z)
+    resetView();followAnt(camera,a,time+=9)
+    const yaw=camera.rotation.y
+    for(let i=0;i<500;i++){
+      const was=camera.rotation.x
+      walk(a,{...idle,x:dx,y:dz});followAnt(camera,a,time+=1/60);camera.updateMatrixWorld()
+      assert.ok(Math.abs(camera.rotation.y-yaw)<1e-9&&Math.abs(camera.rotation.z)<1e-9)
+      assert.ok(camera.position.y>ground(camera.position.x*scale,camera.position.z*scale)/scale+.1)
+      tip=Math.max(tip,Math.abs(camera.rotation.x-was)*60)
+      p.set(a.x/scale,a.y/scale+.12,a.z/scale).project(camera)
+      out+=+(Math.abs(p.x)>.98||Math.abs(p.y)>.98);n++
+    }
+  }
+  assert.ok(tip<.9,String(tip));assert.ok(out/n<.01,String(out/n))
+})
+test('forward goes where you look, and turning is the same at any frame rate',()=>{
   const camera=new PerspectiveCamera(),a=champion('g')
-  let time=3000
+  let time=5000
   const frames=(hz:number,seconds:number)=>{for(let i=0;i<Math.round(hz*seconds);i++)followAnt(camera,a,time+=1/hz)}
-  resetView();slideView(3,0);steer(1,0);frames(60,.2)
-  assert.equal(view3.x,0)
-  steer(0,0)
-  const slid=[60,120].map(hz=>{
-    resetView();frames(hz,.1);toggleLock()
-    steer(1,0);frames(hz,.5);steer(0,0);frames(hz,.4)
-    return view3.x
+  const turned=[60,120].map(hz=>{
+    resetView();lookToward(0,-1);frames(hz,.1);steer(1);frames(hz,.5);steer(0);frames(hz,.4)
+    return view3.yaw
   })
-  assert.ok(slid[0]>5&&Math.abs(slid[0]-slid[1])<.2,String(slid))
-  slideView(900,-900);frames(60,.05)
-  assert.ok(a.x/scale+view3.x<=32&&a.z/scale+view3.z>=-24)
-  toggleLock();frames(60,1.2)
-  assert.ok(Math.hypot(view3.x,view3.z)<.05)
+  assert.ok(turned[0]<-.8&&Math.abs(turned[0]-turned[1])<.05,String(turned))
+  lookToward(1,0)
+  const go=heading(0,-1)
+  assert.ok(Math.abs(go.x-1)<1e-9&&Math.abs(go.y)<1e-9)
+  turnView(0,9);assert.ok(view3.pitch<1.1)
+  toggleView();assert.deepEqual(heading(0,-1),{x:0,y:-1})
+  const still=view3.yaw;turnView(2,0);assert.equal(view3.yaw,still)
+  toggleView()
 })

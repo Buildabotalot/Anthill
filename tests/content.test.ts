@@ -7,7 +7,7 @@ import { arena, speed, size, power, type Fighter } from '../src/sim/mini.ts'
 
 function setup(){
   const s=newWorld(12)
-  s.turn=9;s.phase='build';s.players[0].stock=[12,12,12,12]
+  s.turn=13;s.phase='build';s.players[0].stock=[12,12,12,12]
   const buy=(build:string,to='',from='',kind=0)=>apply(s,'0',{type:'buy',build,to,from,kind})
   return {s,buy}
 }
@@ -154,4 +154,13 @@ test('overrunning a captured crown costs half the defenders and leaves third-par
   assert.equal(s.posts.p6.troops.length,8)
   assert.deepEqual(s.players.map(p=>p.stock).slice(0,3),[[12,12,12,12],[7,4,9,2],[2,4,6,8]])
   assert.deepEqual(s.players[0].items,['Bark shield'])
+})
+
+test('round three unlocks only Recruit and Wall, including for direct room orders',()=>{
+  const {s,buy}=setup()
+  s.turn=9
+  assert.ok(!buy('dig','c5','g1')&&!buy('rush')&&!buy('power'))
+  assert.ok(buy('recruit','g1')&&buy('wall','g2'))
+  s.turn=13
+  assert.ok(buy('dig','c5','g1')&&buy('rush')&&buy('power'))
 })

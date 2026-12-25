@@ -2,14 +2,14 @@
 
 Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and the screens to match are in [ui/](ui/), drawn in the real engine.
 
-**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random 25 to 35 second mini game. More troops means more lives or a head start.
+**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random mini game of 25 to 45 seconds. More troops means more lives or a head start.
 
 **How people play:** friends online with a room link, or friends on one screen, or a mix of both. Bots fill empty seats. Runs in the browser with Three.js, so there's nothing to install.
 
 ## Walking the yard
 
-1. **You are an ant in a real 3D place.** Run, jump and dash, with a camera locked above your ant that never turns. Ants grip, so you can run straight up the side of a hill, a stump or a soda can. Grass towers over you.
-2. **Marching is walking.** On your turn, stand on a spot you hold and hold the button to gather troops. They fall in behind you in a trail. Lead them along a path or up the slope. Step onto an enemy spot and the battle starts there.
+1. **You are an ant in a real 3D place.** Run, jump and dash with the camera low behind your ant, like a third person shooter. Ants grip, so you can run straight up the side of a hill, a stump or a soda can. Grass towers over you.
+2. **Attacking is walking.** Stand on a spot you hold, press the button and choose how many ants come with you. They fall in behind you. Lead them along a path or up the slope to a glowing spot, press the button again, and you fight for it in a mini game.
 3. **Everyone keeps walking between turns.** While you wait you can roam, watch battles, and pick up crumbs that appear around the yard. 3 crumbs trade for 1 resource of your choice, up to 2 trades a round.
 4. **The map view is one key away.** It pulls up and out to show the whole yard. Place troops, build and regroup there. You can also order a march from it, and your champion runs the route on its own.
 5. **On one screen,** the camera follows whoever's turn it is. Online, everyone has their own camera.
@@ -50,7 +50,7 @@ The most common troop type in a group sets its perk. A spot holds 12 troops at m
 2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
-### A turn (75 second timer)
+### A turn (2 minute timer, and none when you're the only person playing)
 With 3 or 4 players, round 1 is a truce: you can take wild spots, but nobody can attack a rival until round 2.
 
 The game opens up as it goes. Rounds 1 and 2 have three steps: Place, Attack and Move. Resources pile up from the start, and Build joins the row in round 3.
@@ -63,10 +63,10 @@ The game opens up as it goes. Rounds 1 and 2 have three steps: Place, Attack and
    - Rush: 1 sap and 1 sugar. Fight one more duel this turn. Once per turn.
    - Power-up: 1 leaf and 1 sugar. Draw a random one-use duel item. Hold 2 at most.
 3. **Attack.** Send troops from one spot along connected spots, leaving at least 1 behind. After you take a spot, leave at least 1 there and keep going with the rest if you like. Every enemy spot on the way has to be beaten:
-   - Wild ants: send more than they have and you take the spot, losing 1 troop for every 2 of theirs, rounded down.
-   - A weakly held spot: 3 to 1 odds or better is an overrun (below).
-   - Anything else is a duel. You get 1 duel per turn, or 2 with a rush. When you've used it, the march stops.
-   You can make as many marches as you like until your duels run out.
+   - **Every fight with a person in it is a mini game** (the owner asked for this), wild ants included. Winning is the only way to take a spot.
+   - Wild ants have 1 life each, up to 5, so the easy fights are quick. Fight as many as you like.
+   - You get 1 fight with a rival per turn, or 2 with a rush.
+   - Bots fighting bots or wild ants skip the mini game, so nobody waits for them. A bot that sends more ants than a wild spot has takes it and loses 1 troop for every 2 of theirs, rounded down.
 4. **Move.** Move troops once between two spots you hold that connect through your own spots.
 
 ### How a turn looks
@@ -94,7 +94,7 @@ Someone who has never played should get through a whole turn without asking what
    - Power-up: a surprise for your next duel.
    Recruit and Wall open in round 3 and the rest in round 4.
 9. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
-10. **No clock when you're the only person playing.** Online it's 75 seconds, and it shows only for the last 20.
+10. **No clock when you're the only person playing.** With more people it's 2 minutes, and it shows only for the last 20 seconds.
 11. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
 
 | Step | Instruction | Reason | Keys |
@@ -129,7 +129,7 @@ Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), yo
 
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
-2. **Overrun.** If nobody piles on, 3 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
+2. **Overrun,** only between bots. If nobody piles on, 3 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
 3. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
 4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
 5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the spot. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
@@ -175,12 +175,13 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 1. **Third person.** Close above your ant. You play by walking.
    - Place: stand on a spot you hold and press the button to drop new ants there.
    - Build: stand where you want it, then choose from what you can afford.
-   - Attack: press the button on a spot you hold and its ants fall in behind you. Walk to the next spot and press it again to take the spot or attack.
+   - Attack starts here by itself: the camera drops in behind your ant, and it runs to your biggest group next to a fight unless you steer. Press the button: "Bring 5 ants with you?", with left and right to change it. They fall in behind you and the count on the spot drops. Lead them to a glowing spot: "Attack 2 wild ants? Mini game. Your 5 lives against their 2." Press again and the fight starts.
    - Move: the same, between your own spots.
-   - Spots you can use glow, and a faint scent trail on the ground leads to the nearest one.
-   - **The camera is locked, like in League of Legends** (the owner felt sick with the old one, which swung round behind the ant). It keeps one direction, one angle and one distance, and slides along with your ant. It never turns, tilts or zooms by itself, here or in a duel. Up on the screen is the same way as up on the map.
-   - **Arrow keys move your ant.** WASD works too. A thin ring in your color marks which ant is you.
-   - **Y unlocks the camera.** Then the arrow keys or a mouse drag slide it around the yard, and WASD still walks. Y again glides it back to your ant. On a controller, click the right stick to unlock it and push the stick to slide.
+   - Spots you can use glow, and a scent trail on the ground leads to the best one. When it's off to the side or behind you, an arrow at the edge of the screen says which way to turn.
+   - **The camera is a third person shooter camera, like Fortnite** (the owner asked for this): low behind your ant and a little to one side, so you look past it at what's ahead. Forward is where you look.
+   - **Only you turn it,** with the mouse, Q and E or the right stick. The owner felt sick with a camera that swung round by itself, so it never turns, rolls, bobs, shakes or zooms on its own. It tips gently with the slope so your ant stays in view, 43 degrees a second at most.
+   - **WASD or the arrows walk.** Escape gives the mouse back.
+   - **Y looks from above instead,** at one fixed angle that never turns, for anyone who gets queasy. A thin ring marks your ant there. On a controller, click the right stick.
 2. **Bird's-eye.** The whole yard. It answers two questions at a glance: who owns what, by color, and what you can do now. What's on screen is under What's on screen in the bird's-eye view.
 
    **You can zoom all the way in** (the owner asked for this, because the visuals are a big part of the fun). It's one smooth move with no steps, from the whole yard down to a single ant filling half the screen, close enough to see its hairs and eyes.
@@ -268,8 +269,8 @@ One small helper, `src/client/motion.ts`, does all of it, so times live in one p
 
 Every mini game uses one stick and one button, so anyone can learn it from one line of text.
 - Keyboard: WASD + Space, and arrows + Enter, for two people on one keyboard. Gamepads for everyone else.
-- Walking adds a second stick or the mouse to turn the camera, and a jump and a dash button.
-- In mini games your stick is relative to your camera, and the camera turns gently to keep your nearest rival in view.
+- Walking adds the mouse, Q and E, or a second stick to turn the camera, and a jump and a dash button.
+- In mini games the camera holds still, and your stick is relative to it.
 - **Everything works with only arrow keys, Enter and Escape,** and the same on a controller with the stick, A and B. WASD works like the arrows in menus. The mouse works everywhere too.
   1. Arrows go to the nearest thing in that direction on screen, not the next one in a list.
   2. Every screen opens with its main choice already picked, and your pick stays put after you press Enter.
@@ -331,7 +332,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 ### The two mini games for milestone 1
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
-- **Cookie Crumble (survive).** Ants fight on one cookie made of hex tiles. Nothing breaks for the first 3.5 seconds. Then a tile falls about 0.33 seconds after someone steps on it, and from 4 seconds the rim crumbles inward. Button is a lunge that knocks rivals back. Falling off costs a life and you drop back in after 1 second.
+- **Cookie Crumble (survive).** Ants fight on one cookie made of hex tiles. Nothing breaks for the first 3.5 seconds. Then a tile falls about 0.33 seconds after someone steps on it, and from 4 seconds the rim crumbles inward. Button is a lunge that knocks rivals back. It's played in rounds (the owner asked for this): fall off and you're out until the round ends. The last ant standing keeps its lives and everyone else loses one. Then everyone starts again on a fresh cookie that crumbles sooner and faster, until only one colony has lives left. If the last two fall together, only the attacker loses a life. A round takes about 5 seconds and an even fight about 45.
 
 ## Everything reacts
 

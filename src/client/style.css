@@ -150,3 +150,16 @@ body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
 html,body{touch-action:none;overscroll-behavior:none}
 body[data-hand=over],body[data-hand=over] .post{cursor:grab}
 body[data-hand=full],body[data-hand=full] *{cursor:grabbing!important}
+/* On foot the picture comes first, so the words are smaller and your ant stays clear of them. */
+[data-screen=walk] .cue h2{font-size:1.35em}
+.way{position:absolute;top:44%;font-size:5em;line-height:1;color:#ffe08a}
+.way.left{left:2%}
+.way.right{right:2%}
+.way[hidden]{display:none}
+.forecast{width:max-content;max-width:20em;text-align:center;transform:translate(-50%,1.55em);font-size:1.12em;font-weight:600;line-height:1.18;text-shadow:0 1px 4px #170902,0 0 9px #170902}
+.forecast b{display:block;font-size:1.22em}
+.builds{display:inline-flex;align-items:baseline;gap:.65em}
+.builds button{font-size:.77em;font-weight:600;opacity:.58}
+#ui .builds button.picked{font-size:1em;scale:1}
+.cue p small{margin-left:1.4em;color:#ffffffab;font-size:.88em}
+.proposed{position:absolute;color:var(--gold);font-size:1.62em;transform:translate(50%,-50%);text-shadow:0 1px 4px #261608}

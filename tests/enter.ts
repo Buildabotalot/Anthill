@@ -31,20 +31,37 @@ try{
     await page.evaluate(()=>new Promise(requestAnimationFrame))
   }
   await page.waitForSelector('body[data-screen=yard] .picked')
-  const picks:string[]=[]
-  for(let i=0;i<70;i++){
-    const info=await page.evaluate(()=>({
+  assert.equal(await page.locator('.leaders > div').count(),2)
+  await page.screenshot({path:'test-results/place.png'})
+  await page.keyboard.down('Enter')
+  await page.waitForSelector('[data-cmd=next].picked')
+  await page.keyboard.up('Enter')
+  const picks=['Hold Enter']
+  for(let i=0;i<7;i++){
+    const state=await page.evaluate(()=>({
       step:document.querySelector('main')?.dataset.step??'',
       cmd:document.querySelector<HTMLElement>('.picked')?.dataset.cmd??''
     }))
-    if(info.step.startsWith('2/'))break
-    if(info.cmd)picks.push(info.cmd)
-    if(i===0)await page.screenshot({path:'test-results/place.png'})
+    if(state.step.startsWith('2/'))break
+    if(state.step.startsWith('1/march/')){
+      // Attack opens behind your ant. From above, a target is already picked, and N moves on.
+      assert.equal(await page.getAttribute('body','data-screen'),'walk')
+      assert.match(await page.locator('.cue h2').textContent()??'',/Running|Choose who/)
+      await page.keyboard.press('v')
+      await page.waitForSelector('body[data-screen=yard] .forecast')
+      picks.push(await page.locator('.picked').first().getAttribute('data-cmd')??'')
+      await page.keyboard.press('n')
+      await page.waitForFunction(()=>!document.querySelector('main')?.dataset.step?.startsWith('1/march/'))
+      continue
+    }
+    picks.push(state.cmd)
     await page.keyboard.press('Enter')
-    await page.evaluate(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)})
+    await page.waitForFunction(previous=>document.querySelector('main')?.dataset.step!==previous,state.step)
+    await page.waitForFunction(()=>!document.querySelector('.cue h2')?.textContent?.startsWith('You took'))
+    await page.evaluate(()=>new Promise(requestAnimationFrame))
   }
   console.log('Enter choices',picks.join(' '))
-  assert.ok(picks.includes('next')&&picks.includes('go')&&picks.length<70)
+  assert.ok(picks.includes('next')&&picks.filter(cmd=>cmd.startsWith('spot-')).length>=1&&picks.length<=7)
   assert.match(await page.locator('main').getAttribute('data-step')??'',/^2\//)
   await page.keyboard.press('Escape')
   await click('exit')

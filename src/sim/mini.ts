@@ -50,6 +50,7 @@ export interface Ant extends Fighter {
   pressed: boolean; cooldown: number; dash: number; layer: number; hop: number
   height:number; vh:number; falling:boolean; edge:number; buffer:number
   drop: number; stun: number; brain: number
+  start: [number,number]
   // World-space tilt is independent of the walking direction. Angular velocity is in rad/s.
   tilt: Rotation|null; spin: Vector|null; roll:number
 }
@@ -60,6 +61,8 @@ export interface Arena extends Stream {
   // Score games use lives for their starting advantage, then rank by score.
   scores?: Record<string, number>
   radius: number
+  // Games played in rounds: which one, the tick it began, and the ticks left before the next one.
+  round?: { n: number; began: number; rest: number; winner: string }
   tiles: Tile[]
   effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
 }
@@ -75,7 +78,8 @@ export function arena(fighters: Fighter[], seed: number, radius: number, startSc
   const angle = random(stream) * 2 * Math.PI
   const ants = fighters.map((f, i) => {
     const theta = angle + 2 * Math.PI * i / fighters.length
-    return { ...f, initial: f.lives, x: 3.6 * Math.sin(theta), y: 3.6 * Math.cos(theta),
+    const x = 3.6 * Math.sin(theta), y = 3.6 * Math.cos(theta)
+    return { ...f, initial: f.lives, x, y, start: [x, y] as [number,number],
       facing: theta + Math.PI, vx: 0, vy: 0, deadAt: 0, respawn: 0, safe: 0,
       height:0,vh:0,falling:false,edge:0,buffer:0, cooldown: 0, dash: 0, layer: 0, hop: 0, drop: 0, stun: 0, tilt:null, spin:null, roll:0, pressed: false,
       brain: Math.floor(random(stream) * 0x7fffffff) }

@@ -134,7 +134,7 @@ export class Rooms {
       }
       update(r.game,humans,inputs)
       const fast=humans.some(id=>r.seats[id].fast&&r.frame-r.seats[id].frame<12)
-      for(let i=0;i<6&&fast&&!humans.includes(r.game.active)&&!r.game.battle&&!r.game.winner;i++)
+      for(let i=0;i<6&&fast&&!humans.includes(r.game.active)&&(!r.game.battle||r.game.battle.automatic)&&!r.game.winner;i++)
         update(r.game,humans)
       if(r.frame%3===0||r.game.winner)this.publish(r)
     }

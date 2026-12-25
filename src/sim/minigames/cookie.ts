@@ -1,14 +1,19 @@
-// Schedule tile collapses, track safe ground and steer Cookie Crumble bots.
+// Rounds on a fresh cookie: the last ant standing keeps its lives, everyone else loses one. Plus tile collapses and bots.
 import { physics, type Course } from '../physics.ts'
-import { pick } from '../random.ts'
+import { HZ } from '../random.ts'
 import { alive, arena, idle, noise, result, startTick, stick,
   type Arena, type MiniGame, type Tile } from '../mini.ts'
 
 export const HEX = 0.86
 const N = 5
 const crackTicks = 20
-// First break at 3.5 seconds. Then shed the outer rings.
-const opening = 210 - crackTicks
+// The first cookie holds for 3.5 seconds, then sheds its outer rings. Later ones go sooner and faster.
+const opening = (n:number) => Math.max(60,230-40*n)
+const pace = (n:number) => Math.max(90,350-50*n)
+// How long the last ant standing gets to enjoy it before the next cookie.
+const restTicks = 75
+// No match lasts past this. Then the most lives wins.
+const limit = 120*HZ
 const rings: number[][] = Array.from({length:N+1},()=>[])
 const width = Math.sqrt(3) * HEX
 const offsets = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]
@@ -46,48 +51,59 @@ export function under(s: Arena, x: number, y: number, layer: number) {
 const course:Course={speed:4.8,button:'lunge',dashSpeed:8.5,bounce:.83,minImpact:.6,edgeTicks:9,levels:[0],outBelow:3.45,
   solid:(s,x,y,layer)=>!!under(s,x,y,layer)
 }
+// A new cookie. Everyone with lives left goes back to where they started, facing the middle.
+function serve(s:Arena){
+  s.round={n:s.round!.n+1,began:s.tick,rest:0,winner:''}
+  for(const t of s.tiles){t.breaks=0;t.restored=s.tick}
+  for(const p of s.ants){
+    if(!p.lives)continue
+    const [x,y]=p.start
+    Object.assign(p,{x,y,facing:Math.atan2(-x,-y),vx:0,vy:0,vh:0,height:.5,respawn:0,safe:12,layer:0,
+      falling:false,edge:0,buffer:0,cooldown:0,dash:0,hop:0,drop:0,stun:0,roll:0,tilt:null,spin:null})
+  }
+}
 export const cookie: MiniGame<Arena> = {
   id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,
-  howTo: 'Lunge into rivals and dodge the cracks!',
+  howTo: 'Last ant standing wins the round. Lunge!',
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)
     // Extra inertia on the cookie keeps the defender planted during a lunge.
-    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.17
+    for(const p of s.ants)if(p.defender)p.mass=(p.mass??1)*1.09
     s.tiles = pattern.map(t => ({...t}))
+    s.round = {n:1,began:0,rest:0,winner:''}
     return s
   },
   step(s, inputs) {
     startTick(s)
     for (const t of s.tiles) if (t.breaks === s.tick)
       s.effects.push({ kind:'crumb', x:t.x, y:t.y, tick:s.tick, layer:t.layer })
-    for (const p of s.ants) {
-      if (!p.lives) continue
-      if (p.respawn) {
-        if (--p.respawn) continue
-        const fresh = s.tiles.filter(t => !t.breaks)
-        // When the cookie runs out, drop back in on a crumb and its neighbors.
-        // Keep these landings inside the final ring so players can still lunge.
-        if (!fresh.length) {
-          const free=rings[1].map(i=>s.tiles[i]).filter(t=>t.breaks<=s.tick)
-          if(!free.length){p.respawn=1;continue}
-          const near=free.filter(t=>s.ants.some(a=>a!==p && alive(a)&&Math.hypot(a.x-t.x,a.y-t.y)<2))
-          const crumb=pick(s,near.length?near:free)
-          for(const t of free)if(Math.hypot(t.x-crumb.x,t.y-crumb.y)<width+.01){
-            t.breaks=0
-            t.restored=s.tick
-          }
-          fresh.push(crumb)
-        }
-        const nearby = fresh.filter(t=>s.ants.some(a=>a!==p && alive(a) && !a.falling &&
-          a.layer===t.layer && Math.abs(Math.hypot(a.x-t.x,a.y-t.y)-2.8)<1))
-        const outmatched = s.ants.some(a=>a.lives>p.lives+1)
-        const t = pick(s,nearby.length&&!outmatched?nearby:fresh)
-        p.x = t.x; p.y = t.y; p.layer = t.layer;p.height=.5;p.safe=12
+    const round=s.round!
+    if(round.rest){
+      if(!--round.rest)serve(s)
+      else{
+        // The winner takes a breath. If it slips now, it only waits for the next cookie.
+        physics(s,{},course)
+        for(const p of s.ants)if(alive(p)&&p.falling)p.respawn=1
+        return
       }
     }
+    const last=s.ants.filter(alive)
     physics(s,inputs,course)
-    if(s.tick<opening)return
-    const ring=N-(s.tick-240)/300
+    let standing=s.ants.filter(alive)
+    if(standing.length<2){
+      if(!standing.length){
+        // The last ants fell together. The tie goes to the defender, or costs nobody a life.
+        const kept=last.filter(p=>p.defender)
+        standing=kept.length?kept:last
+        for(const p of standing){p.lives++;p.deadAt=0}
+      }
+      Object.assign(round,{rest:restTicks,winner:standing.length===1?standing[0].id:''})
+      for(const t of s.tiles)if(t.breaks>s.tick)t.breaks=0
+      return
+    }
+    const time=s.tick-round.began-opening(round.n)
+    if(time<0)return
+    const ring=N-(time-50)/pace(round.n)
     if(ring>0&&rings[ring]){
       for(const i of rings[ring])s.tiles[i].breaks ||= s.tick+crackTicks
     }
@@ -97,29 +113,25 @@ export const cookie: MiniGame<Arena> = {
       if(tile&&!tile.breaks)tile.breaks=s.tick+crackTicks
     }
   },
-  over(s) {
-    if(s.ants.filter(p=>p.lives>0).length<=1)return true
-    if(s.tick<1800)return false
-    // Tied leaders get up to five seconds of sudden death on the remaining tiles.
-    const lead=Math.max(...s.ants.map(p=>p.lives))
-    return s.tick>=2100||s.ants.filter(p=>p.lives===lead).length===1
-  }, result,
+  over: s => s.ants.filter(p=>p.lives>0).length<=1||s.tick>=limit,
+  result,
   bot(s,id) {
     const p = s.ants.find(a => a.id === id)!
-    if (!alive(p)) return idle
+    if (!alive(p)||s.round!.rest) return idle
+    const time=s.tick-s.round!.began,safe=opening(s.round!.n)
+    // Bots drift off for a moment now and then, wild ants more often, so a person can beat them.
+    if(noise(s,p,50,41)<(p.id==='wild'?.35:.18))return idle
     const {q,r} = cell(p.x,p.y)
     let best = -Infinity, x = -p.x, y = -p.y, jump = false
     const rival=s.ants.find(a=>a!==p&&alive(a)&&a.layer===p.layer)
-    const deficit=Math.max(...s.ants.map(other=>other.lives))-p.lives
-    const behind=deficit>0
     const distance=rival?Math.hypot(p.x-rival.x,p.y-rival.y):Infinity
     const closing=rival&&((p.x-rival.x)*rival.vx+(p.y-rival.y)*rival.vy)>distance*2
     const patient=rival&&Math.hypot(rival.vx,rival.vy)<2.4
-    const conserve=rival&&p.lives===rival.lives&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
-    if(s.tick>=opening&&(behind||conserve||!rival||patient)){
-      // Save fresh hexes and keep an escape route while chasing the lead.
+    const conserve=rival&&(distance>3.3||!closing&&noise(s,p,65,19)<.72)
+    if(time>=safe&&(conserve||!rival||patient)){
+      // Save fresh hexes and keep an escape route.
       const here=under(s,p.x,p.y,0)
-      if(here&&(!here.breaks||here.breaks-s.tick>(deficit>=2?18:16)))
+      if(here&&(!here.breaks||here.breaks-s.tick>16))
         return stick((here.x-p.x)*4,(here.y-p.y)*4)
       for(const [u,v] of offsets){
         const t=s.tiles[index(q+u,r+v)]
@@ -146,10 +158,10 @@ export const cookie: MiniGame<Arena> = {
     }
     if(rival&&!rival.falling){
       const dx=rival.x-p.x,dy=rival.y-p.y,d=Math.hypot(dx,dy)
-      if(s.tick<opening||d<3.1 && noise(s,p,57,18)<.97){
-        const sweep=s.tick<opening?(noise(s,p,38,67)-.5)*.32:0
+      if(time<safe||d<3.1 && noise(s,p,57,18)<.97){
+        const sweep=time<safe?(noise(s,p,38,67)-.5)*.32:0
         const aim=.14
-        return stick(dx+rival.vx*aim+dy*sweep,dy+rival.vy*aim-dx*sweep,!p.cooldown&&d<3&&d>1.4&&s.tick>160)
+        return stick(dx+rival.vx*aim+dy*sweep,dy+rival.vy*aim-dx*sweep,!p.cooldown&&d<3&&d>1.4&&time>Math.min(160,safe-30))
       }
     }
     // With room to take risks, intercept the rival.

@@ -119,18 +119,20 @@ try{
             continue
           }
         }
+        // Attack opens behind your ant. Go back to the map once, and it stays that way.
+        if(plan!=='walking'&&last==='walk'){press('KeyV');continue}
         if(plan==='walking'){
           if(last!=='walk'||!document.querySelector('.cue')?.textContent)throw Error('Missing walking controls')
         }
-        const current=[state.revision,step(),last,document.querySelector<HTMLElement>('.picked')?.dataset.cmd].join(' ')
+        const current=[state.revision,step(),last,document.querySelector('.cue h2')?.textContent,document.querySelector<HTMLElement>('.picked')?.dataset.cmd].join(' ')
         idle=current===previous?idle+1:0
         if(idle>=12)throw Error('No progress in six seconds: '+current)
         previous=current
         const forward=document.querySelectorAll('button[data-cmd=next],button[data-cmd=pass],button[data-cmd=confirm]')
         if(forward.length>1)throw Error('Competing end-step actions')
         if(plan==='walking'){
-          const confirm=forward[0]?.getAttribute('data-cmd')==='confirm'
-          if(confirm&&!forward[0].classList.contains('picked'))throw Error('Enter would cancel the step')
+          const confirm=!!document.querySelector('[data-cmd=confirm]')
+          if(confirm&&!document.querySelector('[data-cmd=confirm].picked'))throw Error('Enter would cancel the step')
           press(confirm||state.phase==='harvest'&&!idle?'Enter':'KeyN')
         }
         else press('Enter')

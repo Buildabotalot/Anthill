@@ -11,12 +11,13 @@ dots.count=0
 yardScene.add(dots)
 const matrix=new T.Matrix4()
 
-export function guideTrail(a:Champion,legal:string[],time:number){
+// The trail leads to the best spot, or to the nearest one if there's no best.
+export function guideTrail(a:Champion,legal:string[],time:number,best=''){
   dots.count=0
-  if(!legal.length)return
+  if(!legal.length)return ''
   const x=a.x/scale,z=a.z/scale
   const dist=(i:string)=>Math.hypot(x-spots[i].x,z-spots[i].z)
-  const nearest=legal.reduce((best,i)=>dist(i)<dist(best)?i:best)
+  const nearest=legal.includes(best)?best:legal.reduce((near,i)=>dist(i)<dist(near)?i:near)
   function mark(px:number,pz:number,size:number){
     const h=ground(px*scale,pz*scale)/scale
     matrix.makeScale(size,size*.65,size).setPosition(px,h+.07,pz)
@@ -35,10 +36,11 @@ export function guideTrail(a:Champion,legal:string[],time:number){
     mark(x+(p.x-x)*k/d,z+(p.z-z)*k/d,.036)
   }
   dots.instanceMatrix.needsUpdate=true
+  return nearest
 }
 
 // Keep both labels legible by stopping the arrow short of each post.
-export function orderArrow(from:string,to:string,camera:T.Camera){
+export function orderArrow(from:string,to:string,camera:T.Camera,moving=false){
   if(!spots[from]||!spots[to]||from===to)return ''
   function center(id:string){
     const p=spots[id]
@@ -51,9 +53,14 @@ export function orderArrow(from:string,to:string,camera:T.Camera){
   dir.normalize()
   start.addScaledVector(dir,pad)
   end.addScaledVector(dir,-pad)
+  const arc=start.clone().lerp(end,.5)
+  arc.y-=Math.min(56,start.distanceTo(end)*.17)
+  const curve='M'+start.x+' '+start.y+' Q'+arc.x+' '+arc.y+' '+end.x+' '+end.y
+  const trail=moving?Array.from({length:4},(_,i)=>
+    `<g fill="#472211"><ellipse rx="4" ry="3"/><circle cx="5" r="2.5"/><circle cx="9" r="3"/>
+      <animateMotion path="${curve}" begin="${i*.09}s" dur=".55s" rotate="auto" fill="freeze"/></g>`).join(''):''
   return `<svg width="100%" height="100%" aria-hidden="true"><defs>
-    <marker id="point" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto">
-    <path d="M0 0 L4 2 L0 4 Z" fill="white"/></marker></defs>
-    <line x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="white"
-    stroke-width="3" marker-end="url(#point)"/></svg>`
+    <marker id="point" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto">
+      <path d="M0 0 L5 2.5 L0 5 L1 2.5 Z" fill="#ffe29c"/></marker></defs>
+    <path class="path" d="${curve}" fill="none" stroke="#ffe29c" stroke-width="5" marker-end="url(#point)"/>${trail}</svg>`
 }

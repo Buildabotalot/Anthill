@@ -52,7 +52,7 @@ export interface WalkInput extends Input { jump?:boolean; dash?:boolean; yaw?:nu
 export function champion(home:string) {
   const start=spots[home+'1']
   return {x:start.x*scale,z:start.z*scale,y:start.y*scale,vx:0,vz:0,vy:0,facing:Math.PI,walk:0,
-    dash:0,cool:0,jumping:false,press:0,air:0,gather:0,from:'',count:0,trail:[] as [number,number][],route:[] as string[],crumbs:0,trades:0}
+    dash:0,cool:0,jumping:false,press:0,air:0,from:'',count:0,trail:[] as [number,number][],route:[] as string[],crumbs:0,trades:0}
 }
 export type Champion=ReturnType<typeof champion>
 export function crumb(seed:number){
@@ -95,6 +95,7 @@ export function followers(p:Champion){
 }
 export function walk(p:Champion,input:WalkInput) {
   record(p)
+  if(input.x||input.y)p.route=[]
   const target=spots[p.route[0]]
   let {x,y:z}=stick(input.x,input.y)
   if(target){

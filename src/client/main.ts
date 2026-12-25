@@ -8,22 +8,23 @@ import { enterRoom, invite, inRoom, networkFrame, roomCommand, localFocus, sendO
 import './style.css'
 import { games, type GameId } from '../sim/games.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
-import { apply, goal, newWorld, type Action, type World } from '../sim/world.ts'
+import { apply, goal, newWorld, turnTicks, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { blend, remember } from './blend.ts'
-import { resetView, slideView } from './follow.ts'
-import { beginDuel, held, devices, inputs, onNavigate, walking, walkingDevice, walkInputs } from './input.ts'
+import { resetView } from './follow.ts'
+import { beginDuel, held, devices, inputs, onNavigate, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { button, applyWalkingButton, useSpot, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { buildKey, button, applyWalkingButton, useSpot, countAnts, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
+import * as target from './targeting.ts'
 import * as row from './row.ts'
 
 const seats=[1,0,0,0]
 const choices=defaults.slice()
-let count=4, rounds=fullRounds
+let count=4, rounds=fullRounds,firstLobby=true
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -99,10 +100,12 @@ function home(){
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
-  title=true;world=null;practice=null;view.walk=false;view.round=0;reset();menu()
+  title=true;world=null;practice=null;view.walk=false;view.round=0;target.resetTargets();reset();menu()
 }
 function toggle(){
+  view.dropped=false
   if(world)changeView(world,view.walk?3:1)
+  if(world?.phase==='march')view.lead=view.walk
 }
 ui.onclick=e=>{
   const el=(e.target as HTMLElement).closest<HTMLElement>('button,[data-cmd]')
@@ -126,7 +129,13 @@ ui.onclick=e=>{
   if(cmd==='pause'){paused=true;return}
   if(cmd==='resume'){paused=help=false;return}
   if(cmd==='controls'){help=true;return}
-  if(cmd==='local'){title=false;menu();return}
+  if(cmd==='local'){
+    if(firstLobby){
+      firstLobby=false
+      try{if(!localStorage.getItem('yardTour'))count=2}catch{count=2}
+    }
+    title=false;menu();return
+  }
   if(cmd==='count'){count=count===4?2:count+1;menu();return}
   if(cmd.startsWith('seat-')){
     const i=+cmd.slice(-1)
@@ -161,6 +170,7 @@ addEventListener('keydown',e=>{
 })
 // Drag ants with a mouse, a finger or a pen. The row works out what's under the pointer.
 const dragging=()=>!!world&&!view.walk&&!paused&&lesson<0
+const targeting=()=>!!world&&world!==preview&&dragging()&&!view.confirm&&!world.intro&&!!seats[+world.active]&&(world.phase==='march'||world.phase==='regroup')
 function pointer(e:PointerEvent){
   row.hover(e.clientX,e.clientY)
   document.body.dataset.hand=row.hand.ant?'full':dragging()&&row.reachable(e.clientX,e.clientY)?'over':''
@@ -168,22 +178,23 @@ function pointer(e:PointerEvent){
 addEventListener('pointerdown',e=>{
   if(e.button||!e.isPrimary||!dragging())return
   if((e.target as HTMLElement).closest('.keys')){row.cancel();return}
+  if(targeting()&&target.lift(world!,e.clientX,e.clientY))return
   if(row.press(e.clientX,e.clientY))e.preventDefault()
   pointer(e)
 })
-addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){row.drag(e.clientX,e.clientY);pointer(e)}})
-addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){row.release(e.clientX,e.clientY);pointer(e)}})
-for(const type of ['pointercancel','blur'])addEventListener(type,()=>{row.cancel();document.body.dataset.hand=''})
-addEventListener('click',e=>{if(row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
-addEventListener('pointermove',e=>{if(view.walk&&e.buttons)slideView(-e.movementX*.011,-e.movementY*.014)})
+addEventListener('pointermove',e=>{if(e.isPrimary&&dragging()){target.pull(e.clientX,e.clientY);row.drag(e.clientX,e.clientY);pointer(e)}})
+addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button){if(targeting())target.drop(world!,e.clientX,e.clientY,send);row.release(e.clientX,e.clientY);pointer(e)}})
+for(const type of ['pointercancel','blur'])addEventListener(type,()=>{target.cancelDrag();row.cancel();document.body.dataset.hand=''})
+addEventListener('click',e=>{if(target.consumed()||row.swallowed()){e.stopPropagation();e.preventDefault()}},true)
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
   if(paused){paused=false;return}
   if(!world&&!practice){if(!title||inRoom())home();return}
-  if(row.cancel())return
+  if(target.cancelDrag()||row.cancel())return
   if(view.confirm){view.confirm='';return}
   if(world&&seats[+world.active]&&row.takeBack())return
+  if(view.gather&&world){countAnts(world,0,send);return}
   if(view.to){view.to='';return}
   if(view.from&&view.from!=='exile'){view.from='';return}
   if(view.build){reset();return}
@@ -191,7 +202,7 @@ function back(){
 }
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
-    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>Arrows to walk F to jump Shift to dash<br>Enter to use the spot you’re on<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
+    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('exit','Quit')}</nav></section>`)
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
@@ -218,6 +229,9 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
     return true
   }
   if(dir==='view'){toggle();return true}
+  if((dir==='left'||dir==='right')&&view.gather&&world){countAnts(world,dir==='left'?-1:1,send);return true}
+  if(world?.phase==='build'&&seats[+world.active]&&!view.confirm&&!paused&&buildKey(dir))return true
+  if(targeting()&&target.aimKey(dir,cmd))return true
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
     return true
@@ -232,12 +246,14 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   }
   return false
 })
+const mouse=takeMouse(()=>{paused=true})
 let last=performance.now(),bank=0
 function frame(time:number){
   bank+=Math.min(.25,(time-last)/1000)*60;last=time
   walking.on=view.walk&&!paused&&!practice&&!!world&&!world.battle&&!world.winner
-  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to)
+  walking.choosing=!!world&&world!==preview&&!!seats[+world.active]&&(world.phase==='build'&&!view.build||!!view.confirm||!!view.to||view.gather)
   nav(time)
+  mouse()
   while(bank>=1){
     bank--
     if(!inRoom())remember(world,practice?.s)
@@ -251,14 +267,14 @@ function frame(time:number){
       else if(!--practice.ending)home()
     }else if(inRoom()){continue}
     else if(world===preview){
-      update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=4500
+      update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=turnTicks
     }else if(world){
       const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active,!view.walk):{}
       if(view.walk)applyWalkingButton(world,values)
       const briefing=world.phase==='brief'
       const humans=connectedSeats()
       update(world,humans,values)
-      for(let i=0;i<6&&!view.walk&&held('Space')&&!seats[+world.active]&&!world.battle&&!world.winner;i++)
+      for(let i=0;i<6&&!view.walk&&held('Space')&&!seats[+world.active]&&(!world.battle||world.battle.automatic)&&!world.winner;i++)
         update(world,humans)
       if(briefing&&world.phase==='duel')beginDuel(seats)
     }

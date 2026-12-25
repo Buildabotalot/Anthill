@@ -119,10 +119,8 @@ function create(spec:Visuals) {
           p.y-p.vy*i*.013-side*Math.sin(p.facing),r,r*.66,r*1.8,i,p.facing)
       }
     }
-    let shake=0
     for (const e of s.effects.slice(-60)){
       const u=(s.tick-e.tick)/25
-      if(e.kind!=='crumb')shake=Math.max(shake,(1-u)**3)
       for(let i=0;i<9;i++){
         const angle=i*2.4+e.tick,spread=u*(.9+(i%4)*.45)
         const radius=(.075+.035*(i%3))*(1-u)
@@ -153,7 +151,6 @@ function create(spec:Visuals) {
       camera.position.lerp(close,celebrate)
       camera.lookAt(look.lerp(new T.Vector3(hero.x,h,hero.y),celebrate))
     }
-    camera.position.x+=shake*.095*Math.sin(s.tick*4)
     board(s,camera)
     renderer.render(scene,camera)
   }
@@ -174,12 +171,13 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,zo
   view.render(s,zoom,seats,winner,celebrate)
   if(!overlay)return
   const game=games[id], verb=view.verb
-  const label=(key:string)=>names[+key]||colony[+key]
+  const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
     ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>' : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
-  show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} wins</h2>`:
+  show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p><b>${Math.ceil(intro/60)}</b></div>`:
-    `<h2 class="tc">${s.tick>=game.seconds*60?"Sudden death":Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' '+verb:''}</div>`))
+    `<h2 class="tc">${s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
+      s.tick>=game.seconds*60?"Sudden death":Math.ceil(game.seconds-s.tick/60)}</h2><div class="bc big">${keys?keys+' '+verb:''}</div>`))
 }

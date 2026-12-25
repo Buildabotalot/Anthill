@@ -19,7 +19,7 @@ export const hillKind=(hill:string)=>kinds.findIndex(k=>k.resource.toLowerCase()
 export const builds=[
   {id:'recruit',name:'Recruit',cost:[],target:'spot'},
   {id:'wall',name:'Wall',cost:[grit,sap],target:'spot'},
-  {id:'dig',name:'Dig',cost:[leaves,grit],target:'route'},
+  {id:'dig',name:'Tunnel',cost:[leaves,grit],target:'route'},
   {id:'rush',name:'Rush',cost:[sap,sugar],target:'self'},
   {id:'power',name:'Power-up',cost:[leaves,sugar],target:'self'}
 ] as const
@@ -65,10 +65,14 @@ export function dominant(troops:number[]){
   const votes=kinds.map((_,k)=>troops.filter(t=>t===k).length)
   return troops.find(t=>votes[t]===Math.max(...votes))??0
 }
+export function unlocked(s:World,id:string){
+  const round=Math.ceil(s.turn/s.players.length)
+  return round>=(id==='wall'||id==='recruit'?3:4)
+}
 export function affordable(s:World,id:string,kind:number){
   const p=s.players[+s.active]
   const pay=cost(id,kind)
-  return validKind(kind)&&!!pay.length&&
+  return unlocked(s,id)&&validKind(kind)&&!!pay.length&&
     pay.every(k=>p.stock[k]>=pay.filter(n=>n===k).length)&&
     (id!=='rush'||!s.rush)&&(id!=='power'||p.items.length<maxItems)&&(id!=='dig'||s.tunnels.length<maxTunnels)
 }

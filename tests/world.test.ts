@@ -1,12 +1,13 @@
 const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, forecast, goal, lives, newWorld as setupWorld, score, tick, type World } from '../src/sim/world.ts'
+import { apply, forecast, goal, lives, newWorld as setupWorld, score, tick, turnTicks, type World } from '../src/sim/world.ts'
 import { update } from '../src/sim/bots.ts'
 import { base, ids, spots } from '../src/sim/board.ts'
 
 function set(s:World,i:string,id:string,n:number){s.posts[i]={owner:id,troops:Array(n).fill(1),wall:false}}
 function run(s:World,n:number){for(let i=0;i<n;i++)tick(s)}
+function until(s:World,done:()=>boolean){for(let i=0;i<5000&&!done();i++)update(s,s.people)}
 function march(s:World,from:string,to:string,count:number){return apply(s,s.active,{type:'march',from,to,count})}
 test('map links, opposite setup and harvest placement',()=>{
   const s=newWorld(1,2)
@@ -84,7 +85,7 @@ test('exiles attack only feet, then receive minimum income on their return',()=>
   assert.equal(s.players[1].reserve.length,4)
   assert.ok(!march(s,'exile','p5',4)&&march(s,'exile','p1',4))
   assert.equal(score(s,'1').troops,4)
-  run(s,75*60*4)
+  run(s,turnTicks*4)
   assert.equal(s.grants[0].count,3)
 })
 test('start-of-turn crowns and final round troop tiebreak',()=>{
@@ -104,17 +105,37 @@ test('equal bots finish short and full games from all seat counts',()=>{
     for(const post of Object.values(s.posts))assert.ok(post.troops.length>0&&post.troops.length<=12)
   }
 })
-test('walk, gather, and lead a legal march without spending the champion',()=>{
+test('choose who comes along, lead them over, and fight wild ants in a mini game',()=>{
   const s=newWorld(3),a=s.players[0].ant
-  s.phase='march';set(s,'g1','0',6)
-  for(let n=0;n<60;n++)update(s,['0'],{0:{x:0,y:0,a:true}})
-  assert.equal(a.count,5)
+  s.phase='march';set(s,'g1','0',6);update(s,['0'])
+  const gather=(from:string,count:number)=>apply(s,'0',{type:'gather',from,count})
+  assert.ok(!gather('g1',6)&&!gather('g2',1)&&!gather('g1',-1))
+  assert.ok(gather('g1',5)&&gather('g1',0)&&a.from===''&&gather('g1',4))
+  assert.equal(s.posts.g1.troops.length,6)
   for(let n=0;n<240&&a.x<spots.c1.x*6-1;n++)update(s,['0'],{0:{x:1,y:0,a:false}})
-  assert.equal(s.posts.c1.owner,'')
+  assert.equal(s.phase,'march')
   update(s,['0'],{0:{x:0,y:0,a:true}})
-  assert.equal(s.posts.c1.owner,'0')
-  assert.equal(s.posts.g1.troops.length,1)
+  assert.equal(s.phase,'pile')
+  assert.deepEqual(s.battle!.armies.map(v=>[v.id,v.troops.length]),[['0',4],['wild',1]])
+  assert.equal(s.posts.g1.troops.length,2)
   assert.equal(a.count,0)
+  until(s,()=>s.phase==='duel')
+  s.battle!.arena!.ants.find(p=>p.id==='wild')!.lives=0
+  until(s,()=>!s.battle)
+  assert.equal(s.posts.c1.owner,'0')
+  assert.equal(s.phase,'march');assert.equal(s.fights,1)
+})
+test('wild ants keep a spot they defend, and nobody skips a fight with a person in it',()=>{
+  const s=newWorld(3);s.phase='march';set(s,'g1','0',2);update(s,['0'])
+  assert.ok(forecast(s,'g1','c1',1).attack)
+  assert.ok(march(s,'g1','c1',1))
+  until(s,()=>s.phase==='duel')
+  s.battle!.arena!.ants.find(p=>p.id==='0')!.lives=0
+  until(s,()=>!s.battle)
+  assert.equal(s.posts.c1.owner,'');assert.ok(s.posts.c1.troops.length>0)
+  const t=newWorld(2);t.turn=5;t.phase='march';set(t,'p4','0',10);set(t,'p6','1',1);update(t,['1'])
+  assert.ok(march(t,'p4','p6',9));until(t,()=>t.phase!=='pile')
+  assert.ok(t.battle?.arena)
 })
 test('a bot ending the round leaves the next player the full announcement and turn clock',()=>{
   const s=newWorld(13)
@@ -123,17 +144,19 @@ test('a bot ending the round leaves the next player the full announcement and tu
   assert.equal(s.turn,5)
   assert.equal(s.active,'0')
   assert.equal(s.intro,60)
-  assert.equal(s.remaining,4500)
+  assert.equal(s.remaining,turnTicks)
   for(let i=0;i<60;i++)update(s,['0'])
   assert.equal(s.intro,0)
-  assert.equal(s.remaining,4500)
+  assert.equal(s.remaining,turnTicks)
   update(s,['0'])
-  assert.equal(s.remaining,4499)
+  assert.equal(s.remaining,turnTicks)
+  update(s,['0','1'])
+  assert.equal(s.remaining,turnTicks-1)
 })
 test('opening camera time is free, and confirmed auto-placement uses the timeout rules',()=>{
   const s=newWorld(13)
   for(let i=0;i<60;i++)update(s,['0'])
-  assert.equal(s.remaining,4500)
+  assert.equal(s.remaining,turnTicks)
   assert.equal(s.intro,0)
   assert.ok(apply(s,'0',{type:'autoPlace'}))
   assert.equal(score(s,'0').troops,23)
@@ -145,6 +168,7 @@ test('a walking regroup needs a second press at a friendly destination',()=>{
   const a=s.players[0].ant
   s.intro=0;s.phase='regroup'
   const step=(pressed:boolean)=>update(s,['0'],{0:{x:0,y:0,a:pressed}})
+  assert.ok(apply(s,'0',{type:'gather',from:'g1',count:1}))
   step(true)
   assert.equal(a.count,1)
   a.x=spots.g2.x*6;a.z=spots.g2.z*6;a.y=spots.g2.y*6
