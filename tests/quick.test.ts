@@ -37,3 +37,13 @@ test('sprint counts one step per beat and holding does not take another step',as
   for(let i=0;i<period;i++)sprint.step(s,held,DT)
   assert.equal(s.scores![0],7)
 })
+
+test('an early poke makes a snail hide, a timed poke gives a burst, holding cannot repeat',async()=>{
+  const {snail}=await import('../src/sim/minigames/snail.ts')
+  const s=snail.init(pair,5),tap={x:0,y:0,a:true}
+  snail.step(s,{0:tap},DT)
+  assert.ok(s.ants[0].stun)
+  while(s.tick<38)snail.step(s,{},DT)
+  for(let i=0;i<65;i++)snail.step(s,{1:tap},DT)
+  assert.deepEqual(s.scores,{0:8,1:11})
+})

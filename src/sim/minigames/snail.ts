@@ -1,0 +1,44 @@
+import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+
+const length=14*60
+interface Derby extends Arena {next:Record<string,number>}
+export const snail:MiniGame<Derby>={
+  id:'snail',name:'Snail Derby',category:'race',seconds:14,
+  howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
+  init(fs,seed){
+    const s=arena(fs,seed,12,f=>2*(f.lives-1)+Number(!!f.defender))
+    s.ants.forEach((p,i)=>{
+      p.x=-10+s.scores![p.id]*.175;p.y=(i-(fs.length-1)/2)*2.65
+      p.facing=Math.PI/2;p.start=[p.x,p.y];p.cooldown=39
+    })
+    return {...s,next:Object.fromEntries(fs.map(p=>[p.id,39]))}
+  },
+  step(s,inputs){
+    startTick(s)
+    for(const p of s.ants){
+      const tap=(inputs[p.id]??idle).a
+      if(tap&&!p.pressed&&!p.stun&&s.tick<length-20){
+        p.buffer++
+        if(p.cooldown){
+          p.stun=58;p.cooldown=78
+        }else{
+          // A well-timed poke as the feelers first light gives a longer glide.
+          s.scores![p.id]+=s.tick-s.next[p.id]<4?5:4
+          p.cooldown=38;p.hop=12
+        }
+      }
+      if(p.cooldown)s.next[p.id]=s.tick+p.cooldown
+      p.pressed=tap
+      p.vx+=((-10+s.scores![p.id]*.175-p.x)*7-p.vx)*.3
+      p.x+=p.vx/60
+    }
+  },
+  over:s=>s.tick>=length,result,
+  bot(s,id){
+    const p=s.ants.find(a=>a.id===id)!
+    const caution=noise(s,p,1e6,9)
+    const wait=Math.round(5.6+caution*12+(noise(s,p,1e6,p.buffer+22)-.5)*32)
+    if(p.stun)return idle
+    return {x:0,y:0,a:s.tick>=s.next[id]+wait}
+  }
+}
