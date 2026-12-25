@@ -135,6 +135,9 @@ try{
     assert.ok(s.winner)
     fast=false;hub.publish(r)
     await Promise.all([screen(a,'finished'),screen(b,'finished')])
+    assert.equal(await a.locator('[data-cmd=home]').innerText(),'Back to title')
+    await click(a,'home')
+    await screen(a,'menu')
     console.log('Full room match finished on turn',s.turn,'with scripted orders after reconnect')
   }
   assert.deepEqual(errors,[])
