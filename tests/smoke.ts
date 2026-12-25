@@ -112,7 +112,7 @@ try {
   // Both ways of choosing Back must return the followers, just like Escape.
   for(const control of ['click','pad']){
     await page.keyboard.press('Enter')
-    await page.waitForSelector('.cue [data-cmd=cancel]',{timeout:3000})
+    await page.locator('.cue [data-cmd=cancel]').waitFor({timeout:3000})
     assert.doesNotMatch(await page.locator('.party').innerText(),/\b0 following/)
     if(control==='click')await click('cancel')
     else await page.evaluate(async()=>{
@@ -123,7 +123,7 @@ try {
       await new Promise(requestAnimationFrame)
       Reflect.deleteProperty(navigator,'getGamepads')
     })
-    await page.waitForSelector('.party:has-text("0 following")',{timeout:3000})
+    await page.locator('.party:has-text("0 following")').waitFor({timeout:3000})
     assert.equal(await page.locator('.cue [data-cmd=cancel]').count(),0)
   }
   await page.keyboard.press('v')
