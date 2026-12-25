@@ -212,7 +212,7 @@ function buildLine(s:World):Prompt{
   const keys:Key[]=[['← →','Compare']]
   if(purchase.to)keys.push(['↑ ↓','Pick a spot'])
   keys.push(['Enter','Buy'],endStep(s))
-  return {say:'<span class="builds">'+words+'</span>',why:explain(s,purchase)+missing,keys}
+  return {say:'<span class="builds">'+words+'</span>',why:explain(s,purchase,view.walk)+missing,keys}
 }
 function buildPreview(s:World){
   if(!purchase?.to||s.phase!=='build'||view.build||view.confirm)return ''

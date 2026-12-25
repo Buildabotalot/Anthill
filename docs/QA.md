@@ -11,14 +11,16 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Walked on the second keyboard seat | Show the assigned keys | W moved the other ant. Holding Left in the count picker walked me 10.6 units away and closed it. | feels wrong | 64aa250 |
 | Placed one, switched to walking and pressed pad Start | Pause without changing orders | The ant went back to the row instead of opening the menu. | feels wrong | 45d5de6 |
 | Switched to walking after losing the last spot | Explain the four exiles | “Gather ants” sent me looking for a spot I owned. I had none. The map let me send four. | feels wrong | 070dfe0 |
-| Chose Wall on foot and pressed Up | Tell me where the wall will go | The words still said “this spot” while the wall went to a different foot. | feels wrong | — |
+| Held left on the pad while choosing how many to bring | Stay on the spot | The count went from six to three and the ant walked 12 units away. | feels wrong | — |
+| Clicked Back while choosing a party | Cancel the order | The picker closed but six ants were still following. Esc sent them back. | feels wrong | — |
+| Chose Wall on foot and pressed Up | Tell me where the wall will go | The words still said “this spot” while the wall went to a different foot. | feels wrong | This commit |
 | Climbed the can from the west with Y set to look down | Keep my ant visible | The can hid the ant during the climb. Its position stayed in the camera frame. | feels wrong | — Camera |
 | Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | — Claude, camera |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | — Mini games |
 | Timed Three Tunnels | Four seconds to pick | The countdown gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Mini games |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | — Mini games |
 | Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | — |
-| Stood still on the glowing Picnic foot at the start of Attack | No direction needed yet | A left arrow sent me away from the spot where Enter already worked. | small | This commit |
+| Stood still on the glowing Picnic foot at the start of Attack | No direction needed yet | A left arrow sent me away from the spot where Enter already worked. | small | 70cd4cf |
 | Watched a human take a room turn | Show whose turn it is | Correct name, but “Hold Space Go faster” only works on bots. | small | — |
 | Skipped the three room lesson lines with Enter | Start placing | The opening announcement stayed up for the unused lesson time. | small | — |
 | Chose Back to lobby after winning | Return to setup | Returned to the title. | small | — |
@@ -63,6 +65,11 @@ Used real keys, mouse input and a simulated pad. After the opening games I also 
 - Watched a bot attack as exiles. On the second keyboard seat and as a guest I saw the new four-exile prompt and attacked. In a separate browser check I started the fight from the foot.
 - In the two-browser walk, five consecutive frames on flat ground moved the ant 0.207, 0.429, 0.236, 0.130 and 0.071 units. No missed frame explained the swing.
 - On foot in all four setups I picked the second Picnic foot for Wall. I moved five uphill, leaving two at the foot and seven on the slope. I climbed and came down the can, picked up crumbs and stopped at the edge at x = 167.
+
+### Round 7
+
+- Tried for simultaneous falls in Cookie with both people standing still, locally and in a room. Both matches ended at tick 1,028 with four defenders left. I could not confirm an exact tie.
+- Repeated the solo room mouse run through the end of Move. A six-ant drag started Sumo, the wild ants kept the spot, and a two-ant drag moved the Picnic foot from one to three.
 
 ## Still to check
 
