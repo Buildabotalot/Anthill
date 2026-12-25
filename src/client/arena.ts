@@ -1,5 +1,6 @@
 // Shared camera, ant renderer and HUD for all duel arenas.
 import './faceoff.css'
+import { categoryControls } from './categories.ts'
 import { present } from './motion.ts'
 import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
@@ -50,6 +51,8 @@ resize()
 addEventListener('resize',resize)
 export const ui = document.querySelector('main')!
 export function show(screen:string,html:string){
+  if(screen==='room'&&html.includes('data-cmd="launch"'))
+    html+='<div class="bc big row room-fights">'+categoryControls()+'</div>'
   present(ui,screen,html)
 }
 // Behind the far lip of the cap or a cookie tile, keep the falling ant

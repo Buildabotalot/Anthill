@@ -40,6 +40,11 @@ select option{color:#211c13}
 .center{width:min(520px,90vw);left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
 .row{justify-content:space-between}
 .row>input{flex:1}
+.settings{max-width:80vw}
+.settings .row,.room-fights{flex-wrap:wrap;justify-content:flex-start;gap:.15em 1em}
+.settings .row .label,.room-fights .label{width:4em}
+.settings .row:first-child{font-size:.81em}
+.room-fights{left:3vw;right:16vw;bottom:calc(var(--s) * 8)}
 .hint,.bar{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:1.22em}
 .hint{bottom:2em}
 .bar{top:1.7em;text-transform:capitalize}

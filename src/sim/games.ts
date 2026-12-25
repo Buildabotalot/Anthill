@@ -8,5 +8,9 @@ import type { Arena, MiniGame } from './mini.ts'
 const registry={sumo,cookie,tunnels,toss}
 export type GameId=keyof typeof registry
 export const games:Record<GameId,MiniGame<Arena>>=registry
-// New games are available in Practice while their head-to-head audit is open.
-export const rotation:GameId[]=['sumo','cookie']
+// Registration also puts the game in local and authoritative room draws.
+export const rotation=Object.keys(registry) as GameId[]
+export function enabledGames(categories?:unknown){
+  const matches=rotation.filter(id=>Array.isArray(categories)&&categories.includes(games[id].category))
+  return matches.length?matches:[...rotation]
+}

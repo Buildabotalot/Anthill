@@ -39,6 +39,7 @@ test('dig only from owned foot to neighboring slope, bidirectional, limit four',
 })
 test('pile choice consumed on duel, engineer shield, soldier power and scout speed',()=>{
   const {s}=setup()
+  s.duels=['sumo']
   s.players[0].items=['Honeydew']
   s.posts.w5.owner='2' // A third colony can reinforce w2.
   s.phase='march';s.posts.g2.troops=[0,2,2,2,1]
@@ -103,6 +104,7 @@ test('each item applies once and timed boosts expire after eight seconds',()=>{
 
 test('Rush lets a colony fight two full duels, then forces regroup',()=>{
   const {s,buy}=setup()
+  s.duels=['sumo','cookie']
   assert.ok(buy('rush'))
   assert.ok(apply(s,'0',{type:'next'}))
   s.posts.g2.troops=Array(9).fill(2)

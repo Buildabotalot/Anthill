@@ -5,13 +5,14 @@ import { randomBytes, randomInt } from 'node:crypto'
 import { apply, newWorld, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
+import { enabledGames, type GameId } from '../sim/games.ts'
 import { idle, stick } from '../sim/mini.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
 interface Seat { fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
 interface Room {
   code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
-  max:number; rounds:number; game:World|null; frame:number; empty:number
+  max:number; rounds:number; duels?:GameId[]; game:World|null; frame:number; empty:number
 }
 export interface Peer {
   send:(text:string)=>void
@@ -75,9 +76,14 @@ export class Rooms {
     }
     const r=this.rooms.get(p.code)
     if(!r||r.peers.get(p.token)!==p)return
+    if(m.type==='action'&&m.action?.type==='categories'&&!r.game&&p.token===r.host){
+      r.duels=enabledGames(m.action.categories)
+      return
+    }
     if(m.type==='start'&&!r.game&&p.token===r.host){
       const first=m.tutorial===true?Object.keys(r.seats).find(id=>r.seats[id].token===p.token):undefined
       r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first)
+      r.game.duels=r.duels??enabledGames(m.categories)
       if(first)r.game.intro+=9*60
       this.publish(r)
       return

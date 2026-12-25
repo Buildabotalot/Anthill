@@ -82,7 +82,7 @@ different networks still need hardware testing.
 
 ## Three Tunnels playtest
 
-Three Tunnels is in local Practice while the two-player rules are under
+Three Tunnels is in the rotation while the two-player rules are under
 review. Seven rounds use two seconds to choose and 0.8 seconds to reveal
 the results, keeping the match below 20 seconds. No choice appears in
 the snapshot before the bell.

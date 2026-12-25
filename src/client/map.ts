@@ -18,7 +18,7 @@ import { soften } from './sharp.ts'
 import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInView, isHome, pixels, resetZoom, slideTo, tucked, zoomKey } from './zoom.ts'
 import { beside, side } from './crowd.ts'
 import { faceoff } from './stage.ts'
-import { games, rotation } from '../sim/games.ts'
+import { games } from '../sim/games.ts'
 import { device, held, zoomKeys } from './input.ts'
 
 const icon: Record<string, string> = {
@@ -511,7 +511,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(choosingItems(s)){
     row.hideRow();soften();faceoff(s.battle!.armies,now);show(s.phase,pile(s,seats))
     if(b?.game)prepare(b.game)
-    document.getElementById('rolling')!.textContent=games[rotation[Math.floor(s.timer/9)%rotation.length]].name
+    document.getElementById('rolling')!.textContent=games[s.duels[Math.floor(s.timer/9)%s.duels.length]].name
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return
   }

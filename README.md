@@ -16,9 +16,9 @@ runs Vite, with rooms proxied to the game server at port 8787.
   A single local player can take as long as they like.
   Select the colony count, choose a species by selecting its name, then
   select the control name under each ant to cycle devices. Pick a length
-  and select **Start**. Use **Practice** to skip the map. Three Tunnels
-  and Cap Toss are available here for playtesting. Map battles use
-  Bottle Cap Sumo and Cookie Crumble.
+  and select **Start**. Use **Practice** to skip the map. Every practice game
+  can appear in battles. Choose categories under **Fights** on this screen
+  or in the host's room before starting.
 - **Play with friends** creates a room. Enter names, assign controls on this
   device and leave remaining seats open. Copy the link for the second
   browser. Leave unfilled seats for bots. On a trusted LAN, set `HOST` to
