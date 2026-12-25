@@ -87,7 +87,7 @@ function fallingBody(scene:T.Scene){
     }
   }
 }
-function create(spec:Visuals) {
+function create(spec:Visuals,id:GameId) {
   const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
@@ -98,6 +98,25 @@ function create(spec:Visuals) {
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
+  // The brown floor and piles of bread can hide the red shell. A light
+  // pointer with a dark edge follows the player above the clutter.
+  const pointers=new Map<string,T.Group>()
+  const markLocal=id==='cookie'||id==='twig'||id==='crumb'
+  function pointer(key:string){
+    let mark=pointers.get(key)
+    if(mark)return mark
+    mark=new T.Group()
+    const shape=new T.ConeGeometry(.24,.41,4).rotateZ(Math.PI)
+    for(const [i,tint] of ['#2b1609','#fffbce'].entries()){
+      const tip=new T.Mesh(shape,new T.MeshBasicMaterial({color:tint,depthTest:false,depthWrite:false}))
+      tip.renderOrder=5+i
+      if(i)tip.scale.setScalar(.69)
+      mark.add(tip)
+    }
+    pointers.set(key,mark)
+    scene.add(mark)
+    return mark
+  }
   // A ring in the colony's color, and the same soft shade under every ant as in the yard.
   const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
@@ -108,10 +127,16 @@ function create(spec:Visuals) {
     sound(s)
     moving.clear();shade.clear()
     for(const model of falling.values())model.hide()
+    for(const mark of pointers.values())mark.visible=false
     for (const p of s.ants) {
       if((!p.lives||p.respawn)&&!p.landed&&!(p.offAt!==undefined&&p.stun))continue
       const fall=p.falling||!!p.landed
       const height=p.height
+      if(markLocal&&seats[+p.id]&&!fall&&p.offAt===undefined){
+        const mark=pointer(p.id)
+        mark.visible=true
+        mark.position.set(p.x,height+(id==='crumb'?2.95:2.3),p.y)
+      }
       const k=size(s,p)*(spec.side?1.5:1)
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(spec.side){
@@ -199,6 +224,7 @@ function create(spec:Visuals) {
     }
     aimCamera(angle,spec.flick)
     camera.lookAt(look)
+    for(const mark of pointers.values())mark.quaternion.copy(camera.quaternion)
     board(s,camera)
     renderer.render(scene,camera)
   }
@@ -209,7 +235,7 @@ export function prepare(id:GameId) {
   if(loading.has(id))return
   loading.add(id)
   void loaders['./minigames/'+id+'.ts']().then(({default:spec})=>{
-    cache[id]={render:create(spec),spec}
+    cache[id]={render:create(spec,id),spec}
   })
 }
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[]) {
