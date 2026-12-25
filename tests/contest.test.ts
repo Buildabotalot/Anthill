@@ -69,3 +69,16 @@ test('acorn points are earned on the downward crossing, never on release',async(
   hoops.step(s,{},DT)
   assert.equal(s.scores![0],3)
 })
+
+test('Quick Draw punishes false starts, accepts the signal tick and ignores a held button',async()=>{
+  const {draw}=await import('../src/sim/minigames/draw.ts')
+  const s=draw.init(pair,22),a={x:0,y:0,a:true}
+  draw.step(s,{0:a},DT)
+  assert.equal(s.ants[0].lives,4)
+  do draw.step(s,{0:a},DT)
+  while(s.round!.rest||s.round!.ready)
+  while(s.tick<s.dropAt-1)draw.step(s,{0:a},DT)
+  assert.equal(s.ants[0].lives,4)
+  draw.step(s,{0:a,1:a},DT)
+  assert.equal(s.round!.winner,'1')
+})
