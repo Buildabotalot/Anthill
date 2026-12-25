@@ -15,7 +15,16 @@ const run = async (n, curious) => {
     const mine = s.mine, now = s.screen + s.mine + s.step + s.cue; if (now !== last) { last = now; same = Date.now() } else if (mine && Date.now() - same > 9000) { stuck++; log.push('STUCK: ' + JSON.stringify(s)); same = Date.now(); if (out) await p.screenshot({ path: `${out}/b${n}-stuck${stuck}.png` }) }
     if (s.screen !== prev) { if (s.screen === 'turn' && prev !== 'turn') turns++; if (/duel|dive/.test(s.screen) && !/duel|dive|brief/.test(prev)) duels++; prev = s.screen }
     if (s.screen === 'pause') { await k('Escape', 300); continue }
-    if (/duel|play/.test(s.screen)) { const d = 'wasd'[Math.floor(Math.random() * 4)]; await p.keyboard.down(d); await p.waitForTimeout(250); await p.keyboard.up(d); await k('Space', 60) }
+    if (s.screen === 'walk' && mine) {
+      // On foot: press Enter where it does something, otherwise turn toward the arrow and run.
+      const t = await p.evaluate(() => { const e = document.querySelector('.way'); return e && { turn: +e.dataset.turn, far: +e.dataset.far * 6 } })
+      const hold = async (key, ms) => { await p.keyboard.down(key); await p.waitForTimeout(ms); await p.keyboard.up(key) }
+      if (/^Running/.test(s.cue)) await p.waitForTimeout(300)
+      else if (/^Choose who|\?$/.test(s.cue) || s.pick === 'confirm') await k('Enter', 250)
+      else if (!t || Math.random() < .03) await k('n', 300)
+      else { if (Math.abs(t.turn) > .15) await hold(t.turn > 0 ? 'q' : 'e', Math.min(500, Math.abs(t.turn) / 2.3 * 1000 + 30)); await hold('w', Math.min(700, Math.max(60, t.far * 55))) }
+    }
+    else if (/duel|play/.test(s.screen)) { const d = 'wasd'[Math.floor(Math.random() * 4)]; await p.keyboard.down(d); await p.waitForTimeout(250); await p.keyboard.up(d); await k('Space', 60) }
     else if (s.screen === 'pile' || s.screen === 'turn' || s.screen === 'dive') await p.waitForTimeout(250)
     else if (!mine) { if (curious) await k(['Enter', 'v', 'ArrowLeft', 'Enter'][Math.floor(Math.random() * 4)], 300); else { await p.keyboard.down('Space'); await p.waitForTimeout(500); await p.keyboard.up('Space') } }
     else if (Math.random() < .3) await k(['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'][Math.floor(Math.random() * 4)])

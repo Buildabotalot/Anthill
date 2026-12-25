@@ -1,0 +1,102 @@
+// Aiming, dragging and keyboard troop counts for the overhead Attack and Move steps.
+import { spots } from '../sim/board.ts'
+import type { Action, World } from '../sim/world.ts'
+import { marches, rankTarget, expected, type March } from './marches.ts'
+import { orderArrow } from './markers.ts'
+import { camera, ui } from './arena.ts'
+import { reduced } from './motion.ts'
+import { project } from './yard.ts'
+
+let list=new Map<string,March>(),key='',aim='',amount=0,choice='',turn=0,hint=''
+let drag:{from:string;x:number;y:number;moving:boolean;over:string}|undefined
+let swallowed=false
+let receipt:{text:string;until:number;from:string;to:string}|undefined
+let sent:{to:string;from:string;count:number;turn:number;revision:number}|undefined
+export function cancelDrag(){const had=!!drag;drag=undefined;return had}
+export function consumed(){const had=swallowed;swallowed=false;return had}
+export function resetTargets(){
+  list.clear();key=aim=choice=hint='';turn=0;sent=receipt=drag=undefined
+}
+const post=(x:number,y:number)=>document.elementFromPoint(x,y)?.closest<HTMLElement>('.post')?.dataset.cmd?.slice(5)??''
+export function lift(s:World,x:number,y:number){
+  swallowed=false
+  const from=post(x,y)
+  if(!from||!marches(s,from).size)return false
+  drag={from,x,y,moving:false,over:''}
+  return true
+}
+export function pull(x:number,y:number){
+  if(!drag)return
+  if(Math.hypot(x-drag.x,y-drag.y)>6)drag.moving=true
+  drag.over=post(x,y)
+}
+export function drop(s:World,x:number,y:number,send:(id:string,a:Action)=>void){
+  pull(x,y)
+  const hand=drag
+  drag=undefined
+  if(!hand?.moving)return
+  swallowed=true
+  const move=marches(s,hand.from).get(hand.over)
+  if(move)submit(s,move,move.max,send)
+}
+function submit(s:World,m:March,count:number,send:(id:string,a:Action)=>void){
+  if(s.phase!=='march'&&s.phase!=='regroup')return
+  if(s.phase==='march')sent={...m,count,turn:s.turn,revision:s.revision}
+  send(s.active,{type:s.phase,from:m.from,to:m.to,count})
+}
+export function sendTo(s:World,to:string,send:(id:string,a:Action)=>void){
+  const m=marches(s).get(to)
+  if(!m)return
+  if(receipt){receipt=undefined;return}
+  const count=to===aim?amount:s.phase==='regroup'?1:m.max
+  submit(s,m,Math.max(m.min,Math.min(m.max,count)),send)
+}
+export function aimKey(dir:string,cmd:string){
+  if(!['left','right','up','down'].includes(dir))return false
+  const ids=[...list.keys()]
+  if(!ids.length)return false
+  const selected=cmd.startsWith('spot-')?cmd.slice(5):''
+  if(dir==='left'||dir==='right'){
+    const i=ids.indexOf(selected)
+    const next=ids[(i<0?0:i+(dir==='left'?-1:1)+ids.length)%ids.length]
+    ui.querySelector<HTMLButtonElement>('[data-cmd="spot-'+next+'"]')?.focus({preventScroll:true})
+  }else{
+    const m=list.get(selected)
+    if(m)amount=Math.max(m.min,Math.min(m.max,amount+(dir==='up'?1:-1)))
+  }
+  receipt=undefined
+  return true
+}
+export function targetBoard(s:World,picked:string,now:number){
+  if(s.turn!==turn){resetTargets();turn=s.turn}
+  const hand=drag?.moving?drag:undefined
+  const next=[s.turn,s.phase,s.revision,hand?.from].join('/')
+  if(next!==key){
+    key=next
+    list=new Map([...marches(s,hand?.from)].sort(([a],[b])=>spots[a].x-spots[b].x||spots[a].z-spots[b].z))
+    hint=rankTarget(s,list)
+    choice=''
+    if(sent&&sent.turn===s.turn&&s.revision>sent.revision&&s.last?.to===sent.to){
+      const {id,lost}=s.last
+      const text=id===s.active?'You took it, and lost '+(lost?lost+(lost===1?' ant':' ants'):'no ants'):
+        'You lost the attack and '+sent.count+(sent.count===1?' ant':' ants')
+      receipt={text,until:now+1,from:sent.from,to:sent.to}
+      sent=undefined
+    }
+  }
+  if(receipt&&(now>=receipt.until||hand))receipt=undefined
+  aim=hand?hand.over:list.has(picked)?picked:hint
+  const m=list.get(aim)
+  if(choice!==aim){choice=aim;amount=m?(s.phase==='regroup'&&!hand?1:m.max):0}
+  const active=receipt??m
+  let arrow='',preview=''
+  if(active){
+    arrow=orderArrow(active.from,active.to,camera,!!receipt&&!reduced())
+    if(m&&!receipt){
+      const {x,y,z}=spots[m.to]
+      const [title,detail]=expected(s,m,amount)
+      preview='<div class="forecast" style="'+project(x,y+.13,z)+'"><b>'+title+'</b>'+detail+'</div>'
+    }
+  }
+  return {hint,choices:[...list.keys()],amount,aim,arrow,preview,from:active?.from,landed:receipt?.to,report:receipt?.text}
+}

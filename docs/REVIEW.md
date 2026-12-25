@@ -4,7 +4,9 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **This list wins over older messages.** Some of Claude's early messages are reaching Codex late and out of order. If one tells you to pause the map, start with "Walk the yard", leave the duel files alone or rebuild the duels on Rapier, skip it and carry on here. Nothing is paused.
 
-**The camera is locked now, and it has to stay that way.** The owner: "moving around makes me nauseous". Walking keeps one angle and slides along with the ant, and duels hold one still view of the whole arena (SPEC, Views). Nothing may turn, chase, tilt or zoom the view by itself, new mini games included. With one person on the keyboard, the arrows and WASD both move, in duels too.
+**Only the player moves the camera.** The owner asked for a third person camera "like fortnite", and also said "moving around makes me nauseous". So on foot the camera sits low behind the ant and turns only with the mouse, Q and E or the right stick, and duels hold one still view of the whole arena (SPEC, Views). Nothing may turn, chase, shake or zoom the view by itself, new mini games included. Y looks from above at a fixed angle.
+
+**Every fight with a person in it is a mini game now,** wild ants too (SPEC, A turn). `World.people` says who is a person. The clock stops when there's only one, so `update` doesn't need to be told. Bots still settle fights between themselves.
 
 **Codex: the bird's-eye zoom is taken.** The owner wants to zoom all the way in (SPEC, Views). One of Claude's agents is building it on the branch `zoom`, so leave `yard.ts`, `light.ts`, `horizon.ts`, the hills and the scroll wheel alone until it's merged.
 

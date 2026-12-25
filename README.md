@@ -34,15 +34,16 @@ runs Vite, with rooms proxied to the game server at port 8787.
 |---|---|---|
 | Map and menus | Click, or arrows and Enter | Left stick or D-pad, A |
 | Duel | WASD and Space, or arrows and Enter | Left stick and A |
-| Walk | Arrows or WASD, F to jump, left Shift to dash, Y to unlock the camera | Left stick, B to jump, X to dash, right stick click to unlock the camera |
-| Gather on your own spot in Attack | Hold Space or Enter | Hold A |
+| Walk | WASD or arrows, mouse or Q and E to look, F to jump, left Shift to dash, Y to look from above | Left stick, right stick to look, B to jump, X to dash, right stick click to look from above |
+| Choose ants on your own spot | Space or Enter, then left and right | A, then left and right |
 
-V or Y switches between third person and bird’s-eye. Z zooms in on the
+V switches between third person and bird’s-eye, and Y does it on a controller. Z zooms in on the
 selected hill and back out. Use left and right to switch hills or adjust
 a selected army. N or the right bumper advances a step. Hold Space on
 the map to speed up bot turns. While walking, press Space on a spot to
-place ants or finish a build. Hold Space to gather troops during Attack
-or Move, then press it again at your destination to commit the move.
+place ants or finish a build. During Attack or Move, press Space on your
+own spot, choose how many ants come with you, lead them to a glowing
+spot and press Space again.
 Escape or B backs out of a choice, then opens Resume, Controls and Quit.
 While walking, use Start on the controller to open that menu.
 An online game keeps running while that menu is open.
@@ -55,9 +56,9 @@ Place troops on a highlighted spot. Enter follows the suggested move and
 Tab shows the full board while held. Save resources for the first two rounds.
 Build opens in round three when you can afford a purchase.
 Select a source and a target reachable through friendly spots, adjust the
-number, then check the forecast. An easy win shows how many ants you’ll lose.
-For a duel, compare the two life counts before sending your ants. Extra
-colonies or power-ups can change the result.
+number, then compare the two life counts before sending your ants. Every
+fight you’re in is a mini game, wild ants included. Extra colonies or
+power-ups can change the result.
 
 With three or four colonies, only wild spots can be attacked in round one.
 In three-player games puddles block the direct

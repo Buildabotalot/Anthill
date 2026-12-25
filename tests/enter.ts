@@ -44,7 +44,7 @@ try{
     await page.evaluate(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame)})
   }
   console.log('Enter choices',picks.join(' '))
-  assert.ok(picks.includes('next')&&picks.includes('go')&&picks.length<70)
+  assert.ok(picks.includes('next')&&picks.some(cmd=>cmd.startsWith('spot-'))&&picks.length<70)
   assert.match(await page.locator('main').getAttribute('data-step')??'',/^2\//)
   await page.keyboard.press('Escape')
   await click('exit')

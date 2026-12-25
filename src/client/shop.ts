@@ -1,0 +1,53 @@
+// Only show purchases that can be made now, with a legal destination and the actual cost.
+import { affordable, builds, cost, kindIds, resourceName, targets, unlocked } from '../sim/content.ts'
+import { active, type Action, type World } from '../sim/world.ts'
+
+type Buy=Extract<Action,{type:'buy'}>
+type Build=typeof builds[number]['id']
+const effect:Record<Build,string>={
+  recruit:'1 more ant', wall:'1 extra life on this spot', dig:'a shortcut into the hill next door',
+  rush:'1 more duel this turn',power:'a surprise for your next duel'
+}
+const resource=(k:number,n:number)=>n===1&&k===0?'leaf':resourceName(k).toLowerCase()
+const order:Build[]=['wall','recruit','dig','rush','power']
+export function shop(s:World){
+  const {stock}=active(s)
+  const offers:{id:Build;name:string;orders:Buy[]}[]=[]
+  let missing=''
+  for(const id of order){
+    if(!unlocked(s,id))continue
+    const b=builds.find(item=>item.id===id)!
+    const orders:Buy[]=[]
+    const kinds=id==='recruit'?[...kindIds].sort((a,b)=>stock[b]-stock[a]):[0]
+    for(const kind of kinds){
+      const starts=b.target==='self'?['']:targets(s,id,kind)
+      if(!starts.length)continue
+      if(!affordable(s,id,kind)){
+        const price=cost(id,kind)
+        const k=price.find(k=>stock[k]<price.filter(i=>i===k).length)
+        if(k!==undefined&&!missing){
+          const n=price.filter(i=>i===k).length-stock[k]
+          missing=b.name+' needs '+n+' more '+resource(k,n)
+        }
+        continue
+      }
+      for(const start of starts){
+        const from=id==='dig'?start:''
+        const ends=from?targets(s,id,kind,from):[start]
+        for(const to of ends)orders.push({type:'buy',build:id,from,to,kind})
+      }
+    }
+    if(orders.length)offers.push({id,name:b.name,orders})
+    if(missing.startsWith(b.name+' ')&&orders.length)missing=''
+  }
+  return {offers,missing}
+}
+export function explain(s:World,buy:Buy){
+  const {stock}=active(s),id=buy.build as Build
+  const name=builds.find(b=>b.id===id)!.name
+  const price=[...new Set(cost(id,buy.kind))].map(k=>{
+    const n=cost(id,buy.kind).filter(item=>item===k).length
+    return n+' of your '+stock[k]+' '+resource(k,stock[k])
+  })
+  return name+': '+effect[id]+'. Costs '+price.join(' and ')+'.'
+}
