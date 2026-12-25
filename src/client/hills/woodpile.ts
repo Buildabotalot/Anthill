@@ -2,7 +2,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clearView, dyed, Field, paper, pick, sheet, solo, stony, stream, tint, tube } from '../kit.ts'
-import { noise, pine, speckle } from '../terrain.ts'
+import { heaped, pieces, tufted } from '../detail.ts'
+import { matte, noise, pine, speckle } from '../terrain.ts'
 import { clear, note, polar } from './place.ts'
 import { scan } from './scans.ts'
 
@@ -36,15 +37,34 @@ const trunks=[1,2,3].map(s=>{
   }
   return {bark:g,ends:mergeGeometries([end(true),end(false)])}
 })
+// Up close a cut end shows finer rings, pores in rows, rays toward the middle and the scratches of the saw.
+const sawn=new T.MeshStandardMaterial({map:rings,bumpMap:rings,bumpScale:1.5,roughness:.9})
+sawn.customProgramCacheKey=()=>'sawn'
+sawn.onBeforeCompile=s=>{
+  s.uniforms.pieces=pieces
+  matte(s,.3)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+speckle+heaped)
+    .replace('#include <map_fragment>',`#include <map_fragment>
+      vec2 q=vMapUv-vec2(.485,.488),qx=dFdx(vMapUv),qy=dFdy(vMapUv);float pixel=length(fwidth(vMapUv)),d=length(q)*(1.+.05*speckle(normalize(q+.0001)*1.6+3.)),turned=atan(q.x,q.y),near=1.-smoothstep(.0015,.005,pixel),nearer=1.-smoothstep(.0004,.0014,pixel);
+      if(near>0.){
+        float ring=fract(d*62.+.5*speckle(q*9.)),late=smoothstep(.45,.95,ring)*(1.-smoothstep(.95,1.,ring));
+        float ray=speckle(vec2(turned*70.,d*9.)),scratch=speckle(vec2(q.x*30.+q.y*8.,q.y*420.-q.x*60.));
+        vec4 pore=heaped(q*170.,0.,qx*170.,qy*170.);
+        diffuseColor.rgb*=mix(1.,(1.14-.34*late)*(.84+.32*ray)*(.86+.28*scratch)*(1.-.45*nearer*step(pore.w,.35)*smoothstep(.2,.6,pore.z)*(1.-late)),near);
+      }`)
+}
 // Moss creeps over whatever faces the sky and stays damp.
 function mossy(m:T.MeshStandardMaterial){
   m.customProgramCacheKey=()=>'mossy log'
   m.onBeforeCompile=s=>{
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+speckle)
+    s.uniforms.pieces=pieces
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+speckle+heaped+tufted)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        vec4 brush;float seen;vec2 lie=vWhere.xz+vWhere.y*vec2(.3,.7);vec3 green=tufted(lie,dFdx(lie),dFdy(lie),length(fwidth(vWhere)),brush,seen);
         float sky=dot(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz),tuft=speckle(vWhere.xz*1.1+vWhere.y)+.35*(speckle(vWhere.xz*9.+vWhere.y*7.)-.5);
-        float moss=smoothstep(.52,.7,tuft)*smoothstep(.15,.6,sky+.3*(speckle(vWhere.xz*21.)-.5));
-        diffuseColor.rgb=mix(diffuseColor.rgb*1.25,vec3(.10,.14,.03)*(.45+1.3*speckle(vWhere.xz*26.+vWhere.y*19.)),moss*.92);`)
+        float moss=smoothstep(.55,.62,tuft+.12*seen*(brush.z-.5))*smoothstep(.15,.6,sky+.3*(speckle(vWhere.xz*21.)-.5));
+        diffuseColor.rgb=mix(diffuseColor.rgb*1.25,green*.85,moss*.95);
+        normal=normalize(normal+(viewMatrix*vec4(brush.x,0.,brush.y,0.)).xyz*.7*moss*seen);`)
   }
   return m
 }
@@ -53,8 +73,18 @@ const shelf=(()=>{
   const at=(top:boolean)=>sheet(7,16,(u,t)=>{const a=u*1.62,k=t*(1+.07*Math.sin(a*5));return [k*Math.sin(a),top?.3*(1-t**2.2)+.03*Math.sin(t*20):-.05*(1-t),k*Math.cos(a)*.82]}),bands=[tint.clone().set('#5d3a22'),tint.clone().set('#a8743f'),tint.clone().set('#7a4d2b'),tint.clone().set('#e6d3ad')]
   return mergeGeometries([at(true),at(false)].map((g,i)=>{const uv=g.getAttribute('uv');return dyed(g,j=>i?tint.set('#d9c6a0'):bands[Math.min(3,Math.floor(uv.getY(j)*4))])}))
 })()
+// A chip split along the grain: thick at one end, thin at the other, with torn ends.
+const splinter=(()=>{
+  const g=new T.BoxGeometry(1,.16,.5,9,1,6),p=g.getAttribute('position')
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),end=Math.abs(x)>.49?.22*(noise(z*17+x*5,3)-.3):0
+    p.setXYZ(i,x-Math.sign(x)*end,y*(.75+.5*x)*(.7+.6*noise(x*4,z*9))+.05*Math.sin(x*2.6),z*(.8+.35*noise(x*3+9,2)))
+  }
+  g.computeVertexNormals()
+  return g
+})()
 export function woodpile(scene:T.Object3D){
-  const r=stream(505),skin=clearView(mossy(pine.clone())),cut=clearView(new T.MeshStandardMaterial({map:rings,bumpMap:rings,bumpScale:1.5,roughness:.9}))
+  const r=stream(505),skin=clearView(mossy(pine.clone())),cut=clearView(sawn)
   const barks=trunks.map(t=>new Field(t.bark,skin)),ends=trunks.map(t=>new Field(t.ends,cut))
   const log=(x:number,y:number,z:number,k:number,len:number,pitch:number,yaw:number,gray=r())=>{
     const i=Math.floor(r()*3)
@@ -101,7 +131,9 @@ export function woodpile(scene:T.Object3D){
   }
   shelves.build(scene);sap.build(scene)
   // Chips from the axe lie thickest around the foot of the pile.
-  const chips=new Field(new T.BoxGeometry(1,.16,.5,2,1,1),clearView(stony('chip',5,1,.7,1.25,.006)))
+  const chips=new Field(splinter,clearView(stony('chip',5,1,.8,1.2,.006,{},`
+    float fiber=.6*speckle(vec2(vSpot.x*.9,vSpot.z*9.+vSpot.y*7.))+.4*speckle(vec2(vSpot.x*2.4,vSpot.z*31.+vSpot.y*17.));
+    diffuseColor.rgb*=.55+.9*fiber;shape+=fiber*.8;`)))
   for(let i=0;i<260;i++){
     const deg=360*r(),d=r()<.6?7.9+2.6*r()**2:pick(r,[2.6+1.2*r(),5.4+1.3*r()]),p=polar('w',deg,d),k=.07+.2*r()**1.5
     if(clear(p.x,p.z)>k)chips.add(p.x,p.y+.03,p.z,k,k,k*(.6+.8*r()),.35*(r()-.5),r()*6.3,.35*(r()-.5),pick(r,['#c9995f','#dcb47c','#a87443','#7d5735']))

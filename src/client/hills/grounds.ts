@@ -86,8 +86,21 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     float chip=dot(tone,vec3(.33)),dust=smoothstep(.5,.72,speckle(vGround.xz*.7+11.)+.25*(small-.5));
     tone=mix(vec3(.13,.075,.045),vec3(.68,.47,.27),smoothstep(.03,.42,chip));
     tone=mix(tone,vec3(.62,.44,.25)*(.62+.5*small),dust*.65);
+    // Close up: strips of bark over chips and sawdust.
+    crumb=.1;
+    for(int i=0;i<2;i++){
+      float size=i==0?.36:.05,some=(1.-smoothstep(size*.06,size*.16,pixel))*(1.-.85*wear);
+      if(some<=0.)continue;
+      vec4 k=flaked(here/size+float(i)*7.1,.3,hx/size,hy/size);
+      if(k.z<=(i==0?.35+.5*dust:.1)){if(i==1)tone*=mix(1.,.45+.6*swept(here/.012).z,some);continue;}
+      float own=fract(k.z*37.),fiber=swept(vec2(k.x*(i==0?5.:3.)+own*40.,k.y*.8)).z*.6+.4*swept(vec2(k.x*13.+own*20.,k.y*1.7)).z;
+      vec3 bit=i==0?mix(vec3(.10,.05,.028),vec3(.25,.14,.075),own):mix(vec3(.33,.185,.08),vec3(.60,.40,.205),own);
+      bit*=(.5+fiber)*(i==0?.8+.5*smoothstep(.5,.9,abs(k.x)):1.);
+      tone=mix(tone,bit*k.w,some);lean=mix(lean,(vec2(fract(own*17.),fract(own*29.))-.5)*1.1+vec2(k.x*.5+(fiber-.5)*.5,0.),some);
+      if(some>.99)break;
+    }
     tone*=(.75+.4*big)*mix(1.,.7+.3*rill,steep);
-    track=vec3(.6,.43,.25)*(.66+1.3*dot(track,vec3(.33)));
+    track=mix(vec3(.6,.43,.25)*(.66+1.3*dot(track,vec3(.33))),tone,.45);
     wet=.4*smoothstep(1.,0.,vGround.y+big);`},
   // Cut stone in round tiers, with moss in the joints and pools on the ledges.
   b:{photo:'stone',rough:1.1,shine:.35,bulge:0,tools:shore+tufted+`
