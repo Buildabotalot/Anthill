@@ -19,6 +19,7 @@ const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
+  floor?:(z:number)=>number
   fixed?:boolean
   flick?:boolean
   backdropZ?:number
@@ -113,12 +114,12 @@ function create(spec:Visuals) {
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(spec.side){
         moving.add(ring,color(p.id),p.x,p.height+.68,p.y-1,1.45,1,1.45,Math.PI/2)
-      }else if(!fall&&!p.edge){
-        const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
+      }else if(!fall&&!p.edge&&!(spec.floor&&p.offAt!==undefined)){
+        const ground=s.rock?surface(s.rock,p.x,p.y):spec.floor?.(p.y)??spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
         moving.transform=null
-        shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):()=>spec.levels[p.layer])
+        shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):(_,z)=>spec.floor?.(z)??spec.levels[p.layer])
       }else if(p.landed)shade.add(p.x,p.y,p.facing,k,()=>-3.94)
       // Rotate about the thorax, keeping the feet clear during a roll.
       // When hanging by the rim the legs reach down instead.

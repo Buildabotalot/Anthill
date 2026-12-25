@@ -82,3 +82,17 @@ test('Quick Draw punishes false starts, accepts the signal tick and ignores a he
   draw.step(s,{0:a,1:a},DT)
   assert.equal(s.round!.winner,'1')
 })
+
+test('twig rolls under jumping ants and carries grounded ants into the water',()=>{
+  const g=games.twig,s=g.init(pair,36)
+  s.tick=30
+  const [a,b]=s.ants
+  a.y=b.y=0
+  g.step(s,{0:{x:0,y:0,a:true}},DT)
+  assert.equal(a.y,0)
+  assert.notEqual(b.y,0)
+  for(let i=0;i<160&&!s.round!.rest;i++)g.step(s,{},DT)
+  assert.ok(s.round!.rest)
+  for(let i=0;i<22;i++)g.step(s,{},DT)
+  assert.ok(s.ants.some(p=>p.height<=-3.4))
+})
