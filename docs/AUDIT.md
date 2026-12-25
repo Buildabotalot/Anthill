@@ -26,7 +26,7 @@ Quick games (see MINIGAMES.md) swap 5 and 6 for these: it lasts 8 to 20 seconds,
 15. Matches [ui/](ui/): no boxes, one still view of the whole arena, and nothing ever hides the edge you're about to fall off.
 
 ## Last word
-Bots and scripts can't tell if it's fun. A game is finished when Kobe has played it against someone and wants another go.
+Bots and scripts can't tell if it's fun. A game is finished when the owner has played it against someone and wants another go.
 
 ## Results
 

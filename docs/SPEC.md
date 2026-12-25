@@ -324,7 +324,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 
 ## Milestones
 
-0. **Walk the yard.** One realistic ant running around all six hills with a follow camera, jump, dash, and a few troops trailing behind. Plus `/ants.html`, a turntable that shows every colony and troop type up close. This is the first thing Kobe sees, so it comes before everything else.
+0. **Walk the yard.** One realistic ant running around all six hills with a follow camera, jump, dash, and a few troops trailing behind. Plus `/ants.html`, a turntable that shows every colony and troop type up close. This is the first thing the owner sees, so it comes before everything else.
 1. **A full game with friends.** Map, turns, bots, the dive, Bottle Cap Sumo and Cookie Crumble, on one screen and online. Done when two browsers in one room and two bots finish a full game.
 2. **Eight mini games and the category filter.** Plus sound, power-ups and the look above.
 3. **On a public link.** Hosted, with reconnects tested on two different networks.
@@ -379,4 +379,4 @@ Still open: how to get three or four armies into more duels. Today that only hap
 
 ## Where ideas came from
 
-Digging, special middle hills, X-shaped paths, the 1-for-2 loss rule, the troop names, eight-sided tiles and the dark soil look come from Kobe's two-player Ant Hill board game prototype (v0.4). Its deckbuilding is left out because drawing and buying cards would slow down a party game.
+Digging, special middle hills, X-shaped paths, the 1-for-2 loss rule, the troop names, eight-sided tiles and the dark soil look come from the owner's two-player Ant Hill board game prototype (v0.4). Its deckbuilding is left out because drawing and buying cards would slow down a party game.

@@ -59,10 +59,10 @@ That's 7 each for Survive, Shoot, Grab and Outsmart, and 8 for Race.
 
 ## How to get to 36
 
-1. **Get two right.** Bottle Cap Sumo and Cookie Crumble pass [AUDIT.md](AUDIT.md), and Kobe has played both against someone.
+1. **Get two right.** Bottle Cap Sumo and Cookie Crumble pass [AUDIT.md](AUDIT.md), and the owner has played both against someone.
 2. **Make a kit.** One game is one file of rules, one file of visuals and one line in the list. Movement, hits, falls, jumps, lives, scores, cameras and bot basics are shared. Test the kit by building 5, 7, 9 and 12, so every category has at least one game, plus 19 and 20. Those two share one control: aim with the stick, hold for power, let go to throw. With a mouse you drag back and flick. The other throwing games reuse it.
 3. **Build in batches of six.** One agent builds each full game, or two or three quick ones, in its own copy of the repo, and a different one audits it. Only games that pass get merged.
-4. **Cut.** After each batch Kobe plays them all and drops the weakest. Better to have 30 good ones than 40 with filler.
+4. **Cut.** After each batch the owner plays them all and drops the weakest. Better to have 30 good ones than 40 with filler.
 5. **Keep it light.** A duel loads only its own game, so the 36th doesn't slow down the first.
 
 ## Details for milestone 2
