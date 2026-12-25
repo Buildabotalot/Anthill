@@ -12,6 +12,7 @@ import { contactShadows } from './contact.ts'
 import { height as floor, mix, nearby, seen, sight, smooth, top } from './grip.ts'
 import { settled } from './row.ts'
 import { painted } from './territory.ts'
+import { watch } from './watch.ts'
 import { away, far, grow, pixels } from './zoom.ts'
 
 const worker=.16,lead=.22
@@ -101,7 +102,7 @@ export function crowd(scene:T.Scene){
   cast.fine=false
   // The ants stand on their rings, and the rings lie on the ground.
   cast.order=live.order=2
-  function troop(s:World,i:string,batch:Batch,time:number){
+  function troop(s:World,i:string,batch:Batch,time:number,you:{x:number;z:number}|null=null,dt=0){
     // The ants following you have left the spot.
     const gone=s.players.reduce((n,q)=>n+(q.ant.from===i?q.ant.count:0),0)
     const {x,z}=spots[i],p=s.posts[i],n=p.troops.length+settled(i)-gone,who=speciesOf(p.owner||'4')
@@ -118,7 +119,7 @@ export function crowd(scene:T.Scene){
         const dx=tx-a.x/scale,dz=tz-a.z/scale,d=Math.hypot(dx,dz)
         if(d<.54){tx+=dx*(.54-d)/Math.max(.01,d);tz+=dz*(.54-d)/Math.max(.01,d)}
       }
-      const seat=ids.indexOf(i)*12+j,way=facing(seat+1,time,close,out),gear=j||out>.3||!p.troops.length?'':kinds[dominant(p.troops)].gear
+      const seat=ids.indexOf(i)*12+j,idle=facing(seat+1,time,close,out),way=batch===live?watch(seat,tx,tz,idle,you,dt):idle,gear=j||out>.3||!p.troops.length?'':kinds[dominant(p.troops)].gear
       batch.seat=seat
       if(out){
         // A big ant stands on a level of its own. Its feet can't reach down a terrace.
@@ -146,7 +147,7 @@ export function crowd(scene:T.Scene){
       cast.flush()
     }
     nearby.length=0;live.clear()
-    for(const i of alive){live.fine=(me?apart(i)<3:sight.reach<5)||undefined;troop(s,i,live,time)}
+    for(const i of alive){live.fine=(me?apart(i)<3:sight.reach<5)||undefined;troop(s,i,live,time,me&&s.posts[i].owner!==follow?{x:me.x/scale,z:me.z/scale}:null,dt)}
     // Get every shape you'll see up close ready while you're far out, one ant a frame, so zooming in never waits for one.
     const looks=[...lineup.slice(0,s.players.length),'wild'].flatMap(who=>['',...kinds.map(k=>k.gear)].flatMap(gear=>[false,true].map(fine=>({who,gear,fine}))))
     const ready=software||primed>=looks.length||sight.reach<15
