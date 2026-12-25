@@ -12,6 +12,7 @@ export function beginDuel(seats:number[]){
   taps.clear()
   for(const d of seats)if(d&&device(d).a)blocked.add(d)
 }
+const letGo=()=>{keys.clear();taps.clear();blocked.clear()}
 addEventListener('keydown', e => {
   if ((e.target as HTMLElement).matches('input,select')) return
   if(e.code==='Space' || e.code.startsWith('Arrow'))e.preventDefault()
@@ -20,11 +21,13 @@ addEventListener('keydown', e => {
   if(e.code==='KeyY'&&!e.repeat&&walking.on)toggleView()
 })
 addEventListener('keyup',e=>{
+  // A Mac never reports letting go of a key while Cmd is down, so a screenshot would leave the ant walking.
+  if(e.key==='Meta')letGo()
   keys.delete(e.code)
   if(e.code==='Space')blocked.delete(1)
   if(e.code==='Enter')blocked.delete(2)
 })
-addEventListener('blur',()=>{keys.clear();taps.clear();blocked.clear()})
+addEventListener('blur',letGo)
 export function device(which:number):Input {
   if(which<3) {
     const [l,r,u,d,a]=which===1?['KeyA','KeyD','KeyW','KeyS','Space']:['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter']
@@ -60,7 +63,7 @@ export function walkingDevice(){
   const pad=navigator.getGamepads?.().find(p=>p&&(p.axes.some(v=>Math.abs(v)>.18)||p.buttons.some(b=>b.pressed)))
   return pad?pad.index+3:1
 }
-// While you walk, the mouse turns the view, and Q and E do it without one. The arrows and WASD both walk,
+// While you walk, the view comes round behind you. The mouse turns it too, and so do Q and E. The arrows and WASD both walk,
 // unless there's something on screen for the arrows to choose. Y switches to looking from above.
 export const walking={on:false,choosing:false}
 let clicked=false

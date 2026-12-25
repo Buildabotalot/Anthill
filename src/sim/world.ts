@@ -1,7 +1,7 @@
 // Authoritative turn rules, movement orders and duel resolution.
 import { defaults, type Species } from './species.ts'
 import { affordable, builds, targets, buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
-import { champion, crumb, standing, walk, type Champion, type WalkInput } from './walk.ts'
+import { champion, crumb, scale, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { games, type GameId } from './games.ts'
 import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
@@ -169,10 +169,15 @@ export function camps(s:World){
   return sources(s,s.active).filter(i=>destinations(s,i).length)
     .sort((a,b)=>near(b)-near(a)||s.posts[b].troops.length-s.posts[a].troops.length)
 }
-// As the attack starts, your champion runs to the best one. Steering it yourself stops that.
+// The attack starts with your champion among ants that can fight, facing the nearest one. From there it only moves when you do.
 function rally(s:World){
-  const best=camps(s)[0],{ant}=active(s)
-  if(best&&standing(ant)!==best)ant.route=[best]
+  const list=camps(s),{ant}=active(s),here=standing(ant),at=list.includes(here)?here:list[0]
+  if(!at)return
+  if(at!==here)Object.assign(ant,{x:spots[at].x*scale,z:spots[at].z*scale,y:spots[at].y*scale,vx:0,vy:0,vz:0})
+  ant.route=[];ant.trail=[]
+  const away=(i:string)=>Math.hypot(spots[i].x-spots[at].x,spots[i].z-spots[at].z)
+  const to=destinations(s,at).sort((a,b)=>away(a)-away(b))[0]
+  ant.facing=Math.atan2(spots[to].x-spots[at].x,spots[to].z-spots[at].z)
 }
 function end(s:World){
   s.report={id:s.active,taken:s.taken,lost:s.lost}

@@ -1,7 +1,7 @@
 // Yard scene, height-aware walkers and camera flights.
 import { biscuit } from './crumb.ts'
 import { horizon } from './horizon.ts'
-import { followAnt, lens, view3 } from './follow.ts'
+import { followAnt, hopped, lens, view3 } from './follow.ts'
 import { ease, progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
@@ -128,6 +128,7 @@ function yardCamera() {
 }
 let rendered=''
 export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill='',crown=false,busy=false){
+  if(lastView==='ant'&&follow&&hopped(s.players[+follow].ant))lastView='hop'
   const u=glide(menu?'menu':dive?'dive':follow?'ant':crown?'crown':hill||'yard',time)
   const key=Number(crown)+hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const painting=paint(s,!follow&&!dive,time)

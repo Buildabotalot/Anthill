@@ -175,11 +175,11 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 1. **Third person.** Close above your ant. You play by walking.
    - Place: stand on a spot you hold and press the button to drop new ants there.
    - Build: stand where you want it, then choose from what you can afford.
-   - Attack starts here by itself: the camera drops in behind your ant, and it runs to your biggest group next to a fight unless you steer. Press the button: "Bring 5 ants with you?", with left and right to change it. They fall in behind you and the count on the spot drops. Lead them to a glowing spot: "Attack 2 wild ants? Mini game. Your 5 lives against their 2." Press again and the fight starts.
+   - Attack starts here by itself: the camera drops in behind your ant, which is already standing with your biggest group next to a fight. It only walks when you do. Press the button: "Bring 5 ants with you?", with left and right to change it. They fall in behind you and the count on the spot drops. Lead them to a glowing spot: "Attack 2 wild ants? Mini game. Your 5 lives against their 2." Press again and the fight starts.
    - Move: the same, between your own spots.
    - Spots you can use glow, and a scent trail on the ground leads to the best one. When it's off to the side or behind you, an arrow at the edge of the screen says which way to turn.
    - **The camera is a third person shooter camera, like Fortnite** (the owner asked for this): low behind your ant and a little to one side, so you look past it at what's ahead. Forward is where you look.
-   - **Only you turn it,** with the mouse, Q and E or the right stick. The owner felt sick with a camera that swung round by itself, so it never turns, rolls, bobs, shakes or zooms on its own. It tips gently with the slope so your ant stays in view, 43 degrees a second at most.
+   - **It comes round behind you when you walk another way,** in about a second when you turn right round, and gently when you walk to one side. The mouse, Q and E or the right stick turn it by hand and have the last word. The owner once felt sick with a camera that swung on its own, so it stands still when you do, and never rolls, bobs, shakes or zooms. It tips gently with the slope so your ant stays in view, 43 degrees a second at most.
    - **WASD or the arrows walk.** Escape gives the mouse back.
    - **Y looks from above instead,** at one fixed angle that never turns, for anyone who gets queasy. A thin ring marks your ant there. On a controller, click the right stick.
 2. **Bird's-eye.** The whole yard. It answers two questions at a glance: who owns what, by color, and what you can do now. What's on screen is under What's on screen in the bird's-eye view.

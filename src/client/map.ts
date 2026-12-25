@@ -250,7 +250,7 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
     return {say:'Bring <i class="n">'+a.count+'</i> '+(a.count===1?'ant':'ants')+' with you?',why:(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
       keys:[['← →','How many'],['Enter','Go','use'],['Esc','Back','cancel']]}
   }
-  if(a.route.length)return {say:'Running to your biggest group',why:'Steer any time to take over.',keys:[...keys,end]}
+  if(a.route.length)return {say:'Your ant is on its way',why:'Steer any time to take over.',keys:[...keys,end]}
   if(!a.count)return at&&home&&here?
     {say:'Choose who comes with you',why:attack?'More ants means more lives in the fight.':'They follow you to the next spot.',keys:[...act('Gather ants'),end]}:
     {...p,say:'Walk to a glowing spot to gather ants',keys:[...keys,end]}
