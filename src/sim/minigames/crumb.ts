@@ -25,6 +25,7 @@ function spill(s:Rush,a:Ant,b:Ant){
 }
 export const crumb:MiniGame<Rush>={
   id:'crumb',name:'Crumb Rush',category:'grab',seconds:30,
+  delayedControls:true,
   howTo:'Carry up to three crumbs back to your corner. Bump rivals to steal theirs.',
   init(fs,seed){
     const s:Rush={...arena(fs,seed,10,f=>f.lives-1),food:[],bags:{}}

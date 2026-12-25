@@ -12,6 +12,7 @@ function spawn(s:Foam){
 export const altitude=(s:Foam,b:Bubble)=>1.98+.32*sin((s.tick-b.born)/22)
 export const bubble:MiniGame<Foam>={
   id:'bubble',name:'Bubble Pop',category:'grab',seconds:16,
+  delayedControls:true,
   howTo:'Chase the floating bubbles. Jump over their shadows to pop them.',
   init(fs,seed){
     const s:Foam={...arena(fs,seed,8,p=>p.lives-1),bubbles:[]}

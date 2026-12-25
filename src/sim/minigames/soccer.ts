@@ -41,6 +41,7 @@ function play(s:Soccer,p:Ant,x:number,y:number){
 }
 export const soccer:MiniGame<Soccer>={
   id:'soccer',name:'Pea Soccer',category:'grab',seconds:30,
+  delayedControls:true,
   howTo:'Kick the pea into a rival’s goal. Guard your own color.',
   init(fs,seed){
     const s={...arena(fs,seed,10,f=>f.lives-1),pea:{x:0,y:0,vx:0,vy:0,last:'',angle:0},pause:0,scorer:''}

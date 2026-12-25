@@ -16,6 +16,7 @@ export function flooded(s:Drain){
 const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
+  delayedControls:true,
   howTo:'Jump to the rim. If the pipe floods, highest ledge reached wins.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
@@ -89,7 +90,7 @@ export const drain:MiniGame<Drain>={
     const k=p.layer+1
     const target=s.ledges[k]??0
     // Plant for takeoff, then steer across near the apex.
-    const planting=p.vh>5.3||!p.vh&&p.height===p.layer*2
+    const planting=p.vh>9.8||!p.vh&&p.height===p.layer*2
     const x=planting?s.ledges[p.layer]+Math.sign(target-s.ledges[p.layer])*.55-p.x:target-p.x
     const elapsed=s.tick-24*(Math.max(...s.ants.map(a=>a.initial))-p.initial)
     return stick(x/2.1,0,elapsed%92===Math.floor(noise(s,p,1e6)*49)&&noise(s,p,92,14)>.09)

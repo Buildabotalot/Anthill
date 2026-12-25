@@ -23,6 +23,7 @@ export function path(s:Hoops,i:number){
 }
 export const hoops:MiniGame<Hoops>={
   id:'hoops',name:'Acorn Hoops',category:'shoot',seconds:18,
+  delayedControls:true,
   howTo:'Aim ahead of the hoop. Hold for distance and release to shoot.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0)

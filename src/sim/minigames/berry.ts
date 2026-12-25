@@ -18,6 +18,7 @@ export function arc(b:Shot){
 }
 export const berry:MiniGame<Berry>={
   id:'berry',name:'Berry Fight',category:'shoot',seconds:30,
+  delayedControls:true,
   howTo:'Everyone is safe for 3 seconds. Hold for distance and release to throw.',
   init(fs,seed){
     const s=arena(fs,seed,8)

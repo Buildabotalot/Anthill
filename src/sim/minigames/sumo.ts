@@ -8,12 +8,15 @@ const course:Course={speed:5.9,button:'dash',dashSpeed:15,bounce:.3,minImpact:3.
   solid:(s,x,y)=>x*x+y*y<=s.radius*s.radius,
   pastReach:(s,p)=>Math.hypot(p.x,p.y)>s.radius+.6
 }
-function restart(s:Arena){
+type Rival=Pick<Ant,'id'|'x'|'y'|'vx'|'vy'|'lives'|'falling'|'stun'>
+interface Sumo extends Arena { sightings?:Rival[][] }
+function restart(s:Sumo){
+  delete s.sightings
   resetRound(s)
   s.radius=7
   s.rock={x:0,z:0,vx:0,vz:0}
 }
-export const sumo: MiniGame<Arena> = {
+export const sumo: MiniGame<Sumo> = {
   id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30,
   howTo: 'Shove your rivals off the shrinking cap. Dash to hit harder!',
   init: (fighters, seed) => ({...arena(fighters,seed,7),round:firstRound(),rock:{x:0,z:0,vx:0,vz:0}}),
@@ -21,6 +24,14 @@ export const sumo: MiniGame<Arena> = {
     startTick(s)
     if(paused(s,restart))return
     const r=s.round!, age=s.tick-r.began
+    // React to a rival's turn or dash after 12–14 ticks. Aim slightly ahead
+    // along the last visible heading without delaying balance on the rim.
+    if((age-1)%3===0){
+      const seen=s.sightings??=[]
+      seen.push(s.ants.filter(q=>alive(q)&&!q.safe).map(({id,x,y,vx,vy,lives,falling,stun})=>
+        ({id,x:x+vx*.16,y:y+vy*.16,vx,vy,lives,falling,stun})))
+      if(seen.length>5)seen.shift()
+    }
     const progress=Math.max(0,age-(r.n===1?130:0))/180
     s.radius=Math.max(.28,7-6.72*progress)
     rock(s)
@@ -44,9 +55,9 @@ export const sumo: MiniGame<Arena> = {
   over:matchOver, result,
   bot(s, id) {
     const p = s.ants.find(a => a.id === id)!
-    let target: Ant | undefined, d2 = Infinity
-    for (const q of s.ants) {
-      if (p === q || !alive(q) || q.safe) continue
+    let target: Rival | undefined, d2 = Infinity
+    for (const q of s.sightings?.[0]??[]) {
+      if (p.id===q.id) continue
       const dist = (q.x-p.x)**2 + (q.y-p.y)**2
       if (dist < d2) { d2 = dist; target = q }
     }
@@ -56,7 +67,8 @@ export const sumo: MiniGame<Arena> = {
     const age=s.tick-s.round!.began
     // Choose a flanking line. If it misses, momentum makes the rim a danger.
     const flank=noise(s,p,1e6,s.round!.began+45)
-    const flankOpen=target&&Math.hypot(target.vx,target.vy)>2
+    // Only a crossing rival leaves space for a flank.
+    const flankOpen=target&&Math.abs(target.x*target.vy-target.y*target.vx)>2
     if(target&&s.round!.n>1&&flank<.27&&age<65&&(age<30||flankOpen)){
       const [x,y]=p.start
       const side=(flank<.135?-1:1)*.65
@@ -67,7 +79,7 @@ export const sumo: MiniGame<Arena> = {
     const risky=target.lives>p.lives
     // Line up a square hit on a slow rival holding the middle. A glancing dash
     // here carries the attacker straight past the target and over the far lip.
-    if(Math.hypot(target.x,target.y)<s.radius*.36 && Math.hypot(target.vx,target.vy)<2){
+    if(Math.hypot(target.x,target.y)<s.radius*.36&&!flankOpen&&!target.stun){
       return stick(dx,dy,!p.cooldown&&d2<6.25)
     }
     // A committed charge can carry past a sidestep. Hold that line for

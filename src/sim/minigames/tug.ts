@@ -62,7 +62,7 @@ export const tug:MiniGame<Tug>={
     const p=s.ants.find(a=>a.id===id)!
     if(s.winner)return idle
     const {pulse,offset}=tension(s.tick+1)
-    const error=Math.round((noise(s,p,1e6,pulse+173)-.5)*30-6)
+    const error=Math.round(noise(s,p,1e6,pulse+173)*22)-5
     return {x:0,y:0,a:offset===error}
   }
 }

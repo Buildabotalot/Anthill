@@ -68,6 +68,7 @@ function serve(s:Arena){
 }
 export const cookie: MiniGame<Arena> = {
   id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,
+  delayedControls:true,
   howTo: 'The floor cracks underfoot. Lunge to solid cookie and be last standing.',
   init(fighters, seed) {
     const s = arena(fighters, seed, 8.4)

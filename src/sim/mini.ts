@@ -27,6 +27,7 @@ export interface Result { ranking: string[]; health: Record<string, number> }
 export interface MiniGame<S> {
   id: string; name: string; category: Category; seconds: number; howTo: string
   turnBased?: boolean
+  delayedControls?: boolean
   init(fighters: Fighter[], seed: number): S
   step(state: S, inputs: Record<string, Input>, dt: number): void
   over(state: S): boolean
@@ -65,6 +66,7 @@ export interface Hit extends Effect {
 }
 export interface Arena extends Stream {
   tick: number
+  pending?: Record<string,Input[]>
   ants: Ant[]
   // Score games use lives for their starting advantage, then rank by score.
   scores?: Record<string, number>
@@ -156,7 +158,23 @@ export function noise(s: Arena, p: Ant, period: number, salt = 0) {
 export function stepDuel<S extends Arena>(game: MiniGame<S>, s: S, human: Record<string, Input>) {
   if (game.over(s)) return
   const inputs: Record<string, Input> = {}
-  for (const p of s.ants) inputs[p.id] = human[p.id] ?? (alive(p) ? game.bot(s, p.id) : idle)
+  for (const p of s.ants) {
+    const direct=human[p.id]
+    if(direct||!alive(p)||s.round?.rest||s.round?.ready){
+      if(s.pending)delete s.pending[p.id]
+      inputs[p.id]=direct??idle
+      continue
+    }
+    const decision=game.bot(s,p.id)
+    // Continuous steering and aiming take 12–15 ticks to reach the controls.
+    // Keep each bot's delay stable so a short button press isn't skipped.
+    if(game.delayedControls){
+      s.pending??={}
+      const queue=s.pending[p.id]??=[]
+      queue.push(decision)
+      inputs[p.id]=queue.length>12+p.brain%4?queue.shift()!:idle
+    }else inputs[p.id]=decision
+  }
   game.step(s, inputs, DT)
   if(game.over(s))release(s)
 }

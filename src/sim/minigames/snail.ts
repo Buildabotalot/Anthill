@@ -23,7 +23,7 @@ export const snail:MiniGame<Derby>={
           p.stun=58;p.cooldown=78
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
-          s.scores![p.id]+=s.tick-s.next[p.id]<4?5:4
+          s.scores![p.id]+=s.tick-s.next[p.id]<=15?5:4
           p.cooldown=38;p.hop=12
         }
       }
@@ -37,7 +37,7 @@ export const snail:MiniGame<Derby>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const caution=noise(s,p,1e6,9)
-    const wait=Math.round(5.6+caution*12+(noise(s,p,1e6,p.buffer+22)-.5)*32)
+    const wait=Math.round(10+caution*caution*9+noise(s,p,1e6,p.buffer+22)*5)
     if(p.stun)return idle
     return {x:0,y:0,a:s.tick>=s.next[id]+wait}
   }

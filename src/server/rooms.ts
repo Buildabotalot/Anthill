@@ -122,8 +122,11 @@ export class Rooms {
     const used=names.map((_,i)=>r.frame-(r.seats[i]?.frame??r.frame))
     let world=r.game
     const battle=world?.battle
-    if(world&&battle?.arena&&'privatePicks' in battle.arena){
-      const {privatePicks,...arena}=battle.arena
+    // Only publish visible actions, never held choices or queued bot controls.
+    if(world&&battle?.arena&&(battle.arena.pending||'privatePicks' in battle.arena||'sightings' in battle.arena)){
+      const {pending,...arena}=battle.arena
+      if('privatePicks' in arena)delete arena.privatePicks
+      if('sightings' in arena)delete arena.sightings
       world={...world,battle:{...battle,arena}}
     }
     const message=JSON.stringify({names,species,online,ack,used,world,rounds:r.rounds,frame:r.frame})

@@ -4,6 +4,7 @@ import { sin,cos } from '../trig.ts'
 import { firstRound,paused,resetRound } from './rounds.ts'
 import { decided,out,resolve } from './contest.ts'
 export interface Twig extends Arena {angle:number;spin:number;sign:number;reverse:number}
+export const reversalWarning=30
 export const surface=(z:number)=>Math.sqrt(Math.max(0,6.25-z*z))-2.5
 function serve(s:Twig){
   s.angle=0;s.sign=random(s)<.5?-1:1;s.spin=0
@@ -35,16 +36,18 @@ export const twig:MiniGame<Twig>={
     // Let the first roll gather speed while players find their footing.
     // The bark carries them toward the lip only after the warm-up.
     const speed=age<=0?.55*s.tick/180:Math.max(0,age-12)*.111
+    // A held arrow should match the slow opening roll instead of sprinting off the back.
+    const stride=.22+(5.6-.22)*Math.min(1,Math.max(0,age-12)/50)
     s.spin+=(s.sign*speed-s.spin)*.16
     s.angle+=s.spin/150
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       if(v.a&&!p.pressed&&!p.cooldown){p.hop=24;p.cooldown=48}
       p.pressed=v.a
-      p.vy+=(v.y*5.6-p.vy)*.22
+      p.vy+=(v.y*stride-p.vy)*.22
       if(v.y)p.facing=v.y>0?0:Math.PI
       if(age<=0){
-        const target=p.start[1]+v.y*.65*(1-(s.tick/180)**6)
+        const target=(p.start[1]+v.y*.65)*(1-s.tick/180)
         p.y+=(target-p.y)*.16
       }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.65))/60
       p.height=surface(p.y)+p.hop*(24-p.hop)*.009
@@ -58,9 +61,10 @@ export const twig:MiniGame<Twig>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.tick<s.round!.began)return idle
-    const effort=.32+.65*noise(s,p,42,9)
-    const lead=15+23*noise(s,p,1e6,s.reverse+s.round!.began)
-    const soon=s.reverse-(s.tick-s.round!.began)<lead
+    const effort=.44+.55*noise(s,p,42,9)
+    // Change direction only after the visible warning, with time to react.
+    const reaction=11+Math.floor(9*noise(s,p,1e6,s.reverse+s.round!.began))
+    const soon=s.reverse-(s.tick-s.round!.began)<reversalWarning-reaction
     return stick(0,(-p.y*1.6+(soon?1:-1)*s.sign*(s.tick-s.round!.began)*.11)*effort/5.6,soon)
   }
 }

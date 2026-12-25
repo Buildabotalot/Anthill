@@ -42,6 +42,6 @@ export const draw:MiniGame<Draw>={
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle
     const reaction=3+31*noise(s,p,1e6,16)+36*noise(s,p,1e6,s.round!.began+68)
-    return {x:0,y:0,a:s.tick>=s.dropAt+Math.min(60,Math.round(reaction)-(p.defender?1:0))}
+    return {x:0,y:0,a:s.tick>=s.dropAt+Math.max(11,Math.min(60,Math.round(reaction)-(p.defender?1:0)))}
   }
 }
