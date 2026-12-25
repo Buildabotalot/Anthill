@@ -10,6 +10,7 @@ import { sharpen } from './sharp.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
+import { rims } from './rim.ts'
 import * as T from 'three'
 import { landscape } from './terrain.ts'
 import { furnish, partGrass, warmUp } from './scenery.ts'
@@ -65,6 +66,7 @@ function glide(key:string,time:number){
 }
 const level=new T.Matrix4()
 const paint=territory(scene),gather=crowd(scene)
+const rim=rims(scene)
 const shade=contactShadows(scene,52)
 warmUp(scene,camera,renderer)
 function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1){
@@ -85,9 +87,9 @@ function updatePosts(s:World,follow:string){
   lastKey=key;troops.clear()
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
+    rim(i,follow?p.owner?color(p.owner):'#cfb388':'')
     if(me&&Math.hypot(x-mx,z-mz)>30)continue
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
-    if(follow)troops.add(ring,p.owner?color(p.owner):'#cfb388',x,y+.026,z,1,1,1,Math.PI/2)
   }
   if(s.players.length===3)for(const [a,b] of crossings){
     const x=(spots[a].x+spots[b].x)/2,z=(spots[a].z+spots[b].z)/2

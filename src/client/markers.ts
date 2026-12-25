@@ -2,40 +2,62 @@
 import * as T from 'three'
 import { spots } from '../sim/board.ts'
 import { ground, scale, type Champion } from '../sim/walk.ts'
+import { heaped, pieces } from './detail.ts'
+import { reduced } from './motion.ts'
 import { yardScene } from './yard.ts'
 
-const dots=new T.InstancedMesh(new T.SphereGeometry(1,6,4),
-  new T.MeshBasicMaterial({color:'#fff69d',transparent:true,opacity:.8,toneMapped:false}),1200)
+// Scent the scouts laid down: golden pollen dusted on the ground, glowing. Each patch lies along the slope it's on.
+const glow=new T.ShaderMaterial({uniforms:{pieces},transparent:true,premultipliedAlpha:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,toneMapped:false,
+  blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  vertexShader:`varying vec2 vFrom,vAt;varying float vLit;void main(){
+    vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vFrom=position.xz;vAt=position.xz*length(instanceMatrix[0])/.0125+floor(instanceMatrix[3].xz*50.);vLit=instanceColor.r;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`varying vec2 vFrom,vAt;varying float vLit;${heaped}
+    void main(){
+      float d=length(vFrom),soft=1.-smoothstep(0.,1.,d);if(d>1.)discard;
+      // Thick in the middle and thinning out. From far off they blend into a glow.
+      vec2 at=vAt,dx=dFdx(at),dy=dFdy(at);vec4 g=heaped(at,0.,dx,dy);
+      float near=1.-smoothstep(.3,.7,length(abs(dx)+abs(dy))),there=step(g.w,soft*1.05-.08)*step(.12,g.z);
+      vec3 pollen=mix(vec3(.52,.25,.02),vec3(.95,.62,.14),clamp(.25+.6*g.z+.3*(g.x-g.y),0.,1.))*(.85+.5*vLit);
+      float cover=mix(.42*soft,there*.96,near);
+      gl_FragColor=vec4(pollen*cover+vec3(1.,.62,.16)*soft*soft*(.07+.21*vLit),cover);
+      #include <colorspace_fragment>
+    }`})
+const dots=new T.InstancedMesh(new T.CircleGeometry(1,20).rotateX(-Math.PI/2),glow,1200)
+dots.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3600),3)
 dots.frustumCulled=false
 dots.count=0
 yardScene.add(dots)
-const matrix=new T.Matrix4()
+const turn=new T.Quaternion(),up=new T.Vector3(0,1,0),slope=new T.Vector3(),at=new T.Vector3(),size=new T.Vector3(),lit=new T.Color()
+const high=(x:number,z:number)=>ground(x*scale,z*scale)/scale
+function patch(x:number,z:number,wide:number){
+  const e=.06
+  slope.set(high(x-e,z)-high(x+e,z),2*e,high(x,z-e)-high(x,z+e)).normalize()
+  return new T.Matrix4().compose(at.set(x,high(x,z)+.02,z),turn.setFromUnitVectors(up,slope),size.setScalar(wide))
+}
+// The patches around a spot never move, so they're worked out once.
+const around=new Map<string,T.Matrix4[]>()
+const circle=(id:string)=>{
+  let c=around.get(id)
+  if(!c)around.set(id,c=Array.from({length:40},(_,j)=>patch(spots[id].x+Math.sin(j*.15708)*1.03,spots[id].z+Math.cos(j*.15708)*1.03,.125+.02*Math.sin(j*2.7))))
+  return c
+}
 
 // The trail leads to the best spot, or to the nearest one if there's no best.
 export function guideTrail(a:Champion,legal:string[],time:number,best=''){
   dots.count=0
   if(!legal.length)return ''
-  const x=a.x/scale,z=a.z/scale
+  const x=a.x/scale,z=a.z/scale,beat=reduced()?0:time
   const dist=(i:string)=>Math.hypot(x-spots[i].x,z-spots[i].z)
   const nearest=legal.includes(best)?best:legal.reduce((near,i)=>dist(i)<dist(near)?i:near)
-  function mark(px:number,pz:number,size:number){
-    const h=ground(px*scale,pz*scale)/scale
-    matrix.makeScale(size,size*.65,size).setPosition(px,h+.07,pz)
-    dots.setMatrixAt(dots.count++,matrix)
-  }
-  for(const id of legal){
-    const p=spots[id]
-    if(dist(id)>16)continue
-    for(let j=0;j<24;j++){
-      const t=j*Math.PI/12
-      mark(p.x+Math.sin(t)*.87,p.z+Math.cos(t)*.87,.047+.013*Math.cos(3*time-j))
-    }
-  }
+  const mark=(m:T.Matrix4,bright:number)=>{dots.setColorAt(dots.count,lit.setScalar(bright));dots.setMatrixAt(dots.count++,m)}
+  for(const id of legal)if(dist(id)<=16)circle(id).forEach((m,j)=>mark(m,.55+.45*Math.cos(3*beat-j*.4712)))
+  // Measured from the far end, so the patches stay where they are as you walk. The light runs toward the spot.
   const p=spots[nearest],d=dist(nearest)
-  for(let k=.45+(time*.54)%.23;k<Math.min(11,d-.82);k+=.23){
-    mark(x+(p.x-x)*k/d,z+(p.z-z)*k/d,.036)
+  for(let k=1.35;k<d-.4;k+=.3)if(d-k<11){
+    const w=.105+.025*Math.sin(k*9)
+    mark(patch(p.x+(x-p.x)*k/d+.03*Math.sin(k*13),p.z+(z-p.z)*k/d+.03*Math.cos(k*11),w),.5+.5*Math.cos(3.2*beat+k*1.6))
   }
-  dots.instanceMatrix.needsUpdate=true
+  dots.instanceMatrix.needsUpdate=dots.instanceColor!.needsUpdate=true
   return nearest
 }
 
