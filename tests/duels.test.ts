@@ -296,3 +296,23 @@ test('Cookie bots can miss the turn at the rim but keep moving through it',()=>{
     assert.ok(late>0&&late<48)
   }
 })
+
+test('later cookies crack sooner and restart faster without shortening the warning',()=>{
+  const game=games.cookie,s=game.init(entrants.slice(0,2),24)
+  try{
+    for(const opening of [190,120,50,48]){
+      const round=s.round!
+      while(s.tick<round.began+opening-1)game.step(s,{},DT)
+      assert.ok(s.tiles.every(t=>!t.breaks))
+      game.step(s,{},DT)
+      const p=s.ants[0]
+      assert.equal(under(s,p.x,p.y,0)?.breaks,s.tick+20)
+      Object.assign(p,{falling:true,height:-3.4,vh:-9})
+      game.step(s,{},DT)
+      assert.equal(round.rest,round.n===1?75:42)
+      while(round.rest)game.step(s,{},DT)
+      assert.equal(s.round!.n,round.n+1)
+      assert.equal(s.ants[1].lives,5)
+    }
+  }finally{release(s)}
+})
