@@ -10,8 +10,8 @@ import { project } from './yard.ts'
 let list=new Map<string,March>(),key='',aim='',amount=0,choice='',turn=0,hint=''
 let drag:{from:string;x:number;y:number;moving:boolean;over:string}|undefined
 let swallowed=false
-let receipt:{text:string;until:number;from:string;to:string}|undefined
-let sent:{to:string;from:string;count:number;turn:number;revision:number}|undefined
+let receipt:{text:string;until:number;from:string;to:string;phase:World['phase']}|undefined
+let sent:{to:string;from:string;count:number}|undefined
 export function cancelDrag(){const had=!!drag;drag=undefined;return had}
 export function consumed(){const had=swallowed;swallowed=false;return had}
 export function resetTargets(){
@@ -41,7 +41,6 @@ export function drop(s:World,x:number,y:number,send:(id:string,a:Action)=>void){
 }
 function submit(s:World,m:March,count:number,send:(id:string,a:Action)=>void){
   if(s.phase!=='march'&&s.phase!=='regroup')return
-  if(s.phase==='march')sent={...m,count,turn:s.turn,revision:s.revision}
   send(s.active,{type:s.phase,from:m.from,to:m.to,count})
 }
 export function sendTo(s:World,to:string,send:(id:string,a:Action)=>void){
@@ -67,8 +66,26 @@ export function aimKey(dir:string,cmd:string){
   receipt=undefined
   return true
 }
-export function targetBoard(s:World,picked:string,now:number){
+// Observe the accepted order so walking and online attacks get the same result as a board click.
+export function attackResult(s:World,now:number){
   if(s.turn!==turn){resetTargets();turn=s.turn}
+  if(s.battle){
+    const attacker=s.battle.armies[0]
+    sent={from:attacker.from,to:s.battle.to,count:attacker.troops.length}
+    receipt=undefined
+  }else if(sent){
+    if(s.last?.to===sent.to){
+      const {id,lost}=s.last
+      const text=id===s.active?'You took it, and lost '+(lost?lost+(lost===1?' ant':' ants'):'no ants'):
+        'You lost the attack and '+sent.count+(sent.count===1?' ant':' ants')
+      receipt={text,until:now+1,from:sent.from,to:sent.to,phase:s.phase}
+    }
+    sent=undefined
+  }
+  if(receipt&&(now>=receipt.until||drag?.moving||receipt.phase!==s.phase))receipt=undefined
+  return receipt?.text
+}
+export function targetBoard(s:World,picked:string){
   const hand=drag?.moving?drag:undefined
   const next=[s.turn,s.phase,s.revision,hand?.from].join('/')
   if(next!==key){
@@ -76,17 +93,9 @@ export function targetBoard(s:World,picked:string,now:number){
     list=new Map([...marches(s,hand?.from)].sort(([a],[b])=>spots[a].x-spots[b].x||spots[a].z-spots[b].z))
     hint=rankTarget(s,list)
     choice=''
-    if(sent&&sent.turn===s.turn&&s.revision>sent.revision&&s.last?.to===sent.to){
-      const {id,lost}=s.last
-      const text=id===s.active?'You took it, and lost '+(lost?lost+(lost===1?' ant':' ants'):'no ants'):
-        'You lost the attack and '+sent.count+(sent.count===1?' ant':' ants')
-      receipt={text,until:now+1,from:sent.from,to:sent.to}
-      sent=undefined
-    }
   }
-  if(receipt&&(now>=receipt.until||hand))receipt=undefined
-  // After two opening captures, suggest guarding the new territory. All attacks remain selectable.
-  const advance=s.phase==='march'&&s.turn===1&&s.taken>=2
+  // Wild spots are duels too. Offer to move on after one fight, even after a loss.
+  const advance=s.phase==='march'&&s.turn===1&&!!s.last
   aim=hand?hand.over:list.has(picked)?picked:advance?'':hint
   const m=list.get(aim)
   if(choice!==aim){choice=aim;amount=m?(s.phase==='regroup'&&!hand?1:m.max):0}

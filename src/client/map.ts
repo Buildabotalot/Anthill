@@ -224,7 +224,7 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const attack=s.phase==='march',rival=s.posts[t.aim]?.owner
   const done=endStep(s)
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
-  if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick a target, or move ants to guard your new spots.',
+  if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick another target, or move ants to guard your spots.',
     keys:[['← →','Pick a target'],['Enter','Done attacking'],done]}
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
@@ -423,8 +423,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const comparing=mine&&s.phase==='build'&&!view.confirm&&!view.build
   if(comparing)compare(s)
   const picked=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
+  const report=mine&&!exploring?target.attackResult(s,now):undefined
   const ordersOpen=mine&&!view.confirm&&!s.winner&&!s.battle&&!announcing&&!exploring
-  const plan=ordersOpen&&!view.walk&&(s.phase==='march'||s.phase==='regroup')?target.targetBoard(s,picked,now):null
+  const plan=ordersOpen&&!view.walk&&(s.phase==='march'||s.phase==='regroup')?target.targetBoard(s,picked):null
   const choices=comparing&&purchase?.to?[purchase.to]:plan?.choices??(ordersOpen?options(s):[])
   const a=s.players[+follow].ant
   let glowing=choices
@@ -496,8 +497,12 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const a=s.players[+follow].ant,at=standing(a)
     const close=exploring?'':ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9)
       .map(i=>i===at&&s.posts[i].owner===follow?'':spotLabel(i,row.count(s,i)-(i===a.from?a.count:0))).join('')
-    const controls=exploring?'<div class="tc keys">WASD Run F Jump Shift Dash '+footKeys().map(k=>k[0]+' '+k[1]+' ').join('')+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>':
-      cue(s,mine,seats,walkPrompt(s,mine,a,at,choices))
+    const order=exploring?undefined:walkPrompt(s,mine,a,at,choices)
+    if(order&&report&&!view.confirm&&!view.gather){
+      order.say=report
+      order.why=s.phase==='march'?'Attack again, or press N to move on.':'Guard the spots a rival can reach.'
+    }
+    const controls=order?cue(s,mine,seats,order):'<div class="tc keys">WASD Run F Jump Shift Dash '+footKeys().map(k=>k[0]+' '+k[1]+' ').join('')+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>'
     show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+(view.gather?'':wayTo(next,a))+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
     if(comparing&&purchase)highlight(s,'buy-'+purchase.build)
     return

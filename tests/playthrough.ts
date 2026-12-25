@@ -51,7 +51,7 @@ try{
       for(const callback of callbacks)callback(time)
     }
   })
-  for(const plan of ['overhead','interrupt','walking'] as const){
+  for(const plan of ['opening','overhead','interrupt','walking'] as const){
     await page.goto('http://ant.test/')
     await page.waitForFunction(()=>!!window.matchStatus,undefined,{polling:100})
     const result=await page.evaluate(async plan=>{
@@ -60,6 +60,7 @@ try{
       }
       const screen=()=>document.body.dataset.screen
       const step=()=>document.querySelector('main')?.dataset.step
+      if(plan==='opening')localStorage.removeItem('yardTour')
       window.advanceFrame()
       press('ArrowDown');press('Enter')
       if(plan==='overhead'){
@@ -77,13 +78,16 @@ try{
       }
       document.querySelector<HTMLButtonElement>('[data-cmd^=rounds-]')!.click()
       document.querySelector<HTMLButtonElement>('[data-cmd=start]')!.click()
+      const actions:string[]=[]
+      let reported=false
       const turns=new Set<number>()
       let previous='',idle=0,duels=0,last=''
       for(let i=0;i<8000;i++){
         window.advanceFrame();window.advanceFrame()
         if(i%15===0)await new Promise(r=>setTimeout(r,0))
         const state=window.matchStatus()!
-        if(screen()==='finished')return {turns:turns.size,duels}
+        if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
+        if(screen()==='finished')return {turns:turns.size,duels,actions,reported}
         if(screen()==='duel'&&last!=='duel')duels++
         last=screen()!
         if(state.intro||!['walk','yard'].includes(last))continue
@@ -93,6 +97,28 @@ try{
             if(i%4===0)press('KeyV')
             else press('Enter')
           }
+          continue
+        }
+        if(plan==='opening'){
+          // Follow the first suggested attack, including a real fight with wild ants.
+          if(!actions.length){
+            actions.push('hold')
+            document.body.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,code:'Enter'}))
+            for(let n=0;n<20&&!document.querySelector('[data-cmd=next].picked');n++){
+              await new Promise(r=>setTimeout(r,110))
+              window.advanceFrame()
+            }
+            document.body.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true,code:'Enter'}))
+          }else if(last==='walk'){
+            actions.push('view');press('KeyV')
+          }else{
+            const text=document.querySelector('.cue h2')?.textContent??''
+            if(/^You (took|lost)/.test(text))reported=true
+            const cmd=document.querySelector<HTMLElement>('.picked')?.dataset.cmd
+            if(!cmd)continue
+            actions.push(cmd.split('-')[0]);press('Enter')
+          }
+          if(actions.length>6)throw Error('Too many opening steps: '+actions.join(' '))
           continue
         }
         if(!turns.has(state.turn)){
@@ -139,7 +165,10 @@ try{
       }
       throw Error('Match did not finish')
     },plan)
-    assert.ok(result.turns>1&&result.duels>0)
+    if(plan==='opening'){
+      assert.deepEqual(result.actions,['hold','next','view','spot','next','spot'])
+      assert.ok(result.reported&&result.duels===1)
+    }else assert.ok(result.turns>1&&result.duels>0)
     assert.deepEqual(errors,[])
     console.log(plan,result.turns,'human turns,',result.duels,'duels, no stalls or page errors')
   }
