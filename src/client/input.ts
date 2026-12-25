@@ -43,7 +43,8 @@ export function device(which:number):Input {
 const alone=(seats:number[])=>seats.filter(d=>d===1||d===2).length===1
 function push(d:number,seats:number[],arrows=true):Input {
   const v=device(d)
-  if(d>2||!alone(seats))return v
+  if(d>2)return v
+  if(!alone(seats))return d===2&&!arrows?stick(0,0,v.a):v
   const letters=d===1?v:device(1),others=d===1?device(2):v
   return stick(letters.x+(arrows?others.x:0),letters.y+(arrows?others.y:0),v.a)
 }

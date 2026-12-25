@@ -337,7 +337,7 @@ function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
   const device=seats[+s.active],pad=device>2,choosing=!view.walk||!!view.confirm||s.phase==='build'&&!view.build
   const keys=[...p.keys,...(view.confirm||view.to?[]:[...(view.walk?footKeys():[['Scroll',isHome()?'Zoom in':'Zoom','zoom'] as Key]),otherView()])].map(([key,does,cmd])=>{
     // Two people on one keyboard have half of it each.
-    const own=does==='Walk'&&device===1&&seats.includes(2)?'WASD':pad?padKeys[key]??key:key
+    const own=does==='Walk'&&device===2&&seats.includes(1)?'Arrows':pad?padKeys[key]??key:key
     const text='<b>'+own+'</b> '+does
     // Arrows can reach the way out of a step. On foot, Enter uses the spot, so nothing here is ever picked.
     return cmd&&choosing&&/^(next|pass|confirm|keep|go)$/.test(cmd)?button(cmd,text):'<span'+(cmd?' data-cmd="'+cmd+'"':'')+'>'+text+'</span>'
