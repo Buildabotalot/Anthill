@@ -122,3 +122,31 @@ test('only the host can filter battles, and only before starting the room',()=>{
   const pool=hub.rooms.get(host.code)!.game!.duels
   assert.ok(pool.includes('toss')&&!pool.includes('tunnels')&&!pool.includes('sumo'))
 })
+
+test('every registered game can be drawn, played and settled by the room server',async()=>{
+  const {games,rotation}=await import('../src/sim/games.ts')
+  const {release}=await import('../src/sim/physics.ts')
+  for(const id of rotation){
+    const hub=new Rooms(),host=peer(()=>{}),guest=peer(()=>{})
+    hub.seed=()=>2
+    const send=(p:typeof host,m:object)=>hub.receive(p,JSON.stringify(m))
+    send(host,{type:'host',max:2,rounds:5,seats:[{id:'0'}]})
+    send(guest,{type:'join',code:host.code,seats:[{id:'1'}]})
+    send(host,{type:'start',categories:[games[id].category]})
+    const room=hub.rooms.get(host.code)!,s=room.game!
+    assert.ok(s.duels.includes(id))
+    assert.ok(s.duels.every(k=>games[k].category===games[id].category))
+    // Pin the draw to exercise this arena with real, idle seats on both sides.
+    s.duels=[id];s.turn=5;s.phase='march';s.active='0';s.intro=0;s.people=['0','1']
+    s.posts.p4={owner:'0',troops:Array(8).fill(1),wall:false}
+    s.posts.p6={owner:'1',troops:Array(5).fill(1),wall:false}
+    send(host,{type:'action',id:'0',turn:5,phase:'march',action:{type:'march',from:'p4',to:'p6',count:5}})
+    assert.equal(s.battle?.game,id)
+    const arena=s.battle!.arena!
+    try{
+      for(let frame=0;frame<8000&&!s.last;frame++)hub.step()
+      assert.equal(s.last?.mode,'duel',id)
+      assert.ok(s.last!.kept>0)
+    }finally{release(arena)}
+  }
+})

@@ -4,7 +4,6 @@ import { cookie } from './minigames/cookie.ts'
 import { tunnels } from './minigames/tunnels.ts'
 import { toss } from './minigames/toss.ts'
 import type { Arena, MiniGame } from './mini.ts'
-
 import { hose } from './minigames/hose.ts'
 import { berry } from './minigames/berry.ts'
 import { crumb } from './minigames/crumb.ts'
@@ -12,7 +11,9 @@ import { drain } from './minigames/drain.ts'
 import { hoops } from './minigames/hoops.ts'
 import { draw } from './minigames/draw.ts'
 import { twig } from './minigames/twig.ts'
-const registry={sumo,cookie,tunnels,toss,twig,draw,hoops,drain,crumb,berry,hose}
+import { soccer } from './minigames/soccer.ts'
+
+const registry={sumo,cookie,tunnels,toss,hose,berry,crumb,drain,hoops,draw,twig,soccer}
 export type GameId=keyof typeof registry
 export const games:Record<GameId,MiniGame<Arena>>=registry
 // Registration also puts the game in local and authoritative room draws.
