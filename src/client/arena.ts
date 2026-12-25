@@ -18,8 +18,11 @@ const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   fixed?:boolean
+  flick?:boolean
+  backdropZ?:number
   title?:(s:Arena)=>string
   hint?:(s:Arena)=>string
+  status?:(s:Arena,id:string)=>string
   verb:string
   elevation:number
   distance:number
@@ -82,7 +85,7 @@ function create(spec:Visuals) {
   light(scene,.039)
   const backdrop=new T.Group()
   meadow(backdrop,false,true)
-  backdrop.position.y=-4;backdrop.scale.y=2.5
+  backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
   scene.add(backdrop)
   const sound=playImpacts(sounds['./sounds/impact.wav'])
   const board=spec.create(scene), moving=new Batch(scene,768)
@@ -184,7 +187,7 @@ function create(spec:Visuals) {
       backdrop.rotation.y=angle
       sun.position.copy(from).applyAxisAngle(up,angle);light(scene,.039)
     }
-    aimCamera(angle)
+    aimCamera(angle,spec.flick)
     camera.lookAt(look)
     board(s,camera)
     renderer.render(scene,camera)
@@ -209,7 +212,7 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
-    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>' : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
+    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
   const title=view.spec.title?.(s)??(s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))

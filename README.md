@@ -16,8 +16,9 @@ runs Vite, with rooms proxied to the game server at port 8787.
   A single local player can take as long as they like.
   Select the colony count, choose a species by selecting its name, then
   select the control name under each ant to cycle devices. Pick a length
-  and select **Start**. Pick either practice game to
-  skip the map.
+  and select **Start**. Use **Practice** to skip the map. Three Tunnels
+  and Cap Toss are available here for playtesting. Map battles use
+  Bottle Cap Sumo and Cookie Crumble.
 - **Play with friends** creates a room. Enter names, assign controls on this
   device and leave remaining seats open. Copy the link for the second
   browser. Leave unfilled seats for bots. On a trusted LAN, set `HOST` to
@@ -37,6 +38,12 @@ runs Vite, with rooms proxied to the game server at port 8787.
 | Duel | WASD and Space, or arrows and Enter | Left stick and A |
 | Walk | WASD or arrows, mouse or Q and E to look, F to jump, left Shift to dash, Y to look from above | Left stick, right stick to look, B to jump, X to dash, right stick click to look from above |
 | Choose ants on your own spot | Space or Enter, then left and right | A, then left and right |
+
+In **Three Tunnels**, hold left, up or right at zero. Only ants that pick
+a tunnel alone score its crumbs. In **Cap Toss**, aim left or right and hold
+the button to move the landing marker. Release to throw. The first local
+player can also drag down and release, pulling away from the target.
+Your closest throw counts.
 
 V switches between third person and bird’s-eye, and Y does it on a controller. Z zooms in on the
 selected hill and back out. Use left and right to switch hills or adjust
@@ -78,6 +85,9 @@ the turn. Other colonies can join a contested spot for six seconds.
 - Install the browser once with `npx playwright install chromium`.
   `npm run smoke` saves screenshots to `test-results/`.
 - `npm run walk` checks the free run and all 30 turntable combinations.
+- `node tests/practice.ts` checks two keyboards, gamepad input and mouse
+  throws in the new arenas. `node tests/score-audit.ts` reports wins,
+  score ties and comebacks over 1,000 matches per game.
 - `node tests/enter.ts` plays a turn with Enter alone and starts a practice duel.
 - `node tests/playthrough.ts` advances three quick games in Chromium with
   drawing disabled. It checks full turns, interruptions and switching views.
