@@ -189,7 +189,7 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
    - Z flies in to the spot you've picked, and Z again flies back out.
    - Color patches fade to a thin ring as you get close, so you see the sand, soil or cloth. Numbers stay small and step aside for the ants.
    - It gets sharper as you get closer: full screen resolution, real ants instead of dots, tight shadows, and grain you can make out on every surface. Up close the ants idle, clean their antennae and look around.
-   - You can still play while zoomed in. When the turn needs you to see something off screen, the view eases out to show it.
+   - You can still play while zoomed in. When the turn needs you to see something off screen, an arrow at the edge points to it. The view zooms only when you do it.
 
 ## Look
 
