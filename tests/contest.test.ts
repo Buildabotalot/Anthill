@@ -13,3 +13,20 @@ test('jumping over the hose saves a life, then both start planted again',()=>{
   while(s.round!.rest)stepDuel(g,s,{})
   assert.ok(s.ants.every(p=>!p.respawn&&!p.cooldown&&!p.height))
 })
+
+test('a berry follows its advertised arc, cracks cover, and a fresh round restores it',()=>{
+  const g=games.berry,s=g.init(pair,23) as import('../src/sim/minigames/berry.ts').Berry
+  const p=s.ants[0]
+  for(let i=0;i<3;i++){
+    s.shots.push({x:3,y:3,from:{x:0,y:5},id:p.id,age:26})
+    g.step(s,{},DT)
+    assert.equal(s.cubes[3].hp,2-i)
+  }
+  const q=s.ants[1];q.safe=0
+  s.shots.push({x:q.x,y:q.y,from:{x:0,y:5},id:p.id,age:26})
+  g.step(s,{},DT)
+  assert.equal(q.lives,4)
+  while(s.round!.rest)g.step(s,{},DT)
+  assert.equal(s.cubes[3].hp,3)
+  assert.equal(s.shots.length,0)
+})

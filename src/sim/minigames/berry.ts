@@ -1,0 +1,83 @@
+import { alive, arena, idle, noise, result, startTick, stick, type Arena, type MiniGame } from '../mini.ts'
+import { atan2, cos, sin } from '../trig.ts'
+import { firstRound, paused, resetRound } from './rounds.ts'
+import { decided, impact, out, reactions, resolve } from './contest.ts'
+import { bump, distance, run, wall, type Point } from './field.ts'
+
+interface Shot extends Point {from:Point;age:number;id:string}
+export interface Berry extends Arena {shots:Shot[];cubes:(Point&{hp:number})[]}
+const sugar=()=>[-3,3].flatMap(x=>[-3,3].map(y=>({x,y,hp:3})))
+export const flight=27
+export function aim(p:Point&{facing:number;buffer:number}){
+  const r=1.7+Math.min(48,p.buffer)*.245
+  return {x:p.x+r*sin(p.facing),y:p.y+r*cos(p.facing)}
+}
+export function arc(b:Shot){
+  const u=b.age/flight
+  return {x:b.from.x*(1-u)+b.x*u,y:b.from.y*(1-u)+b.y*u,h:(1-u)*(.85+11*u)+.24}
+}
+export const berry:MiniGame<Berry>={
+  id:'berry',name:'Berry Fight',category:'shoot',seconds:30,
+  howTo:'Aim at a rival. Hold for distance, release to throw. Sugar blocks shots.',
+  init(fs,seed){
+    const s=arena(fs,seed,8)
+    s.ants.forEach((p,i)=>{
+      const a=i*2*Math.PI/fs.length
+      p.safe=180;p.x=sin(a)*5;p.y=cos(a)*5;p.start=[p.x,p.y];p.facing=a+Math.PI
+    })
+    return {...s,shots:[],cubes:sugar(),round:firstRound()}
+  },
+  step(s,inputs){
+    startTick(s);reactions(s)
+    if(paused(s,()=>{resetRound(s,20);s.cubes=sugar();s.shots=[]}))return
+    for(const p of s.ants)if(alive(p)){
+      const v=inputs[p.id]??idle
+      if(v.a&&!p.cooldown)p.buffer=Math.min(48,p.buffer+1)
+      run(s,p,p.buffer&&!v.a?idle:v,p.buffer?2.5:5)
+      if(!v.a&&p.buffer){
+        s.shots.push({...aim(p),from:{x:p.x,y:p.y},age:0,id:p.id})
+        p.buffer=0;p.cooldown=30
+      }
+    }
+    bump(s)
+    for(const p of s.ants)if(alive(p)){
+      wall(p,7.35)
+      for(const c of s.cubes)if(c.hp&&distance(p,c)<1.57){
+        const d=distance(p,c)||1
+        p.x=c.x+(p.x-c.x)*1.57/d;p.y=c.y+(p.y-c.y)*1.57/d
+      }
+    }
+    s.shots=s.shots.filter(b=>{
+      b.age++
+      const pos=arc(b)
+      if(pos.h<1.85)for(const c of s.cubes)if(c.hp&&distance(c,pos)<1.18){
+        c.hp--;s.effects.push({kind:'crumb',tick:s.tick,x:c.x,y:c.y,layer:0});return false
+      }
+      if(b.age<flight)return true
+      s.effects.push({kind:'crumb',tick:s.tick,x:b.x,y:b.y,layer:0})
+      for(const p of s.ants)if(alive(p)&&b.id!==p.id&&distance(p,b)<1.65-(p.defender?.08:0)-Math.max(0,5-p.initial)*.082){
+        if(p.safe||p.shield){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
+        out(s,p,b.x-b.from.x,b.y-b.from.y)
+      }
+      return false
+    })
+    resolve(s)
+  },
+  over:s=>decided(s)||s.tick>=1800,result,
+  bot(s,id){
+    const p=s.ants.find(a=>a.id===id)!
+    const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+    if(!q||s.round!.rest||s.round!.ready)return idle
+    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(106*noise(s,p,1e6,s.round!.began+73))
+    if(age<0)return idle
+    const cycle=Math.floor(age/78),u=age%78
+    const side=noise(s,p,1e6,s.round!.began+cycle*79)
+    const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)
+    const drift=(noise(s,p,1e6,s.round!.began+cycle*73+1)-.5)*.48
+    const time=Math.max(2,Math.round((d-1.7)/.28+(side-.5)*10))
+    if(u<time)return stick(dx+dy*drift,dy-dx*drift,true)
+    if(u<time+2)return idle
+    const sign=side<.5?1:-1
+    return stick(-dy*sign-p.x*.55,dx*sign-p.y*.55)
+  }
+}
