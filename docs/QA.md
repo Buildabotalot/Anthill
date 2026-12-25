@@ -5,6 +5,8 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | What I did | Expected | What happened | How bad | Fix |
 |---|---|---|---|---|
 | Tried to play Sumo with only the mouse | Move and dash | Clicks and drags did neither. Only keyboard controls appeared. | stops play | — Mini games |
+| Fought all 18 bots in hosted games | Smooth motion | At 60 Hz, objects often held still twice then jumped. The hose skipped 0.249 radians. See round 12. | feels wrong | — Room |
+| Reacted to Step! and Pull! after 250 ms | Time to hit the strongest move | Both signals disappeared in 183 ms. I lost 16–25 and 18–34 online. | feels wrong | — Cues |
 | Gathered on Picnic in a two-browser room | Pick a count, Esc cancels | The first press skipped the count. Left did nothing and Esc paused. A second Enter reopened it. | feels wrong | d1e00d1 |
 | Held W from Picnic to Compost in that room | Steady travel | On flat ground at 16.7 ms per frame, the ant repeatedly moved 0.378, 0.208, 0.114 units. Camera travel along the path swung 3.3× too. | feels wrong | a12dc4f · checked again on foot |
 | Watched another player cross Picnic from the full map | Continuous motion | The icon stood still for 58 of 100 frames, then jumped by up to 2.50 units. | feels wrong | — Map |
@@ -17,8 +19,11 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 | Chose Wall on foot and pressed Up | Tell me where the wall will go | The words still said “this spot” while the wall went to a different foot. | feels wrong | 5ba49a5 |
 | Climbed the can from the west with Y set to look down | Keep my ant visible | The can hid the ant during the climb. Its position stayed in the camera frame. | feels wrong | — Camera |
 | Clicked the right stick after turning at Picnic | A smooth switch to the fixed view | In one 16.7 ms frame the view turned 103° and pitched down 30°. | feels wrong | 1b3ad5f · checked again with Y |
+| Both missed in Acorn Hoops in two browsers | Explain 0–0 | Both screens just named the winner. | feels wrong | — Results |
 | Matched all seven picks in Three Tunnels | Explain the tie | Both players finished on 2. The first seat won without an explanation. | feels wrong | — Mini games |
-| Timed Three Tunnels | Four seconds to pick | The countdown gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Mini games |
+| Timed Three Tunnels | Four seconds to pick | The countdown still gave two seconds. Seven rounds including reveals took 19.6 s. | feels wrong | — Builder · checked again |
+| Missed every throw in Acorn Hoops | Tell me how to adjust | Only the number left changed. I couldn’t tell short from wide. | feels wrong | — Mini games |
+| Read the tips for Cookie, Cap Toss, Berry and Curling | Explain the key move | Missing floor warning, best throw, who’s protected and how to charge. | small | — Mini games |
 | Waited out a tied Sumo fight | Explain why the defender won | The cap shrank and both had 3 lives at 30 seconds. The result only gave the winner. | small | — Mini games |
 | Pointed at my Picnic crown in Place | Show owner and production | Got the general placement tip. Wild and rival crowns gave details. | small | ab7a0c8 |
 | Stood still on the glowing Picnic foot at the start of Attack | No direction needed yet | A left arrow sent me away from the spot where Enter already worked. | small | 70cd4cf |
@@ -36,6 +41,36 @@ Started on qa at b151458. Headless Chrome on 8795 and 8799 with Playwright. The 
 - Tried a click during D, W+D, letting S go before A, Left in the count picker, Escape and resume, V away and back, switching tabs and releasing D there, and D across End turn into the other turn. Both windows reported focus loss in their respective runs. On D release I coasted 1.17 units with a guest and 1.22 alone. After 400 ms the largest remaining shift was 0.23 after Left. After 700 ms it was below 0.001 in those trials.
 - Also pressed D just after clicking to send, released during the dive and tried it again during Sumo. After the fight the existing map order walked the ant about 33 units to Compost. The route ended. I did not reproduce endless movement.
 - Tried 120 Hz with the frame cap removed. The forward runs delivered 66–83 fps with intervals from 2.9 to 22.4 ms. No steady 120 Hz result.
+
+### Round 12 · All 18 fights
+
+I started a local game and hosted alone against a bot for each game. I set up the same Attack turn with a single game in the draw, sent three from Picnic against three at Compost, played with keys, watched the result and checked the post on return. W and L are my attempts, with about a quarter second between steering decisions or after a cue. A loss does not establish that a game is unwinnable.
+
+| Game | Solo / room | Uneven steps, solo → room | Verdict | First three seconds and play |
+|---|---|---|---|---|
+| Bottle Cap Sumo | L / L | bot 1 → 98% | needs work | Easy to read the rim, shove and fall. The mouse did nothing. |
+| Cookie Crumble | L / L | bot 0 → 100% | needs work | The ant blends into the biscuit. Nothing in the tip warns that the floor breaks. |
+| Three Tunnels | W / W | bot 23 → 86% | good | Clear prizes and directions. I could pick in time, but got 2 s instead of 4. |
+| Cap Toss | L / L | cap 9 → 100% | needs work | Clear target. The tip missed that only the closest throw counts. |
+| Hose Whip | L / L | arm 3 → 100% | needs work | Easy to spot the arm. Hard to see if I cleared it when it skipped past my feet. |
+| Berry Fight | L / L | berry 1 → 79% | needs work | Visible sugar cover. “Protected 2” left me guessing whether I could hit blue. |
+| Crumb Rush | L / L | bot 2 → 96% | needs work | Clear goal, hard to see my red ant in the pile. I lost with three still in hand. |
+| Drain Climb | W / W | water 0 → 100% | good | Clear ledges and rising water. Brief overlap at the bottom, then easy to track. |
+| Acorn Hoops | L / L | hoop 0 → 100% | needs work | The hoop is clear. After seven misses I still couldn’t tell short from wide. |
+| Quick Draw | W / W | leaf 7 → 100% | good | The leaf and Strike! agreed. Waiting worked and the lost lives were clear. |
+| Twig Roll | W / L | log 1 → 100% | needs work | Clear roll and end bands. I lost sight of red against the bark near the edge. |
+| Pea Soccer | W / L | pea 2 → 100% | needs work | Goal colors make sense. The pea skips so far I lost the instant of the kick. |
+| Crumb Curling | L / L | stone 0 → 100% | needs work | Clear rings. The tip left out charging. Piled stones hid whose was closer. |
+| Long Jump | W / W | bot 4 → 89% | good | Unmistakable line and landing marks. “Missed the line” explained a bad jump. |
+| Leaf Sprint | L / L | bot 22 → 75% | needs work | Clear lanes. By the time I reacted to Step! the best window had closed. |
+| Snail Derby | W / W | bot 5 → 71% | good | Glow and Poke! made sense. I could see the lead change and won 60–58 online. |
+| Bubble Pop | L / L | bubble 0 → 100% | good | Shadows told me where to jump. Easy to see a pop even when the ants crossed. |
+| Tug of Worm | L / L | bot 15 → 70% | needs work | The worm and puddle are clear. Waiting for Pull! cost me the strongest pulls. |
+
+- All 36 cameras held position, direction and field of view during play. The room arena tick repeated on 11,008 of 16,495 adjacent frames. Only two gaps exceeded 25 ms. In three consecutive frames the hose moved 0, 0, 0.249 radians, the cap 0, 0, 0.65 units and the pea 0, 1.37, 0 units.
+- The percentages count three-step stretches at 16.7 ± 0.55 ms per frame where the largest movement was over three times the smallest. I tracked the bot or first listed moving object, skipped rests, round changes, tiny moves, sharp turns and jumps over 1.5 units. Starts and stops can count too. I compared every recorded image by computer and looked at selected runs frame by frame.
+- Quick Draw strikes came 252–301 ms after the signal in the room. Leaf Sprint taps came 250–270 ms after Step! and scored 16–25. The Step! and Pull! labels last 11 ticks (183 ms). Other games used timed holds and repeated decisions, not a measured reaction to every hazard. Snail Derby could trigger on either player's cue.
+- I won seven locally and five in rooms. The winner held Compost in 36/36. A tied Twig round said to go again. In a separate two-browser Acorn Hoops fight both saw 0–0 and Bee wins. No reason appeared. The defending colony kept one ant. I did not force a tie in each game.
 
 ## First pass · Played
 
