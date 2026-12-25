@@ -214,7 +214,8 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
     ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
-  const title=view.spec.title?.(s)??(s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
+  const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
+  const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const hint=view.spec.hint?.(s)??(keys?keys+' '+verb:'')
   show(ended?'result':intro?'brief':'duel',row+(ended?`<h2 class="tc">${label(winner)} ${colony[+winner]?'wins':'win'}</h2>`:

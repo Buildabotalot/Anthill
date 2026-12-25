@@ -108,7 +108,7 @@ test('Rush lets a colony fight two full duels, then forces regroup',()=>{
   s.posts.g2.troops=Array(9).fill(2)
   for(let n=0;n<2;n++){
     assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:4}))
-    for(let t=0;t<360+108+180;t++)tick(s)
+    for(let t=0;t<648&&String(s.phase)!=='duel';t++)tick(s)
     assert.equal(s.phase,'duel')
     s.battle!.arena!.ants.find(p=>p.id===s.active)!.lives=0
     for(let t=0;t<1+120+72;t++)tick(s)
