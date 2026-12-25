@@ -104,6 +104,10 @@ try{
         last=screen()!
         if(state.intro||!['walk','yard'].includes(last))continue
         if(document.querySelector('.views .picked'))throw Error('A camera control took the turn selection')
+        if(state.phase==='march'&&document.querySelector('[data-cmd=confirm]')){
+          const words=document.querySelector('.cue')!.textContent!
+          if(!words.includes('rival fight')||!words.includes('wild ants'))throw Error('Unclear fight limit: '+words)
+        }
         if(!state.mine){
           if(plan==='interrupt'){
             if(i%4===0)press('KeyV')

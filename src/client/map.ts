@@ -230,7 +230,9 @@ function prompt(s:World,mine:boolean):Prompt{
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
     if(s.phase==='harvest')return {say:'Place your other '+ants(row.left())+' for you?',why:'They go where rivals are closest.',keys:[['Enter','Yes, place them','confirm'],back]}
-    return {say:'Stop with a duel left to fight?',why:'You get one duel every turn.',keys:[['Enter',view.confirm==='pass'?'End turn':'Stop attacking','confirm'],back]}
+    return {say:'Stop with '+s.fights+' rival '+(s.fights===1?'fight':'fights')+' left?',
+      why:'Battles with wild ants don’t count against this limit.',
+      keys:[['Enter',view.confirm==='pass'?'End turn':'Stop attacking','confirm'],back]}
   }
   const tab:Key[]=s.turn>s.players.length*2?[]:[['Hold Tab','Details']]
   if(s.phase==='harvest'){
