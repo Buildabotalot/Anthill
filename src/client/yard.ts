@@ -8,11 +8,12 @@ import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
 import { crowd, laid, stands } from './crowd.ts'
 import { sharpen } from './sharp.ts'
 import { clearPress, pressGrass, type Foot } from './press.ts'
+import { gatherLoose, pushLoose, tidyLoose } from './loose.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
 import * as T from 'three'
-import { landscape } from './terrain.ts'
+import { bridges, landscape } from './terrain.ts'
 import { furnish, partGrass, warmUp } from './scenery.ts'
 import { look, sunFollows } from './light.ts'
 import { camera, renderer, software } from './arena.ts'
@@ -41,6 +42,10 @@ function build(){
   furnish(scene)
 }
 build()
+gatherLoose(scene,(x,z)=>bridges.some(([p,q])=>{
+  const dx=q.x-p.x,dz=q.y-p.y,u=Math.min(1,Math.max(0,((x-p.x)*dx+(z-p.y)*dz)/(dx*dx+dz*dz)))
+  return Math.hypot(x-p.x-dx*u,z-p.y-dz*u)<.9
+}))
 scene.add(horizon())
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
 const haze=scene.fog instanceof T.FogExp2?scene.fog:null
@@ -191,8 +196,10 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
     biscuit(mobile,x,y,z,time+x)
   }
   mobile.flush()
-  if(afoot)pressGrass(feet,s.players[+follow].ant.x/scale,s.players[+follow].ant.z/scale,dt)
-  else clearPress()
+  if(afoot){
+    pressGrass(feet,ant3.x,ant3.z,dt)
+    pushLoose(feet,dt,camera.position,camera.getWorldDirection(v))
+  }else if(u===1){clearPress();tidyLoose()}
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)

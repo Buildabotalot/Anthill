@@ -183,7 +183,8 @@ export function stony(name:string,freq:number,stretch:number,low:number,high:num
       .replace('#include <begin_vertex>',`#include <begin_vertex>
         vSpot=position*vec3(1.,${stretch.toFixed(3)},1.)*${freq.toFixed(2)};
         #ifdef USE_INSTANCING
-          vSpot+=instanceMatrix[3].xyz*7.;
+          // Each one shows a different bit of the pattern, and keeps it when it gets pushed.
+          vSpot+=fract(float(gl_InstanceID)*vec3(.137,.271,.419))*90.;
         #endif`)
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSpot;'+solid)
       .replace('#include <color_fragment>',`#include <color_fragment>
@@ -221,7 +222,9 @@ export function clearView<M extends T.Material>(m:M){
           if(vWhere.x>28.&&cameraPosition.x>28.||vWhere.z>21.&&cameraPosition.z>21.)discard;
           vec3 line=hero-cameraPosition,away=vWhere-cameraPosition;
           float k=dot(away,line)/dot(line,line);
-          if(k<1.08&&smoothstep(.4,.8,length(away-line*clamp(k,0.,1.))/girth)<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;
+          // Seen from low behind, only what's near the lens has to go. What the ant is pushing stays whole.
+          float low=1.-smoothstep(.4,.65,-line.y/length(line)),t=clamp(k,0.,1.),wide=girth*mix(1.,.4,low*t);
+          if(k<1.08&&max(smoothstep(.4,.8,length(away-line*t)/wide),low*smoothstep(.45,.85,k))<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;
         }`)
   }
   return m
