@@ -40,6 +40,10 @@ const mat = new T.Matrix4(), rgb = new T.Color(), tool = new T.Object3D()
 export class Batch {
   transform:T.Matrix4|null=null
   crowd=false
+  // fine draws every ant in full detail, or none of them. seat says which ant comes next, for when the order can change.
+  fine?:boolean
+  order=0
+  seat?:number
   group = new T.Group()
   bins = new Map<T.BufferGeometry, {mesh:T.InstancedMesh; n:number}>()
   capacity: number
@@ -55,6 +59,7 @@ export class Batch {
     if(!b) {
       const mesh=new T.InstancedMesh(geo,geo===blade?leafMaterial:geo===ball?smooth:lit,this.capacity)
       mesh.frustumCulled=false
+      mesh.renderOrder=this.order
       mesh.castShadow=mesh.receiveShadow=true
       this.group.add(mesh); b={mesh,n:0}; this.bins.set(geo,b)
     }

@@ -1,8 +1,12 @@
 // Yard scene, height-aware walkers and camera flights.
 import { biscuit } from './crumb.ts'
 import { horizon } from './horizon.ts'
-import { followAnt, hopped, lens, view3 } from './follow.ts'
+import { ant3, followAnt, hopped, lens, view3 } from './follow.ts'
 import { ease, progress } from './motion.ts'
+import { mix, sight, top } from './grip.ts'
+import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
+import { crowd, laid, stands } from './crowd.ts'
+import { sharpen } from './sharp.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
@@ -10,11 +14,11 @@ import * as T from 'three'
 import { landscape } from './terrain.ts'
 import { furnish, partGrass, warmUp } from './scenery.ts'
 import { look, sunFollows } from './light.ts'
-import { camera, renderer } from './arena.ts'
+import { camera, renderer, software } from './arena.ts'
 import { ant } from './ant.ts'
 import { Batch, ball, box, color, meadow, pebble, sceneBase } from './art.ts'
-import { dominant,kinds } from '../sim/content.ts'
-import { crossings, hills, ids, spots } from '../sim/board.ts'
+import { kinds } from '../sim/content.ts'
+import { crossings, ids, spots } from '../sim/board.ts'
 import { followers, ground, scale } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 
@@ -28,6 +32,7 @@ partGrass(scene)
 meadow(scene,true)
 const troops=new Batch(scene,3000),mobile=new Batch(scene,2600)
 troops.crowd=true
+troops.order=mobile.order=2
 const ring=new T.TorusGeometry(.85,.018,6,48)
 const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 function build(){
@@ -39,10 +44,10 @@ scene.add(horizon())
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
 const haze=scene.fog instanceof T.FogExp2?scene.fog:null
 const walkingHaze=haze?.density??0
-let lastView='',changed=-1,glideLens=42,glideHaze=0
-function zoom(fov:number){
-  if(Math.abs(camera.fov-fov)<.01)return
-  camera.fov=fov;camera.updateProjectionMatrix()
+let lastView='',changed=-1,glideLens=42,glideHaze=0,glideWide=60
+function zoom(fov:number,near:number){
+  if(Math.abs(camera.fov-fov)<.01&&camera.near===near)return
+  camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()
 }
 function glide(key:string,time:number){
   if(key!==lastView){
@@ -53,56 +58,36 @@ function glide(key:string,time:number){
     glideHaze=haze?.density??0
     lastView=key
     glideStart.copy(camera.position)
-    glideLens=camera.fov
+    glideLens=camera.fov;glideWide=sight.wide
     glideRotation.copy(camera.quaternion)
   }
   return changed<0?1:progress(time-changed,'view')
 }
-const paint=territory(scene)
+const level=new T.Matrix4()
+const paint=territory(scene),gather=crowd(scene)
 const shade=contactShadows(scene,52)
 warmUp(scene,camera,renderer)
-const tilt=new T.Matrix4(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),align=new T.Quaternion()
-function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false){
-  const e=.065
-  const airborne=y>floor(x,z)+.04
-  normal.set(floor(x-e,z)-floor(x+e,z),2*e,floor(x,z-e)-floor(x,z+e)).normalize()
-  tilt.makeRotationFromQuaternion(align.setFromUnitVectors(up,airborne?up:normal))
-  mobile.transform=tilt.setPosition(x,y+.004,z)
-  ant(mobile,speciesOf(id),0,0,0,heading,hero?1/scale:.146,walk,gear,hero,time,0,0,floor)
+function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1){
+  const jump=y-floor(x,z),up=jump>.04
+  mobile.transform=up?level.makeTranslation(x,y+.004,z):laid(x,z,heading,.065*big)
+  ant(mobile,speciesOf(id),0,0,0,heading,(hero?1/scale:.146)*big,walk,gear,hero,time,0,0,big>1.05?undefined:floor)
   if(mine)mobile.add(ring,color(id),0,.03,0,.5,.5,1.4,Math.PI/2)
   mobile.transform=null
-  shade.add(x,z,heading,(hero?.27:.15)/(1+Math.max(0,y-floor(x,z))),floor)
+  shade.add(x,z,heading,(hero?.27:.15)*big/(1+Math.max(0,jump)),floor)
 }
-const focus=new T.Vector3(0,1,0),v=new T.Vector3(),start=new T.Vector3()
+const focus=new T.Vector3(),v=new T.Vector3(),start=new T.Vector3()
 let lastKey=''
-function updatePosts(s:World,follow:string,hill:string){
-  const key=s.players.map(p=>p.species).join()+ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+Number(s.posts[i].wall)).join('|')+s.tunnels.length
-  const walkKey=hill+follow+s.players.map(p=>Math.round(p.ant.x*3)+','+Math.round(p.ant.z*3)).join('|')
-  if(lastKey===key+walkKey)return
-  lastKey=key+walkKey;troops.clear()
+// Walls, water and tunnels, and on foot a ring round every spot. crowd.ts draws the ants.
+function updatePosts(s:World,follow:string){
+  const me=follow?s.players[+follow].ant:null,mx=me?Math.round(me.x/scale/3)*3:0,mz=me?Math.round(me.z/scale/3)*3:0
+  const key=follow+[mx,mz]+ids.map(i=>s.posts[i].owner+Number(s.posts[i].wall)).join()+s.tunnels.length
+  if(lastKey===key)return
+  lastKey=key;troops.clear()
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
-    if(follow){
-      const a=s.players[+follow].ant
-      if(Math.hypot(x-a.x/scale,z-a.z/scale)>30)continue
-    }
-    const c=p.owner?color(p.owner):'#cfb388'
-    troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
+    if(me&&Math.hypot(x-mx,z-mz)>30)continue
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
-    for(let j=0;j<Math.min(hill===spots[i].hill?12:follow?4:2,p.troops.length);j++){
-      // From high up the first two stand either side of the spot's number.
-      const far=!follow&&hill!==spots[i].hill,r=far?1.02:j<4?.52:.91,turn=far?.35+j*Math.PI:j*2.4
-      let tx=x+Math.cos(turn)*r,tz=z+Math.sin(turn)*r
-      for(const {ant:a} of s.players){
-        const dx=tx-a.x/scale,dz=tz-a.z/scale,d=Math.hypot(dx,dz)
-        if(d<.54){tx+=dx*(.54-d)/Math.max(.01,d);tz+=dz*(.54-d)/Math.max(.01,d)}
-      }
-      const ty=floor(tx,tz)+.025
-      // These workers cover only a few pixels on the whole-yard map.
-      if(far) {
-        for(const k of [-1,0,1])troops.add(pebble,c,tx+k*.17,ty+.11,tz+k*.15,k?.14:.092,.12,.136)
-      }else ant(troops,speciesOf(p.owner||'4'),tx,ty,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear,false,0,0,0,floor)
-    }
+    if(follow)troops.add(ring,p.owner?color(p.owner):'#cfb388',x,y+.026,z,1,1,1,Math.PI/2)
   }
   if(s.players.length===3)for(const [a,b] of crossings){
     const x=(spots[a].x+spots[b].x)/2,z=(spots[a].z+spots[b].z)/2
@@ -119,35 +104,68 @@ function updatePosts(s:World,follow:string,hill:string){
   }
   troops.flush()
 }
-// The board sits high in the frame. What to do next is written below it.
-function yardCamera() {
-  const d=Math.max(62,98/camera.aspect)
-  focus.z=d*.115
-  camera.position.set(0,1+d*.89,d*.456+focus.z)
-  camera.lookAt(focus)
+// On foot the lens is just behind your ant. The ground you're walking toward needs the sharp shadows.
+function walkerSight(){
+  const {x,y,z}=camera.position,d=camera.getWorldDirection(v),flat=8/Math.max(.2,Math.hypot(d.x,d.z)),look=Math.asin(-d.y)
+  const moving=Math.abs(x-sight.x)+Math.abs(y-sight.y)+Math.abs(z-sight.z)+Math.abs(look-sight.look)>.0005
+  Object.assign(sight,{x,y,z,look,half:Math.tan(lens*Math.PI/360),aspect:camera.aspect,near:.05,
+    reach:Math.hypot(x-ant3.x,y-ant3.y,z-ant3.z),shade:12,moving,overhead:false})
+  Object.assign(sight.at,{x:x+d.x*flat,y:0,z:z+d.z*flat})
+}
+// Puts the camera where it belongs right now. The map does this before it lines anything on screen up with the yard.
+export function aimYard(s:World,time:number,follow='',dive=0,menu=false){
+  // An attack can start on another hill. Fly there.
+  if(lastView==='ant'&&follow&&hopped(s.players[+follow].ant))lastView='hop'
+  const u=glide(menu?'menu':dive?'dive':follow?'ant':'yard',time)
+  camera.clearViewOffset()
+  if(follow&&!dive){
+    const a=s.players[+follow].ant,x=a.x/scale,z=a.z/scale
+    followAnt(camera,a,time)
+    if(menu){camera.position.set(x-1.45,.43,z+.82);camera.lookAt(x+1.02,.46,z-1.12)}
+    walkerSight()
+  }else{
+    birdsEye(camera,time)
+    if(dive&&s.battle){
+      const {x,y,z}=spots[s.battle.to]
+      v.set(x,y+.24,z);start.copy(camera.position)
+      camera.getWorldDirection(focus).multiplyScalar(bird.distance).add(start)
+      camera.position.lerpVectors(start,v,dive).add(new T.Vector3(Math.sin(dive*Math.PI)*3*between(3,30),.15*dive,.38*dive))
+      camera.lookAt(start.lerpVectors(focus,v,1-(1-dive)**3))
+    }
+  }
+  zoom(glideLens+((follow&&!dive&&!menu?lens:overhead)-glideLens)*u,menu?.1:sight.near)
+  if(u<1){
+    // Arc above intervening hills, including when changing direction mid-flight.
+    const height=Math.min(7,camera.position.distanceTo(glideStart)*.12)
+    camera.position.lerp(glideStart,1-u)
+    camera.position.y+=4*height*u*(1-u)
+    camera.position.y=Math.max(camera.position.y,top(camera.position.x,camera.position.z,.3)+.1)
+    camera.quaternion.slerp(glideRotation,1-u)
+  }
+  // Things shrink to their true size on the way down, not when you get there.
+  sight.wide=Math.exp(mix(Math.log(glideWide),Math.log(sight.reach),u)*(1-dive)+Math.log(3)*dive)
+  if(haze)haze.density=T.MathUtils.lerp(glideHaze,walkingHaze*(follow?1:between(20,3)),u)
+  camera.updateMatrixWorld()
+  return u
 }
 let rendered=''
-export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill='',crown=false,busy=false){
-  if(lastView==='ant'&&follow&&hopped(s.players[+follow].ant))lastView='hop'
-  const u=glide(menu?'menu':dive?'dive':follow?'ant':crown?'crown':hill||'yard',time)
-  const key=Number(crown)+hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
-  const painting=paint(s,!follow&&!dive,time)
-  const still=!busy&&!painting&&u===1&&!s.intro&&!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
-  if(still&&rendered===key)return false
-  rendered=still?key:''
-  camera.clearViewOffset()
+export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=false){
+  const u=aimYard(s,time,follow,dive,menu)
+  const key=s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
+  const painting=paint(s,!follow&&!dive,time),alive=gather(s,time,follow)
+  const moving=busy||painting||u<1||!!follow||!!dive||alive||sight.moving||s.players.some(p=>p.ant.route.length)
+  const sharper=!dive&&!menu&&sharpen(u<1||sight.moving,moving,time)
+  if(!moving&&!sharper&&rendered===key)return false
+  rendered=moving?'':key
 
-  updatePosts(s,follow,hill)
+  updatePosts(s,follow)
   mobile.clear();shade.clear()
   for(const p of s.players){
     const a=p.ant
-    const px=a.x/scale,pz=a.z/scale
-    if(!follow&&!hill&&!dive){
-      mobile.add(pebble,color(p.id),px,a.y/scale+.09,pz,.12,.09,.24,0,a.facing)
-      continue
-    }
+    const {x:px,z:pz,way,size}=stands[p.id],big=size*scale
     if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>30)continue
-    walker(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,a.facing,a.walk,time,true,'',p.id===follow&&!view3.behind)
+    walker(p.id,px,big>1.05?0:Math.max(a.y/scale,floor(px,pz)),pz,way,a.walk,time,true,'',p.id===follow&&!view3.behind,big)
+    if(big>1.05)continue
     const army=s.posts[a.from]?.troops
     followers(a).forEach(({x,z,facing},j)=>{
       const offset=Math.sin(j*4+.8)*.092
@@ -161,46 +179,6 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
     biscuit(mobile,x,y,z,time+x)
   }
   mobile.flush()
-  if(follow && !dive){
-    const a=s.players[+follow].ant
-    const x=a.x/scale,z=a.z/scale
-    followAnt(camera,a,time)
-    if(menu){camera.position.set(x-1.45,.43,z+.82);camera.lookAt(x+1.02,.46,z-1.12)}
-  }else{
-    yardCamera()
-    if(hill&&!dive){
-      const h=hills[hill],d=Math.max(21,29/camera.aspect)
-      if(crown){
-        const y=floor(h.x,h.z)
-        camera.position.set(h.x-3.4,y+3.2,h.z+6)
-        camera.lookAt(h.x,y,h.z)
-      }else{
-        camera.position.set(h.x,d*.81,d*.72+h.z)
-        camera.lookAt(h.x,1.45,h.z+d*.1)
-      }
-    }else if(s.intro&&!dive&&!s.battle){
-      const home=hills[s.players[+s.active].home]
-      const w=.52*Math.min(1,s.intro/60)**2
-      camera.position.lerp(v.set(home.x,23,home.z+14),w)
-      camera.lookAt(v.set(home.x*w,1,focus.z+(home.z-focus.z)*w))
-    }
-    if(dive&&s.battle){
-      const {x,y,z}=spots[s.battle.to]
-      v.set(x,y+.24,z)
-      start.copy(camera.position)
-      camera.position.lerpVectors(start,v,dive).add(new T.Vector3(Math.sin(dive*Math.PI)*3,.15*dive,.38*dive))
-      camera.lookAt(start.lerpVectors(focus,v,1-(1-dive)**3))
-    }
-  }
-  zoom(follow&&!dive&&!menu?glideLens+(lens-glideLens)*u:glideLens+(42-glideLens)*u)
-  if(u<1){
-    // Arc above intervening hills, including when changing direction mid-flight.
-    const height=Math.min(7,camera.position.distanceTo(glideStart)*.12)
-    camera.position.lerp(glideStart,1-u)
-    camera.position.y+=4*height*u*(1-u)
-    camera.quaternion.slerp(glideRotation,1-u)
-  }
-  if(haze)haze.density=T.MathUtils.lerp(glideHaze,follow?walkingHaze:0,u)
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
@@ -208,8 +186,9 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
   renderer.toneMappingExposure=bright
   return true
 }
-export function project(x:number,y:number,z:number){
+// Where a point in the yard is on screen. always gives an answer even for one behind you, somewhere past the bottom edge.
+export function project(x:number,y:number,z:number,always=false){
   v.set(x,y,z).project(camera)
-  if(v.z>1||v.z< -1)return 'display:none'
-  return 'left:'+((1+v.x)*50).toFixed(3)+'%;top:'+((1-v.y)*50).toFixed(3)+'%'
+  if(v.z<1&&v.z> -1)return 'left:'+((1+v.x)*50).toFixed(3)+'%;top:'+((1-v.y)*50).toFixed(3)+'%'
+  return always?'left:'+(50+60*(x-bird.x)/bird.distance).toFixed(1)+'%;top:'+(130+20*(z-bird.z)/bird.distance).toFixed(1)+'%':'display:none'
 }

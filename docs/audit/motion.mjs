@@ -32,7 +32,7 @@ const myTurn = async p => { for (let i = 0; i < 60; i++) { const s = await p.eva
 const runs = [
   async () => { const p = await open('ants.html'); await film('picker: next species', p, key(p, 'ArrowRight')); await film('picker: next again', p, key(p, 'ArrowRight')); await film('picker: troop type', p, key(p, 'ArrowDown')) },
   async () => { const p = await open(); await film('title to setup', p, click(p, 'Play on this screen')); await film('setup back to title', p, key(p, 'Escape')) },
-  async () => { const p = await open(); await click(p, 'Play on this screen')(); await wait(800); await film('start a game', p, click(p, 'Start'), 3000); await myTurn(p); await film('view 1, your ant', p, key(p, '1')); await film('view 2, one hill', p, key(p, '2')); await film('next hill', p, key(p, 'ArrowRight')); await film('view 3, bird\'s-eye', p, key(p, '3')); await film('open the Escape menu', p, key(p, 'Escape')) },
+  async () => { const p = await open(); await click(p, 'Play on this screen')(); await wait(800); await film('start a game', p, click(p, 'Start'), 3000); await myTurn(p); await film('view 1, your ant', p, key(p, '1')); await film('view 2, one hill', p, key(p, '2')); await film('next hill', p, () => p.click('[data-cmd=nextHill]')); await film('zoom back out', p, key(p, 'z')); await film('zoom in on an ant', p, key(p, 'z')); await film('view 3, bird\'s-eye', p, key(p, '3')); await film('open the Escape menu', p, key(p, 'Escape')) },
   async () => { const p = await open(); await click(p, 'Play on this screen')(); await wait(800); await film('setup to practice duel', p, () => p.click('[data-game=sumo]'), 2500) },
 ]
 for (const run of runs) await run().catch(e => console.log('stopped:', e.message.slice(0, 200)))

@@ -149,7 +149,7 @@ body[data-screen=tour] h2{max-width:24em;margin:0 auto .4em;font-size:2.4em}
 .route{inset:0;pointer-events:none;filter:drop-shadow(0 1px 3px #311801)}
 html,body{touch-action:none;overscroll-behavior:none}
 body[data-hand=over],body[data-hand=over] .post{cursor:grab}
-body[data-hand=full],body[data-hand=full] *{cursor:grabbing!important}
+body[data-hand=full],body[data-hand=full] *,body[data-pan],body[data-pan] *{cursor:grabbing!important}
 /* On foot the picture comes first, so the words are smaller and your ant stays clear of them. */
 [data-screen=walk] .cue h2{font-size:1.35em}
 .way{position:absolute;top:44%;font-size:5em;line-height:1;color:#ffe08a}
@@ -163,3 +163,14 @@ body[data-hand=full],body[data-hand=full] *{cursor:grabbing!important}
 #ui .builds button.picked{font-size:1em;scale:1}
 .cue p small{margin-left:1.4em;color:#ffffffab;font-size:.88em}
 .proposed{position:absolute;color:var(--gold);font-size:1.62em;transform:translate(50%,-50%);text-shadow:0 1px 4px #261608}
+/* Right up close, the words make room for the view. */
+#ui::before,.cue>*,.hill-name{transition:opacity .25s,transform .25s}
+body[data-close] #ui::before{opacity:.35}
+body[data-close] .cue h2{transform:translateY(1.9em) scale(.5)}
+body[data-close] .cue>:not(h2),body[data-close] .hill-name{opacity:0;pointer-events:none}
+body[data-close] .cue>:not(h2) *{pointer-events:none!important}
+/* From far out, the number stands beside its ant. */
+.post>*{translate:var(--beside) 0}
+.post .plus{position:absolute;top:96%;left:0;right:0}
+/* Points to a spot you can use that's off the screen. */
+.edge{position:absolute;transform:translate(-50%,-50%) rotate(var(--turn));color:var(--gold);font-size:1.5em;line-height:1}
