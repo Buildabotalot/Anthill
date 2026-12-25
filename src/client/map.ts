@@ -1,4 +1,5 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { Vector3 } from 'three'
 import { view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
@@ -326,6 +327,14 @@ function pour(aim:string){
   if(!row.drop(pouring&&row.latest()||aim)&&!row.drop(aim))pouring=false
   repeat=now+95
 }
+// Keep walking counts clear of the goal, the instruction and the edge of the screen.
+const projected=new Vector3()
+function spotLabel(id:string,n:number){
+  const {x,y,z}=spots[id]
+  const point=projected.set(x,y+.56,z).project(camera)
+  if(Math.abs(point.x)>.95||point.y>.93||point.y<-.53||point.x<-.48&&point.y>.66)return ''
+  return '<span class="at big" style="'+project(x,y+.56,z)+'">'+n+'</span>'
+}
 export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
   if(s.turn!==view.round||s.phase!==view.phase){
     reset();view.round=s.turn;view.phase=s.phase
@@ -392,10 +401,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const ordersHtml=mine&&!exploring&&(walking||!held('Tab'))?orderMenu(s):''
   if(walking||exploring){
     const a=s.players[+follow].ant,at=standing(a)
-    const close=exploring&&walking?'':ids.filter(i=>!walking?(!hill||spots[i].hill===hill):Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9).map(i=>{
-      const {x,y,z}=spots[i]
-      return '<span class="at big" style="'+project(x,y+.56,z)+'">'+row.count(s,i)+'</span>'
-    }).join('')
+    const close=exploring?'':ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9)
+      .map(i=>spotLabel(i,row.count(s,i))).join('')
     const controls=exploring?'<div class="tc keys">'+(view3.locked?'Arrows':'WASD')+' Run F Jump Shift Dash '+footKeys().map(k=>k[0]+' '+k[1]+' ').join('')+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>':
       cue(s,mine,seats,walkPrompt(s,mine,a,at,choices))
     show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
