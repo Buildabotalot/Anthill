@@ -16,6 +16,8 @@ npm run build
 npm start
 ```
 
+`npm ci` may print a few warnings about install scripts. You can ignore them.
+
 Open <http://127.0.0.1:8787/> and pick **Play on this screen**. Leave the terminal open while you play, and press Ctrl+C in it to stop.
 
 To get the newest version later, stop the game and run this in the same folder:
