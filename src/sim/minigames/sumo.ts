@@ -1,4 +1,5 @@
 // Shrink the cap, resolve the match and steer Bottle Cap Sumo bots.
+import { rock } from './rock.ts'
 import { HZ, random } from '../random.ts'
 import { physics, type Course } from '../physics.ts'
 import { alive, arena, noise, over, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
@@ -10,7 +11,7 @@ const course:Course={speed:5.9,button:'dash',dashSpeed:15,bounce:.3,minImpact:3.
 export const sumo: MiniGame<Arena> = {
   id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30,
   howTo: 'Shove your rivals off the shrinking cap. Dash to hit harder!',
-  init: (fighters, seed) => arena(fighters, seed, 7),
+  init: (fighters, seed) => ({...arena(fighters,seed,7),rock:{x:0,z:0,vx:0,vz:0}}),
   step(s, inputs) {
     startTick(s)
     const progress=s.tick/(30*HZ)
@@ -25,6 +26,7 @@ export const sumo: MiniGame<Arena> = {
         p.safe = 30;p.height=1.45
       }
     }
+    rock(s)
     physics(s,inputs,course)
   },
   over, result,

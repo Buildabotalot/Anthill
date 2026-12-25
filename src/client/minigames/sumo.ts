@@ -1,5 +1,6 @@
 // Draw the bottle cap and its shrinking rim from the duel snapshot.
 import * as T from 'three'
+import { pivot, surface } from '../../sim/minigames/rock.ts'
 import { Batch, box } from '../art.ts'
 import type { Arena } from '../../sim/mini.ts'
 export function sumoView(scene:T.Scene) {
@@ -29,7 +30,16 @@ export function sumoView(scene:T.Scene) {
   star.closePath()
   b.add(new T.ShapeGeometry(star),'#ffdb8e',0,.012,0,1,1,1,-Math.PI/2)
   b.flush()
-  return (s:Arena)=>group.scale.set(s.radius/7,1,s.radius/7)
+  const support=new Batch(scene,1)
+  support.add(new T.IcosahedronGeometry(1,1),'#79624f',0,-pivot-1.3,0,1.6,1.32,1.45)
+  support.flush()
+  const up=new T.Vector3(0,1,0),normal=new T.Vector3()
+  return (s:Arena)=>{
+    group.scale.set(s.radius/7,1,s.radius/7)
+    const r=s.rock!
+    group.position.y=surface(r,0,0)
+    group.quaternion.setFromUnitVectors(up,normal.set(r.x,1,r.z).normalize())
+  }
 }
 
 export default {create:sumoView,verb:'Dash',elevation:.55,distance:20,at:.12,levels:[0]}

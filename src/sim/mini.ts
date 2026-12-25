@@ -1,4 +1,5 @@
 // Mini game contract, serializable arena state and common duel rules.
+import type {Rock} from './minigames/rock.ts'
 import type {Chunk} from './minigames/fracture.ts'
 import { boostTicks } from './content.ts'
 import { release } from './physics.ts'
@@ -66,6 +67,7 @@ export interface Arena extends Stream {
   round?: { n: number; began: number; rest: number; winner: string }
   tiles: Tile[]
   chunks?: Chunk[]
+  rock?: Rock
   effects: { kind: 'hit'|'fall'|'crumb'; x: number; y: number; tick: number; layer: number }[]
 }
 export const idle = { x: 0, y: 0, a: false }

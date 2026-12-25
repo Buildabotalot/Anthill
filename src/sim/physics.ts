@@ -2,6 +2,7 @@
 import { boostTicks } from './content.ts'
 import R from '@dimforge/rapier3d-deterministic-compat'
 import { alive, idle, loseLife, power, size, speed, stick, type Ant, type Arena, type Input } from './mini.ts'
+import { surface } from './minigames/rock.ts'
 import { Fracture } from './minigames/fracture.ts'
 import { DT } from './random.ts'
 
@@ -57,7 +58,10 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
   }
   if(!p.dash){
     const top=course.speed*speed(s,p)
-    const dx=x*top-p.vx,dy=y*top-p.vy
+    const slope=!p.falling&&s.rock&&p.height<=surface(s.rock,p.x,p.y)+.1?s.rock:null
+    // Below the static grip threshold an idle ant can hold still.
+    const slide=slope?8*Math.max(0,1-.036/Math.max(.036,Math.hypot(slope.x,slope.z))):0
+    const dx=x*top+(slope?.x??0)*slide-p.vx,dy=y*top+(slope?.z??0)*slide-p.vy
     const accel=p.stun?8:p.falling||p.hop?14:42
     const f=Math.min(1,accel*DT/Math.max(.0001,Math.hypot(dx,dy)))
     p.vx+=dx*f;p.vy+=dy*f
@@ -114,6 +118,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     for(let i=0;i<s.tiles.length;i++)if(s.tiles[i].breaks===s.tick)fracture.break(s,i)
   }
   const {levels,solid,edgeTicks,outBelow}=course
+  const floor=(p:Ant,level=p.layer)=>s.rock?surface(s.rock,p.x,p.y):levels[level]
   for(let i=0;i<s.ants.length;i++){
     const p=s.ants[i],{body,hull}=bodies[i]
     if(s.tick===boostTicks+1 && (p.boostSize||p.boostPower)){
@@ -129,7 +134,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     if(!body.isEnabled())body.setEnabled(true)
     hull.setSensor(!!p.safe||p.falling&&!fracture)
     turn(s,p,inputs[p.id]??idle,course)
-    const ground=levels[p.layer]
+    const ground=floor(p)
     const support=solid(s,p.x,p.y,p.layer)
     const flying=p.height>ground+.045||p.vh>1
     if(!p.falling&&!flying){
@@ -191,7 +196,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       // On the cap a planted defender can absorb a little of a shove.
       // Only damp the collision impulse, leaving steering and dash speed alone.
       const braced=hit&&course.button==='dash'&&p.defender&&!p.dash&&!p.stun&&!p.edge&&
-        !p.falling&&p.height<=levels[p.layer]+.045&&Math.hypot(p.vx,p.vy)<=course.speed*.5
+        !p.falling&&p.height<=floor(p)+.045&&Math.hypot(p.vx,p.vy)<=course.speed*.5
       p.vx=braced?v.x-dx*.04:v.x
       p.vy=braced?v.z-dz*.04:v.z
       if(hit){
@@ -207,14 +212,14 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     // Land on a ledge from above. Below its surface the side of the
     // platform blocks re-entry, including through a neighboring hex.
     const lip=p.falling?p.layer:p.drop?p.layer-1:-1
-    if(lip>=0 && p.height<levels[lip] && solid(s,p.x,p.y,lip)){
-      if(oldHeight>=levels[lip]-.04){
-        p.layer=lip;p.height=levels[lip];p.vh=p.drop=p.hop=p.edge=0;p.falling=false
+    if(lip>=0 && p.height<floor(p,lip) && solid(s,p.x,p.y,lip)){
+      if(oldHeight>=floor(p,lip)-.04){
+        p.layer=lip;p.height=floor(p,lip);p.vh=p.drop=p.hop=p.edge=0;p.falling=false
       }else{
         p.x=oldX;p.y=oldY;p.vx=p.vy=0
       }
     }
-    const h=levels[p.layer]
+    const h=floor(p)
     if(!p.falling && course.pastReach?.(s,p)){p.falling=true;p.edge=0}
     if(!p.falling && p.height<h && solid(s,p.x,p.y,p.layer)){p.height=h;p.vh=p.drop=p.hop=0}
     if(!p.falling&&p.height<h-.15){
@@ -229,7 +234,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
         if(s.round!.rest)p.respawn=1
         else loseLife(s,p)
         p.height=height
-      }else if(!fracture&&p.height<h-outBelow)loseLife(s,p)
+      }else if(!fracture&&p.height< -outBelow)loseLife(s,p)
     }
   }
 }

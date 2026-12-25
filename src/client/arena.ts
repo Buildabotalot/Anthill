@@ -5,6 +5,7 @@ import { speciesOf } from './art.ts'
 import { look as light } from './light.ts'
 import { ant } from './ant.ts'
 import * as T from 'three'
+import { surface } from '../sim/minigames/rock.ts'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
@@ -81,7 +82,10 @@ function create(spec:Visuals) {
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
   const shadow=new T.CylinderGeometry(1,1,.016,20)
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
+  const slope=new T.Quaternion(),normal=new T.Vector3(),footing=new T.Matrix4()
   return (s:Arena,seats:number[])=>{
+    if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
+    else slope.identity()
     moving.clear()
     for(const model of falling.values())model.hide()
     for (const p of s.ants) {
@@ -91,12 +95,16 @@ function create(spec:Visuals) {
       const k=size(s,p)
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(!fall&&!p.edge){
-        moving.add(shadow,'#503728',p.x,spec.levels[p.layer]+.026,p.y,.65*k,1,.65*k)
-        moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),p.x,spec.levels[p.layer]+.04,p.y,.6*k,1,.6*k)
+        const ground=s.rock?surface(s.rock,p.x,p.y):spec.levels[p.layer]
+        moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
+        moving.add(shadow,'#503728',0,.026,0,.65*k,1,.65*k)
+        moving.add(shadow,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.6*k,1,.6*k)
+        moving.transform=null
       }
       // Rotate about the thorax, keeping the feet clear during a roll.
       // When hanging by the rim the legs reach down instead.
       rotation.setFromAxisAngle(up,p.facing)
+      if(!fall)rotation.premultiply(slope)
       if(p.tilt||p.landed)rotation.premultiply(tilt.copy(p.landed??p.tilt!))
       const pivot=.46*k
       offset.set(0,pivot,0).applyQuaternion(rotation)
