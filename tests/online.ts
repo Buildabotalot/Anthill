@@ -74,12 +74,14 @@ try{
   }
   for(const [p,turn,spot] of [[a,'1',home.slice(0,-1)+'4'],[b,'2',enemy]] as const){
     await order(p,turn+'/harvest',spot)
-    await order(p,turn+'/harvest','place')
+    await order(p,turn+'/harvest','all')
+    await order(p,turn+'/harvest','next')
     await order(p,turn+'/march','next')
     await order(p,turn+'/regroup','pass')
   }
   await order(a,'5/harvest',home)
-  await order(a,'5/harvest','place')
+  await order(a,'5/harvest','all')
+  await order(a,'5/harvest','next')
   await order(a,'5/march',home)
   await order(a,'5/march/'+home.slice(5),enemy)
   await click(a,'less')

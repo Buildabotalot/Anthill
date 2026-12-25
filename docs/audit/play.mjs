@@ -9,10 +9,10 @@ const run = async (n, curious) => {
   await p.goto(base); await p.waitForSelector('.picked'); const t0 = Date.now(), k = async (key, ms = 140) => { await p.keyboard.press(key); await p.waitForTimeout(ms) }
   await k('ArrowDown'); await k('Enter', 600); await p.locator('[data-cmd^=rounds-]').first().click(); await p.locator('[data-cmd=start]').click(); await p.waitForTimeout(600); let same = 0, last = '', stuck = 0, turns = 0, duels = 0, prev = ''
   while (Date.now() - t0 < secs * 1000) {
-    const s = await p.evaluate(() => ({ screen: document.body.dataset.screen, pick: document.querySelector('.picked')?.dataset.cmd ?? '', cue: document.querySelector('.cue b')?.innerText ?? '', turn: document.querySelector('.turn b')?.innerText ?? '', step: document.querySelector('.steps b')?.innerText ?? '' }))
+    const s = await p.evaluate(() => ({ screen: document.body.dataset.screen, pick: document.querySelector('.picked')?.dataset.cmd ?? '', cue: document.querySelector('.cue h2')?.innerText ?? '', mine: !!document.querySelector('.steps'), step: document.querySelector('.steps b')?.innerText ?? '' }))
     if (s.screen === 'finished') { log.push('FINISHED'); if (out) await p.screenshot({ path: `${out}/b${n}-finished.png` }); break }
     if (!shots[s.screen]) { shots[s.screen] = 1; if (out) await p.screenshot({ path: `${out}/b${n}-${s.screen}.png` }) }
-    const mine = s.turn === 'Your turn', now = s.screen + s.turn + s.step + s.cue; if (now !== last) { last = now; same = Date.now() } else if (mine && Date.now() - same > 9000) { stuck++; log.push('STUCK: ' + JSON.stringify(s)); same = Date.now(); if (out) await p.screenshot({ path: `${out}/b${n}-stuck${stuck}.png` }) }
+    const mine = s.mine, now = s.screen + s.mine + s.step + s.cue; if (now !== last) { last = now; same = Date.now() } else if (mine && Date.now() - same > 9000) { stuck++; log.push('STUCK: ' + JSON.stringify(s)); same = Date.now(); if (out) await p.screenshot({ path: `${out}/b${n}-stuck${stuck}.png` }) }
     if (s.screen !== prev) { if (s.screen === 'turn' && prev !== 'turn') turns++; if (/duel|dive/.test(s.screen) && !/duel|dive|brief/.test(prev)) duels++; prev = s.screen }
     if (s.screen === 'pause') { await k('Escape', 300); continue }
     if (/duel|play/.test(s.screen)) { const d = 'wasd'[Math.floor(Math.random() * 4)]; await p.keyboard.down(d); await p.waitForTimeout(250); await p.keyboard.up(d); await k('Space', 60) }

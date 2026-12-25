@@ -2,10 +2,10 @@
 import { biscuit } from './crumb.ts'
 import { horizon } from './horizon.ts'
 import { followAnt, lens, view3 } from './follow.ts'
-import { progress } from './motion.ts'
+import { ease, progress } from './motion.ts'
 import { contactShadows } from './contact.ts'
 import { speciesOf } from './art.ts'
-import { territory } from './territory.ts'
+import { lights, territory } from './territory.ts'
 import * as T from 'three'
 import { landscape } from './terrain.ts'
 import { furnish, partGrass, warmUp } from './scenery.ts'
@@ -90,15 +90,16 @@ function updatePosts(s:World,follow:string,hill:string){
     troops.add(ring,c,x,y+.026,z,1,1,1,Math.PI/2)
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
     for(let j=0;j<Math.min(hill===spots[i].hill?12:follow?4:2,p.troops.length);j++){
-      const r=j<4?.52:.91
-      let tx=x+Math.cos(j*2.4)*r,tz=z+Math.sin(j*2.4)*r
+      // From high up the first two stand either side of the spot's number.
+      const far=!follow&&hill!==spots[i].hill,r=far?1.02:j<4?.52:.91,turn=far?.35+j*Math.PI:j*2.4
+      let tx=x+Math.cos(turn)*r,tz=z+Math.sin(turn)*r
       for(const {ant:a} of s.players){
         const dx=tx-a.x/scale,dz=tz-a.z/scale,d=Math.hypot(dx,dz)
         if(d<.54){tx+=dx*(.54-d)/Math.max(.01,d);tz+=dz*(.54-d)/Math.max(.01,d)}
       }
       const ty=floor(tx,tz)+.025
       // These workers cover only a few pixels on the whole-yard map.
-      if(!follow&&hill!==spots[i].hill) {
+      if(far) {
         for(const k of [-1,0,1])troops.add(pebble,c,tx+k*.17,ty+.11,tz+k*.15,k?.14:.092,.12,.136)
       }else ant(troops,speciesOf(p.owner||'4'),tx,ty,tz,.85,j?.16:.22,j,j?'':kinds[dominant(p.troops)].gear,false,0,0,0,floor)
     }
@@ -118,18 +119,20 @@ function updatePosts(s:World,follow:string,hill:string){
   }
   troops.flush()
 }
+// The board sits high in the frame. What to do next is written below it.
 function yardCamera() {
-  const d=Math.max(60,95/camera.aspect)
-  camera.position.set(0,1+d*.89,d*.456)
+  const d=Math.max(62,98/camera.aspect)
+  focus.z=d*.115
+  camera.position.set(0,1+d*.89,d*.456+focus.z)
   camera.lookAt(focus)
 }
 let rendered=''
-export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill='',crown=false){
+export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill='',crown=false,busy=false){
   const u=glide(menu?'menu':dive?'dive':follow?'ant':crown?'crown':hill||'yard',time)
   const key=Number(crown)+hill+s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
   const painting=paint(s,!follow&&!dive,time)
-  const still=!painting&&u===1&&!s.intro&&!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
-  if(still&&rendered===key)return
+  const still=!busy&&!painting&&u===1&&!s.intro&&!follow&&!dive&&!s.players.some(p=>p.ant.route.length)
+  if(still&&rendered===key)return false
   rendered=still?key:''
   camera.clearViewOffset()
 
@@ -171,14 +174,14 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
         camera.position.set(h.x-3.4,y+3.2,h.z+6)
         camera.lookAt(h.x,y,h.z)
       }else{
-        camera.position.set(h.x,d*.81,d*.62+h.z)
-        camera.lookAt(h.x,1.45,h.z)
+        camera.position.set(h.x,d*.81,d*.72+h.z)
+        camera.lookAt(h.x,1.45,h.z+d*.1)
       }
     }else if(s.intro&&!dive&&!s.battle){
       const home=hills[s.players[+s.active].home]
       const w=.52*Math.min(1,s.intro/60)**2
       camera.position.lerp(v.set(home.x,23,home.z+14),w)
-      camera.lookAt(v.set(home.x*w,1,home.z*w))
+      camera.lookAt(v.set(home.x*w,1,focus.z+(home.z-focus.z)*w))
     }
     if(dive&&s.battle){
       const {x,y,z}=spots[s.battle.to]
@@ -197,8 +200,12 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,hill=''
     camera.quaternion.slerp(glideRotation,1-u)
   }
   if(haze)haze.density=T.MathUtils.lerp(glideHaze,follow?walkingHaze:0,u)
+  // The yard steps back while you carry an ant. Spots it can go to keep their light.
+  const bright=renderer.toneMappingExposure
+  if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
   renderer.render(scene,camera)
-
+  renderer.toneMappingExposure=bright
+  return true
 }
 export function project(x:number,y:number,z:number){
   v.set(x,y,z).project(camera)

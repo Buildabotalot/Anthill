@@ -28,7 +28,7 @@ async function film(name, p, act, ms = 1600) {
 const open = async (path = '') => { const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); await p.goto(base + path); await p.waitForTimeout(1500); return p }
 const click = (p, text) => () => p.evaluate(t => [...document.querySelectorAll('button,a')].find(e => e.innerText.trim().startsWith(t))?.click(), text), key = (p, k) => () => p.keyboard.press(k)
 // Skip the opening tour and wait for a turn where the views can be switched.
-const myTurn = async p => { for (let i = 0; i < 60; i++) { const s = await p.evaluate(() => [document.body.dataset.screen, document.querySelector('.turn b')?.innerText]); if (s[0] === 'yard' && s[1] === 'Your turn') break; if (s[0] === 'tour') await p.keyboard.press('Enter'); await wait(300) } await wait(1500) }
+const myTurn = async p => { for (let i = 0; i < 60; i++) { const s = await p.evaluate(() => [document.body.dataset.screen, !!document.querySelector('.steps')]); if (s[0] === 'yard' && s[1]) break; if (s[0] === 'tour') await p.keyboard.press('Enter'); await wait(300) } await wait(1500) }
 const runs = [
   async () => { const p = await open('ants.html'); await film('picker: next species', p, key(p, 'ArrowRight')); await film('picker: next again', p, key(p, 'ArrowRight')); await film('picker: troop type', p, key(p, 'ArrowDown')) },
   async () => { const p = await open(); await film('title to setup', p, click(p, 'Play on this screen')); await film('setup back to title', p, key(p, 'Escape')) },
