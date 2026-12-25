@@ -24,7 +24,7 @@ export function deal(s:World,now:number){
 }
 export function fold(){
   for(const f of figures.values())if(f.landed)ghosts.push(f)
-  figures.clear();plan=null;sent=0;hand.ant=armed=null
+  figures.clear();plan=null;sent=0;setDown();note.until=0
 }
 // Ants you can still place, and ants with nowhere to go because every spot they could use is full.
 export const left=()=>plan&&!sent&&open(world,plan).length?waiting(plan).length:0
@@ -53,7 +53,7 @@ export function send(id:string,order:(id:string,a:Action)=>void){
 // ---- Your hand ----
 // aim is the spot the ant would land on. over is whatever spot is under it, allowed or not.
 export const hand={ant:null as Recruit|null,x:0,y:0,aim:'',over:'',from:'',carry:false,at:0,since:0,startX:0,startY:0,moved:false}
-let armed:{ant:Recruit;x:number;y:number}|null=null,swallow=false,note={text:'',until:0}
+let armed:{ant:Recruit;x:number;y:number}|null=null,note={text:'',until:0}
 const corner=new T.Vector3()
 // Where a spot is on screen, and how many pixels one step on the ground takes there.
 function pixel(id:string){
@@ -63,6 +63,7 @@ function pixel(id:string){
   return {x:px,y:py,step:at(1)[0]-px}
 }
 function nearest(list:string[],x:number,y:number){
+  if(x<0||x>=innerWidth||y<0||y>=innerHeight)return ''
   let best='',least=Infinity
   for(const id of list){
     const p=pixel(id),d=Math.hypot(p.x-x,p.y-y)
@@ -74,11 +75,13 @@ function move(x:number,y:number){
   hand.x=x;hand.y=y
   if(Math.hypot(x-hand.startX,y-hand.startY)>7)hand.moved=true
   if(!hand.ant||!plan)return
-  hand.aim=nearest(room(world,plan,hand.ant),x,y)
-  const over=hand.aim||nearest(ids,x,y)
+  // A full or enemy post must never redirect a drop to its closest legal neighbor.
+  const over=nearest(ids,x,y)
+  hand.aim=over&&room(world,plan,hand.ant).includes(over)?over:''
   if(over!==hand.over){hand.over=over;hand.since=performance.now()}
 }
 function pickUp(a:Recruit,x:number,y:number){
+  note.until=0
   hand.from=a.to
   lift(plan!,a)
   const f=figures.get(a)
@@ -94,13 +97,12 @@ function setDown(to=''){
 const inRow=(x:number,y:number)=>[...figures].find(([a,f])=>!a.to&&Math.abs(f.y-base)<size*.6&&Math.abs(f.x-x)<gap/2&&Math.abs(f.y-size*.32-y)<size)?.[0]
 export const reachable=(x:number,y:number)=>!!plan&&!sent&&drawn&&(!!inRow(x,y)||plan.down.some(a=>nearest([a.to],x,y)))
 export function press(x:number,y:number){
-  swallow=false
   if(!plan||sent||!drawn)return false
   if(hand.ant){move(x,y);release();return true}
   const a=inRow(x,y)
   if(a){pickUp(a,x,y);return true}
   // An ant that's already down only comes up once you pull. A plain click there sends another.
-  const at=nearest(plan.down.map(b=>b.to),x,y),last=plan.down.findLast(b=>b.to===at)
+  const at=nearest(ids,x,y),last=plan.down.findLast(b=>b.to===at)
   armed=last?{ant:last,x,y}:null
   return false
 }
@@ -109,17 +111,22 @@ export function drag(x:number,y:number){
   else move(x,y)
 }
 export function release(x=hand.x,y=hand.y){
+  // A fast flick can reach pointerup before the first move or animation frame.
+  if(armed)drag(x,y)
   armed=null
-  if(!hand.ant)return
+  if(!hand.ant)return false
   move(x,y)
-  swallow=true
   // A click picks an ant up too, and the next click puts it down.
-  if(!hand.carry&&!hand.moved&&performance.now()-hand.at<400){hand.carry=true;return}
+  if(!hand.carry&&!hand.moved&&performance.now()-hand.at<400){hand.carry=true;return true}
+  const f=figures.get(hand.ant)
+  if(f&&hand.moved){
+    // Start the landing (or the run back) where the player actually let go.
+    Object.assign(f,{goal:'hand',x,y,k:size,up:size})
+  }
   if(!hand.aim&&hand.over)note={text:refusal(),until:performance.now()+2600}
   setDown(hand.aim)
+  return true
 }
-// The click that ends a drag isn't also a click on the spot.
-export function swallowed(){const was=swallow;swallow=false;return was}
 // Put back whatever is in hand, where it came from.
 export function cancel(){
   armed=null
@@ -242,6 +249,7 @@ export function moveRow(now:number){
   const cue=document.querySelector<HTMLElement>('.cue'),goal=(cue?cue.getBoundingClientRect().top:innerHeight*.85)-size*.92
   base=wake||!figures.size?goal:mix(base,goal,1-Math.exp(-12*dt))
   if(!plan)return
+  if(hand.ant)move(hand.x,hand.y) // The board can move under a still pointer on resize.
   const row=waiting(plan).filter(a=>a!==hand.ant)
   gap=Math.min(size*2.25,innerWidth*.62/Math.max(1,row.length))
   for(const [a,f] of figures){
@@ -249,9 +257,9 @@ export function moveRow(now:number){
     const i=row.indexOf(a)
     if(a===hand.ant){
       aimAt(f,'hand',now,.12)
-      const {speed}=advance(f,{x:hand.x,y:hand.y,k:f.hover*size,up:size*1.05},now,dt)
+      const {speed}=advance(f,{x:hand.x,y:hand.y,k:size*(hand.aim?.86:1.15),up:size*1.05},now,dt)
       const want=Math.max(-.7,Math.min(.7,-speed*.0008))+.05*Math.sin(now*2.6)
-      f.hover=mix(f.hover||1,hand.aim?.86:1.15,1-Math.exp(-16*dt))
+      f.hover=0
       f.swing+=((want-f.lean)*170-f.swing*13)*dt;f.lean+=f.swing*dt
       turn(f,.9,dt)
     }else if(i>=0){

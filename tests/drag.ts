@@ -4,7 +4,15 @@ import { chromium } from 'playwright'
 import { build } from 'vite'
 
 const outDir='test-results/drag'
-await build({logLevel:'error',build:{outDir,emptyOutDir:true}})
+// Observe the authoritative board independently of optimistic HUD counts.
+declare global {interface Window {board:()=>{posts:Record<string,number>}}}
+await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
+  name:'read-board',enforce:'pre',
+  transform(source,id){
+    if(id.endsWith('/client/main.ts'))return source+`
+      window.board=()=>({posts:Object.fromEntries(Object.entries(world.posts).map(([id,p])=>[id,p.troops.length]))})`
+  }
+}]})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
   args:['--enable-unsafe-swiftshader',...(process.env.SINGLE_PROCESS?['--single-process']:[])]})
 try{
@@ -24,67 +32,103 @@ try{
     why:document.querySelector('.cue p')?.textContent??'',screen:document.body.dataset.screen,holding:document.body.dataset.hand==='full',
     posts:Object.fromEntries([...document.querySelectorAll<HTMLElement>('.post:not(:empty)')].map(e=>[e.dataset.cmd!.slice(5),Number(e.querySelector('span')!.textContent)]))
   }))
-  const wait=(ms:number)=>page.waitForTimeout(ms)
+  // Let at least two game frames run, even with software WebGL.
+  const wait=(ms:number)=>page.evaluate(ms=>new Promise<void>(resolve=>{
+    const until=performance.now()+ms
+    function check(){if(performance.now()>=until)resolve();else requestAnimationFrame(check)}
+    requestAnimationFrame(()=>requestAnimationFrame(check))
+  }),ms)
   async function spot(id:string){
     const b=(await page.locator('[data-cmd=spot-'+id+']').boundingBox())!
     return [b.x+b.width/2,b.y+b.height/2] as const
   }
   async function row(){
     const b=(await page.locator('.cue').boundingBox())!
-    return [page.viewportSize()!.width/2+2,b.y-50] as const
+    const {width,height}=page.viewportSize()!,size=Math.min(width*.036,height*.062)
+    const shift=(await read()).left%2?0:size*1.125
+    return [width/2+shift,b.y-size] as const
   }
-  async function grab(){await page.mouse.move(...await row(),{steps:3});await page.mouse.down()}
+  async function grab(){
+    await page.mouse.move(...await row())
+    await page.mouse.down()
+    assert.equal((await read()).holding,true,'missed a new ant')
+  }
+  async function take(id:string){await page.mouse.move(...await spot(id));await page.mouse.down()}
+  async function attackStep(){
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('body[data-screen=walk] main[data-step*="/march/"]')
+  }
   async function carry(id:string,steps=8){await page.mouse.move(...await spot(id),{steps})}
   async function drop(id:string,steps=8){await grab();await carry(id,steps);await page.mouse.up();await wait(700)}
+  let restart=true
   async function test(name:string,run:(start:Awaited<ReturnType<typeof read>>)=>Promise<void>){
-    await page.goto('http://ant.test/')
-    await page.click('[data-cmd=local]');await page.click('[data-cmd=start]')
-    await page.waitForSelector('body[data-screen=yard] .steps')
-    await wait(1800)
+    if(restart){
+      await page.goto('http://ant.test/')
+      await page.click('[data-cmd=local]');await page.click('[data-cmd=start]')
+      await page.waitForSelector('body[data-screen=yard] .steps')
+      await wait(1800)
+    }else{
+      const count=5-(await read()).left
+      for(let i=0;i<count;i++)await page.keyboard.press('Escape')
+      await wait(900)
+    }
     const start=await read()
     assert.equal(start.left,5)
     await run(start)
+    restart=!(await page.locator('main[data-step*="/harvest/"]').count())
     console.log(name,'passed')
   }
   await test('Slow drag and fast fling',async s=>{
-    await drop('s3',20);await drop('s1',1)
+    await page.screenshot({path:'test-results/place-row.png'})
+    await grab();await carry('s3',8)
+    await page.waitForSelector('[data-cmd=spot-s3] .plus')
+    await wait(280)
+    await page.screenshot({path:'test-results/place-lift.png'})
+    await page.mouse.up();await wait(700)
+    await drop('s1',1)
     const now=await read()
     assert.equal(now.posts.s3,s.posts.s3+1);assert.equal(now.posts.s1,s.posts.s1+1);assert.equal(now.left,3)
   })
   await test('Letting go in the grass, outside the window or on a rival',async s=>{
     await grab();await page.mouse.move(300,760,{steps:5});await page.mouse.up();await wait(500)
     await grab();await page.mouse.move(1500,1000,{steps:5});await page.mouse.up();await wait(500)
-    await drop('w2')
+    await drop('w2',2)
     const now=await read()
     assert.deepEqual(now.posts,s.posts);assert.equal(now.left,5);assert.match(now.why,/rival holds/)
   })
   await test('A full spot',async()=>{
-    for(let i=0;i<4;i++)await drop('s6',4)
-    await grab();await carry('s6');await wait(500)
+    for(let i=0;i<4;i++)await drop('s6',1)
+    await grab();await carry('s6',2);await wait(500)
     assert.match((await read()).why,/full/)
     await page.mouse.up();await wait(500)
     const now=await read()
     assert.equal(now.posts.s6,12);assert.equal(now.left,1)
   })
-  await test('Five on five spots, one moved, one taken back',async s=>{
-    for(const id of ['s1','s2','s3','s4','s5'])await drop(id,5)
+  await test('Reassign, undo by key and drag, click and commit',async s=>{
+    for(const id of ['s1','s2','s3','s4','s5'])await drop(id,1)
     assert.equal((await read()).left,0)
-    await page.mouse.move(...await spot('s3'));await page.mouse.down();await carry('s6');await page.mouse.up();await wait(700)
+    await page.mouse.move(...await spot('s3'));await page.mouse.down();await carry('s6',2);await page.mouse.up();await wait(700)
     assert.equal((await read()).posts.s6,s.posts.s6+1)
     await page.keyboard.press('Escape');await wait(600)
     const now=await read()
     assert.equal(now.left,1);assert.equal(now.posts.s6,s.posts.s6)
-    await drop('s6')
-    await page.keyboard.press('Enter')
-    await page.waitForFunction(()=>document.querySelector('main')?.dataset.step?.includes('/march/'))
+    await drop('s6',1)
+    await take('s6');await page.mouse.move(...await row());await page.mouse.up()
+    await wait(700)
+    assert.equal((await read()).left,1)
+    await page.mouse.click(...await spot('s6'))
+    await page.getByText('All placed',{exact:true}).waitFor()
+    assert.equal((await page.evaluate(()=>window.board())).posts.s6,s.posts.s6)
+    await attackStep()
+    assert.equal((await page.evaluate(()=>window.board())).posts.s6,s.posts.s6+1)
   })
-  await test('A resize, Escape and V while carrying',async s=>{
+  await test('Resize, Escape, V and hold Enter',async s=>{
     await grab();await page.mouse.move(700,500,{steps:4})
     await page.setViewportSize({width:1280,height:720});await wait(300)
-    await carry('s3');await page.mouse.up();await wait(700)
+    await carry('s3',2);await page.mouse.up();await wait(700)
     assert.equal((await read()).posts.s3,s.posts.s3+1)
     for(const key of ['Escape','v']){
-      await grab();await carry('s2');await page.keyboard.press(key);await wait(300)
+      await grab();await carry('s2',2);await page.keyboard.press(key);await wait(300)
       assert.equal((await read()).holding,false)
       await page.mouse.up()
       if(key==='v'){
@@ -96,6 +140,11 @@ try{
       assert.equal(now.left,4);assert.equal(now.posts.s2,s.posts.s2)
     }
     await page.setViewportSize({width:1440,height:900})
+    await wait(700)
+    await page.mouse.move(...await spot('s1'))
+    await page.keyboard.down('Enter')
+    try{await page.getByText('All placed',{exact:true}).waitFor()}finally{await page.keyboard.up('Enter')}
+    await attackStep()
   })
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
