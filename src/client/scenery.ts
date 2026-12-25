@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { ant3 } from './follow.ts'
+import { sight } from './grip.ts'
+import { bird } from './zoom.ts'
 import { hills } from '../sim/board.ts'
 import { props, scale, stems } from '../sim/walk.ts'
 import { bare, bark, bridges, fade, floor, lawn, lush, noise, speckle, trail } from './terrain.ts'
-import { blade, bud, clods, clover, daisy, far, Field, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
+import { blade, bud, clods, clover, daisy, far, Field, girth, grains, grassMat, greenMat, hero, lane, leafMat, leaves, paper, parting, petalMat, pick, type Rand, solo, soilMat, spoon, stalk, stemMat, stoneMat, stones, stony, stream, trio, tube, twigMat, twigs, sheet } from './kit.ts'
 import { barkTones, covered, deadTones, earthTones, inHill, inProp, outside, roof, sandTones, stoneTones } from './hills/place.ts'
 import { dress } from './hills/index.ts'
 
@@ -334,12 +336,14 @@ export function partGrass(scene:T.Scene){
   const update=scene.onBeforeRender,ahead=new T.Vector3()
   scene.onBeforeRender=(...a)=>{
     update.apply(scene,a)
-    const camera=a[2],{x,y,z}=ant3
+    const camera=a[2],{x,y,z}=sight.overhead?bird:ant3
     // Only the last stretch of the line to the lens is low enough for grass to be in the way.
     ahead.copy(camera.position).setY(0).sub(hero.value.set(x,0,z)).clampLength(0,2.6)
     lane.value.set(x+ahead.x,z+ahead.z,x,z-.4)
     hero.value.y=y+.25
-    parting.value=1-fade(9,14,camera.position.y-y)
+    // The closer you are, the less has to move out of the way.
+    girth.value=sight.overhead?Math.min(1,.12+sight.reach/4):1
+    parting.value=sight.overhead?1-fade(2.5,5,camera.position.y-y):1-fade(9,14,camera.position.y-y)
   }
   scene.onAfterRender=()=>{parting.value=0}
 }

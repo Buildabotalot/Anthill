@@ -30,6 +30,7 @@ export const software=!!info&&/swiftshader|llvmpipe/i.test(gl.getParameter(info.
 renderer.shadowMap.enabled=!software
 renderer.shadowMap.type=T.PCFShadowMap
 function resize(){
+  // The yard goes sharper than this when it can. See sharp.ts.
   renderer.setPixelRatio(software?.7:Math.min(1.4,devicePixelRatio))
   renderer.setSize(innerWidth,innerHeight)
   camera.aspect=innerWidth/innerHeight

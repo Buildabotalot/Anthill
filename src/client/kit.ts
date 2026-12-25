@@ -10,7 +10,7 @@ export type Rand=()=>number
 export const stream=(seed:number):Rand=>{const s={seed};return ()=>random(s)}
 export const pick=<K>(r:Rand,list:K[])=>list[Math.floor(r()*list.length)]
 export const dummy=new T.Object3D(),tint=new T.Color();dummy.rotation.order='YXZ'
-export const wind={value:0},lane={value:new T.Vector4()},parting={value:0}
+export const wind={value:0},lane={value:new T.Vector4()},parting={value:0},girth={value:1}
 
 // ---- Shapes ----
 // Every leaf, petal, stem and wall is a sheet. u runs -1 to 1 across it and t runs 0 to 1 along it.
@@ -134,15 +134,15 @@ const glow=(s:Shader,amount:number)=>s.fragmentShader=s.fragmentShader.replace('
   #undef RE_Direct
   #define RE_Direct leafLight`)
 function bends(s:Shader){
-  Object.assign(s.uniforms,{wind,lane,parting})
+  Object.assign(s.uniforms,{wind,lane,parting,girth})
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-    attribute vec2 curl;uniform float wind,parting;uniform vec4 lane;
+    attribute vec2 curl;uniform float wind,parting,girth;uniform vec4 lane;
     vec2 root(){return (modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xz;}
     float arc(){return curl.x+.06*sin(wind*1.3+curl.y+root().x*.5)+.03*sin(wind*3.7+curl.y*3.);}
     float stand(){ // Grass between the camera and your ant lies down.
       vec2 p=root()-lane.xy,d=lane.zw-lane.xy;
       float near=length(p-d*clamp(dot(p,d)/max(.01,dot(d,d)),0.,1.));
-      return mix(1.,smoothstep(.3,.85,near),parting);}`)
+      return mix(1.,smoothstep(.3,.85,near/girth),parting);}`)
   .replace('#include <beginnormal_vertex>',`float bow=arc()*position.y;
     vec3 objectNormal=vec3(normal.x,-sin(bow)*normal.z,cos(bow)*normal.z);`)
   .replace('#include <begin_vertex>',`float lean=arc()*position.y;
@@ -204,7 +204,7 @@ export function clearView<M extends T.Material>(m:M){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey()
   m.customProgramCacheKey=()=>key+'clear'
   m.onBeforeCompile=(s,r)=>{
-    before.call(m,s,r);Object.assign(s.uniforms,{hero,parting})
+    before.call(m,s,r);Object.assign(s.uniforms,{hero,parting,girth})
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWhere;')
       .replace('#include <project_vertex>',`#include <project_vertex>
         vec4 where=vec4(transformed,1.);
@@ -212,14 +212,14 @@ export function clearView<M extends T.Material>(m:M){
           where=instanceMatrix*where;
         #endif
         vWhere=(modelMatrix*where).xyz;`)
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWhere;uniform vec3 hero;uniform float parting;')
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWhere;uniform vec3 hero;uniform float parting,girth;')
       .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
         if(parting>.5){
           // Ants can't leave the yard but the camera can. Whatever stands on the edge there isn't drawn.
           if(vWhere.x>28.&&cameraPosition.x>28.||vWhere.z>21.&&cameraPosition.z>21.)discard;
           vec3 line=hero-cameraPosition,away=vWhere-cameraPosition;
           float k=dot(away,line)/dot(line,line);
-          if(k<1.08&&smoothstep(.4,.8,length(away-line*clamp(k,0.,1.)))<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;
+          if(k<1.08&&smoothstep(.4,.8,length(away-line*clamp(k,0.,1.))/girth)<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))))discard;
         }`)
   }
   return m

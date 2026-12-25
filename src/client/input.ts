@@ -112,6 +112,13 @@ export function takeMouse(quit:()=>void){
 }
 type Direction='left'|'right'|'up'|'down'|'enter'|'back'|'view'|'next'|'action'
 export const held=(code:string)=>keys.has(code)
+// Plus and minus zoom, and so do a controller's triggers. In is 1 and out is -1.
+export function zoomKeys(){
+  const down=(...codes:string[])=>Number(codes.some(c=>keys.has(c)))
+  let v=down('Equal','NumpadAdd')-down('Minus','NumpadSubtract')
+  for(const pad of navigator.getGamepads?.()??[])v+=(pad?.buttons[7]?.value??0)-(pad?.buttons[6]?.value??0)
+  return Math.abs(v)<.06?0:Math.max(-1,Math.min(1,v))
+}
 const steppers=new WeakMap<HTMLElement,(step:number)=>void>()
 export function stepChoice(button:HTMLElement,change:(step:number)=>void){
   steppers.set(button,change)
@@ -125,7 +132,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
   // V and Y own the camera. A turn with no available orders must not
   // hand Enter to the view switch just because it's the only button.
   const navigable=(el:HTMLElement)=>el.dataset.cmd!=='map'&&el.offsetWidth&&el.offsetHeight
-  const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled,#ui a,#ui input:not([readonly])')]
+  const controls=()=>[...document.querySelectorAll<HTMLElement>('#ui button:enabled:not(.edge,.hill-name button),#ui a,#ui input:not([readonly])')]
     .filter(navigable)
   function select(el:HTMLElement){
     const old=document.querySelector('.picked')
@@ -178,7 +185,8 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     for(const other of options){
       if(other===el)continue
       const r=other.getBoundingClientRect()
-      if(r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth)continue
+      // Spots count even off the screen. The view slides over to them.
+      if(!other.matches('.post')&&(r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth))continue
       const x=r.x-box.x+(r.width-box.width)/2,y=r.y-box.y+(r.height-box.height)/2
       const along=x*dx+y*dy,cross=Math.abs(x*dy-y*dx)
       if(along<4)continue

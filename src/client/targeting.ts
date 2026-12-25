@@ -13,6 +13,7 @@ let swallowed=false
 let receipt:{text:string;until:number;from:string;to:string}|undefined
 let sent:{to:string;from:string;count:number;turn:number;revision:number}|undefined
 export function cancelDrag(){const had=!!drag;drag=undefined;return had}
+export const lifted=()=>!!drag
 export function consumed(){const had=swallowed;swallowed=false;return had}
 export function resetTargets(){
   list.clear();key=aim=choice=hint='';turn=0;sent=receipt=drag=undefined

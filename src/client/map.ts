@@ -14,10 +14,13 @@ import { storesOpen, canBuild, headStart, diveTicks, returnTicks, victoryTicks, 
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
 import { camera, drawDuel, prepare, show, ui } from './arena.ts'
-import { drawYard, project } from './yard.ts'
+import { aimYard, drawYard, project } from './yard.ts'
+import { soften } from './sharp.ts'
+import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInView, isHome, pixels, resetZoom, slideTo, tucked, zoomKey } from './zoom.ts'
+import { beside, side } from './crowd.ts'
 import { faceoff } from './stage.ts'
 import { games } from '../sim/games.ts'
-import { device, held } from './input.ts'
+import { device, held, zoomKeys } from './input.ts'
 
 const icon: Record<string, string> = {
   leaf: '<svg viewBox="0 0 20 20"><path d="M3 17C2 8 8 2 18 2c0 10-5 16-13 14z" fill="#8ed04b"/><path d="M3 18 13 7" stroke="#4b7f22" stroke-width="1.3" fill="none"/></svg>',
@@ -33,7 +36,7 @@ function stock(s:World,id:string){
     return trade?button('trade-'+p.id+'-'+k,html):'<span title="'+resourceName(k)+'">'+html+'</span>'
   }).join('')+(trade?'<small>Trade 3 crumbs</small>':'')+'</div>'
 }
-export const view={mode:3,hill:'',get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:false,lead:true,dropped:false,round:0,phase:'',names:[] as string[]}
+export const view={mode:3,get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:false,lead:true,dropped:false,round:0,phase:'',names:[] as string[]}
 export const name=(id:string)=>view.names[+id]||colony[+id]||'Wild ants'
 export const button=(cmd:string,label:string,cls='',disabled=false)=>
   `<button data-cmd="${cmd}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
@@ -106,18 +109,28 @@ function describeHill(id:string){
   const k=hillKind(id)
   return hills[id].name+' gives '+(k<0?'any resource you like':resourceName(k).toLowerCase())+'. Hold all of it for '+(hills[id].home?2:3)+' extra ants a turn.'
 }
+const chosen=()=>view.to||ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)||view.from
 export function changeView(s:World,mode:number){
   if(s.battle||s.winner)return
   row.cancel();target.cancelDrag()
-  if(mode===2){
-    const selected=view.to||view.from||ui.querySelector<HTMLElement>('.post:hover,.post.picked')?.dataset.cmd?.slice(5)
-    view.hill=spots[selected??'']?.hill??active(s).home
-  }
-  view.mode=mode
+  if(mode===2)flyToHill(spots[chosen()]?.hill??active(s).home)
+  view.mode=mode===1?1:3
 }
-export function changeHill(dir:number){
+// Fly in to the spot you've picked, or back out.
+export function flyIn(s:World){
+  if(s.battle||s.winner)return
+  if(!view.walk&&!isHome())flyHome()
+  else flyToSpot(chosen()||around[active(s).home].find(i=>spots[i].level==='crown')!)
+  changeView(s,3)
+}
+function changeHill(dir:number){
   const list=Object.keys(hills).sort((a,b)=>hills[a].z-hills[b].z||hills[a].x-hills[b].x)
-  view.hill=list[(list.indexOf(view.hill)+dir+list.length)%list.length]
+  flyToHill(list[(list.indexOf(hillInView())+dir+list.length)%list.length])
+}
+// A click inside a spot's ring is a click on the spot.
+export function tapGround(x:number,z:number){
+  const id=ids.find(i=>Math.hypot(spots[i].x-x,spots[i].z-z)<1.25)
+  if(id)ui.querySelector<HTMLButtonElement>('[data-cmd=spot-'+id+']:enabled')?.click()
 }
 const ants=(n:number)=>n+(n===1?' ant':' ants')
 function odds(s:World,from:string,to:string,n:number){
@@ -293,10 +306,10 @@ function steps(s:World,seats:number[]){
 }
 const otherView=():Key=>['V',view.walk?'Bird’s-eye':'Third person','map']
 const footKeys=():Key[]=>view3.behind?[['Mouse','Look'],['Y','From above']]:[['Y','From behind']]
-const padKeys:Record<string,string>={Arrows:'Stick',Enter:'A','Hold Enter':'Hold A',Esc:'B',N:'RB',WASD:'Stick',Mouse:'Right stick',Y:'Right stick click',V:'Y','Hold Space':'Hold A','← →':'Left and right'}
+const padKeys:Record<string,string>={Scroll:'Triggers',Arrows:'Stick',Enter:'A','Hold Enter':'Hold A',Esc:'B',N:'RB',WASD:'Stick',Mouse:'Right stick',Y:'Right stick click',V:'Y','Hold Space':'Hold A','← →':'Left and right'}
 function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
   const device=seats[+s.active],pad=device>2,choosing=!view.walk||!!view.confirm||s.phase==='build'&&!view.build
-  const keys=[...p.keys,...(view.confirm||view.to?[]:[...(view.walk?footKeys():[]),otherView()])].map(([key,does,cmd])=>{
+  const keys=[...p.keys,...(view.confirm||view.to?[]:[...(view.walk?footKeys():[['Scroll',isHome()?'Zoom in':'Zoom','zoom'] as Key]),otherView()])].map(([key,does,cmd])=>{
     // Two people on one keyboard have half of it each.
     const own=does==='Walk'&&device===1&&seats.includes(2)?'WASD':pad?padKeys[key]??key:key
     const text='<b>'+own+'</b> '+does
@@ -329,6 +342,11 @@ function orderMenu(s:World){
     return '<aside class="orders selection" style="'+project(x,y+.13,z)+'">'+contents+'</aside>'
   }
   return '<aside class="orders stack">'+contents+'</aside>'
+}
+// Clear of the edges and of the words along the bottom.
+const onScreen=(at:string)=>{
+  const [x,y]=at.match(/-?[\d.]+/g)?.map(Number)??[-1,-1]
+  return x>2&&x<98&&y>7&&y<74
 }
 // Walking uses the same commands and legality checks as the overhead map.
 let tap=false
@@ -378,6 +396,7 @@ function pour(aim:string){
   if(!row.drop(pouring&&row.latest()||aim)&&!row.drop(aim))pouring=false
   repeat=now+95
 }
+let lastPick='',pickStep:string|undefined=''
 // Keep walking counts clear of the goal, the instruction and the edge of the screen.
 const projected=new Vector3()
 function spotLabel(id:string,n:number){
@@ -417,12 +436,27 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     }
   }
   if(view.gather&&standing(active(s).ant)!==active(s).ant.from)view.gather=false
+  // Coming back up from the ground shows the whole yard, however close you were before.
+  if(view.walk&&!isHome())resetZoom()
   const announcing=s.intro>0&&s.remaining===turnTicks&&!view.walk
   if(mine&&!exploring&&s.phase==='harvest'&&!s.battle&&!announcing)row.deal(s,now)
   else row.fold()
   const comparing=mine&&s.phase==='build'&&!view.confirm&&!view.build
   if(comparing)compare(s)
   const picked=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
+  const front=!view.walk&&s.phase!=='pile'&&s.phase!=='finished'&&!s.battle?.arena
+  // The build step shows its spot without picking it.
+  const eyed=comparing?purchase?.to??'':view.to||picked
+  zoomKey(front?zoomKeys():0,eyed)
+  if(front){
+    // Picking a spot you can't see with the keys slides over to it.
+    const pointed=!!ui.querySelector('.post.picked:hover')
+    if(eyed!==lastPick&&!pointed||mine&&ui.dataset.step!==pickStep||row.hand.ant)attend()
+    if(eyed!==lastPick&&!isHome()&&eyed&&!framed(eyed)&&ui.dataset.step===pickStep&&!pointed)slideTo(eyed)
+    lastPick=eyed;pickStep=ui.dataset.step
+    aimYard(s,now)
+  }
+  document.body.toggleAttribute('data-close',front&&tucked())
   const ordersOpen=mine&&!view.confirm&&!s.winner&&!s.battle&&!announcing&&!exploring
   const plan=ordersOpen&&!view.walk&&(s.phase==='march'||s.phase==='regroup')?target.targetBoard(s,picked,now):null
   const choices=comparing&&purchase?.to?[purchase.to]:plan?.choices??(ordersOpen?options(s):[])
@@ -465,20 +499,19 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     return
   }
   const walking=view.walk&&s.phase!=='pile'&&s.phase!=='finished'
-  const hill=view.mode===2?view.hill:''
-  const front=!walking&&s.phase!=='pile'&&s.phase!=='finished'
+  const hill=walking?'':hillInView(),near=between(30,10)
   if(front){
     if(s.phase==='harvest')pour(picked)
     row.moveRow(now)
     row.pointAt(comparing?purchase?.to??'':plan?.landed??plan?.aim??(view.to||picked),choices)
   }else row.hideRow()
-  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,hill,false,front&&row.busy())&&front)row.drawRow(now)
+  if(s.phase!=='pile'&&drawYard(s,now,walking?follow:'',0,false,front&&row.busy())&&front)row.drawRow(now)
   if(s.phase==='finished'){
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to lobby','primary')}</section>`)
     return
   }
-  if(s.phase==='pile'){faceoff(s.battle!.armies,now);show('pile',pile(s,seats))
+  if(s.phase==='pile'){soften();faceoff(s.battle!.armies,now);show('pile',pile(s,seats))
     for(const id of Object.keys(games))prepare(id as keyof typeof games)
     const list=Object.values(games)
     document.getElementById('rolling')!.textContent=list[Math.floor(s.timer/9)%list.length].name
@@ -502,15 +535,24 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     if(comparing&&purchase)highlight(s,'buy-'+purchase.build)
     return
   }
-  const aim=row.hand.ant?row.hand.aim:picked
-  const labels=(hill?around[hill]:ids).map(i=>{
+  const aim=row.hand.ant?row.hand.aim:picked,numbers:[number,number][]=[]
+  // From far out the number stands beside the ant.
+  const step=beside()*pixels()
+  const labels=ids.map(i=>{
     const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
-    const visible=held('Tab')||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active
+    // As you get close, the number steps back behind the ants.
+    const at=project(x,y+.13-.09*near,z-1.3*near,true),shown=isHome()||onScreen(at)
+    const visible=shown&&(held('Tab')||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active)
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
+    if(visible&&!isHome())numbers.push((at.match(/-?[\d.]+/g)??[]).map(Number) as [number,number])
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
-      class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${project(x,y+.13,z)};--c:${color(p.owner||'4')}"
+      class="post ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${visible?(level==='crown'?'<em>♛</em>':'')+(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more:''}</button>`
   }).join('')
+  const beyond=isHome()?'':edges(choices).map(e=>{
+    // Not on top of a number.
+    while(numbers.some(([x,y])=>Math.abs(x-e.left)<2.6&&Math.abs(y-e.top)<5))e.left-=1
+    return `<button class="edge" data-cmd="see-${e.id}" aria-label="${spotName(e.id)}" style="left:${e.left.toFixed(1)}%;top:${e.top.toFixed(1)}%;--turn:${e.turn.toFixed(2)}rad">➤</button>`}).join('')
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
     Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?7.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
   const pointed=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)??'',region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
@@ -518,7 +560,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
-  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
+  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+beyond+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
   if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.advance?'next':plan?.hint?'spot-'+plan.hint:undefined)
   // The number jumps a little as each ant lands on it.
   for(const i of row.landings.splice(0))ui.querySelector('[data-cmd=spot-'+i+'] span')?.animate([{scale:1.7},{scale:1}],{duration:260,easing:'ease-out'})
@@ -528,6 +570,8 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   if(s.turn!==view.round||s.phase!==view.phase)return
   const [key,i,j]=cmd.split('-'),id=s.active
   if(key==='nextHill'||key==='prevHill'){changeHill(key==='nextHill'?1:-1);return}
+  if(key==='see'){slideTo(i);return}
+  if(key==='zoom'){flyIn(s);return}
   if(key==='keep'){view.confirm='';return}
   if(key==='use'){useSpot(s,send);return}
   if(key==='all'){pouring=true;repeat=0;return}
