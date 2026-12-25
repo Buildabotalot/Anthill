@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { solo,stony } from '../kit.ts'
 import type { Arena } from '../../sim/mini.ts'
-import { rim,type Drain } from '../../sim/minigames/drain.ts'
+import { flooded,rim,stranded,type Drain } from '../../sim/minigames/drain.ts'
 
 function create(scene:T.Scene){
   scene.fog=null
@@ -44,6 +44,8 @@ function create(scene:T.Scene){
 }
 function status(s:Arena,id:string){
   const p=s.ants.find(p=>p.id===id)!
+  if(flooded(s as Drain))return 'Flooded · Best height'
+  if(stranded(s as Drain,p))return 'Underwater'
   return p.cooldown?'Start in '+(p.cooldown/60).toFixed(1):'of '+rim*2
 }
 export default {create,status,verb:'Jump',fixed:true,side:true,distance:29,at:rim+1.2,elevation:0,levels:Array.from({length:rim+1},(_,i)=>i*2)}

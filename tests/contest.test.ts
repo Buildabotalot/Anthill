@@ -80,6 +80,38 @@ test('drain ledges are shared, starters wait 24 ticks per life and water washes 
   assert.equal(b.cooldown,41)
 })
 
+test('flooding ends the climb on the last reachable ledge, using landed heights',async()=>{
+  const {drain,flooded,rim}=await import('../src/sim/minigames/drain.ts')
+  const s=drain.init(pair,34)
+  const p=s.ants[0]
+  Object.assign(p,{layer:2,height:4,x:s.ledges[2]})
+  stepDuel(drain,s,{0:{x:0,y:0,a:false},1:{x:0,y:0,a:false}})
+  assert.equal(s.best[0],4)
+  while(!drain.over(s)&&s.tick<1500)drain.step(s,{},DT)
+  assert.ok(flooded(s))
+  assert.ok(s.water<2*rim)
+  assert.deepEqual(s.scores,{0:4,1:0})
+  assert.equal(drain.result(s).ranking[0],'0')
+  const end=s.tick
+  stepDuel(drain,s,{})
+  assert.equal(s.tick,end)
+})
+
+test('a climber can still reach the rim until the water covers it',async()=>{
+  const {drain,rim,stranded}=await import('../src/sim/minigames/drain.ts')
+  const s=drain.init(pair,8)
+  s.tick=Math.round(drain.seconds*60)-2
+  const [a,b]=s.ants
+  Object.assign(a,{height:14,layer:7,x:s.ledges[7],safe:10})
+  b.safe=10
+  drain.step(s,{},DT)
+  assert.ok(!drain.over(s)&&stranded(s,b))
+  drain.step(s,{1:{x:0,y:0,a:true}},DT)
+  assert.equal(b.vh,0)
+  assert.equal(s.water,2*rim)
+  assert.ok(drain.over(s))
+})
+
 test('acorn points are earned on the downward crossing, never on release',async()=>{
   const {hoops,cross,hoop}=await import('../src/sim/minigames/hoops.ts')
   const s=hoops.init(pair,71)

@@ -1,13 +1,22 @@
-import { arena, idle, noise, result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { arena, idle, noise, result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { impact } from './contest.ts'
 import { run } from './field.ts'
-export interface Drain extends Arena { ledges:number[];water:number;drops:{x:number,h:number}[] }
+export interface Drain extends Arena { ledges:number[];best:Record<string,number>;water:number;drops:{x:number,h:number}[] }
 export const rim=8
 const width=3.45
+// A jump clears one ledge. Even with washout protection a submerged ant
+// can't use flooded steps to jump all the way up from the pipe floor.
+export function stranded(s:Drain,p:Ant){
+  return s.water>=2*Math.min(rim,p.layer+1)
+}
+export function flooded(s:Drain){
+  return s.ants.every(p=>stranded(s,p))
+}
+const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
 export const drain:MiniGame<Drain>={
-  id:'drain',name:'Drain Climb',category:'race',seconds:35,
-  howTo:'Jump up the ledges to the rim. Watch the drips and rising water.',
+  id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
+  howTo:'Jump to the rim. If the pipe floods, highest ledge reached wins.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
     const ledges=[0]
@@ -16,12 +25,12 @@ export const drain:MiniGame<Drain>={
       p.x=(i-(fs.length-1)/2)*1.8;p.y=i*.32
       p.cooldown=(best-p.initial)*24
     })
-    return {...s,ledges,drops:[],water:-1}
+    return {...s,ledges,best:{...s.scores},drops:[],water:-1}
   },
   step(s,inputs){
     startTick(s)
     const t=Math.max(0,s.tick/60-2)
-    s.water=-1+.32*t+.019*t*t
+    s.water=Math.min(2*rim,-1+.32*t+.019*t*t)
     if(s.tick%83===0)s.drops.push({x:random(s)*12-6,h:rim*2+2})
     for(const d of s.drops)d.h-=.23
     s.drops=s.drops.filter(d=>d.h>0)
@@ -34,6 +43,7 @@ export const drain:MiniGame<Drain>={
         s.scores![p.id]=p.height
         continue
       }
+      if(stranded(s,p))continue
       const v=inputs[p.id]??idle
       if(v.a&&!p.pressed)p.buffer=14
       p.pressed=v.a
@@ -49,6 +59,7 @@ export const drain:MiniGame<Drain>={
           p.layer=p.height<=0?0:k;p.height=p.layer*2;p.vh=0
         }
       }
+      if(p.vh===0)s.best[p.id]=Math.max(s.best[p.id],2*p.layer)
       if(!p.safe){
         if(p.height<=s.water&&s.water>=0){
           p.layer=Math.max(0,p.layer-2)
@@ -61,8 +72,9 @@ export const drain:MiniGame<Drain>={
       }
       s.scores![p.id]=p.layer*2
     }
+    if(flooded(s))s.scores={...s.best}
     for(const [i,p] of s.ants.entries())for(const q of s.ants.slice(i+1)){
-      if(p.safe||q.safe||p.cooldown||q.cooldown||Math.abs(p.height-q.height)>1||Math.abs(p.x-q.x)>1.32)continue
+      if(stranded(s,p)||stranded(s,q)||p.safe||q.safe||p.cooldown||q.cooldown||Math.abs(p.height-q.height)>1||Math.abs(p.x-q.x)>1.32)continue
       for(const a of [p,q]){
         const x=(p.x<q.x?-1:1)*(a===p?1:-1)
         a.vx=x*(a.defender?5.5:7)/(a.mass??1);a.stun=a.defender?4:5;a.safe=24
@@ -70,7 +82,7 @@ export const drain:MiniGame<Drain>={
       }
     }
   },
-  over:s=>s.tick>=2100||s.ants.some(p=>p.layer===rim),result,
+  over:s=>flooded(s)||s.ants.some(p=>p.layer===rim),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(p.cooldown)return idle

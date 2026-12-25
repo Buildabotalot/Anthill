@@ -48,6 +48,9 @@ or right through zero. Shared picks score nothing. When two picks face
 off, 3 beats 2, 2 beats 1 and 1 steals 3. The winner takes the larger
 prize. You get five rounds of four seconds.
 
+In **Drain Climb**, jump from ledge to ledge to reach the rim first.
+If nobody can reach another dry ledge, whoever climbed highest wins.
+
 In **Cap Toss**, aim left or right and hold
 the button to move the landing marker. Release to throw. The first local
 player can also drag down and release, pulling away from the target.
