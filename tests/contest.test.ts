@@ -30,3 +30,19 @@ test('a berry follows its advertised arc, cracks cover, and a fresh round restor
   assert.equal(s.cubes[3].hp,3)
   assert.equal(s.shots.length,0)
 })
+
+test('the golden crumb is worth three back at the nest, and can be stolen',()=>{
+  const g=games.crumb,s=g.init(pair,68) as import('../src/sim/minigames/crumb.ts').Rush
+  const [a,b]=s.ants
+  s.tick=899;s.food=[]
+  a.x=a.y=0
+  g.step(s,{},DT)
+  assert.deepEqual(s.bags[0],[3])
+  b.x=2;b.y=0
+  g.step(s,{1:{x:-1,y:0,a:true}},DT)
+  assert.equal(s.bags[0].length,0)
+  assert.equal(s.food[0].value,3)
+  b.x=b.start[0];b.y=b.start[1];s.bags[1]=[3]
+  g.step(s,{},DT)
+  assert.equal(s.scores![1],7)
+})
