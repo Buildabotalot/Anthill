@@ -11,7 +11,7 @@ const entrants=[5,3,2,1].map((lives,i)=>({
 
 test('the duel registry includes the first score game',()=>{
   assert.ok(games.tunnels)
-  assert.deepEqual(rotation,Object.keys(games))
+  assert.deepEqual([...rotation,'drain'].sort(),Object.keys(games).sort())
   assert.ok(enabledGames(['outsmart']).includes('tunnels'))
   assert.ok(enabledGames(['shoot']).includes('toss'))
   assert.deepEqual(enabledGames(['oops']),rotation)

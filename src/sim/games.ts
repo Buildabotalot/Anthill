@@ -17,7 +17,9 @@ const registry={sumo,cookie,tunnels,toss,hose,berry,crumb,drain,hoops,draw,twig,
 export type GameId=keyof typeof registry
 export const games:Record<GameId,MiniGame<Arena>>=registry
 // Registration also puts the game in local and authoritative room draws.
-export const rotation=Object.keys(registry) as GameId[]
+// Drain Climb stays in Practice until its ants are big enough to follow.
+const waiting:GameId[]=['drain']
+export const rotation=(Object.keys(registry) as GameId[]).filter(id=>!waiting.includes(id))
 export function enabledGames(categories?:unknown){
   const matches=rotation.filter(id=>Array.isArray(categories)&&categories.includes(games[id].category))
   return matches.length?matches:[...rotation]
