@@ -1,4 +1,4 @@
-import { tufted } from '../detail.ts'
+import { sandy, tufted, woven } from '../detail.ts'
 // How far into the water a point is. Below 0 is dry. The edge wanders, and it's the same for the stone and the water.
 export const shore=`
   float shore(sampler2D pool,vec2 p){
@@ -28,15 +28,42 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     track=mix(track*vec3(.62,.46,.32),tone,.3);
     wet=.5*smoothstep(1.,0.,vGround.y+big);`},
   // A gingham cloth, still showing where it was folded, pleated where it drops and grass stained at the hem.
-  p:{photo:'cloth',rough:1.3,bulge:0,look:`
-    vec2 q=vLocal.xz+.16*(vec2(speckle(vGround.xz*.8),speckle(vGround.zx*.8+7.))-.5),size=vec2(1.25);
-    vec2 edge=fwidth(q/size)*.7+.012,band=smoothstep(.25-edge,.25+edge,abs(fract(q/size)-.5));
+  // It's woven the way real gingham is: every thread is one color, and pink is where red ones cross cream ones.
+  p:{photo:'cloth',rough:.5,bulge:0,tools:woven,look:`
+    vec2 q=vLocal.xz+.16*(vec2(speckle(vGround.xz*.8),speckle(vGround.zx*.8+7.))-.5);
+    const float size=1.25,thread=size/72.;
+    float a,b;bool warp;vec2 id=weave(q/thread,a,b,warp);
+    float seen=1.-smoothstep(.3,.62,length(fwidth(q))/thread);
+    // Far off, each check is one flat color. Close up, each thread has its own.
+    vec2 edge=fwidth(q/size)*.7+.004,flat_=smoothstep(.25-edge,.25+edge,abs(fract(q/size)-.5)),own=step(.25,abs(fract((id+.5)/72.)-.5));
+    vec3 cream=vec3(.70,.64,.52),red=vec3(.44,.17,.135);
+    tone=mix(cream,red,.5*(flat_.x+flat_.y))*.93;
+    if(seen>0.){
+      float number=warp?id.x:id.y+500.,along=(warp?q.y:q.x)/thread;
+      float slub=swept(vec2(along*.11,number*3.7)).z,h=max(0.,sqrt(max(0.,1.-a*a*(1.25-.35*slub)))*.62+.38*(1.-b*b));
+      vec3 yarn=mix(cream,red,warp?own.x:own.y)*(.98+.3*speck(vec2(number,3.)));
+      // Fibers wind around the thread.
+      float wind_=along*4.2+a*2.3,fiber=.55*swept(vec2(wind_*2.,a*1.7+number)).z+.45*swept(vec2(wind_*7.,a*3.+number*2.)).z;
+      tone=mix(tone,yarn*(.55+.9*fiber)*(.36+.86*h),seen);
+      vec2 roll=vec2(a*1.05+.5*(fiber-.5),b*.75);lean=seen*(warp?roll:roll.yx);
+    }
     float pleat=sin(atan(way.x,way.y)*27.+5.*speckle(way*3.+row*.4)),fold=min(abs(abs(q.x)-4.3),abs(abs(q.y)-4.3));
-    tone=mix(vec3(.70,.64,.52),mix(vec3(.62,.40,.33),vec3(.43,.19,.15),band.x*band.y),max(band.x,band.y));
-    tone*=(.9+.2*small)*(1.-.2*steep*(.5-.5*pleat))*(.86+.24*big);
-    relief=.035*pleat*min(1.,steep*2.)+.03*exp(-fold*fold*500.)+.05*speckle(vGround.xz*1.4+9.);
-    tone=mix(tone,vec3(.2,.23,.07),.55*smoothstep(.3,0.,vGround.y)*smoothstep(.45,.8,speckle(vGround.xz*1.7)+.25*small)*smoothstep(6.8,8.6,max(abs(vLocal.x),abs(vLocal.z))));
-    track=tone*vec3(.8,.71,.58);`},
+    // Small creases, sharp on one side, from being bunched up in a basket.
+    float crease=1.-abs(2.*speckle(vGround.xz*.9+3.*speckle(vGround.zx*.35))-1.);crease*=crease*crease;
+    tone*=(1.-.2*steep*(.5-.5*pleat))*(.86+.24*big);
+    relief=.035*pleat*min(1.,steep*2.)+.03*exp(-fold*fold*500.)+.05*speckle(vGround.xz*1.4+9.)+.022*crease;
+    // Someone put a mug down here, spilled some tea and dropped a berry. It soaked in along the threads.
+    if(length(q-vec2(-4.9,5.4))<3.2||length(q-vec2(2.9,5.55))<.8){
+      vec2 soak=(floor(q/thread*.5)*2.+1.)*thread;
+      float wick=speckle(soak*3.)*.5+.3*speckle(soak*9.)+.2*speck(floor(soak/thread));
+      float mug=abs(length(soak-vec2(-5.6,5.9))-1.75)-.1*wick,tea=length(soak-vec2(-3.9,4.6))-.35-.3*wick,berry=length((soak-vec2(2.9,5.55))*vec2(1.,1.25))-.3-.34*wick;
+      float brown=max(.55*smoothstep(.06,-.02,mug)*smoothstep(.2,.55,speckle(way*2.6+4.)),.42*smoothstep(.02,-.03,tea)+.4*smoothstep(.05,0.,abs(tea+.02)));
+      tone=mix(tone,tone*vec3(.70,.47,.26),brown);
+      tone=mix(tone,tone*vec3(.62,.2,.27),.75*smoothstep(.02,-.03,berry)+.25*smoothstep(.05,0.,abs(berry+.02)));
+    }
+    tone=mix(tone,tone*vec3(.36,.42,.16),.8*smoothstep(.3,0.,vGround.y)*smoothstep(.45,.8,speckle(vGround.xz*1.7)+.25*small)*smoothstep(6.8,8.6,max(abs(vLocal.x),abs(vLocal.z))));
+    // Many feet leave it gray and a little flattened.
+    track=mix(tone,vec3(dot(tone,vec3(.33))),.25)*vec3(.84,.77,.66);`},
   // Bark chips over sawdust.
   w:{photo:'litter',rough:1.2,bulge:.15,look:`
     float chip=dot(tone,vec3(.33)),dust=smoothstep(.5,.72,speckle(vGround.xz*.7+11.)+.25*(small-.5));

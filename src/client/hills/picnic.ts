@@ -3,7 +3,8 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { clearView, dyed, Field, grains, leafShape, lump, pick, plant, sheet, soilMat, solo, stony, stream, tint, trio } from '../kit.ts'
-import { floor, noise, skirt } from '../terrain.ts'
+import { heaped } from '../detail.ts'
+import { floor, noise, skirt, speckle } from '../terrain.ts'
 import { note, polar } from './place.ts'
 import { scan } from './scans.ts'
 
@@ -16,29 +17,71 @@ const berryMat=clearView(plant('berry',.2,`
   vec2 seat=vec2(vUv.x*15.+.5*mod(floor(vUv.y*11.),2.),vUv.y*11.);float pip=length((fract(seat)-.5)*vec2(1.,1.5));
   if(c.r>.9)c=mix(vec3(.52,.055,.045),vec3(.66,.42,.12),smoothstep(.2,.1,pip));`,{vertexColors:true,roughness:.35}))
 const cookieGeo=(()=>{
-  const g=lump(4,31,.16).scale(1,.2,1),parts=[dyed(g,()=>tint.set('#b8844a'))],r=stream(9)
-  for(let i=0;i<11;i++){const a=i*2.4,d=.82*Math.sqrt((i+.5)/11);parts.push(dyed(lump(1,40+i,.5).scale(.11,.08,.1).rotateY(r()*6).translate(d*Math.cos(a),.17+.03*r(),d*Math.sin(a)),()=>tint.set('#3a2114')))}
+  const g=lump(4,31,.16).scale(1,.2,1),parts=[dyed(g,()=>tint.set('#b8844a'))],r=stream(9),dough=g.getAttribute('position')
+  // Chips sit in the dough, with only their tops showing.
+  const top=(x:number,z:number)=>{let y=0,near=9;for(let i=0;i<dough.count;i++){const d=Math.hypot(dough.getX(i)-x,dough.getZ(i)-z);if(dough.getY(i)>0&&d<near){near=d;y=dough.getY(i)}}return y}
+  for(let i=0;i<11;i++){
+    const a=i*2.4,d=.82*Math.sqrt((i+.5)/11),x=d*Math.cos(a),z=d*Math.sin(a)
+    parts.push(dyed(lump(3,40+i,.35).scale(.11,.075,.1).rotateY(r()*6).translate(x,top(x,z)+.02*r(),z),()=>tint.set('#3a2114')))
+  }
   return mergeGeometries(parts.map(p=>{p.deleteAttribute('uv');return p}))
 })()
-// Someone has had a bite. Three round cuts go through everything in the sandwich, and what's left shows its layers.
-const bites=[[24.35,-16.62,.5],[23.86,-16.98,.44],[24.86,-16.44,.4]]
-const cuts=`vec3[](${bites.map(b=>`vec3(${b.map(v=>v.toFixed(3)).join()})`).join()})`
+// Someone has had a bite. It leaves the marks of teeth, and the softer a layer is, the further it was pulled out.
+const mouth=new T.Vector2(24.36,-16.5),lunch=new T.Vector2(24.75,-17.75)
+const spot2=(v:T.Vector2)=>`vec2(${v.x.toFixed(3)},${v.y.toFixed(3)})`
+const bite=`
+  float bite(vec2 d,float y){
+    float a=atan(-d.x,-d.y),bread=y<.62||y>1.2?1.:0.;
+    return .86-.05*abs(sin(a*7.+.5*speckle(vec2(a*2.,3.))))-.05*(1.-bread)+.06*(speckle(vec2(a*7.,y*6.))-.5)+.03*(speckle(vec2(a*23.,y*19.))-.5)-(y>.9&&y<1.?.05:0.);
+  }`
 export function bitten<M extends T.Material>(m:M){
   const before=m.onBeforeCompile,key=m.customProgramCacheKey()
   m.customProgramCacheKey=()=>key+'bite'
   m.onBeforeCompile=(s,r)=>{
     before.call(m,s,r)
-    s.fragmentShader=s.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-      {vec3 cut[3]=${cuts};for(int i=0;i<3;i++)if(length(vWhere.xz-cut[i].xy)<cut[i].z)discard;}`)
+    s.fragmentShader=s.fragmentShader.replace('void main() {',(s.fragmentShader.includes('float speckle(')?'':speckle)+bite+'void main() {')
+      .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+      {vec2 d=vWhere.xz-${spot2(mouth)};if(length(d)<1.2&&length(d)<bite(d,vWhere.y))discard;}`)
   }
   return m
 }
-const crumb=clearView(stony('crumb side',7,1,.7,1.15,.02,{side:T.BackSide,roughness:1},`
-  float up=vWhere.y+.11*(speckle(vWhere.xz*4.)-.5)+.03*speckle(vWhere.xz*17.);
-  diffuseColor.rgb*=up<.62?vec3(1.05,.80,.47):up<.90?vec3(.20,.10,.055):up<1.02?vec3(.75,.42,.07):up<1.16?vec3(.42,.06,.035):up<1.24?vec3(.24,.36,.08):vec3(1.1,.86,.53);
-  float edge=vWhere.y<.62?1.13*pow(max(0.,1.-pow(abs(vWhere.y-.33)/.32,2.6)),.5):vWhere.y<1.2?1.05:1.15*sqrt(max(0.,1.-pow((vWhere.y-1.5)/.95,2.)));
-  if(length(vWhere.xz-vec2(${'24.750,-17.750'}))>edge-.03)discard;
-  {vec3 cut[3]=${cuts};for(int i=0;i<3;i++)if(length(vWhere.xz-cut[i].xy)<cut[i].z-.012)discard;}`))
+// What the bite shows, painted by height: airy bread, coarse meat, smooth cheese, wet tomato and thin lettuce.
+const inside=clearView(stony('inside',9,1,.9,1.1,.012,{side:T.BackSide,roughness:.9},`
+  float y=vWhere.y+.05*(speckle(vWhere.xz*3.)-.5);vec2 from=vWhere.xz-${spot2(mouth)};
+  vec2 face=vec2(atan(-from.x,-from.y)*.86,vWhere.y);vec2 fx=dFdx(face),fy=dFdy(face);float pixel=length(fwidth(vWhere)),close=1.-smoothstep(.01,.03,pixel);
+  bool bread=y<.62||y>1.2;
+  // How far in from the crust.
+  float rim=(y<.62?1.13*pow(max(0.,1.-pow(abs(vWhere.y-.33)/.32,2.6)),.5):vWhere.y<1.2?1.05:1.15*sqrt(max(0.,1.-pow((vWhere.y-1.5)/.95,2.))))-length(vWhere.xz-${spot2(lunch)});
+  if(rim<0.)discard;
+  vec3 c;
+  if(bread){
+    // Bubbles, stretched sideways, bigger in the middle. The walls between them catch the light.
+    vec4 b=heaped(face*vec2(12.,19.),0.,fx*vec2(12.,19.),fy*vec2(12.,19.)),fine_=heaped(face*vec2(34.,48.)+5.,0.,fx*vec2(34.,48.),fy*vec2(34.,48.));
+    float hole=smoothstep(.25,.75,b.z)*step(b.w,.55),pit=smoothstep(.2,.7,fine_.z)*step(fine_.w,.6)*close;
+    c=mix(vec3(1.05,.80,.46),vec3(.52,.33,.15),.75*hole)*(1.-.25*pit)*(.88+.24*speckle(face*7.));shape-=hole*.9+pit*.35;
+    c=mix(c,vec3(.36,.17,.055),smoothstep(.055,.015,rim+.02*speckle(face*20.)));
+  }else if(y<.885){
+    vec4 g=heaped(face*vec2(20.,24.),.2,fx*vec2(20.,24.),fy*vec2(20.,24.)),f=heaped(face*vec2(52.,60.)+3.,.2,fx*vec2(52.,60.),fy*vec2(52.,60.));
+    c=mix(vec3(.17,.075,.045),vec3(.30,.14,.09),g.w)*(.55+.6*clamp(g.z,0.,1.))*(1.-.35*close*(1.-clamp(f.z*1.4,0.,1.)));shape+=g.z*.8+f.z*.25*close;
+    c=mix(c,vec3(.085,.04,.024),smoothstep(.09,.02,min(rim,min(y-.62,.885-y)*1.6)));
+    wet_=.55*step(.55,speckle(face*16.));
+  }else if(y<1.){c=vec3(.78,.40,.055)*(.84+.3*speckle(face*vec2(3.,9.)));shape+=.3*speckle(face*vec2(9.,30.));wet_=.35;}
+  else if(y<1.14){
+    // Seeds sit in jelly between the paler walls.
+    float wall=smoothstep(.3,.42,abs(fract(face.x*1.7+.35*speckle(face*3.))-.5)),skin=smoothstep(.035,.01,min(y-1.,1.14-y));vec4 seed=heaped(face*vec2(24.,20.)+.4*speckle(face*30.),0.,fx*vec2(24.,20.),fy*vec2(24.,20.));
+    c=mix(vec3(.34,.022,.008),vec3(.50,.085,.04),max(wall,skin))*(.75+.5*speckle(face*vec2(11.,17.)));
+    float pip=(1.-wall)*(1.-skin)*smoothstep(.45,.62,seed.z)*step(seed.w,.24);c=mix(c,vec3(.50,.27,.09)*(.7+.5*seed.z),pip*.85);shape+=pip*.6+.4*speckle(face*21.);wet_=.8;
+  }else{float leaf=.5+.5*sin((y+.03*sin(face.x*22.))*170.);c=mix(vec3(.10,.17,.03),vec3(.42,.52,.16),leaf);shape+=leaf;wet_=.4;}
+  diffuseColor.rgb=c*(.7+.3*smoothstep(0.,.05,abs(y-.62))*smoothstep(0.,.05,abs(y-1.2)));`,heaped+bite+'float wet_=0.;'))
+{
+  const before=inside.onBeforeCompile
+  inside.onBeforeCompile=(s,r)=>{
+    before.call(inside,s,r)
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+speckle+bite)
+      .replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.xz=normalize(position.xz)*(bite(position.xz,position.y+modelMatrix[3].y)-.006);')
+    s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,wet_);')
+  }
+}
 export function picnic(scene:T.Object3D){
   // The corners of the cloth lie flat on the lawn.
   scene.add(skirt('p',8.7,(x,z)=>{
@@ -55,8 +98,10 @@ export function picnic(scene:T.Object3D){
   for(let i=0;i<v.count;i++){const d=Math.hypot(v.getX(i),v.getZ(i));if(d>1.25)v.setY(i,v.getY(i)+.03*Math.sin(Math.atan2(v.getZ(i),v.getX(i))*36)*(d-1.25)/.6)}
   rim.computeVertexNormals()
   put('plate',rim,clearView(stony('plate',4,1,.94,1.02,.001,{color:'#cfc9bb',side:T.DoubleSide,roughness:.85})),px,.03,pz,1,[0,0,0],1.7,.3)
-  for(const [x,z,k] of bites)solo(scene,new T.CylinderGeometry(k,k,2.2,40,12,true),crumb,x,1.25,z).castShadow=false
-  const bun=scan('bun'),roll=scan('roll'),slab=bitten(clearView(stony('filling',5,1,.85,1.1,.003,{roughness:.5,vertexColors:true})));bitten(bun.material);bitten(roll.material)
+  solo(scene,new T.CylinderGeometry(1,1,2.3,150,70,true),inside,mouth.x,1.25,mouth.y).castShadow=false
+  const bun=scan('bun'),roll=scan('roll'),slab=bitten(clearView(stony('filling',5,1,.85,1.1,.012,{roughness:.5,vertexColors:true},`
+    // The meat is coarse and seared. Cheese and tomato are smooth.
+    if(vColor.r<.3){vec2 at=vec2(atan(vSpot.x,vSpot.z)*5.4,vSpot.y);vec4 g=heaped(at/.42,.2),f=heaped(at/.15,.2);diffuseColor.rgb*=(.35+.8*g.z)*(.6+.6*f.z)*(.7+.6*g.w);shape+=g.z*1.2+f.z*.3;}`,heaped)));bitten(bun.material);bitten(roll.material)
   put('sandwich',roll.geometry,roll.material,px,.1,pz,.86,[0,.4,0],1.1,1.4).scale.y=.42
   const cheese=new T.BoxGeometry(2.1,.09,2.1,8,1,8),q=cheese.getAttribute('position')
   for(let i=0;i<q.count;i++)q.setY(i,q.getY(i)-.28*Math.max(0,Math.hypot(q.getX(i),q.getZ(i))-.95))
