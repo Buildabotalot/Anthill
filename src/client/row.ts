@@ -10,6 +10,8 @@ import { look } from './light.ts'
 import { ease, reduced } from './motion.ts'
 import { draft, lift, open, orders, planned, put, room, waiting, type Plan, type Recruit } from './placing.ts'
 import { lights } from './territory.ts'
+import { nearby, seen, smooth } from './grip.ts'
+import { between, grow, tucked } from './zoom.ts'
 
 // ---- The plan: who goes where, until it's sent ----
 let plan:Plan|null=null,world:World,key='',sent=0,frozen:Record<string,number>={}
@@ -32,6 +34,9 @@ export const spare=()=>plan&&!sent&&!left()?waiting(plan).length:0
 export const choices=()=>plan&&!sent?hand.ant?room(world,plan,hand.ant):open(world,plan):[]
 export const placed=()=>plan?.down.length??0
 export const latest=()=>plan?.down.at(-1)?.to??''
+// Ants that have landed join the others in the yard and aren't drawn up here any more.
+const joined=(f?:Figure)=>!!f?.landed&&(between(40,20)===1||clock-f.landed>.7)
+export const settled=(id:string)=>plan&&!sent?plan.down.filter(a=>a.to===id&&joined(figures.get(a))).length:0
 export const future=()=>planned(world,plan!)
 // Numbers tick up when an ant lands, not when it's let go.
 export function count(s:World,id:string){
@@ -67,7 +72,7 @@ function nearest(list:string[],x:number,y:number){
   let best='',least=Infinity
   for(const id of list){
     const p=pixel(id),d=Math.hypot(p.x-x,p.y-y)
-    if(d<least&&d<Math.max(30,p.step*2)){best=id;least=d}
+    if(d<least&&d<Math.max(30,Math.min(p.step*2,40+p.step))){best=id;least=d}
   }
   return best
 }
@@ -93,16 +98,26 @@ function setDown(to=''){
   if(hand.ant&&to)put(world,plan!,to,hand.ant)
   hand.ant=armed=null;hand.aim=hand.over='';hand.carry=false
 }
+// Up close, only pulling on an ant itself picks it up. Anywhere else on the spot slides the ground.
+const onAnt=(a:Recruit,x:number,y:number)=>{
+  const {step}=pixel(a.to)
+  return step<60?!!nearest([a.to],x,y):nearby.some(n=>{
+    const v=seen(n)
+    return n.spot===a.to&&v.deep>0&&Math.hypot((1+v.x)*innerWidth/2-x,(1-v.y)*innerHeight/2-y)<Math.max(14,n.r*step*1.2)
+  })
+}
+// Has a press just taken hold of an ant?
+export const holding=()=>!!hand.ant||!!armed
 // Ants still running over from the hill can't be picked up, or they'd get in the way of the spots they pass.
 const inRow=(x:number,y:number)=>[...figures].find(([a,f])=>!a.to&&Math.abs(f.y-base)<size*.6&&Math.abs(f.x-x)<gap/2&&Math.abs(f.y-size*.32-y)<size)?.[0]
-export const reachable=(x:number,y:number)=>!!plan&&!sent&&drawn&&(!!inRow(x,y)||plan.down.some(a=>nearest([a.to],x,y)))
+export const reachable=(x:number,y:number)=>!!plan&&!sent&&drawn&&(!!inRow(x,y)||plan.down.some(a=>onAnt(a,x,y)))
 export function press(x:number,y:number){
   if(!plan||sent||!drawn)return false
   if(hand.ant){move(x,y);release();return true}
   const a=inRow(x,y)
   if(a){pickUp(a,x,y);return true}
   // An ant that's already down only comes up once you pull. A plain click there sends another.
-  const at=nearest(ids,x,y),last=plan.down.findLast(b=>b.to===at)
+  const at=nearest(ids,x,y),last=plan.down.findLast(b=>b.to===at&&onAnt(b,x,y))
   armed=last?{ant:last,x,y}:null
   return false
 }
@@ -184,7 +199,7 @@ interface Figure {
 const figures=new Map<Recruit,Figure>(),ghosts:Figure[]=[]
 const puffs:{x:number;y:number;dx:number;dy:number;r:number;at:number}[]=[]
 export const landings:string[]=[]
-let size=50,gap=110,base=0,drawn=false,last=0,step=0,dark=0,used=0,clock=0
+let size=50,gap=110,base=0,tuck=0,drawn=false,last=0,step=0,dark=0,used=0,clock=0
 const mix=(a:number,b:number,u:number)=>a+(b-a)*u
 const matrix=new T.Matrix4(),part=new T.Matrix4(),flat=new T.Quaternion().setFromEuler(new T.Euler(-Math.PI/2,0,0)),spot=new T.Vector3(),scale=new T.Vector3()
 const upright=new T.Quaternion(),heading=new T.Quaternion(),sky=new T.Vector3(0,1,0)
@@ -227,15 +242,15 @@ function turn(f:Figure,to:number,dt:number){
   f.facing+=off*(1-Math.exp(-14*dt))
 }
 function figure(f:Figure,now:number){
-  const held=f.up>f.k*.3,t=now-f.landed,e=f.landed&&t<.6?Math.exp(-9*t)*Math.cos(20*t):0
+  const held=f.up>f.k*.3,t=now-f.landed,join=f.landed?1-smooth((t-.4)/.3):1,e=f.landed&&t<.6?Math.exp(-9*t)*Math.cos(20*t):0
   const pivot=f.up>0?.6*px*f.k:0
   matrix.makeTranslation(px*(f.x-innerWidth/2),px*f.up+pivot,depth(f.y,0))
-    .multiply(part.makeRotationZ(f.lean)).multiply(part.makeTranslation(0,-pivot,0)).multiply(part.makeScale(1+.2*e,1-.36*e,1+.2*e))
+    .multiply(part.makeRotationZ(f.lean)).multiply(part.makeTranslation(0,-pivot,0)).multiply(part.makeScale(1+.2*e,1-.36*e,1+.2*e)).multiply(part.makeScale(join,join,join))
   batch.transform=matrix.clone()
   ant(batch,speciesOf(f.who),0,0,0,f.facing,px*f.k*(1+(f.goal==='row'?.1*f.hover:0)),0,f.gear,false,held?now*.6:now,0,0,held?()=>-1e6:undefined)
   batch.transform=null
   const h=f.up/Math.max(1,f.k),soft=1/(1+.55*h)
-  dot(f.x+f.k*(.1*Math.sin(f.facing)-.08-.2*h),f.y+f.k*.08*Math.cos(f.facing),1,f.k*(.92+.2*h),f.k*(1.45+.2*h),[.03,.014,.003,.8*soft],f.facing)
+  dot(f.x+f.k*(.1*Math.sin(f.facing)-.08-.2*h),f.y+f.k*.08*Math.cos(f.facing),1,join*f.k*(.92+.2*h),join*f.k*(1.45+.2*h),[.03,.014,.003,.8*soft],f.facing)
 }
 // Is anything here still moving? The yard has to be drawn again underneath it.
 export const busy=()=>!software&&(figures.size>0||ghosts.length>0||dark<1)||software&&(!!hand.ant||dark<1||puffs.length>0||ghosts.length>0||[...figures.values()].some(f=>clock<f.since+f.time+.7))
@@ -246,8 +261,10 @@ export function moveRow(now:number){
   last=clock=now;step=dt;drawn=true
   dark=software?1:Math.min(1,dark+dt/.4)
   size=Math.max(38,Math.min(innerWidth*.036,innerHeight*.062))
-  const cue=document.querySelector<HTMLElement>('.cue'),goal=(cue?cue.getBoundingClientRect().top:innerHeight*.85)-size*.92
-  base=wake||!figures.size?goal:mix(base,goal,1-Math.exp(-12*dt))
+  // Right up close they slip away below the screen and leave the picture to the ants in the yard.
+  tuck=mix(tuck,Number(tucked()&&!hand.ant),1-Math.exp(-9*dt))
+  const cue=document.querySelector<HTMLElement>('.cue'),goal=(cue?cue.getBoundingClientRect().top:innerHeight*.85)-size*.92+tuck*innerHeight*.45
+  base=wake||!figures.size?goal:mix(base,goal,1-Math.exp(-14*dt))
   if(!plan)return
   if(hand.ant)move(hand.x,hand.y) // The board can move under a still pointer on resize.
   const row=waiting(plan).filter(a=>a!==hand.ant)
@@ -277,7 +294,8 @@ export function moveRow(now:number){
       const p=pixel(a.to),here=plan.down.filter(b=>b.to===a.to),n=here.length
       const at=Math.PI/2+(here.indexOf(a)-(n-1)/2)*Math.min(.95,5.4/n)
       aimAt(f,'spot '+a.to,wake?-9:now,f.goal==='hand'?.17:.42,f.goal==='hand'||wake?0:size*1.5)
-      const {done,running}=advance(f,{x:p.x+Math.cos(at)*p.step*1.25,y:p.y+Math.sin(at)*p.step*1.1,k:p.step*.9,up:0},now,dt)
+      const near=between(40,20),out=mix(1.25,.91,near)
+      const {done,running}=advance(f,{x:p.x+Math.cos(at)*p.step*out,y:p.y+Math.sin(at)*p.step*mix(1.1,.7,near),k:p.step*mix(.22*grow(.62,2.6),.2,near),up:0},now,dt)
       turn(f,running??Math.atan2(Math.cos(at),Math.sin(at)),dt)
       f.lean*=Math.exp(-14*dt);f.hover=0
       if(wake)f.landed=1
@@ -308,7 +326,7 @@ export function drawRow(now:number,carried?:GroupInHand|null){
   lens.position.set(0,Math.sin(slant)*far,Math.cos(slant)*far);lens.lookAt(0,0,0);lens.updateProjectionMatrix()
   upright.copy(lens.quaternion)
   batch.clear();used=0
-  for(const f of figures.values())figure(f,now)
+  for(const f of figures.values())if(!joined(f))figure(f,now)
   if(carried)carryGroup(carried,now)
   for(let i=ghosts.length;i--;){
     const f=ghosts[i]
@@ -322,7 +340,7 @@ export function drawRow(now:number,carried?:GroupInHand|null){
     dot(p.x+p.dx*e,p.y+p.dy*e-r*.5*e,3,r,r,[.9,.78,.6,.85*(1-u)])
   }
   dots.count=used;dots.instanceMatrix.needsUpdate=tints.needsUpdate=true
-  shade.material.uniforms.dark.value=ease(dark)
+  shade.material.uniforms.dark.value=ease(dark)*(1-tuck)
   batch.flush()
   renderer.autoClear=false
   renderer.clearDepth()

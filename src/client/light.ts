@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sight } from './grip.ts'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'
 // Behind the yard is a real garden with low sun coming through the trees, as far out of focus as a macro lens would throw it.
 const backdrop=await new T.TextureLoader().loadAsync('/textures/park/color.jpg')
@@ -23,14 +24,17 @@ export const look=(s:T.Scene,haze=.05)=>{
 // One shadow map covers the whole yard from above. Down at ant height it closes in on what you can see, so shadows stay sharp.
 export function sunFollows(scene:T.Scene,sun:T.DirectionalLight){
   const from=sun.position.clone().normalize(),ahead=new T.Vector3(),c=sun.shadow.camera
+  const {bias,normalBias}=sun.shadow
   const right=new T.Vector3(0,1,0).cross(from).normalize(),up=from.clone().cross(right)
   // The map has no fog. Fog too thin to see keeps the shaders that are already loaded, so opening the map doesn't stall.
   const clear=new T.FogExp2('#75803c',0)
   scene.add(sun.target)
-  scene.onBeforeRender=(_r,_s,camera)=>{
+  scene.onBeforeRender=()=>{
     scene.fog??=clear
-    const high=T.MathUtils.smoothstep(camera.position.y,7,40),half=T.MathUtils.lerp(12,36,high)
-    camera.getWorldDirection(ahead).setY(0).normalize().multiplyScalar(8).add(camera.position).setY(0).multiplyScalar(1-high)
+    const half=sight.shade,fine=Math.min(1,half/12)**2
+    ahead.copy(sight.at)
+    // Smaller shadow pixels need less of a gap between a thing and its shadow.
+    sun.shadow.bias=bias*fine;sun.shadow.normalBias=normalBias*fine
     // Move in whole shadow pixels, or edges crawl as you walk.
     const step=2*half/sun.shadow.mapSize.x,x=ahead.dot(right),y=ahead.dot(up)
     ahead.addScaledVector(right,Math.round(x/step)*step-x).addScaledVector(up,Math.round(y/step)*step-y)

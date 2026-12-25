@@ -8,7 +8,9 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **Every fight with a person in it is a mini game now,** wild ants too (SPEC, A turn). `World.people` says who is a person. The clock stops when there's only one, so `update` doesn't need to be told. Bots still settle fights between themselves.
 
-**Codex: the bird's-eye zoom is taken.** The owner wants to zoom all the way in (SPEC, Views). One of Claude's agents is building it on the branch `zoom`, so leave `yard.ts`, `light.ts`, `horizon.ts`, the hills and the scroll wheel alone until it's merged.
+**The bird's-eye zoom is done** and on the branch `march`, along with the bigger ants. Merge `march` before you change `map.ts`, `yard.ts` or `targeting.ts`, and keep its `zoom.ts` and `follow.ts` as they are.
+
+**The rulebook is a proposal.** [RULEBOOK.md](RULEBOOK.md) and [RULES-REVIEW.md](RULES-REVIEW.md) wait for the owner's yes. Build none of it before that. SPEC still holds the rules.
 
 ## 0. Physics and graphics come first (owner, newest ask)
 
@@ -23,11 +25,11 @@ The owner: "I want to focus on the physics and graphics". This goes before every
 
 Budget: 60 frames a second with 4 ants and a whole cookie falling. Film each one and look at it before you commit.
 
-**Taken by Claude's agents:** the yard half (items 1 to 4), the zoom, the hills, the light, and how the cap and cookie look. Put new shapes in `src/client/minigames` with plain materials, and leave textures and lighting to them.
+**Taken by Claude's agents:** the yard half (items 1 to 4), the hills, the light, and how the cap and cookie look. Put new shapes in `src/client/minigames` with plain materials, and leave textures and lighting to them.
 
 ## 1. Make a turn obvious (owner's third playtest)
 
-**Codex: skip this section.** One of Claude's agents is building all of it on the branch `turn`, so `map.ts`, `territory.ts`, `markers.ts`, `style.css` and the input code in `main.ts` are taken until it's merged. Older messages in your queue that ask for this are covered too. Carry on with the mini games (section 3), and commit after each piece that works.
+**Built and merged** from the branch `turn`. The list stays here to check changes against. What's left is under Still open.
 
 The owner, after trying the simpler board: "turn progression and actions are super unclear". This goes before everything else. Build SPEC, How a turn looks, to match [turn-screens.jpg](turn-screens.jpg), one commit each:
 

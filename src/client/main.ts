@@ -13,9 +13,11 @@ import { stepDuel, type Arena } from '../sim/mini.ts'
 import { drawDuel, show, ui } from './arena.ts'
 import { blend, remember } from './blend.ts'
 import { resetView } from './follow.ts'
+import { listen } from './grip.ts'
+import { attend, flyHome, flyToHill, flyToSpot, resetZoom, zoomAt } from './zoom.ts'
 import { beginDuel, held, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { buildKey, button, applyWalkingButton, useSpot, countAnts, changeView, changeHill, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { buildKey, button, applyWalkingButton, useSpot, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as target from './targeting.ts'
@@ -65,7 +67,7 @@ function send(id:string,a:Action){
   if(world&&seats[+id])apply(world,id,a)
 }
 // A new player can step through the three views without spending turn time locally.
-let lesson=-1,lessonAt=0
+let lesson=-1,lessonAt=0,shownLesson=-1
 function startLesson(){
   try{if(localStorage.getItem('yardTour'))return}catch{}
   lesson=0;lessonAt=performance.now()
@@ -83,7 +85,13 @@ function tour(s:World,time:number){
   const lines=['Every hill has a crown on top. Hold '+goal(s)+' to win.',
     'This hill is yours. It makes new ants every turn.',
     'Each turn, place ants, attack, then move.']
-  drawYard(s,time/1000,'',0,false,lesson===2?'':home,lesson===0)
+  if(shownLesson!==lesson){
+    shownLesson=lesson
+    if(lesson===0)flyToSpot(home+'1',8,true)
+    else if(lesson===1)flyToHill(home)
+    else flyHome()
+  }
+  drawYard(s,time/1000)
   show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+button('continue','Enter Continue','primary big')+'</div>')
   if(time-lessonAt>=3000)advanceLesson()
 }
@@ -151,6 +159,7 @@ ui.onclick=e=>{
   }else if(cmd==='start'){
     startLesson()
     world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined)
+    resetZoom()
     resetView()
   }
   else if(cmd==='walk')explore()
@@ -165,7 +174,8 @@ addEventListener('keydown',e=>{
   if(e.code==='Tab')e.preventDefault()
   if(e.code==='KeyM')changeView(world,view.walk?3:1)
   if(/^Digit[123]$/.test(e.code))changeView(world,+e.code.slice(-1))
-  if(e.code==='KeyZ')changeView(world,view.mode===2?3:2)
+  if(e.code==='Digit3')flyHome()
+  if(e.code==='KeyZ')flyIn(world)
   if(view.walk&&world!==preview&&seats[+world.active]&&e.code==='Space')useSpot(world,send)
 })
 // Drag ants with a mouse, a finger or a pen. The row works out what's under the pointer.
@@ -205,6 +215,12 @@ addEventListener('pointerup',e=>{
 for(const type of ['pointercancel','blur'])addEventListener(type,()=>{target.cancelDrag();row.cancel();document.body.dataset.hand=''})
 // The click after a release must never spend another ant. Keyboard/controller clicks have detail zero.
 addEventListener('click',e=>{if(skipClick&&e.detail){skipClick=false;e.stopPropagation();e.preventDefault()}},true)
+// From above, scroll or pinch to zoom, and drag empty ground to slide.
+listen(()=>!world||view.walk||paused||practice||lesson>=0||world.battle&&!world.battle.automatic||world.winner||picking()?null:{
+  zoom:zoomAt,
+  slide:e=>!(e.target as HTMLElement).closest('button:not(.post),a,input,.keys')&&!row.holding()&&!target.lifted(),
+  tap:({x,z})=>tapGround(x,z)
+})
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
@@ -221,12 +237,13 @@ function back(){
 }
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
-    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Z to zoom in Hold Tab for details</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on<br>Y to unlock the camera, then arrows to move it and WASD to walk</p>':''}
+    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Hold Tab for details<br>Scroll, pinch or + and − to zoom, drag to slide, Z to fly in and out</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on</p>':''}
     <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('look','‹ Mouse speed '+look.speed+' ›')+button('exit','Quit')}</nav></section>`)
   const speed=document.querySelector<HTMLElement>('[data-cmd=look]')
   if(speed)stepChoice(speed,step=>setLook(look.speed+step))
 }
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
+  attend()
   if(picking())return pickerKey(dir)
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
   if(dir==='back'){back();return true}
@@ -256,9 +273,6 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   if((dir==='left'||dir==='right')&&view.to){
     ui.querySelector<HTMLButtonElement>('[data-cmd='+(dir==='left'?'less':'more')+']')?.click()
     return true
-  }
-  if((dir==='left'||dir==='right')&&world&&view.mode===2&&!world.battle){
-    changeHill(dir==='left'?-1:1);return true
   }
   if((dir==='left'||dir==='right')&&['count','capacity','length'].includes(cmd)){
     if(dir==='left'&&cmd==='count'){count=count===2?4:count-1;menu()}

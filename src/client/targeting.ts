@@ -14,6 +14,7 @@ let sent:{to:string;from:string;count:number}|undefined
 export function cancelDrag(){const had=!!drag;drag=undefined;return had}
 export const pulling=()=>!!drag?.moving
 const step=(s:World)=>[s.turn,s.phase,s.revision].join('/')
+export const lifted=()=>!!drag
 export function resetTargets(){
   list.clear();key=aim=choice=hint='';turn=0;sent=receipt=drag=undefined
 }

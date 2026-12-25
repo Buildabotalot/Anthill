@@ -640,14 +640,14 @@ shell.onBeforeCompile=s=>{
 }
 
 // ---- Drawing ----
-type AntBatch=Pick<Batch,'bins'|'group'|'transform'>
+type AntBatch=Pick<Batch,'bins'|'group'|'transform'>&{fine?:boolean;seat?:number;order?:number}
 const look=[0,0,0]
 function put(b:AntBatch,g:T.BufferGeometry,m:T.Matrix4){
   let bin=b.bins.get(g)
   if(!bin||bin.n===bin.mesh.instanceMatrix.count){
     const old=bin?.mesh,mesh=new T.InstancedMesh(g,shell,old?old.instanceMatrix.count*2:8)
     mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(mesh.count*3),3)
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;mesh.renderOrder=b.order??0
     if(old){
       mesh.instanceMatrix.array.set(old.instanceMatrix.array);mesh.instanceColor.array.set(old.instanceColor!.array)
       old.removeFromParent();old.dispose()
@@ -766,11 +766,11 @@ export type AntRotation=Readonly<Pick<T.Quaternion,'x'|'y'|'z'|'w'>>
 export function ant(b:AntBatch,id:string,x:number,y:number,z:number,angle:number|AntRotation,k:number,walk:number,gear='',hero=false,time=0,roll=0,
   pitch=0,floor?:(x:number,z:number)=>number){
   const who=byId.get(id)??4,sp=colonies[who],c=castes[gear]??castes[hero?'champion':'worker']
-  const q=hero||k>.6?1:0,s=(hero?k*1.5:k)*sp.size,leg=sp.leg*c.leg,B=c.body
+  const q=b.fine??(hero||k>.6)?1:0,s=(hero?k*1.5:k)*sp.size,leg=sp.leg*c.leg,B=c.body
   let herd=herds.get(b)
   if(!herd)herds.set(b,herd={seen:new Map(),gaits:new Map()})
   if(!herd.last?.n)herd.seen.clear() // the batch was cleared, so this is a new frame
-  const kin=id+gear+hero,nth=herd.seen.get(kin)??0
+  const kin=id+gear+hero,nth=b.seat??herd.seen.get(kin)??0
   herd.seen.set(kin,nth+1)
   const seed=(who*.37+nth*.618+gear.length*.21)%1
   look[0]=who;look[1]=seed;look[2]=hero?1:0

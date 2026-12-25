@@ -13,14 +13,15 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
     if(id.endsWith('/client/main.ts'))return source+`
       window.matchStatus=()=>world&&({
         turn:world.turn,phase:world.phase,revision:world.revision,
-        mine:!!seats[+world.active],intro:world.intro
+        mine:!!seats[+world.active],intro:world.intro,
+        x:world.players[+world.active].ant.x,z:world.players[+world.active].ant.z
       })`
   }
 }]})
 declare global {
   interface Window {
-    advanceFrame:()=>void
-    matchStatus:()=>{turn:number;phase:string;revision:number;mine:boolean;intro:number}|null
+    advanceFrame:(ms?:number)=>void
+    matchStatus:()=>{turn:number;phase:string;revision:number;mine:boolean;intro:number;x:number;z:number}|null
   }
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
@@ -44,8 +45,8 @@ try{
     const queue=new Map<number,FrameRequestCallback>()
     window.requestAnimationFrame=f=>{queue.set(++id,f);return id}
     window.cancelAnimationFrame=i=>{queue.delete(i)}
-    window.advanceFrame=()=>{
-      time=(time||performance.now())+250
+    window.advanceFrame=(ms=250)=>{
+      time=(time||performance.now())+ms
       const callbacks=[...queue.values()]
       queue.clear()
       for(const callback of callbacks)callback(time)
@@ -86,6 +87,14 @@ try{
         window.advanceFrame();window.advanceFrame()
         if(i%15===0)await new Promise(r=>setTimeout(r,0))
         const state=window.matchStatus()!
+        // Give the browser time to import the arena before fast-forwarding the duel.
+        if(state.phase==='brief'&&screen()==='dive'){
+          for(let n=0;n<200&&screen()==='dive';n++){
+            await new Promise(r=>setTimeout(r,10))
+            window.advanceFrame(0)
+          }
+          if(screen()!=='brief')throw Error('Duel briefing did not load')
+        }
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
         if(screen()==='finished'){
           if(plan==='walking'&&!checkedMove)throw Error('No Move pickup checked')
@@ -160,8 +169,30 @@ try{
         const forward=document.querySelectorAll('button[data-cmd=next],button[data-cmd=pass],button[data-cmd=confirm]')
         if(forward.length>1)throw Error('Competing end-step actions')
         if(plan==='walking'){
+          const cue=()=>document.querySelector('.cue h2')?.textContent??''
+          if(state.phase==='march'&&state.turn===1&&!duels){
+            // Attack starts at the troops, facing a legal target. Only the player moves.
+            window.advanceFrame();window.advanceFrame()
+            const still=window.matchStatus()!
+            if(still.x!==state.x||still.z!==state.z||!cue().startsWith('Choose who'))
+              throw Error('Expected to start still at the troops: '+cue())
+            press('Enter');window.advanceFrame()
+            if(!cue().startsWith('Bring'))throw Error('Expected to choose attackers')
+            press('Enter');window.advanceFrame()
+            if(!cue().startsWith('Lead your'))throw Error('Expected to lead the attackers')
+            document.body.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,code:'KeyW'}))
+            try{
+              for(let n=0;n<40&&!cue().startsWith('Attack ');n++)window.advanceFrame()
+            }finally{document.body.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true,code:'KeyW'}))}
+            if(!cue().startsWith('Attack '))throw Error('Walking forward missed the target: '+cue())
+            press('Enter')
+            continue
+          }
+          if(state.turn===1&&duels&&!reported){
+            if(!/^You (took|lost)/.test(cue()))throw Error('Missing fight result on foot: '+cue())
+            reported=true
+          }
           if(state.phase==='regroup'&&!checkedMove){
-            const cue=()=>document.querySelector('.cue h2')?.textContent??''
             if(cue().startsWith('Running'))continue
             if(cue().startsWith('Choose who')){
               press('Enter');window.advanceFrame()
@@ -182,7 +213,10 @@ try{
     if(plan==='opening'){
       assert.deepEqual(result.actions,['hold','next','view','spot','next','spot'])
       assert.ok(result.reported&&result.duels===1)
-    }else assert.ok(result.turns>1&&result.duels>0)
+    }else{
+      assert.ok(result.turns>1&&result.duels>0)
+      if(plan==='walking')assert.ok(result.reported)
+    }
     assert.deepEqual(errors,[])
     console.log(plan,result.turns,'human turns,',result.duels,'duels, no stalls or page errors')
   }
