@@ -333,6 +333,24 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 - **Bottle Cap Sumo (survive).** Ants shove each other off a bottle cap that shrinks. Button is a dash that pushes harder and has a 1 second cooldown. Falling costs a life and you drop back in after 1 second. Last colony with lives wins. At 30 seconds, most lives wins.
 - **Cookie Crumble (survive).** Ants fight on one cookie made of hex tiles. Nothing breaks for the first 3.5 seconds. Then a tile falls about 0.33 seconds after someone steps on it, and from 4 seconds the rim crumbles inward. Button is a lunge that knocks rivals back. Falling off costs a life and you drop back in after 1 second.
 
+## Everything reacts
+
+The owner wants physics and graphics to carry the game. If an ant touches it, it should move the way the real thing would at that size. Judge each one by watching it, not by reading the code.
+
+**In the yard** (for looks only, on each player's own screen, so it never changes a turn or needs syncing)
+
+1. **Grass and flowers bend** away from ants as they push through, then spring back with a little overshoot.
+2. **Small things get pushed:** crumbs, pebbles, dry leaves, sugar cubes, berries and twigs roll, slide and tumble with their own weight. A leaf flutters and a sugar cube thuds. They slowly find their way back once nobody's near, so spots and paths stay clear.
+3. **The ground answers:** running kicks up grains, a dash throws a spray, and a landing leaves a puff. Sand sprays, soil crumbles, cloth dents and water ripples.
+4. **Ants have weight:** the abdomen lags and swings, the antennae whip, the legs give when they land, and an ant leans into a turn. Dropping an ant onto a spot makes it bounce and settle.
+
+**In duels** (part of the rules, the same for everyone)
+
+5. **The cookie really breaks.** Each piece cracks into 5 to 8 uneven chunks that tumble, knock into each other and into ants, and land on the soil below. Ants that fall land down there too, instead of vanishing.
+6. **The bottle cap rocks.** It sits on a pebble and tips toward the weight, up to about 6 degrees, so where you stand matters and a pile-up at one edge is dangerous. Ants slide a little downhill. The camera stays still.
+7. **Ants are shaped like ants.** Head, middle and abdomen each have their own collider, so a hit on the side spins you and a hit to the head stops you. Bodies never sink into each other.
+8. **Hits read at a glance:** the harder the hit, the more it shows in the tumble, the debris and the sound, and never by moving the camera.
+
 ## Duel physics and feel
 
 1. **Real physics.** Every duel runs on the Rapier engine (`@dimforge/rapier3d-deterministic-compat`) at 60 steps a second. Ants have mass, momentum and gravity. Knockback comes from the hit itself: how heavy, how fast and from what angle. No fixed pushes.
