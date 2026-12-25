@@ -157,7 +157,7 @@ const steppers=new WeakMap<HTMLElement,(step:number)=>void>()
 export function stepChoice(button:HTMLElement,change:(step:number)=>void){
   steppers.set(button,change)
 }
-export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)=>boolean){
+export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string,at:number)=>boolean){
   let focus='',screen='',heldPad='',repeat=0
   let repeatPick=0
   let opener:{screen:string;id:string}|undefined
@@ -201,11 +201,11 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     else document.querySelector('.picked')?.classList.remove('picked')
     return current
   }
-  function key(dir:Direction){
+  function key(dir:Direction,at:number){
     const el=enabled()?sync():null
     const adjust=el&&steppers.get(el)
     if(adjust&&(dir==='left'||dir==='right')){adjust(dir==='left'?-1:1);return}
-    if(handle(dir,el?id(el):'')||!el)return
+    if(handle(dir,el?id(el):'',at)||!el)return
     if(dir==='enter'){
       if(el instanceof HTMLInputElement)el.focus()
       else el.click()
@@ -258,7 +258,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
       if(e.repeat&&e.timeStamp<repeatPick)return
       repeatPick=e.timeStamp+165
     }
-    if(!e.repeat||['up','down','left','right'].includes(dir))key(dir)
+    if(!e.repeat||['up','down','left','right'].includes(dir))key(dir,e.timeStamp)
   })
   return (now:number)=>{
     if(enabled())sync()
@@ -282,7 +282,7 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string)
     }
     if(dir&&(dir!==heldPad||now>=repeat&&['up','down','left','right'].includes(dir))){
       repeat=now+(dir===heldPad?165:340)
-      key(dir)
+      key(dir,now)
     }
     heldPad=dir??''
   }

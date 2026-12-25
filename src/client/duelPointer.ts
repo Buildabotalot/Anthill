@@ -1,4 +1,4 @@
-// Hold to run toward a point on the cap. A tap dashes there. Keep a tap
+// Hold to run toward a point on the cap or the cookie. A tap dashes there. Keep a tap
 // between frames until the next input sample, including in an online room.
 import * as T from 'three'
 import { stick } from '../sim/mini.ts'
@@ -6,6 +6,7 @@ import type { Ant } from '../sim/mini.ts'
 import { surface, type Rock } from '../sim/minigames/rock.ts'
 
 type Target={camera:T.PerspectiveCamera,ant:Ant,rock:Rock}
+const flat:Rock={x:0,z:0,vx:0,vz:0}
 let cap:Target|undefined
 let hold:PointerEvent|undefined,point:PointerEvent|undefined,dash:PointerEvent|undefined
 let dragged=false
@@ -13,8 +14,8 @@ export function resetPointer(){
   hold=point=dash=undefined
   dragged=false
 }
-export function trackCap(camera:T.PerspectiveCamera,ant?:Ant,rock?:Rock){
-  if(!ant||!rock||ant.respawn||ant.falling){
+export function trackCap(camera:T.PerspectiveCamera,ant?:Ant,rock:Rock=flat){
+  if(!ant||ant.respawn||ant.falling){
     if(cap)resetPointer()
     cap=undefined
     return

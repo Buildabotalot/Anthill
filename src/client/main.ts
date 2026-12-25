@@ -248,7 +248,8 @@ function pauseScreen(){
   const speed=document.querySelector<HTMLElement>('[data-cmd=look]')
   if(speed)stepChoice(speed,step=>setLook(look.speed+step))
 }
-const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd)=>{
+let lastPlace=-Infinity
+const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd,at)=>{
   attend()
   if(picking())return pickerKey(dir)
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
@@ -260,6 +261,12 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   if(paused||practice||world?.battle?.arena)return false
   if(carrying()&&dir!=='view')return true
   if(dir==='enter'&&world&&!seats[+world.active]&&!world.battle&&!world.winner)return true
+  // When Next replaces the last spot, a burst of placement taps may still
+  // be queued. Let the player see the new choice before accepting it.
+  if(dir==='enter'&&!view.walk&&world?.phase==='harvest'){
+    if(cmd.startsWith('spot-'))lastPlace=performance.now()
+    if(cmd==='next'&&at-lastPlace<200)return true
+  }
   if(dir==='next'&&world&&world!==preview&&!world.battle&&seats[+world.active]){
     mapCommand(world,view.confirm?'confirm':world.phase==='regroup'?'pass':'next',send)
     return true

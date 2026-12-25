@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { ids, spots } from '../sim/board.ts'
 import { dominant, kinds } from '../sim/content.ts'
-import { scale } from '../sim/walk.ts'
+import { scale, type Champion } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 import { ant } from './ant.ts'
 import { software } from './arena.ts'
@@ -50,11 +50,14 @@ const around=[[0,0],[3.5,0],[-3.5,0],[0,3.9],[0,-3.9],[3.2,3.2],[-3.2,3.2],[3.2,
 interface Stand { x:number; z:number; way:number; size:number; dx:number; dz:number; rest:number; key:string; to:number[] }
 // Where each colony's own ant stands. Far out it's too big to share a spot, so it steps to the side when it isn't walking.
 export const stands:Record<string,Stand>={}
+// Manual steps have velocity but no planned route. Ignore the tiny
+// remaining velocity as an ant settles so the idle map can stop drawing.
+export const traveling=(a:Champion)=>a.route.length>0||Math.hypot(a.vx,a.vz,a.vy)>.05
 function arrange(s:World,dt:number){
   const out=away(),taken:number[][]=[]
   let moving=false
   for(const p of s.players){
-    const x=p.ant.x/scale,z=p.ant.z/scale,going=p.ant.route.length>0
+    const x=p.ant.x/scale,z=p.ant.z/scale,going=traveling(p.ant)
     const a=stands[p.id]??={x,z,way:0,size:0,dx:0,dz:0,rest:0,key:'',to:[0,0]}
     const key=going?'':x.toFixed(1)+','+z.toFixed(1)+taken.join()
     if(key!==a.key){

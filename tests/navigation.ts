@@ -81,8 +81,17 @@ try{
       await press('View')
       await expectPick('spot-')
     }
-    for(let i=0;i<9&&!await page.locator('.picked[data-cmd=next]').count();i++)await press('Enter')
-    await expectPick('next');await press('Enter')
+    // Five ants on this board. The pad already placed one before switching views.
+    for(let i=pad?1:0;i<5;i++)await press('Enter')
+    // Queue the extra tap now, deliver it when Next appears. Its timestamp
+    // stays in the same burst even if Chrome takes a while to paint.
+    const extra=await page.evaluateHandle(()=>new KeyboardEvent('keydown',{code:'Enter',bubbles:true}))
+    await expectPick('next')
+    if(!pad)await page.evaluate(e=>document.body.dispatchEvent(e),extra)
+    await extra.dispose()
+    await page.waitForTimeout(250)
+    assert.equal(await page.locator('.picked[data-cmd=next]').count(),1)
+    await press('Enter')
     await page.waitForFunction(()=>document.querySelector('main')?.dataset.step?.includes('/march/'))
     await page.keyboard.press('n')
     await page.waitForSelector('[data-cmd=pass]')
