@@ -22,10 +22,27 @@ export const grounds:Record<string,{photo:'soil'|'sand'|'litter'|'stone'|'cloth'
     float heap=speckle(vGround.xz*.62+3.)+.3*(small-.5),layer=speckle(vec2(vGround.y*5.+big*2.,atan(way.x,way.y)*3.));
     float hay=smoothstep(.68,.74,speckle(vGround.xz*.8+31.)+.2*(small-.5));
     vec3 coffee=texture2D(dirt,vMapUv*2.1).rgb*vec3(.3,.23,.2);
-    tone=mix(tone*vec3(1.6,1.12,.6),coffee,smoothstep(.52,.6,heap));
-    tone=mix(tone,vec3(.60,.38,.10)*(.3+1.5*grit),hay*.75);
+    tone=mix(mix(vec3(grit),tone,.45)*vec3(1.22,.93,.64),coffee,smoothstep(.52,.6,heap));
+    tone=mix(tone,vec3(.52,.38,.17)*(.3+1.5*grit),hay*.75);
     tone*=mix(1.,.45+.9*layer,min(1.,steep*2.));
-    track=mix(track*vec3(.62,.46,.32),tone,.3);
+    // Close up, the brown part is torn leaves and straw with a bit of eggshell or peel in it. The black part is crumbs.
+    float dark=smoothstep(.52,.6,heap);crumb=.1+.9*dark;
+    for(int i=0;i<2;i++){
+      float size=i==0?.34:.12,some=(1.-smoothstep(size*.06,size*.16,pixel))*(1.-dark)*(1.-.85*wear);
+      if(some<=0.)continue;
+      vec4 k=flaked(here/size+float(i)*5.3,hay>.5?.1:.4,hx/size,hy/size);if(k.z<=0.||i==0&&k.z>.75){if(i==1)tone*=mix(1.,.35,some);continue;}
+      float own=fract(k.z*37.),vein=abs(fract(k.y*3.5+abs(k.x)*1.2)-.5);
+      vec3 bit=own<.3?vec3(.20,.095,.04):own<.55?vec3(.36,.18,.065):own<.75?vec3(.47,.29,.11):own<.91?vec3(.11,.06,.03):own<.96||i==0?vec3(.17,.19,.06):vec3(.62,.56,.46);
+      bit=mix(bit,vec3(.6,.42,.15)*(.6+.7*own),hay);
+      bit*=.72+.5*swept(k.xy*vec2(3.,5.)+own*30.).z;
+      // Leaves have a rib and veins, straw has long fibers.
+      if(hay>.5)bit*=.7+.6*swept(vec2(k.x*4.,k.y*.7+own*9.)).z;
+      else if(own<.95)bit*=mix(1.55,1.,smoothstep(.02,.07,abs(k.x)))*(1.+.38*smoothstep(.09,.03,vein));
+      tone=mix(tone,bit*k.w,some);
+      lean=mix(lean,(vec2(fract(own*17.),fract(own*29.))-.5)*1.1+vec2(k.x*.4,0.),some);crumb*=1.-some;
+      if(i==0&&some>.99)break;
+    }
+    track=mix(vec3(.47,.35,.23)*(.25+dot(track,vec3(.33))),tone,.45);
     wet=.5*smoothstep(1.,0.,vGround.y+big);`},
   // A gingham cloth, still showing where it was folded, pleated where it drops and grass stained at the hem.
   // It's woven the way real gingham is: every thread is one color, and pink is where red ones cross cream ones.

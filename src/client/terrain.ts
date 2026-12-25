@@ -222,6 +222,7 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
         // Up close, finer copies of the same photos keep the ground from going blurry.
         vec2 mx=dFdx(vMapUv),my=dFdy(vMapUv);
         fine=1.-smoothstep(.012,.024,pixel);
+        ${'cw'.includes(kind)?'// Leaves and chips have their own grain.\n        fine*=max(crumb,wear);':''}
         if(fine>0.){
           if(wear<.97)tone*=mix(1.,finer(map,vMapUv,mx,my),fine*(1.-wear));
           if(wear>.03)tone*=mix(1.,finer(worn,vMapUv*1.4,mx*1.4,my*1.4),fine*wear);
@@ -230,7 +231,7 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
       ${'psb'.includes(kind)?'':`
         // Closer still, soil breaks up into crumbs. Feet press them flat, but a few loose ones always lie about.
         float loose=crumb*mix(1.,.4,wear),near=1.-smoothstep(.004,.011,pixel),nearer=1.-smoothstep(.014,.032,pixel);
-        if(nearer>0.){
+        if(nearer*loose>${'cw'.includes(kind)?'.13':'0.'}){
           vec4 g=heaped(here/.019,.3,hx/.019,hy/.019),G=heaped(here/.075+7.,.25,hx/.075,hy/.075);float some=near*loose;
           tone*=mix(1.,(.42+1.05*clamp(g.z,0.,1.))*(.75+.5*g.w),some);lean+=g.xy*some*.75;
           float big_=smoothstep(.3,.4,G.z)*step(G.w,mix(.42,.06,wear)*crumb)*nearer;
