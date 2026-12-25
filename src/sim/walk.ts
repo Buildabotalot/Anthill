@@ -67,7 +67,7 @@ export function standing(p:Champion) {
 // A distance-sampled route keeps followers moving around corners even when
 // their leader stops or turns. Only a short stretch is needed in snapshots.
 const spacing=2.52
-function record(p:Champion){
+export function record(p:Champion){
   if(!p.count){p.trail.length=0;return}
   const tip=p.trail[0]
   if(!tip||Math.hypot(tip[0]-p.x,tip[1]-p.z)>.64)p.trail.unshift([p.x,p.z])

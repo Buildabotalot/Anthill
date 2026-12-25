@@ -35,12 +35,12 @@ function stock(s:World,id:string){
     return trade?button('trade-'+p.id+'-'+k,html):'<span title="'+resourceName(k)+'">'+html+'</span>'
   }).join('')+(trade?'<small>Trade 3 crumbs</small>':'')+'</div>'
 }
-export const view={mode:3,get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:false,lead:true,dropped:false,round:0,phase:'',names:[] as string[]}
+export const view={mode:3,get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:null as {from:string;count:number}|null,lead:true,dropped:false,round:0,phase:'',names:[] as string[]}
 export const name=(id:string)=>view.names[+id]||colony[+id]||'Wild ants'
 export const button=(cmd:string,label:string,cls='',disabled=false)=>
   `<button data-cmd="${cmd}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
 export function reset(){
-  pouring=view.gather=false
+  pouring=false;view.gather=null
   view.confirm=view.from=view.to=view.build='';view.n=1;view.kind=0
 }
 function options(s:World){
@@ -281,8 +281,8 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
   if(s.phase==='build')return here?{...p,say:'Build here?',keys:[...act('Build'),end]}:{...p,say:'Walk to a glowing spot to build',keys:[...keys,end]}
   const attack=s.phase==='march',home=s.posts[at]?.owner===s.active
   if(view.gather){
-    const stay=s.posts[at].troops.length-a.count
-    return {say:'Bring <i class="n">'+a.count+'</i> '+(a.count===1?'ant':'ants')+' with you?',why:(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
+    const {count}=view.gather,stay=s.posts[at].troops.length-count
+    return {say:'Bring <i class="n">'+count+'</i> '+(count===1?'ant':'ants')+' with you?',why:(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
       keys:[['← →','How many'],['Enter','Go','use'],['Esc','Back','cancel']]}
   }
   if(a.route.length)return {say:'Your ant is on its way',why:'Steer any time to take over.',keys:[...keys,end]}
@@ -395,18 +395,21 @@ export function useSpot(s:World,send:(id:string,a:Action)=>void){
   else if((s.phase==='march'||s.phase==='regroup')&&view.from&&options(s).includes(at)){
     view.to=at;view.n=maxSend(s)
     mapCommand(s,'go',send)
-  }else if(view.gather)view.gather=false
+  }else if(view.gather)view.gather=null
   else if(s.phase==='march'||s.phase==='regroup'){
     if(options(s).includes(at)&&!(s.phase==='regroup'&&a.count&&a.from!==at)){
-      view.gather=true
-      if(a.from!==at)send(s.active,{type:'gather',from:at,count:available(s,at)})
+      // Keep the pick local while room snapshots still show the previous party.
+      view.gather={from:at,count:a.from===at?a.count:available(s,at)}
+      if(a.from!==at)send(s.active,{type:'gather',...view.gather})
     }else tap=true
   }
 }
 // Left and right change how many come along. Escape sends them all back.
 export function countAnts(s:World,by:number,send:(id:string,a:Action)=>void){
-  const {from,count}=active(s).ant,n=by?Math.max(1,Math.min(available(s,from),count+by)):0
-  if(!by)view.gather=false
+  if(!view.gather)return
+  const {from,count}=view.gather,n=by?Math.max(1,Math.min(available(s,from),count+by)):0
+  if(!by)view.gather=null
+  else view.gather.count=n
   if(n!==count)send(s.active,{type:'gather',from,count:n})
 }
 // A held Enter keeps dropping ants, one after another. So does "Place all".
@@ -461,7 +464,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       }
     }
   }
-  if(view.gather&&standing(active(s).ant)!==active(s).ant.from)view.gather=false
+  if(view.gather&&standing(active(s).ant)!==view.gather.from)view.gather=null
   // Coming back up from the ground shows the whole yard, however close you were before.
   if(view.walk&&!isHome())resetZoom()
   const announcing=s.intro>0&&s.remaining===turnTicks&&!view.walk

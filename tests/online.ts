@@ -28,7 +28,8 @@ async function prepare(page:Page,delay=0){
     const client=peer(msg=>{if(!fast)ws.send(msg)})
     ws.onMessage(data=>{
       const msg=data.toString()
-      if(delay&&JSON.parse(msg).type==='input')setTimeout(()=>hub.receive(client,msg),delay)
+      const packet=JSON.parse(msg)
+      if(delay&&(packet.type==='input'||packet.action?.type==='gather'))setTimeout(()=>hub.receive(client,msg),delay)
       else hub.receive(client,msg)
     })
     ws.onClose(()=>hub.disconnect(client))
@@ -74,12 +75,22 @@ try{
   async function order(p:Page,step:string,key:string){
     await p.click('body[data-screen=yard] main[data-step^="'+step+'/"] [data-cmd="'+key+'"]')
   }
-  for(const [p,turn,spot] of [[a,'1',home.slice(0,-1)+'4'],[b,'2',enemy]] as const){
+  for(const [p,turn,spot] of [[a,'1',home.slice(0,-1)+'1'],[b,'2',enemy]] as const){
     await order(p,turn+'/harvest',spot)
     await order(p,turn+'/harvest','all')
     await order(p,turn+'/harvest','next')
     // Attack opens behind your ant. V goes back to the map, and it stays that way.
     await p.waitForSelector('body[data-screen=walk] .cue')
+    if(p===a){
+      // A room snapshot from before the gather must not dismiss the count picker.
+      await p.keyboard.press('Enter')
+      await p.waitForSelector('.party:has-text("6 following")')
+      assert.match(await p.locator('.cue h2').innerText(),/Bring/)
+      await p.keyboard.press('ArrowLeft')
+      await p.waitForSelector('.party:has-text("5 following")')
+      await p.keyboard.press('Escape')
+      await p.waitForSelector('.party:has-text("0 following")')
+    }
     await p.keyboard.press('v')
     await order(p,turn+'/march','next')
     await order(p,turn+'/regroup','pass')

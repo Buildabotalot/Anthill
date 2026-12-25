@@ -16,12 +16,13 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 The owner: "I want to focus on the physics and graphics". This goes before everything below, new mini games included. Checked at ee06380: the only physical objects in the game are the ants, and each is one ball with a drawn ant on top. Cookie pieces fall on a formula, the cap can't move, and nothing in the yard reacts.
 
-**The four duel physics steps are built** (checked at 7e31c53, 500 duels a line): the cap rocks, the cookie breaks, ants have three bodies and hits show their force. Seats are even, and the defender wins 57% in Sumo and 53% in Cookie Crumble. Fix these before any new mini game, one commit each:
+**The four duel physics steps are built,** and the four problems found after them are fixed (checked at 756b6a7). Next, from the owner's sixth playtest: "Even the pushing mini game isnt right because it should start from scratch, not just drop you."
 
-1. **Sumo: camping wins.** Walking to the middle and staying there beats the bot 55% of the time. It was 0% at 863aa6f, before the cap rocked. The middle is now the calmest place, so give a push there more effect, or make the cap tip toward whoever sits still. Under 10%.
-2. **The bigger army wins too often in both.** 5 lives beat 3 in 79% (60 to 75%), and beat 2 in 90% in Sumo and 88% in Cookie Crumble (70 to 85%).
-3. **Cookie Crumble: nobody can beat the bot.** The same bot reacting 0.1 seconds late wins 2%, and 0% at 0.25 seconds. A person is slower than that. Get the 0.25 second bot to 15 to 35%, without letting camping, waiting or button mashing above 10%. The bot needs to misjudge, not freeze: late steps, a wrong tile, a lunge that misses.
-4. **Cookie Crumble runs long.** 39.8 seconds on average with 5 lives each. Aim for 35 or less by speeding up later rounds.
+1. **Sumo in rounds,** like Cookie Crumble. When an ant goes off, nobody drops back in. The last one standing wins the round, then everything starts from scratch: full-size cap, starting marks, a short count, go. Retune it against [AUDIT.md](AUDIT.md) afterwards.
+2. **Every finished mini game goes into real fights,** not only Practice. He counted two, because Three Tunnels and Cap Toss were only in Practice.
+3. **Codex plays and checks every mechanic** on the branch `qa`. What it finds is in `docs/QA.md` there.
+
+**Walking in online rooms is smooth** since a12dc4f. Before that the ant and the camera lurched 20 times a second, and our camera checks had only been done on one screen. Check anything that moves in a room too.
 
 Budget: 60 frames a second with 4 ants and a whole cookie falling. Film each one and look at it before you commit.
 

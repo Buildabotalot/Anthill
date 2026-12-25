@@ -31,7 +31,7 @@ const floor=(x:number,z:number)=>ground(x*scale,z*scale)/scale
 const cells=new Map<string,Thing[]>(),cell=(x:number,z:number)=>Math.floor(x)+','+Math.floor(z)
 const active=new Set<Thing>(),away=new Set<Thing>()
 let world:R.World|null=null,left=0,clock=0
-const patches=new Map<string,Float32Array>(),walkers=new Map<string,{body:R.RigidBody;x:number;y:number;z:number}>()
+const patches=new Map<string,Float32Array>(),walkers=new Map<string,{body:R.RigidBody;x:number;y:number;z:number;load:number}>()
 const m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),turn=new T.Quaternion()
 
 // The outermost point of a shape in each of 26 directions. Enough for a cube's corners and a pebble's bulges.
@@ -130,7 +130,7 @@ function wake(t:Thing){
   lay(p.x,p.z)
   t.body=world!.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation(q).setLinearDamping(.4).setAngularDamping(slow).setCcdEnabled(t.r<.15))
   world!.createCollider((R.ColliderDesc.convexHull(new Float32Array(points))??R.ColliderDesc.ball(t.r*.5)).setDensity(weight).setFriction(grip).setRestitution(bounce),t.body)
-  t.hull=points
+  t.hull=points;t.body.userData=t
   t.was.p.copy(p);t.was.q.copy(q);t.is.p.copy(p);t.is.q.copy(q)
   t.age=t.quiet=t.tips=0;t.touched=clock
   active.add(t);away.add(t)
@@ -176,7 +176,7 @@ function follow(feet:Foot[],back:number){
     let w=walkers.get(f.id)
     const x=f.x-f.vx*back,z=f.z-f.vz*back,y=f.up>.03?f.y:floor(x,z)
     if(!w){
-      walkers.set(f.id,w={body:world!.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z)),x,y,z})
+      walkers.set(f.id,w={body:world!.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z)),x,y,z,load:0})
       world!.createCollider(R.ColliderDesc.convexHull(boat(f.size))!.setFriction(.3),w.body)
     }
     // Lean with the slope.
@@ -187,6 +187,22 @@ function follow(feet:Foot[],back:number){
     w.x=x;w.y=y;w.z=z
   }
 }
+// How much an ant is pushing, in the weight of the things its front touches. Things bounce off and come back, so it fades.
+function weigh(f:Foot,w:{body:R.RigidBody;load:number},dt:number){
+  let now=0
+  w.load*=Math.exp(-7*dt)
+  if(Math.hypot(f.vx,f.vz)<.3)return
+  const own=w.body.collider(0)
+  world!.contactPairsWith(own,other=>{
+    const t=other.parent()?.userData as Thing|undefined
+    if(!t||(t.is.p.x-f.x)*f.vx+(t.is.p.z-f.z)*f.vz<0)return
+    let touching=false
+    world!.contactPair(own,other,c=>{touching||=c.numContacts()>0})
+    if(touching)now+=t.body!.mass()
+  })
+  w.load=Math.max(w.load,now)
+}
+export const load=(id:string)=>walkers.get(id)?.load??0
 // Flat things sail along their own plane, tip over and slow down.
 function sail(t:Thing,air:number){
   const v=t.body!.linvel(),w=t.body!.angvel(),r=t.body!.rotation()
@@ -245,6 +261,7 @@ export function pushLoose(feet:Foot[],dt:number,eye:T.Vector3,look:T.Vector3){
   }else if(!feet.some(f=>Math.hypot(f.x-t.is.p.x,f.z-t.is.p.z)<2.5)&&![...active].some(o=>!o.body!.isSleeping()&&o.is.p.distanceTo(t.is.p)<1.5))settle(t)
   // Paths and spots clear up again once you've been gone a while and aren't looking.
   for(const t of away)if(!t.body&&clock-t.touched>12&&a.set(t.x,floor(t.x,t.z),t.z).sub(eye).dot(look)<-.5&&!feet.some(f=>Math.hypot(f.x-t.x,f.z-t.z)<2.5))goHome(t)
+  for(const f of feet){const w=walkers.get(f.id);if(w)weigh(f,w,dt)}
   let busy=0;for(const t of active)busy+=+!t.body!.isSleeping()
   return busy
 }
