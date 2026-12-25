@@ -133,8 +133,8 @@ function walkerSight(){
 // Puts the camera where it belongs right now. The map does this before it lines anything on screen up with the yard.
 export function aimYard(s:World,time:number,follow='',dive=0,menu=false){
   // An attack can start on another hill. Fly there.
-  if(lastView==='ant'&&follow&&hopped(s.players[+follow].ant))lastView='hop'
-  const u=glide(menu?'menu':dive?'dive':follow?'ant':'yard',time)
+  if((lastView==='ant'||lastView==='above')&&follow&&hopped(s.players[+follow].ant))lastView='hop'
+  const u=glide(menu?'menu':dive?'dive':follow?view3.behind?'ant':'above':'yard',time)
   camera.clearViewOffset()
   if(follow&&!dive){
     const a=s.players[+follow].ant,x=a.x/scale,z=a.z/scale
