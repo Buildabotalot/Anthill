@@ -66,6 +66,13 @@ try{
   assert.equal(await b.locator('[data-cmd^=category-]').count(),0)
   for(const button of await a.locator('[data-cmd^=category-]:not([data-cmd=category-shoot])').all())await button.click()
   await click(a,'launch')
+  await screen(a,'tour')
+  for(let i=0;i<3&&await a.getAttribute('body','data-screen')==='tour';i++){
+    await a.keyboard.press('Enter')
+    await a.evaluate(()=>new Promise(requestAnimationFrame))
+  }
+  await screen(a,'turn')
+  assert.match(await a.locator('main').innerText(),/Placing starts in \d+ s/)
   await Promise.all([screen(a,'yard'),screen(b,'yard')])
   const watching=b.locator('.cue')
   assert.match(await watching.innerText(),/Oak is planning/)

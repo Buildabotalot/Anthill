@@ -97,13 +97,22 @@ try{
         }
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
         if(screen()==='finished'){
+          const summary=document.querySelector('main')!.textContent!
+          const reason=state.intro?'crowns at the start':'1 point per spot'
+          if(!summary.includes(reason))throw Error('Missing reason for victory: '+summary)
           if(plan==='walking'&&!checkedMove)throw Error('No Move pickup checked')
           return {turns:turns.size,duels,actions,reported}
         }
         if(screen()==='duel'&&last!=='duel')duels++
+        if(screen()==='result'&&!/(foot|slope|crown) · \d+ ants?/.test(document.querySelector('main')!.textContent!))
+          throw Error('Duel result should name the spot and surviving ants')
         last=screen()!
         if(state.intro||!['walk','yard'].includes(last))continue
         if(document.querySelector('.views .picked'))throw Error('A camera control took the turn selection')
+        if(state.phase==='march'&&document.querySelector('[data-cmd=confirm]')){
+          const words=document.querySelector('.cue')!.textContent!
+          if(!words.includes('rival fight')||!words.includes('wild ants'))throw Error('Unclear fight limit: '+words)
+        }
         if(!state.mine){
           if(plan==='interrupt'){
             if(i%4===0)press('KeyV')
@@ -128,6 +137,10 @@ try{
             if(/^You (took|lost)/.test(text))reported=true
             const cmd=document.querySelector<HTMLElement>('.picked')?.dataset.cmd
             if(!cmd)continue
+            if(state.phase==='march'&&cmd.startsWith('spot-')&&!duels){
+              const cue=document.querySelector('.cue')!.textContent!
+              if(!cue.includes('Send 6 ants')||!cue.includes('up to 5 lives'))throw Error('Unexplained life count: '+cue)
+            }
             actions.push(cmd.split('-')[0]);press('Enter')
           }
           if(actions.length>6)throw Error('Too many opening steps: '+actions.join(' '))

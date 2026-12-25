@@ -5,7 +5,7 @@ import { lookToward, view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
 import { decision } from '../sim/bots.ts'
-import { shop, explain } from './shop.ts'
+import { shop, explain, spotLocation } from './shop.ts'
 import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, truce, turnTicks,
@@ -230,7 +230,9 @@ function prompt(s:World,mine:boolean):Prompt{
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
     if(s.phase==='harvest')return {say:'Place your other '+ants(row.left())+' for you?',why:'They go where rivals are closest.',keys:[['Enter','Yes, place them','confirm'],back]}
-    return {say:'Stop with a duel left to fight?',why:'You get one duel every turn.',keys:[['Enter',view.confirm==='pass'?'End turn':'Stop attacking','confirm'],back]}
+    return {say:'Stop with '+s.fights+' rival '+(s.fights===1?'fight':'fights')+' left?',
+      why:'Battles with wild ants don’t count against this limit.',
+      keys:[['Enter',view.confirm==='pass'?'End turn':'Stop attacking','confirm'],back]}
   }
   const tab:Key[]=s.turn>s.players.length*2?[]:[['Hold Tab','Details']]
   if(s.phase==='harvest'){
@@ -270,7 +272,9 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
   return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
-    why:!attack?'Guard the spots a rival can reach.':rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',keys}
+    why:!attack?'Guard the spots a rival can reach.':
+      s.turn===1||t.amount>5?'Your army size gives you up to 5 lives or a head start.':
+      rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',keys}
 }
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
 function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:string,legal:string[]):Prompt{
@@ -359,16 +363,20 @@ function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
 function nudge(){
   ui.querySelector('.cue h2')?.animate([{scale:1},{scale:1.07},{scale:1}],{duration:280,easing:'ease-in-out'})
 }
+const pointsRule='1 point per spot, plus 3 more per crown.'
 function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
   const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
   const reason=bonus?'<p class="big">Going '+['first','second','third'][s.turn-1]+': '+bonus+' extra ants on the crown</p>':''
+  // Skipping the local tour doesn't advance the other players' room clock.
+  const countdown=view.names.length&&s.turn===1?'<p class="big">Placing starts in '+Math.ceil(s.intro/60)+' s</p>':''
   const news=truce(s)?'Beat wild ants to take their spots. Rivals can’t attack yet.':
     round===2&&s.players.length>2?'The truce is over. You can attack rivals now.':
     round===3?'Your stores are open. Build with what you’ve gathered.':
+    round===s.rounds?'Final round. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
-  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+
+  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+countdown+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){
@@ -539,7 +547,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       show(s.phase==='dive'?'dive':'return','')
     }else{
       const arena=s.phase==='duel'&&view.names.length?roomDuel.frame(b.arena,seats,now*1000):b.arena
-      drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names)
+      const post=s.phase==='result'&&s.last?spotLocation(s.last.to)+' · '+ants(s.last.kept):''
+      drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }
     return
   }
@@ -552,8 +561,14 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }else row.hideRow()
   if(drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
+    // A crown win happens as the turn opens, before the intro counts down.
+    const rows=standings(s)
+    const tie=rows[0].points===rows[1].points&&rows[0].troops>rows[1].troops
+    const reason=s.intro?'Held '+score(s,s.winner).crowns+' crowns at the start of the turn.':
+      'Rounds over. '+pointsRule+(tie?' More ants broke the tie.':'')
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
-      ${standings(s).map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${r.troops} ants</div>`).join('')}${button('home','Back to title','primary')}</section>`)
+      <p>${reason}</p>
+      ${rows.map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${ants(r.troops)}</div>`).join('')}${button('home','Back to title','primary')}</section>`)
     return
   }
   if(announcing&&!walking){

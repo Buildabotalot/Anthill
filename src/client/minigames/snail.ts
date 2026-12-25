@@ -49,7 +49,8 @@ function create(scene:T.Scene){
     })
   }
 }
-function status(s:Arena,id:string){
+function status(s:Arena,id:string,ended:boolean){
+  if(ended)return ''
   const p=s.ants.find(a=>a.id===id)!
   return p.stun?'Hiding':p.cooldown?'Wait':'Poke!'
 }
