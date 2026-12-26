@@ -105,7 +105,8 @@ An online game keeps running while that menu is open.
 Win by holding three crowns at the start of your turn, or four in a
 two-player game. If the rounds run out first, the most points wins: one for
 each spot and three more for each crown. With three players, the second
-and third to play each start with one extra ant. With four, the last gets one.
+to play starts with one extra ant and the third with two. With four, the last
+gets one.
 
 Each species has its own power, shown when you pick your ant and under your
 goal while you hold Tab.

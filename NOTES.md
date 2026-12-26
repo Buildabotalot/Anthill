@@ -5,8 +5,9 @@
 - `docs/map.json` supplies six hills, 38 spots and the connections. Seeded
   setup rotates the home corners and shuffles turn order separately. Two
   colonies start diagonally opposite. Three colonies flood the two direct
-  corner crossings. `headStart` adds one ant to the starting crown of
-  the second and third to play with three players, and the last with four.
+  corner crossings. With three players `headStart` adds one
+  ant to the second player's starting crown and two to the third's. With four,
+  the last gets one.
 - `src/sim/content.ts` defines resources, castes, buildings and power-ups.
   Each foot pays once. The first placement locks the resource and caste
   choice on a central hill. The three-ant minimum counts placeable troops.

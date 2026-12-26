@@ -208,7 +208,7 @@ test('extra ants on the home crown follow the dealt turn order',()=>{
     const s=setupWorld(47,count)
     for(const [i,id] of s.order.entries()){
       const {home}=s.players[+id]
-      const n=3+{2:[0,0],3:[0,1,1],4:[0,0,0,1]}[count as 2|3|4][i]
+      const n=3+{2:[0,0],3:[0,1,2],4:[0,0,0,1]}[count as 2|3|4][i]
       assert.equal(s.posts[home+'6'].troops.length,n)
       assert.equal(score(s,id).troops,n+10)
     }

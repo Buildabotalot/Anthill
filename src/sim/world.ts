@@ -89,7 +89,7 @@ export function destinations(s:World,from:string){
   return targets.filter(n=>canAttack(s,n))
 }
 // Extra ants on the home crown by turn order. They even out who wins in docs/audit/matches.ts. Two players need none.
-export const headStart=(s:World,id:string)=>[[0,0],[0,1,1],[0,0,0,1]][s.players.length-2][s.order.indexOf(id)]
+export const headStart=(s:World,id:string)=>[[0,0],[0,1,2],[0,0,0,1]][s.players.length-2][s.order.indexOf(id)]
 // Fights with wild ants and rivals both count. Without a limit, whoever plays first can take three crowns before
 // anyone may stop them. Short first rounds also keep the wait for a first turn down.
 export const attacksIn=(round:number)=>Math.min(round,3)
