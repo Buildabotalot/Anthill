@@ -24,7 +24,7 @@ test('map links, opposite setup and harvest placement',()=>{
   assert.equal(s.phase,'march')
 })
 test('march, chain wild captures, leave one behind, connected regroup',()=>{
-  const s=newWorld(2);s.phase='march';set(s,'g1','0',8)
+  const s=newWorld(2);s.phase='march';s.attacks=3;set(s,'g1','0',8)
   assert.ok(!march(s,'g1','c1',8)&&!march(s,'g1','c2',3))
   assert.ok(march(s,'g1','c1',7)&&march(s,'c1','c5',6))
   assert.equal(s.posts.c5.troops.length,5)
@@ -38,7 +38,7 @@ test('overrun after six seconds costs half, removes wall and raids home crown',(
   set(s,'p5','2',2) // A third colony can join but lets the clock expire.
   s.players[1].stock=[2,5,0,7]
   assert.deepEqual(forecast(s,'p4','p6',9),{loss:1})
-  assert.deepEqual(forecast(s,'p4','p6',5),{attack:5,defend:5})
+  assert.deepEqual(forecast(s,'p4','p6',5),{attack:5,defend:5,fall:3,cost:3})
   assert.ok(march(s,'p4','p6',9))
   run(s,359)
   assert.equal(s.posts.p6.owner,'1')
@@ -51,7 +51,7 @@ test('overrun after six seconds costs half, removes wall and raids home crown',(
   assert.deepEqual(s.report,{id:'0',taken:1,lost:1})
 })
 test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat',()=>{
-  const s=newWorld(3);s.turn=5;s.phase='march'
+  const s=newWorld(3);s.turn=5;s.phase='march';s.attacks=2
   set(s,'c1','0',8);set(s,'c5','1',2);set(s,'c3','2',4);set(s,'c6','3',5)
   s.posts.c5.wall=true
   assert.ok(march(s,'c1','c5',7))
@@ -75,11 +75,14 @@ test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat
   tick(s)
   assert.equal(s.posts.c5.owner,'2')
   assert.equal(s.posts.c5.troops.length,2)
-  assert.equal(s.posts.c1.troops.length,1)
-  assert.equal(s.posts.c6.troops.length,2)
+  // Half of each beaten attack ran home.
+  assert.equal(s.posts.c1.troops.length,4)
+  assert.equal(s.posts.c6.troops.length,3)
+  assert.equal(s.last!.home,3)
   assert.ok(!s.posts.c5.wall)
   run(s,192)
-  assert.equal(s.phase,'regroup')
+  assert.equal(s.phase,'march')
+  assert.equal(s.attacks,1);assert.equal(s.fights,0)
 })
 test('exiles attack only feet, then receive minimum income on their return',()=>{
   const s=newWorld(4); s.phase='build'
@@ -110,7 +113,7 @@ test('equal bots finish short and full games from all seat counts',()=>{
 })
 test('choose who comes along, lead them over, and fight wild ants in a mini game',()=>{
   const s=newWorld(3),a=s.players[0].ant
-  s.phase='march';set(s,'g1','0',6);update(s,['0'])
+  s.phase='march';s.attacks=2;set(s,'g1','0',6);update(s,['0'])
   const gather=(from:string,count:number)=>apply(s,'0',{type:'gather',from,count})
   assert.ok(!gather('g1',6)&&!gather('g2',1)&&!gather('g1',-1))
   assert.ok(gather('g1',5)&&gather('g1',0)&&a.from===''&&gather('g1',4))
@@ -162,7 +165,7 @@ test('opening camera time is free, and confirmed auto-placement uses the timeout
   assert.equal(s.remaining,turnTicks)
   assert.equal(s.intro,0)
   assert.ok(apply(s,'0',{type:'autoPlace'}))
-  assert.equal(score(s,'0').troops,23)
+  assert.equal(score(s,'0').troops,18)
   assert.equal(s.phase,'march')
   assert.ok(!apply(s,'0',{type:'autoPlace'}))
 })
@@ -188,7 +191,7 @@ test('only four colonies receive crown reinforcements in the dealt turn order',(
     const s=setupWorld(47,count)
     for(const [i,id] of s.order.entries()){
       const {home}=s.players[+id]
-      const n=count===4?[8,8,5,3][i]:3
+      const n=count===4?[3,4,6,7][i]:3
       assert.equal(s.posts[home+'6'].troops.length,n)
       assert.equal(score(s,id).troops,n+10)
     }
@@ -260,4 +263,28 @@ for(const game of ['tunnels','toss'] as const)test(game+' plays on the map even 
   assert.ok(s.battle?.arena?.scores)
   for(let n=0;n<games[game].seconds*60&&!s.last;n++)tick(s)
   assert.ok(s.last)
+})
+test('one attack in round one, two in round two and three after that, with one of them on a rival',()=>{
+  const s=newWorld(2,2)
+  const limit=[]
+  for(let turn=1;turn<=8;turn++){limit.push(s.attacks);s.phase='build';assert.ok(apply(s,s.active,{type:'pass'}))}
+  assert.deepEqual(limit,[1,1,2,2,3,3,3,3])
+  const t=newWorld(3);t.turn=9;t.active='0';t.phase='march';t.attacks=3
+  set(t,'g1','0',9);set(t,'c1','1',1);set(t,'g2','0',9);set(t,'w2','3',1)
+  assert.ok(march(t,'g1','c1',2));until(t,()=>!t.battle)
+  assert.equal(t.phase,'march');assert.equal(t.attacks,2);assert.equal(t.fights,0)
+  assert.ok(!march(t,'g2','w2',2))
+  t.attacks=0
+  assert.ok(!march(t,'g3','b3',1))
+})
+test('a win costs no more ants than you beat, and wild fights give one life per ant',()=>{
+  const s=newWorld(3);s.phase='march';set(s,'g1','0',11);s.people=['0'];s.duels=['sumo']
+  assert.deepEqual(forecast(s,'g1','c1',2),{attack:2,defend:1,fall:1,cost:1})
+  assert.deepEqual(forecast(s,'g1','c1',10),{attack:5,defend:1,fall:5,cost:1})
+  assert.ok(march(s,'g1','c1',10));until(s,()=>s.phase==='duel')
+  const [mine,wild]=[s.battle!.arena!.ants.find(p=>p.id==='0')!,s.battle!.arena!.ants.find(p=>p.id==='wild')!]
+  assert.deepEqual([mine.lives,wild.lives],[5,1])
+  mine.lives=1;wild.lives=0
+  until(s,()=>s.phase==='result')
+  assert.equal(s.posts.c1.troops.length,9)
 })

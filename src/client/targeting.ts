@@ -77,9 +77,9 @@ export function attackResult(s:World,now:number){
     receipt=undefined
   }else if(sent){
     if(s.last?.to===sent.to){
-      const {id,lost}=s.last
+      const {id,lost,home=0}=s.last,fell=sent.count-home
       const text=id===s.active?'You took it, and lost '+(lost?lost+(lost===1?' ant':' ants'):'no ants'):
-        'You lost the attack and '+sent.count+(sent.count===1?' ant':' ants')
+        'You lost the attack and '+fell+(fell===1?' ant':' ants')+(home?'. '+home+' ran home':'')
       receipt={text,until:now+1,from:sent.from,to:sent.to,phase:s.phase}
     }
     sent=undefined

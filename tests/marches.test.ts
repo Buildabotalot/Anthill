@@ -6,7 +6,7 @@ import {marches,expected,rankTarget} from '../src/client/marches.ts'
 test('a target chooses its strongest legal neighbor and uses the same losses as the board',()=>{
   const s=newWorld(1,4,8,0)
   s.phase='march'
-  s.posts.g1.troops=Array(7).fill(1)
+  s.posts.g1.troops=Array(7).fill(1);s.attacks=2
   const moves=marches(s)
   assert.ok(!moves.has('w2'))
   const m=moves.get('c1')!

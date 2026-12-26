@@ -81,7 +81,7 @@ test('a score margin resolves a map duel and retains the correct number of troop
   match.tick=2100
   tick(s)
   assert.equal(s.phase,'result')
-  assert.deepEqual(s.last,{to:'w2',id:'0',kept:3,lost:2,mode:'duel'})
+  assert.deepEqual(s.last,{to:'w2',id:'0',kept:3,lost:2,mode:'duel',home:0})
 })
 
 test('the defender opens turn games and can spawn in any seat in simultaneous games',()=>{

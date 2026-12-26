@@ -100,15 +100,15 @@ function pile(s:World,seats:number[]){
 }
 function scoreboard(s:World,seats:number[]){
   if(!held('Tab'))return '<div class="tr leaders">'+s.order.map(id=>{
-    const crowns=score(s,id).crowns
+    const {crowns,points}=score(s,id)
     return '<div class="'+(seats[+id]?'mine':'')+'" style="--c:'+color(id)+'"><i></i>'+name(id)+
-      '<span aria-label="'+crowns+' crowns"><b>'+'♛'.repeat(crowns)+'</b>'+'♛'.repeat(Math.max(0,goal(s)-crowns))+'</span></div>'
+      '<span aria-label="'+crowns+' crowns"><b>'+'♛'.repeat(crowns)+'</b>'+'♛'.repeat(Math.max(0,goal(s)-crowns))+'</span><em aria-label="'+points+' points">'+points+'</em></div>'
   }).join('')+'</div>'
-  return `<table class="tr who"><tr><td>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</td><td>Spots</td><td>Crowns</td><td>Ants</td>${Object.values(icon).map(v=>'<td>'+v+'</td>').join('')}</tr>
+  return `<table class="tr who"><tr><td>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</td><td>Points</td><td>Spots</td><td>Crowns</td><td>Ants</td>${Object.values(icon).map(v=>'<td>'+v+'</td>').join('')}</tr>
   ${s.order.map(id=>{
     const n=score(s,id)
     return `<tr class="${s.active===id?'on':''}" style="--c:${color(id)}"><td><u></u>${name(id)}${!seats[+id]&&!view.names[+id]?' Bot':''}</td>
-      <td>${n.spots}</td><td>${n.crowns}</td><td>${n.troops}</td>${s.players[+id].stock.map(v=>'<td>'+v+'</td>').join('')}</tr>`
+      <td>${n.points}</td><td>${n.spots}</td><td>${n.crowns}</td><td>${n.troops}</td>${s.players[+id].stock.map(v=>'<td>'+v+'</td>').join('')}</tr>`
   }).join('')}</table>`
 }
 function production(hill:string){
@@ -154,6 +154,7 @@ export function tapGround(x:number,z:number){
   if(id)ui.querySelector<HTMLButtonElement>('[data-cmd=spot-'+id+']:enabled')?.click()
 }
 const ants=(n:number)=>n+(n===1?' ant':' ants')
+const attacksLeft=(s:World)=>s.attacks+(s.attacks===1?' attack left':' attacks left')
 function odds(s:World,from:string,to:string,n:number){
   const r=forecast(s,from,to,n)
   if(r.loss!==undefined)return 'Easy win, lose '+ants(r.loss)
@@ -230,8 +231,8 @@ function prompt(s:World,mine:boolean):Prompt{
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
     if(s.phase==='harvest')return {say:'Place your other '+ants(row.left())+' for you?',why:'They go where rivals are closest.',keys:[['Enter','Yes, place them','confirm'],back]}
-    return {say:'Stop with '+s.fights+' rival '+(s.fights===1?'fight':'fights')+' left?',
-      why:'Battles with wild ants don’t count against this limit.',
+    return {say:'Stop with '+attacksLeft(s)+'?',
+      why:'You can still fight a rival this turn.',
       keys:[['Enter',view.confirm==='pass'?'End turn':'Stop attacking','confirm'],back]}
   }
   const tab:Key[]=s.turn>s.players.length*2?[]:[['Hold Tab','Details']]
@@ -254,7 +255,7 @@ function prompt(s:World,mine:boolean):Prompt{
     why:attack?'You fight it out in a mini game. One ant always stays behind.':'You move once, then your turn ends.',keys:[['← →','How many'],['Enter','Send '+ants(view.n),'go'],['Esc','Back','cancel']]}
   const rival=view.from&&options(s).some(i=>s.posts[i].owner)
   return {say:view.from==='exile'?'Attack any foot with your 4 exiles':attack?view.from?'Pick a glowing spot to attack':'Pick a spot to attack from':view.from?'Pick where they go':'Move ants once, or end your turn',
-    why:!attack?'Guard the spots a rival can reach.':rival?'You get one fight with a rival every turn.':'Every fight is a mini game. More ants means more lives.',
+    why:!attack?'Guard the spots a rival can reach.':attacksLeft(s)+'. '+(rival?'Only '+(s.fights===1?'one':s.fights)+' can be against a rival.':'Every fight is a mini game. One ant is one life, up to 5.'),
     keys:[['Arrows','Pick a spot'],['Enter','Choose'],...(view.from&&view.from!=='exile'?[['Esc','Back','cancel'] as Key]:[]),done,...tab]}
 }
 function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
@@ -273,8 +274,7 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
   return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
     why:!attack?'Guard the spots a rival can reach.':
-      s.turn===1||t.amount>5?'Your army size gives you up to 5 lives or a head start.':
-      rival?'Rivals fight back, so you’ll play a mini game for it.':'Every spot you hold gets you more each turn.',keys}
+      attacksLeft(s)+'. '+(rival?'The bigger army gets 5 lives, and the other gets its share.':'Against wild ants, one ant is one life, up to 5.'),keys}
 }
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
 function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:string,legal:string[]):Prompt{
@@ -334,9 +334,10 @@ function canFight(s:World){
 // Top left: how to win, and how far along you are.
 function goalLine(s:World,me:string){
   if(!s.players[+me])return ''
-  const need=goal(s),have=score(s,me).crowns
+  const need=goal(s),{crowns:have,points}=score(s,me),left=s.rounds-Math.ceil(s.turn/s.players.length)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
-    (have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+'</div>'
+    (have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
+    '<br><small>'+points+(points===1?' point. ':' points. ')+(left?'Or have the most after '+(left+1)+' more rounds.':'The most points wins after this round.')+'</small></div>'
 }
 function steps(s:World,seats:number[]){
   const sec=Math.ceil(s.remaining/60)
@@ -368,12 +369,13 @@ function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
   const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
-  const reason=bonus?'<p class="big">Going '+['first','second','third'][s.turn-1]+': '+bonus+' extra ants on the crown</p>':''
+  const reason=bonus?'<p class="big">Going '+['first','second','third','last'][s.turn-1]+': '+ants(bonus).replace(' ',' extra ')+' on the crown</p>':''
   // Skipping the local tour doesn't advance the other players' room clock.
   const countdown=view.names.length&&s.turn===1?'<p class="big">Placing starts in '+Math.ceil(s.intro/60)+' s</p>':''
-  const news=truce(s)?'Beat wild ants to take their spots. Rivals can’t attack yet.':
-    round===2&&s.players.length>2?'The truce is over. You can attack rivals now.':
-    round===3?'Your stores are open. Build with what you’ve gathered.':
+  const news=truce(s)?'One attack each, on wild ants. Rivals can’t attack yet.':
+    round===1?'One attack each this round.':
+    round===2?(s.players.length>2?'The truce is over. Two attacks each, one of them on a rival.':'Two attacks each this round.'):
+    round===3?'Three attacks a turn from now on, and your stores are open.':
     round===s.rounds?'Final round. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+countdown+

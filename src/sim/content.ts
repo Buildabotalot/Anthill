@@ -101,7 +101,7 @@ export function buy(s:World,a:Extract<Action,{type:'buy'}>){
   if(build==='dig'){
     if(!from||!targets(s,build,kind,from).includes(to))return false
     s.tunnels.push([from,to])
-  }else if(build==='rush'){s.rush=true;s.fights++}
+  }else if(build==='rush'){s.rush=true;s.fights++;s.attacks++}
   else if(build==='power')p.items.push(pick(s,items))
   else {
     if(!targets(s,build,kind).includes(to))return false

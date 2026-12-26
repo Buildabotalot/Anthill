@@ -17,8 +17,8 @@ export interface Grant { hill:string; count:number; kind:number; resources:numbe
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
-  people:string[]; grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]
-  winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string} | null
+  people:string[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]
+  winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number
   revision:number; intro:number; botDelay:number; botTicks:number; steps:number; crumbs:ReturnType<typeof crumb>[]
@@ -74,14 +74,18 @@ export function connected(s:World,from:string){
 export const truce=(s:World)=>s.players.length>=3&&s.turn<=s.players.length
 function canAttack(s:World,to:string){
   const owner=s.posts[to].owner
-  return !owner||owner!==s.active&&!truce(s)
+  return s.attacks>0&&(!owner||owner!==s.active&&s.fights>0&&!truce(s))
 }
 export function destinations(s:World,from:string){
   const targets=from==='exile'?feet:[...routes(s,from).keys()]
   return targets.filter(n=>canAttack(s,n))
 }
 // Four-player games compensate for moving earlier in each round.
-export const headStart=[5,5,2,0] as const
+export const headStart=[0,1,3,4] as const
+// Fights with wild ants and rivals both count. Without a limit, whoever plays first can take three crowns before
+// anyone may stop them. Short first rounds also keep the wait for a first turn down.
+export const attacksIn=(round:number)=>Math.min(round,3)
+export const roundOf=(s:World)=>Math.ceil(s.turn/s.players.length)
 export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults,first?:string):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
@@ -98,7 +102,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,people:[],grants:[],fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,people:[],grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
@@ -115,7 +119,7 @@ function begin(s:World){
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
   s.active=s.order[(s.turn-1)%s.order.length]
-  s.remaining=turnTicks; s.phase='harvest';s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
+  s.remaining=turnTicks; s.phase='harvest';s.attacks=attacksIn(roundOf(s));s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
   const p=active(s), held=own(s,p.id)
@@ -217,7 +221,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
     return true
   }
   const played=s.people.includes(id)
-  if(!canAttack(s,to)||s.fights<=0||(!post.owner&&!played&&count<=post.troops.length))return false
+  if(!canAttack(s,to)||(!post.owner&&!played&&count<=post.troops.length))return false
   let approach=from
   if(!exile){
     const path=routes(s,from)
@@ -229,6 +233,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
     player.ant.route=route
     player.ant.count=0;player.ant.from=''
   }
+  s.attacks--
   const troops=exile?player.reserve.splice(0):s.posts[from].troops.splice(-count)
   const attack={id,from,approach,troops,item:-1}
   if(!post.owner&&!played) {
@@ -260,6 +265,8 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
 // The preview and resolution use the same threshold and casualty rounding.
 // A third army can still turn an advertised overrun into a duel.
 const overrun=(attack:number,defend:number)=>attack>=3*defend
+// Beating an army never costs more ants than it had, and half of a beaten attack gets away.
+const runHome=(count:number)=>Math.floor(count/2)
 const captureLoss=(defend:number)=>Math.floor(defend/2)
 function lifeCount(count:number,biggest:number,defense=0){
   return Math.max(1,Math.round(5*count/biggest))+defense
@@ -272,12 +279,13 @@ export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
   if(!s.people.includes(s.active)&&(!post.owner||!s.people.includes(post.owner)&&overrun(count,n)))return {loss:captureLoss(n)}
   const approach=from==='exile'?from:routes(s,from).get(to)??from
-  return {attack:lifeCount(count,biggest),defend:post.owner?lifeCount(n,biggest,defense(s,approach,to)):Math.min(5,n)}
+  return {attack:post.owner?lifeCount(count,biggest):Math.min(5,count),fall:count-runHome(count),
+    cost:Math.min(count-1,n),defend:post.owner?lifeCount(n,biggest,defense(s,approach,to)):Math.min(5,n)}
 }
 export function lives(s:World,army:Army) {
   const {armies,to}=s.battle!
-  // Wild ants have one life each, so the easy fights are quick.
-  if(army.id===wild)return Math.min(5,army.troops.length)
+  // Against wild ants everyone has one life per ant, up to 5.
+  if(armies[1].id===wild)return Math.min(5,army.troops.length)
   return lifeCount(army.troops.length,Math.max(...armies.map(a=>a.troops.length)),
     army.from===to?defense(s,armies[0].approach??armies[0].from,to):0)
 }
@@ -309,7 +317,8 @@ function startArena(s:World){
   const b=s.battle!
   const fighters=b.armies.map(army=>{
     const f:Fighter={id:army.id,lives:lives(s,army),speed:1,power:1,shield:0,defender:army.from===b.to,troops:army.troops.length}
-    equip(s,army,f)
+    // Wild ants are plain ants. Only a colony's troops bring a perk.
+    if(army.id!==wild)equip(s,army,f)
     return f
   })
   b.arena=initDuel(games[b.game!],fighters,Math.floor(random(s)*4294967296))
@@ -317,8 +326,17 @@ function startArena(s:World){
 function settle(s:World){
   const b=s.battle!, r=games[b.game!].result(b.arena!)
   const winner=b.armies.find(a=>a.id===r.ranking[0])!
-  const kept=Math.max(1,Math.ceil(winner.troops.length*r.health[winner.id]))
+  const size=winner.troops.length,met=b.armies.reduce((n,a)=>n+a.troops.length,-size)
+  const kept=Math.max(1,Math.ceil(size*r.health[winner.id]),size-met)
+  let home=0
+  for(const a of b.armies){
+    if(a===winner||a.from===b.to||s.posts[a.from]?.owner!==a.id)continue
+    const back=a.troops.splice(0,runHome(a.troops.length))
+    s.posts[a.from].troops.push(...back)
+    if(a===b.armies[0])home=back.length
+  }
   capture(s,b.to,winner,kept,'duel')
+  s.last!.home=home
   s.phase='result';s.timer=victoryTicks+returnTicks
 }
 export function apply(s:World,id:string,a:Action):boolean {
@@ -383,7 +401,7 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     }
     case 'result':
       if(!--s.timer){
-        s.phase=s.fights&&own(s,s.active).length?'march':'regroup'
+        s.phase=s.attacks&&own(s,s.active).length?'march':'regroup'
         s.battle=null;s.botDelay=30;s.revision++
       }
       return

@@ -32,10 +32,10 @@ export function marches(s:World,origin=''){
 export function expected(s:World,move:March,count:number){
   const {from,to}=move
   if(s.phase==='regroup')return ['Move '+count+' here','']
-  const {loss,attack,defend}=forecast(s,from,to,count)
+  const {loss,attack,defend,fall,cost}=forecast(s,from,to,count)
   if(loss!==undefined)return ['Easy win','Send '+count+', lose '+(loss||'none')]
   return ['Mini game, you’re '+(attack===defend?'even':attack!>defend!?'ahead':'behind'),
-    attack+(attack===1?' life to ':' lives to ')+defend+'. Lose and '+(count===1?'your ant dies':'all '+count+' die')+'.']
+    attack+(attack===1?' life to ':' lives to ')+defend+'. Win and '+(cost?cost+' at most fall':'none fall')+', lose and '+fall+(fall===1?' falls':' fall')+'.']
 }
 export function rankTarget(s:World,moves:Map<string,March>){
   let best='',score=-Infinity
