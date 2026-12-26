@@ -88,6 +88,8 @@ test('pile on, uphill wall lives, proportional losses, no repeat',()=>{
   assert.equal(s.posts.c1.troops.length,4)
   assert.equal(s.posts.c6.troops.length,3)
   assert.equal(s.last!.home,3)
+  // The result line still needs to know how many went.
+  assert.equal(s.battle!.armies[0].troops.length,s.lost+3)
   assert.ok(!s.posts.c5.wall)
   run(s,192)
   assert.equal(s.phase,'march')

@@ -341,12 +341,12 @@ function settle(s:World){
   let home=0
   for(const a of b.armies){
     if(a===winner||a.from===b.to||s.posts[a.from]?.owner!==a.id)continue
-    const back=a.troops.splice(0,runHome(a.troops.length))
+    const back=a.troops.slice(0,runHome(a.troops.length))
     s.posts[a.from].troops.push(...back)
     if(a===b.armies[0])home=back.length
   }
   capture(s,b.to,winner,kept,'duel')
-  s.last!.home=home
+  s.last!.home=home;s.lost-=home
   s.phase='result';s.timer=victoryTicks+returnTicks
 }
 export function apply(s:World,id:string,a:Action):boolean {

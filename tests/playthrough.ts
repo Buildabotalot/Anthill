@@ -111,7 +111,7 @@ try{
         if(document.querySelector('.views .picked'))throw Error('A camera control took the turn selection')
         if(state.phase==='march'&&document.querySelector('[data-cmd=confirm]')){
           const words=document.querySelector('.cue')!.textContent!
-          if(!words.includes('rival fight')||!words.includes('wild ants'))throw Error('Unclear fight limit: '+words)
+          if(!/\d attacks? left\?You can still fight a rival/.test(words))throw Error('Unclear fight limit: '+words)
         }
         if(!state.mine){
           if(plan==='interrupt'){
@@ -135,11 +135,12 @@ try{
           }else{
             const text=document.querySelector('.cue h2')?.textContent??''
             if(/^You (took|lost)/.test(text))reported=true
+            if(/lost the attack/.test(text)&&!/and 3 ants\. 3 ran home$/.test(text))throw Error('Wrong losses: '+text)
             const cmd=document.querySelector<HTMLElement>('.picked')?.dataset.cmd
             if(!cmd)continue
             if(state.phase==='march'&&cmd.startsWith('spot-')&&!duels){
               const cue=document.querySelector('.cue')!.textContent!
-              if(!cue.includes('Send 6 ants')||!cue.includes('up to 5 lives'))throw Error('Unexplained life count: '+cue)
+              if(!cue.includes('Send 6 ants')||!cue.includes('one ant is one life'))throw Error('Unexplained life count: '+cue)
             }
             actions.push(cmd.split('-')[0]);press('Enter')
           }
@@ -226,7 +227,7 @@ try{
       throw Error('Match did not finish')
     },plan)
     if(plan==='opening'){
-      assert.deepEqual(result.actions,['hold','next','view','spot','next','spot'])
+      assert.deepEqual(result.actions,['hold','next','view','spot','spot','spot'])
       assert.ok(result.reported&&result.duels===1)
     }else{
       assert.ok(result.turns>1&&result.duels>0)

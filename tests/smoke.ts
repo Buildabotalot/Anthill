@@ -130,7 +130,7 @@ try {
   await phase('1/march')
   await page.waitForSelector('.route .path')
   await page.waitForSelector('.forecast')
-  assert.match(await page.locator('.forecast').textContent()??'',/Mini game.*lives? to/)
+  assert.match(await page.locator('.forecast').textContent()??'',/Mini game.*li(fe|ves) to/)
   await shot('attack')
   assert.ok(await page.locator('[data-cmd=spot-'+across+'2]').isDisabled())
   await click('next')
