@@ -79,7 +79,7 @@ function title(s:Arena){
 }
 function hint(s:Arena){
   const {remaining,clash}=tunnelClock(s as Tunnels)
-  return (clash?'Clash! ':'')+'Hold ← ↑ → · '+(clash?(remaining/60).toFixed(1):Math.ceil(remaining/60))+' s · 3 beats 2, 2 beats 1, 1 steals 3'
+  return (clash?'Clash! ':'')+'Hold ← ↑ →, '+(clash?(remaining/60).toFixed(1):Math.ceil(remaining/60))+' s left. 3 beats 2, 2 beats 1, 1 steals 3'
 }
 function status(state:Arena,id:string){
   const s=state as Tunnels,i=s.ants.findIndex(p=>p.id===id)

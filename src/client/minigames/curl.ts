@@ -140,6 +140,6 @@ function create(scene:T.Scene){
 }
 function status(state:Arena,id:string){
   const s=state as Curl
-  return s.sliders[s.ants.findIndex(a=>a.id===id)].left+' left'+(closest(s)?.id===id?' · Closest':'')
+  return s.sliders[s.ants.findIndex(a=>a.id===id)].left+' left'+(closest(s)?.id===id?', closest':'')
 }
 export default {create,status,fixed:true,flick:true,verb:'Hold and release',distance:21,at:0,elevation:.7,levels:[0],backdropZ:-5}

@@ -56,7 +56,7 @@ const misses={short:'Short',long:'Long',left:'Wide left',right:'Wide right'}
 const tips={short:'More power',long:'Less power',left:'Aim right',right:'Aim left'}
 function status(s:Arena,id:string,ended:boolean){
   const n=(s as Hoops).nuts[s.ants.findIndex(p=>p.id===id)]
-  const feedback=n.made?'+'+n.made:n.miss?misses[n.miss]+(!ended&&n.left?' · '+tips[n.miss]:''):''
+  const feedback=n.made?'+'+n.made:n.miss?misses[n.miss]+(!ended&&n.left?'. '+tips[n.miss]:''):''
   if(ended)return feedback
   return (feedback?feedback+' ':'')+n.left+' left'
 }

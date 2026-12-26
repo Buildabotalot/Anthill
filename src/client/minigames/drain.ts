@@ -278,7 +278,7 @@ function create(scene:T.Scene){
 }
 function status(s:Arena,id:string){
   const p=s.ants.find(p=>p.id===id)!
-  if(flooded(s as Drain))return 'Flooded · Best height'
+  if(flooded(s as Drain))return 'Flooded, best height counts'
   if(stranded(s as Drain,p))return 'Underwater'
   return p.cooldown?'Start in '+(p.cooldown/60).toFixed(1):'of '+rim*2
 }

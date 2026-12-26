@@ -149,5 +149,5 @@ export function sumoView(scene:T.Scene) {
 }
 
 export default {create:sumoView,verb:'Dash',
-  title:(s:Arena)=>s.round?.rest&&!s.round.winner?'All fell together · Replay':undefined,
+  title:(s:Arena)=>s.round?.rest&&!s.round.winner?'All fell together, go again':undefined,
   elevation:.55,distance:20,at:.12,levels:[0]}

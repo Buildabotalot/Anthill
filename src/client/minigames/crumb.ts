@@ -50,7 +50,7 @@ function returnHome(s:Rush,id:string){
 function status(s:Arena,id:string){
   const n=(s as Rush).bags[id].length
   if(n&&s.tick>=1800)return n+' unbanked'
-  return n+' / 3 carried'+(returnHome(s as Rush,id)?' · Return home!':'')
+  return n+' of 3 carried'+(returnHome(s as Rush,id)?'. Return home!':'')
 }
 export default {create,status,verb:'Bump',fixed:true,distance:27,at:0,elevation:.7,levels:[0],backdropZ:-6,
   title:(s:Arena)=>s.tick>=720&&s.tick<900?'Gold in '+Math.ceil(15-s.tick/60):undefined}

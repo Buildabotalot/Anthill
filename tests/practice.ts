@@ -248,7 +248,7 @@ try{
       assert.match(lastShot,/Short/)
       assert.doesNotMatch(lastShot,/More power/)
     }
-    if(id==='berry')assert.match(await page.locator('.tc').innerText(),/All safe/)
+    if(id==='berry')assert.match(await page.locator('.tc').innerText(),/Safe for/)
     console.log(id,'passed keyboard and pad on the same screen')
   }
   for(const id of ['curl','jump','sprint','snail','bubble','tug']){

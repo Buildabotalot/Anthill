@@ -32,7 +32,7 @@ function create(scene:T.Scene){
 }
 function title(state:Arena){
   const s=state as Draw
-  if(s.round!.n===1&&s.round!.ready)return 'Get ready · '+Math.ceil(s.round!.ready/60)
+  if(s.round!.n===1&&s.round!.ready)return 'Get ready, '+Math.ceil(s.round!.ready/60)
   if(s.round!.rest)return s.early.length?'Too early!':undefined
   if(!s.round!.ready)return s.tick>=s.dropAt?'Strike!':'Wait…'
 }
