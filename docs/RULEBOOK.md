@@ -29,7 +29,7 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 1. Every fight you're in is a random mini game.
 2. Against wild ants, each ant is one life, up to 5. Against a rival, the bigger army gets 5 lives and the smaller one gets its share.
 3. A defender gets 1 extra life if you attack from below and 1 more for a wall. The defender wins ties.
-4. Win and you take the spot. You never lose more ants than the other side had.
+4. Win and you take the spot. You keep 4 to 7 of every 10 ants, more for a clearer win, and you never lose more than the other side had.
 5. Lose an attack and half your ants run home. Lose a spot and every ant on it is gone.
 6. When two rivals fight, anyone with ants next to the spot has 6 seconds to join in.
 
