@@ -53,3 +53,21 @@ for(const id of ['sprint','tug'] as const)test(id+' resolves equal strides by ti
   assert.equal(g.result(s).ranking[0],'0')
   assert.equal(s.scores![0],s.scores![1]+1)
 })
+
+test('a shield saves one weak Tug reply regardless of which exchange it lands on',()=>{
+  const game=games.tug
+  const s=game.init(pair,17) as Tug
+  const responder=s.ants[0]
+  responder.shield=1
+  let replies=0
+  while(s.exchange<6&&!game.over(s)){
+    const reply=s.answer&&s.tick+1===s.answer+24&&s.exchange%2===1
+    const before=s.scores![responder.id]
+    game.step(s,reply?{[responder.id]:{x:0,y:0,a:true}}:{},DT)
+    if(reply){
+      assert.equal(s.scores![responder.id]-before,++replies===1?3:2)
+      assert.equal(responder.shield,0)
+    }
+  }
+  assert.equal(replies,3)
+})

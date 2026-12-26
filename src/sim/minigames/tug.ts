@@ -40,7 +40,8 @@ export const tug:MiniGame<Tug>={
           const miss=Math.abs(tension(at,cue).offset)
           recordTiming(p,miss)
           const pull=at-cue<8?0:miss<=5?3:miss<=10?2:miss<=15?1:0
-          const rescue=p.shield&&(pull===0||pull===1&&p.id!==lead||pull===2&&miss===8&&p.id!==lead&&s.exchange%3===0)?1:0
+          // A shield saves a miss or a counter pulled at least eight ticks off the beat.
+          const rescue=p.shield&&(pull===0||p.id!==lead&&miss>=8)?1:0
           p.shield-=rescue
           const strong=power(s,p)
           const bonus=strong>1&&p.id===lead&&miss===1&&s.exchange%3===0?1:0

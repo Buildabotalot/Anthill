@@ -119,3 +119,7 @@ In 1,000 duels against a bot, picking 3 every time won four.
 9. Pulling sets the target power in Hoops and Toss. A quick flick launches a short shot, and holding the pull builds power up to the target.
 10. The default bag keeps Cap Toss. Hoops stays in Practice and filtered draws. Sprint follows a changing beat, while Tug asks players to answer each other, so both stay.
 11. The Three Tunnels guide now explains how shared picks cancel and how 1 steals 3.
+
+## Duel balance follow-up
+
+- In Tug of Worm, an Engineer or a bark shield can save a weak reply on any exchange. The first miss or reply eight or more ticks off the beat uses the shield.
