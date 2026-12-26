@@ -80,7 +80,8 @@ export class Rooms {
       r.duels=enabledGames(m.action.categories)
       return
     }
-    if(m.type==='start'&&!r.game&&p.token===r.host){
+    // The host starts the first game, and any rematch once it's over.
+    if(m.type==='start'&&(!r.game||r.game.winner)&&p.token===r.host){
       const first=m.tutorial===true?Object.keys(r.seats).find(id=>r.seats[id].token===p.token):undefined
       r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first)
       r.game.duels=r.duels??enabledGames(m.categories)

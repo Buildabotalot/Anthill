@@ -1,5 +1,6 @@
 import test from 'node:test'
-import { impactTrack, recoil } from '../src/client/impact.ts'
+import { recoil } from '../src/client/impact.ts'
+import { listener } from '../src/client/cues.ts'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
 import { DT } from '../src/sim/random.ts'
@@ -93,7 +94,11 @@ test('contact location, recoil, tumble and sound scale with the actual blow',()=
       assert.ok(a.kind==='hit'&&b.kind==='hit')
       assert.ok(Math.abs(a.x)<.01&&Math.abs(a.height-.5)<.01)
       assert.ok(a.dx<-.99&&b.dx>.99)
-      const peaks:number[]=[],sound=impactTrack(f=>peaks.push(f))
+      const peaks:number[]=[],hear=listener()
+      const sound=(arena:typeof s)=>{
+        for(const c of hear({world:null,arena,countdown:0,left:0,winner:'',mine:()=>true}))if(c.name==='hit')peaks.push(c.strength)
+      }
+      sound({...s,tick:0,effects:[]})
       sound(s)
       sound(structuredClone(s))
       g.step(s,{},DT)

@@ -181,6 +181,8 @@ export function roomCommand(cmd:string){
     const field=document.querySelector<HTMLInputElement>('#invite')!
     field.select()
     navigator.clipboard?.writeText(field.value).catch(()=>{})
+  }else if(cmd==='again'&&playing){
+    send({type:'start'})
   }else if(cmd==='launch'){
     let tutorial=false
     try{tutorial=!localStorage.getItem('yardTour')}catch{}
@@ -197,6 +199,7 @@ export function sendOrder(id:string,action:Action){
   send({type:'action',id,turn:model?.turn,phase:model?.phase,action})
 }
 export const inRoom=()=>setup||playing
+export const canRestart=()=>!playing||host
 export const localFocus=()=>ids.includes(model?.active??'')?model!.active:ids[0]
 // One step of everyone's walking, 60 a second.
 export function roomStep(){

@@ -13,11 +13,10 @@ import { surface } from '../sim/minigames/rock.ts'
 import { size, type Arena } from '../sim/mini.ts'
 import { games, type GameId } from '../sim/games.ts'
 
-import { playImpacts, recoil } from './impact.ts'
+import { recoil } from './impact.ts'
 import { flake } from './crumb.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
-const sounds=import.meta.glob<string>('./sounds/impact.wav',{query:'?url',import:'default',eager:true})
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
@@ -94,7 +93,6 @@ function create(spec:Visuals,id:GameId) {
   if(!spec.side)meadow(backdrop,false,true)
   backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
   scene.add(backdrop)
-  const sound=playImpacts(sounds['./sounds/impact.wav'])
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
@@ -124,7 +122,6 @@ function create(spec:Visuals,id:GameId) {
   return (s:Arena,seats:number[])=>{
     if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
     else slope.identity()
-    sound(s)
     moving.clear();shade.clear()
     for(const model of falling.values())model.hide()
     for(const mark of pointers.values())mark.visible=false

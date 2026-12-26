@@ -12,31 +12,3 @@ export function recoil(s:Arena,id:string){
   }
   return hit&&{hit,amount}
 }
-
-// Two sides of one collision, repeated frames and resent snapshots get one sound.
-export function impactTrack(play:(strength:number)=>void){
-  let seen=-1
-  return (s:Arena)=>{
-    if(s.tick<seen)seen=-1
-    let peak=0
-    for(const e of s.effects){
-      if(e.kind==='hit'&&e.tick>seen&&s.tick-e.tick<7)peak=Math.max(peak,e.strength)
-    }
-    seen=s.tick
-    if(peak)play(peak)
-  }
-}
-
-export function playImpacts(url?:string){
-  if(!url)return ()=>{}
-  const pool=Array.from({length:4},()=>new Audio(url))
-  let next=0
-  return impactTrack(strength=>{
-    const clip=pool[next++%pool.length]
-    clip.currentTime=0
-    clip.volume=.7*strength**1.4
-    clip.preservesPitch=false
-    clip.playbackRate=1.28-.48*strength
-    void clip.play().catch(()=>{}) // Autoplay can be blocked until the first gesture.
-  })
-}

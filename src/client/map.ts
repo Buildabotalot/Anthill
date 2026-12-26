@@ -1,4 +1,5 @@
 // Strategic HUD and input commands shared by the ground and overhead cameras.
+import { canRestart } from './online.ts'
 import { Vector3 } from 'three'
 import * as target from './targeting.ts'
 import { lookToward, view3 } from './follow.ts'
@@ -569,7 +570,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       'Rounds over. '+pointsRule+(tie?' More ants broke the tie.':'')
     show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
       <p>${reason}</p>
-      ${rows.map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${ants(r.troops)}</div>`).join('')}${button('home','Back to title','primary')}</section>`)
+      ${rows.map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${ants(r.troops)}</div>`).join('')}<nav class="menu">${canRestart()?button('again','Play again','primary'):'<p>The host can start another game</p>'}${button('home','Back to title')}</nav></section>`)
     return
   }
   if(announcing&&!walking){

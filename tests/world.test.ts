@@ -5,6 +5,7 @@ import { apply, forecast, goal, lives, newWorld as setupWorld, score, tick, turn
 import { games } from '../src/sim/games.ts'
 import { update } from '../src/sim/bots.ts'
 import { base, ids, spots } from '../src/sim/board.ts'
+import { standing } from '../src/sim/walk.ts'
 
 function set(s:World,i:string,id:string,n:number){s.posts[i]={owner:id,troops:Array(n).fill(1),wall:false}}
 function run(s:World,n:number){for(let i=0;i<n;i++)tick(s)}
@@ -314,4 +315,15 @@ test('each bot colony gets its own style, the same ones for the same seed',()=>{
     deals.add(brains.join())
   }
   assert.ok(deals.size>20)
+})
+test('an attack on foot starts with your biggest group that can fight',()=>{
+  const s=newWorld(5);s.people=['0'];s.turn=5;s.phase='build'
+  const ant=s.players[0].ant,g1=spots.g1
+  Object.assign(ant,{x:g1.x*6,y:g1.y*6,z:g1.z*6})
+  set(s,'g1','0',2);set(s,'g2','0',7)
+  assert.ok(apply(s,'0',{type:'next'}))
+  assert.equal(standing(ant),'g2')
+  s.phase='build';set(s,'g1','0',7);Object.assign(ant,{x:g1.x*6,y:g1.y*6,z:g1.z*6})
+  assert.ok(apply(s,'0',{type:'next'}))
+  assert.equal(standing(ant),'g1')
 })

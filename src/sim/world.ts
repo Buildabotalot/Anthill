@@ -182,7 +182,9 @@ export function camps(s:World){
 }
 // The attack starts with your champion among ants that can fight, facing the nearest one. From there it only moves when you do.
 function rally(s:World){
-  const list=camps(s),{ant}=active(s),here=standing(ant),at=list.includes(here)?here:list[0]
+  const list=camps(s),{ant}=active(s),here=standing(ant),count=(i:string)=>s.posts[i].troops.length
+  // Stay put when nowhere better is ready to fight.
+  const at=list.includes(here)&&count(here)>=count(list[0])?here:list[0]
   if(!at)return
   if(at!==here)Object.assign(ant,{x:spots[at].x*scale,z:spots[at].z*scale,y:spots[at].y*scale,vx:0,vy:0,vz:0})
   ant.route=[];ant.trail=[]

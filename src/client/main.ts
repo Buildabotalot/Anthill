@@ -23,6 +23,8 @@ import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as target from './targeting.ts'
 import * as row from './row.ts'
+import { listener } from './cues.ts'
+import { hear, pickSound, setVolume, stepSound, volume } from './sound.ts'
 
 const seats=[1,0,0,0]
 const choices=defaults.slice()
@@ -100,16 +102,19 @@ function tour(s:World,time:number){
 function hostRoom(){
   enterRoom(seats,count,rounds,(s,devices)=>{
     if(!world&&s.turn===1&&!s.battle)startLesson()
+    if(world&&s.turn<world.turn)clearBoard() // The host started a rematch.
     world=s;count=s.players.length
     for(let i=0;i<4;i++)seats[i]=devices[i]??0
   })
 }
+// Forget what was picked on the last board.
+function clearBoard(){view.walk=false;view.round=0;target.resetTargets();row.fold();reset()}
 function home(){
   paused=help=false
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
-  title=true;world=null;practice=null;view.walk=false;view.round=0;target.resetTargets();row.fold();reset();menu()
+  title=true;world=null;practice=null;clearBoard();menu()
 }
 function toggle(){
   view.dropped=false
@@ -122,6 +127,7 @@ ui.onclick=e=>{
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
   if(picking()){pickerCommand(cmd);return}
   if(cmd==='continue'){advanceLesson();return}
+  if(!cmd.startsWith('spot-'))pickSound()
   if(cmd.startsWith('ant-')){
     const i=Number(cmd.slice(4))
     const locked=Object.fromEntries(choices.slice(0,count).flatMap((key,j)=>j===i||!seats[j]?[]:[[key,devices[seats[j]]]]))
@@ -139,6 +145,7 @@ ui.onclick=e=>{
   if(cmd==='resume'){paused=help=false;return}
   if(cmd==='controls'){help=true;return}
   if(cmd==='look'){setLook(look.speed%9+1);return}
+  if(cmd==='effects'||cmd==='music'){setVolume(cmd,(volume[cmd]+1)%10);return}
   if(cmd==='local'){
     if(firstLobby){
       firstLobby=false
@@ -161,7 +168,8 @@ ui.onclick=e=>{
   if(id){
     const s=games[id].init(seats.slice(0,count).map((_,i)=>({id:String(i),lives:5,speed:1,power:1,shield:0})),seed())
     practice={id,s,intro:180,ending:120}
-  }else if(cmd==='start'){
+  }else if(cmd==='start'||cmd==='again'){
+    clearBoard()
     startLesson()
     world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined)
     world.duels=enabledGames(selectedCategories())
@@ -244,13 +252,19 @@ function back(){
 function pauseScreen(){
   show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
     ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Hold Tab for details<br>Scroll, pinch or + and − to zoom, drag to slide, Z to fly in and out</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on</p>':''}
-    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('look','‹ Mouse speed '+look.speed+' ›')+button('exit','Quit')}</nav></section>`)
+    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('look','‹ Mouse speed '+look.speed+' ›')+
+      button('effects','‹ Sound '+(volume.effects||'off')+' ›')+button('music','‹ Music '+(volume.music||'off')+' ›')+button('exit','Quit')}</nav></section>`)
   const speed=document.querySelector<HTMLElement>('[data-cmd=look]')
   if(speed)stepChoice(speed,step=>setLook(look.speed+step))
+  for(const key of ['effects','music'] as const){
+    const level=document.querySelector<HTMLElement>('[data-cmd='+key+']')
+    if(level)stepChoice(level,step=>setVolume(key,volume[key]+step))
+  }
 }
 let lastPlace=-Infinity
 const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd,at)=>{
   attend()
+  if(/^(left|right|up|down)$/.test(dir))stepSound()
   if(picking())return pickerKey(dir)
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
   if(dir==='pause'){
@@ -298,6 +312,13 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   }
   return false
 })
+const cues=listener()
+function soundFrame(){
+  const s=world===preview?null:world,arena=s?.battle?.arena??practice?.s??null
+  const over=practice?games[practice.id].over(practice.s):s?.phase==='result'
+  hear(cues({world:s,arena,countdown:practice?practice.intro:s?.phase==='brief'?s.timer:0,left:row.left(),
+    winner:!over?'':practice?games[practice.id].result(practice.s).ranking[0]:s!.last?.id??'',mine:id=>!!seats[+id]}),arena?'duel':'yard')
+}
 const mouse=takeMouse(()=>{paused=true})
 let last=performance.now(),bank=0
 function frame(time:number){
@@ -349,6 +370,7 @@ function frame(time:number){
   else if(practice)drawDuel(practice.id,practice.s,seats,practice.intro,games[practice.id].over(practice.s))
   else if(world)renderMap(world,seats,time/1000,inRoom()?localFocus():world.active,world===preview)
   settle()
+  soundFrame()
   requestAnimationFrame(frame)
 }
 if(invite)hostRoom()
