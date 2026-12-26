@@ -133,7 +133,7 @@ try{
     assert.equal(tie.tick,840)
     assert.equal(tie.scores[0],tie.scores[1])
     const text=await page.locator('.tc').innerText()
-    assert.match(text,defender<0?/Draw/:/Defender wins ties/)
+    assert.match(text,defender<0?/Draw/:/defender wins ties/)
     assert.match(text,/Tied at 4 points/)
     await snap(defender<0?'tunnels-draw':'tunnels-defender')
   }
@@ -200,7 +200,7 @@ try{
   await snap('toss-flight')
   const score=await step(115)
   assert.ok(score.scores[0]>0&&score.scores[1]>0)
-  const displayed=await page.locator('main > div > div.big').allTextContents()
+  const displayed=await page.locator('main > div > b + div.big').allTextContents()
   // A fraction of a point can decide the spot even if both totals round to 44.
   assert.deepEqual(displayed,[0,1].map(i=>String(score.scores[i])))
   await page.mouse.move(530,380)

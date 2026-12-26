@@ -5,11 +5,13 @@ import { build } from './browser-build.ts'
 
 const outDir='test-results/drag'
 // Observe the authoritative board independently of optimistic HUD counts.
-declare global {interface Window {board:()=>{turn:number;from?:string;to?:string;sent?:number;posts:Record<string,number>}}}
+// crowd() puts 8 ants on the home crown, so four more fill it.
+declare global {interface Window {crowd:()=>void;board:()=>{turn:number;from?:string;to?:string;sent?:number;posts:Record<string,number>}}}
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
   name:'read-board',enforce:'pre',
   transform(source,id){
     if(id.endsWith('/client/main.ts'))return source+`
+      window.crowd=()=>{world.posts.s6.troops=Array(8).fill(world.posts.s6.troops[0])}
       window.board=()=>({turn:world.turn,from:world.battle?.armies[0].from,to:world.battle?.to,
         sent:world.battle?.armies[0].troops.length,
         posts:Object.fromEntries(Object.entries(world.posts).map(([id,p])=>[id,p.troops.length]))})`
@@ -71,6 +73,7 @@ try{
       await page.goto('http://ant.test/')
       await page.click('[data-cmd=local]');await page.click('[data-cmd=start]')
       await page.waitForSelector('body[data-screen=yard] .steps')
+      await page.evaluate(()=>window.crowd())
       await wait(1800)
     }else{
       const count=5-(await read()).left
