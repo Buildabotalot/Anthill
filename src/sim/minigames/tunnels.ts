@@ -106,7 +106,7 @@ export const tunnels:MiniGame<Tunnels>={
     const rival=rivals[Math.floor(noise(s,p,1e6,s.history.length*101+42)*rivals.length)]
     const n=last?.[rival]
     // Read only revealed choices. Repeats invite a counter, which can itself be baited.
-    const predict=n&&noise(s,p,1e6,s.history.length*101+71)<(prev?.[rival]===n ? .95 : .52)
+    const predict=n&&noise(s,p,1e6,s.history.length*101+71)<(prev?.[rival]===n ? .45 : .25)
     const prize=predict?counter(n):1+Math.floor(noise(s,p,1e6,s.history.length*101+93)*3)
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)

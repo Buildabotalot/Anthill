@@ -72,24 +72,23 @@ export const crumb:MiniGame<Rush>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,bag=s.bags[id]
     let target:Point={x:p.start[0],y:p.start[1]},best=Infinity
-    const home=distance(p,target)
+    // Its controls lag, so it steers from where it will be by then.
+    const me={x:p.x+p.vx*.21,y:p.y+p.vy*.21},home=distance(me,target)
     if(bag.length<3&&(!bag.length||home>2.8)&&!bag.includes(3)){
-      const bias=noise(s,p,90)*4
+      const bias=noise(s,p,90)
       for(const c of s.food){
-        const d=distance(p,c)/c.value+(c.x*c.y>0?bias:0)
+        const d=distance(me,c)/c.value+(c.x*c.y>0?bias:0)
         if(d<best&&(!bag.length||d<home+2)){best=d;target=c}
       }
     }
-    if(bag.length<3)for(const q of s.ants){
-      if(q!==p&&s.bags[q.id].length&&distance(p,q)<5.2)target=q
-    }
+    // Knock over a loaded rival nearby, unless its own bag is full.
     let rush=false
-    for(const q of s.ants)if(q!==p&&distance(p,q)<3.8&&!p.cooldown){
-      rush=true
-      if(s.bags[q.id].length)target=q
+    if(!p.cooldown&&bag.length<3)for(const q of s.ants){
+      const d=distance(me,q)
+      if(q!==p&&s.bags[q.id].length&&!q.safe&&d<5){target={x:q.x+q.vx*.15,y:q.y+q.vy*.15};rush=d<3.4}
     }
-    const u=stick((target.x-p.x)/2.8,(target.y-p.y)/2.8,rush)
-    const pace=.47+.53*noise(s,p,900)
+    const u=stick((target.x-me.x)/.8,(target.y-me.y)/.8,rush)
+    const pace=.92+.08*noise(s,p,900)
     return {x:u.x*pace,y:u.y*pace,a:rush}
   }
 }

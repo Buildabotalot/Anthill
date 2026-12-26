@@ -65,7 +65,7 @@ export const hose:MiniGame<Hose>={
     const angle=(atan2(p.y,p.x)-s.angle)*s.direction
     const lap=Math.ceil(angle/half)
     const gap=angle-(lap-1)*half
-    const lead=16+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*22
+    const lead=16+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*16
     return {x:0,y:0,a:gap<=s.rate*lead&&gap>s.rate*(lead-2.5)}
   }
 }

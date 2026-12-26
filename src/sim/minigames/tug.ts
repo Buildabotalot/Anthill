@@ -77,7 +77,7 @@ export const tug:MiniGame<Tug>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,cue=cueFor(s,id)
     if(!cue||s.winner)return idle
-    const error=Math.round(noise(s,p,1e6,s.exchange+173)*21)-5
+    const error=Math.round((noise(s,p,1e6,s.exchange+173)-.5)*(10+10*noise(s,p,1e6,31)))
     return {x:0,y:0,a:tension(s.tick+1,cue).offset===error}
   }
 }

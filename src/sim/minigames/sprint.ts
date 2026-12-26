@@ -46,7 +46,7 @@ export const sprint:MiniGame<Sprint>={
   over:s=>s.tick>=length||s.pulse===beats&&s.tick>=s.cue+44,result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    const jitter=Math.round(noise(s,p,1e6,s.pulse+709)*22)-5
+    const jitter=Math.round((noise(s,p,1e6,s.pulse+709)-.5)*(11+8*noise(s,p,1e6,31)))
     return {x:0,y:0,a:!!s.pulse&&offset(s.tick+1,s.cue)===jitter}
   }
 }

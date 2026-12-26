@@ -52,15 +52,17 @@ export const bubble:MiniGame<Foam>={
   result,over:s=>s.tick>=960,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    let d=Infinity,x=0,y=0
-    const bias=noise(s,p,85)*6
+    let best=Infinity,x=0,y=0
+    const bias=noise(s,p,85)*2
+    // Its controls lag, so it steers from where it will be by then.
+    const mx=p.x+p.vx*.21,my=p.y+p.vy*.21
     for(const b of s.bubbles){
-      const dx=b.x+b.vx*36-p.x,dy=b.y+b.vy*36-p.y
-      const cost=dx*dx+dy*dy+(b.vx<0?bias:0)
-      if(cost<d){d=cost;x=dx;y=dy}
+      const dx=b.x+b.vx*26-mx,dy=b.y+b.vy*26-my
+      const cost=Math.hypot(dx,dy)+(b.vx<0?bias:0)
+      if(cost<best){best=cost;x=dx;y=dy}
     }
-    const pace=.38+.62*noise(s,p,600,3)
-    const u=stick(x/1.8,y/1.8)
-    return {x:u.x*pace,y:u.y*pace,a:p.cooldown<22&&x*x+y*y<13&&d<Infinity&&s.tick%7===0}
+    const pace=.5+.5*noise(s,p,600,3)
+    const u=stick(x/.6,y/.6)
+    return {x:u.x*pace,y:u.y*pace,a:Math.hypot(x,y)<2.4&&s.tick%5<2}
   }
 }

@@ -241,7 +241,7 @@ try{
     await step(warmup+75)
     await snap('practice-'+id)
     if(id==='hoops'){
-      assert.match(await page.locator('.tl').innerText(),/Short .*More power/)
+      assert.match(await page.locator('.tl').innerText(),/Short\. More power/)
       await step(1400)
       assert.equal(await page.getAttribute('body','data-screen'),'result')
       const lastShot=await page.locator('.tl').innerText()
@@ -251,13 +251,29 @@ try{
     if(id==='berry')assert.match(await page.locator('.tc').innerText(),/Safe for/)
     console.log(id,'passed keyboard and pad on the same screen')
   }
-  for(const id of ['curl','jump','sprint','snail','bubble','tug']){
+  // One leads and the other answers, each on their own signal.
+  await page.evaluate(()=>(window as any).start('tug',[1,3]))
+  let tug=await step(17)
+  while(!tug.call)tug=await step(tug.tick+1)
+  for(const [i,cue,title] of [[0,'call',/, pull!$/],[1,'answer',/^Pull back!$/]] as const){
+    const before=await step(tug[cue]+15)
+    assert.match(await page.locator('.tc').innerText(),title)
+    await page.keyboard.down('Space')
+    await page.evaluate(()=>{(window as any).pressed=true})
+    tug=await step(tug[cue]+20)
+    await page.keyboard.up('Space')
+    await page.evaluate(()=>{(window as any).pressed=false})
+    assert.equal(tug.scores[i]-before.scores[i],3,'pull '+cue)
+  }
+  await snap('practice-tug')
+  console.log('tug passed a pull and an answer')
+  for(const id of ['curl','jump','sprint','snail','bubble']){
     await page.evaluate(id=>(window as any).start(id,[1,3]),id)
-    const when:Record<string,number>={curl:12,jump:40,sprint:68,snail:38,bubble:2,tug:33}
+    const when:Record<string,number>={curl:12,jump:40,sprint:68,snail:58,bubble:2}
     const t=when[id]
-    if(id==='sprint'||id==='tug'){
+    if(id==='sprint'){
       await step(t-15)
-      assert.equal(await page.locator('.tc').innerText(),id==='sprint'?'Step!':'Pull!')
+      assert.equal(await page.locator('.tc').innerText(),'Step!')
     }
     const before=await step(t)
     await page.keyboard.down('Space')
@@ -266,7 +282,7 @@ try{
     await page.keyboard.up('Space')
     await page.evaluate(()=>{(window as any).pressed=false})
     const after=await step(t+8)
-    if(id==='sprint'||id==='tug')assert.equal(after.scores[0]-before.scores[0],3)
+    if(id==='sprint')assert.equal(after.scores[0]-before.scores[0],3)
     if(id==='curl')assert.equal(after.stones.length,2)
     else if(id==='jump'||id==='bubble')assert.ok(active.ants.every((p:any)=>p.height>0))
     else for(const i of [0,1])assert.ok(after.scores[i]>before.scores[i],id+' seat '+i)

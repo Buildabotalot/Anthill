@@ -45,7 +45,7 @@ export const snail:MiniGame<Derby>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const caution=noise(s,p,1e6,9)
-    const wait=Math.round(10+caution*caution*9+noise(s,p,1e6,p.buffer+22)*5)
+    const wait=Math.round(13+caution*caution*11+noise(s,p,1e6,p.buffer+22)*9)
     if(p.stun)return idle
     return {x:0,y:0,a:s.tick>=s.next[id]+wait}
   }

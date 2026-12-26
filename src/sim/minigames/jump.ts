@@ -71,7 +71,7 @@ export const jump:MiniGame<Jump>={
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],r=s.runs[i]
     if(!r.left||!s.flash)return idle
-    const early=Math.round((noise(s,p,cycle,71)-.5)*18)
+    const early=Math.round((noise(s,p,cycle,71)-.5)*34+4)
     return {x:0,y:0,a:s.tick%cycle===r.edge-early-1}
   }
 }
