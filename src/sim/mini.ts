@@ -52,7 +52,7 @@ export type Vector={x:number;y:number;z:number}
 export type Rotation=Vector & {w:number}
 export interface Ant extends Fighter {
   x: number; y: number; vx: number; vy: number; facing: number
-  precision?: number
+  precision?: number; exactBeats?: number
   initial: number; deadAt: number; respawn: number; safe: number
   pressed: boolean; cooldown: number; dash: number; layer: number; hop: number
   height:number; vh:number; falling:boolean; edge:number; buffer:number
@@ -160,18 +160,32 @@ export const alive = (p: Ant) => p.lives > 0 && !p.respawn
 export function over(s: Arena) {
   return s.tick >= 30 * HZ || s.ants.filter(p => p.lives > 0).length <= 1
 }
-// Each missed signal costs the whole window. Equal scores go to the
-// smallest total error, with one visible point for winning the tiebreak.
+// Each missed signal costs the whole window. Keep the unassisted timing
+// for tiebreaks even if a perk or shield changes the points awarded.
 export function recordTiming(p:Ant,error:number){
   p.precision=(p.precision??0)+Math.max(0,32-Math.abs(error))
+}
+// Sprint and Tug both show a beat 16 ticks ahead. A clean hit has
+// six ticks of leeway, with one more on a recovery step or counter.
+export function beatPoints(p:Ant,error:number,grace:boolean,allowance=0){
+  recordTiming(p,error)
+  if(error===0)p.exactBeats=(p.exactBeats??0)+1
+  if(error< -8)return 0
+  const miss=Math.abs(error)-allowance
+  if(miss<=6)return 3
+  if(miss===7)return grace?3:2
+  return miss<=12?1:0
 }
 export function timingPoint(s:Arena){
   const scores=s.scores!
   const high=Math.max(...Object.values(scores))
   const tied=s.ants.filter(p=>scores[p.id]===high)
   if(tied.length<2)return
-  const best=Math.max(...tied.map(p=>p.precision??0))
-  const leaders=tied.filter(p=>(p.precision??0)===best)
+  // Most exact beats wins, then least total error. Snail only uses error.
+  const exact=Math.max(...tied.map(p=>p.exactBeats??0))
+  const precise=tied.filter(p=>(p.exactBeats??0)===exact)
+  const best=Math.max(...precise.map(p=>p.precision??0))
+  const leaders=precise.filter(p=>(p.precision??0)===best)
   if(leaders.length===tied.length)return
   for(const p of leaders)scores[p.id]++
   if(leaders.length===1)s.timingWinner=leaders[0].id

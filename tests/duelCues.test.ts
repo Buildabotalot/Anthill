@@ -65,9 +65,27 @@ test('a shield saves one weak Tug reply regardless of which exchange it lands on
     const before=s.scores![responder.id]
     game.step(s,reply?{[responder.id]:{x:0,y:0,a:true}}:{},DT)
     if(reply){
-      assert.equal(s.scores![responder.id]-before,++replies===1?3:2)
+      assert.equal(s.scores![responder.id]-before,++replies===1?2:1)
       assert.equal(responder.shield,0)
     }
   }
   assert.equal(replies,3)
+})
+
+for(const id of ['sprint','tug'] as const)test(id+' counts exact hits before total error on equal scores',()=>{
+  const game=games[id],s=game.init(pair,13)
+  let exact=0
+  while(!game.over(s)){
+    const keys=s.ants.map(p=>{
+      const cue=id==='sprint'?(s as Sprint).cue:cueFor(s as Tug,p.id)
+      const error=p.id==='1'?1:exact===0?0:4
+      const tap=!!cue&&s.tick+1===cue+16+error
+      if(tap&&error===0)exact++
+      return {x:0,y:0,a:tap}
+    })
+    game.step(s,{0:keys[0],1:keys[1]},DT)
+  }
+  assert.equal(s.ants[0].exactBeats,1)
+  assert.ok(s.ants[0].precision!<s.ants[1].precision!)
+  assert.equal(s.timingWinner,'0')
 })

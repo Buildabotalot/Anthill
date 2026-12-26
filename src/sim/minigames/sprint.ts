@@ -1,4 +1,4 @@
-import { arena,speed,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,noise,beatPoints,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
 export interface Sprint extends Arena { taps:Record<string,number>; pulse:number; cue:number }
@@ -28,9 +28,11 @@ export const sprint:MiniGame<Sprint>={
       const a=!!inputs[p.id]?.a
       if(a&&!p.pressed&&k&&at>=s.cue&&s.taps[p.id]!==k){
         const error=offset(at,s.cue)
-        recordTiming(p,error)
-        const miss=Math.abs(error)-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
-        const stride=at-s.cue<8?0:miss<=5?3:miss<=11?2:miss<=16?1:0
+        // Alternate push and recovery steps. Defenders get the same
+        // leeway on both feet through the opening four beats.
+        const grace=k%2===1||!!p.defender&&k<=4
+        const allowance=k%4===0?Math.round((speed(s,p)-1)*7):0
+        const stride=beatPoints(p,error,grace,allowance)
         const extra=p.shield&&(stride<2||stride===2&&k%5===0)?1:0
         p.shield-=extra
         s.taps[p.id]=k

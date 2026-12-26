@@ -1,4 +1,4 @@
-import { arena,idle,noise,recordTiming,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,idle,noise,beatPoints,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { random } from '../random.ts'
 import { impact } from './contest.ts'
@@ -37,9 +37,9 @@ export const tug:MiniGame<Tug>={
         const cue=cueFor(s,p.id)
         if(a&&!p.pressed&&cue&&at>=cue&&at-cue<=32&&s.pulls[p.id]!==s.exchange){
           s.pulls[p.id]=s.exchange
-          const miss=Math.abs(tension(at,cue).offset)
-          recordTiming(p,miss)
-          const pull=at-cue<8?0:miss<=5?3:miss<=10?2:miss<=15?1:0
+          const error=tension(at,cue).offset
+          const miss=Math.abs(error)
+          const pull=beatPoints(p,error,p.id!==lead||!!p.defender)
           // A shield saves a miss or a counter pulled at least eight ticks off the beat.
           const rescue=p.shield&&(pull===0||p.id!==lead&&miss>=8)?1:0
           p.shield-=rescue
