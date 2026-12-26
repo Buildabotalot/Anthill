@@ -60,6 +60,40 @@ test('the bubble above an ant only pops when it jumps and scores exactly once',a
   assert.equal(s.effects[0].kind,'pop')
 })
 
+test('a held arrow can clip a bubble beside the jump without reaching the next one',async()=>{
+  const {bubble}=await import('../src/sim/minigames/bubble.ts')
+  const s=bubble.init(pair,4),p=s.ants[0]
+  p.x=p.y=0
+  s.bubbles=[1.35,1.6].map(y=>({x:1,y,vx:0,vy:0,born:0}))
+  for(let i=0;i<34;i++)bubble.step(s,{0:{x:1,y:0,a:i===0}},DT)
+  assert.deepEqual(s.bubbles.map(b=>b.y),[1.6])
+  assert.equal(s.scores![0],5)
+})
+
+test('a quarter second of steering covers at most one ant length in Bubble Pop',async()=>{
+  const {bubble}=await import('../src/sim/minigames/bubble.ts')
+  function travel(x:number,y:number){
+    const s=bubble.init(pair,4),p=s.ants[0]
+    p.x=p.y=0
+    for(let i=0;i<15;i++)bubble.step(s,{0:{x,y,a:false}},DT)
+    return Math.hypot(p.x,p.y)
+  }
+  const arrow=travel(1,0)
+  assert.ok(arrow>.7&&arrow<=1)
+  assert.ok(Math.abs(travel(1,1)-arrow)<1e-6)
+  assert.ok(Math.abs(travel(.8,0)-arrow)<1e-6)
+  assert.ok(Math.abs(travel(.4,0)-arrow/2)<1e-6)
+})
+
+test('Bubble Pop adds one bubble a second until the clock runs out',async()=>{
+  const {bubble}=await import('../src/sim/minigames/bubble.ts')
+  const s=bubble.init(pair,4)
+  assert.equal(s.bubbles.length,5)
+  while(!bubble.over(s))bubble.step(s,{},DT)
+  assert.equal(s.tick,720)
+  assert.deepEqual(s.bubbles.slice(5).map(b=>b.born),Array.from({length:11},(_,i)=>(i+1)*60))
+})
+
 test('a strong tug draws the rival into the puddle, and final inputs cannot change the result',async()=>{
   const {tug,cueFor}=await import('../src/sim/minigames/tug.ts')
   const s=tug.init(pair,4)
