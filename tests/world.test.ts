@@ -26,31 +26,40 @@ test('map links, opposite setup and harvest placement',()=>{
 test('march, chain wild captures, leave one behind, connected regroup',()=>{
   const s=newWorld(2);s.phase='march';s.attacks=3;set(s,'g1','0',8)
   assert.ok(!march(s,'g1','c1',8)&&!march(s,'g1','c2',3))
-  assert.ok(march(s,'g1','c1',7)&&march(s,'c1','c5',6))
-  assert.equal(s.posts.c5.troops.length,5)
+  s.people=['0'];s.duels=['sumo']
+  for(const [from,to] of [['g1','c1'],['c1','c5']]){
+    assert.ok(march(s,from,to,s.posts[from].troops.length-1))
+    until(s,()=>s.phase==='duel')
+    s.battle!.arena!.ants.find(p=>p.id==='wild')!.lives=0
+    until(s,()=>!s.battle)
+  }
+  assert.equal(s.posts.c5.troops.length,6);assert.equal(s.attacks,1)
   assert.equal(s.fights,1)
   apply(s,'0',{type:'next'})
   assert.ok(apply(s,'0',{type:'regroup',from:'c5',to:'g6',count:2}))
   assert.equal(s.turn,2)
 })
-test('overrun after six seconds costs half, removes wall and raids home crown',()=>{
-  const s=newWorld(2);s.turn=5;s.phase='march';set(s,'p4','0',10);set(s,'p6','1',3);s.posts.p6.wall=true
+test('taking a home crown removes its wall and steals half of each resource',()=>{
+  const s=newWorld(2);s.turn=5;s.phase='march';s.attacks=2;s.duels=['sumo'];set(s,'p4','0',10);set(s,'p6','1',3);s.posts.p6.wall=true
   set(s,'p5','2',2) // A third colony can join but lets the clock expire.
   s.players[1].stock=[2,5,0,7]
-  assert.deepEqual(forecast(s,'p4','p6',9),{loss:1})
+  assert.deepEqual(forecast(s,'p4','p6',9),{attack:5,defend:4,fall:5,cost:3})
   assert.deepEqual(forecast(s,'p4','p6',5),{attack:5,defend:5,fall:3,cost:3})
   assert.ok(march(s,'p4','p6',9))
   run(s,359)
-  assert.equal(s.posts.p6.owner,'1')
-  tick(s)
-  assert.equal(s.posts.p6.troops.length,8)
+  assert.equal(s.phase,'pile')
+  until(s,()=>s.phase==='duel')
+  for(const p of s.battle!.arena!.ants)p.lives=Number(p.id==='0')
+  until(s,()=>!s.battle)
+  // One life of five left, but beating three ants costs three at most.
+  assert.equal(s.posts.p6.troops.length,6)
   assert.equal(s.posts.p6.wall,false)
   assert.deepEqual(s.players[1].stock,[1,3,0,4])
-  assert.equal(s.fights,1)
+  assert.equal(s.fights,0);assert.equal(s.attacks,1)
   assert.ok(apply(s,'0',{type:'pass'}))
-  assert.deepEqual(s.report,{id:'0',taken:1,lost:1})
+  assert.deepEqual(s.report,{id:'0',taken:1,lost:3})
 })
-test('pile on cancels overrun, uphill wall lives, proportional losses, no repeat',()=>{
+test('pile on, uphill wall lives, proportional losses, no repeat',()=>{
   const s=newWorld(3);s.turn=5;s.phase='march';s.attacks=2
   set(s,'c1','0',8);set(s,'c5','1',2);set(s,'c3','2',4);set(s,'c6','3',5)
   s.posts.c5.wall=true
@@ -90,7 +99,8 @@ test('exiles attack only feet, then receive minimum income on their return',()=>
   apply(s,'0',{type:'pass'})
   assert.equal(s.players[1].reserve.length,4)
   assert.ok(!march(s,'exile','p5',4)&&march(s,'exile','p1',4))
-  assert.equal(score(s,'1').troops,4)
+  assert.ok([0,3,4].includes(score(s,'1').troops))
+  set(s,'p1','1',3)
   run(s,turnTicks*4)
   assert.equal(s.grants[0].count,3)
 })
@@ -231,26 +241,30 @@ test('the crown goal only awards victory at the start of the holding colony’s 
   }
 })
 
-test('the preview matches the resolved attack across wild, wall and overrun thresholds',()=>{
-  for(const [owner,wall] of [['',false],['1',false],['1',true]] as const)for(const defenders of [1,2,3]){
-    for(const count of new Set([defenders+1,3*defenders-1,3*defenders])){
-      const s=newWorld(2)
-      s.turn=5;s.phase='march'
-      set(s,'p4','0',count+1);set(s,'p6',owner,defenders)
-      s.posts.p6.wall=wall
-      const estimate=forecast(s,'p4','p6',count)
-      assert.ok(march(s,'p4','p6',count))
-      if(s.battle)run(s,360)
-      if(estimate.loss!==undefined){
-        assert.equal(s.last?.lost,estimate.loss)
-        assert.equal(s.posts.p6.troops.length,count-estimate.loss)
-      }else{
-        const fighters=s.battle!.arena!.ants
-        assert.equal(fighters.find(p=>p.id===s.active)!.initial,estimate.attack)
-        assert.equal(fighters.find(p=>p.defender)!.initial,estimate.defend)
-      }
-    }
+test('the preview matches the fight against wild ants, rivals and walls',()=>{
+  for(const [owner,wall] of [['',false],['1',false],['1',true]] as const)for(const defenders of [1,2,3])for(const count of [1,defenders+1,3*defenders]){
+    const s=newWorld(2);s.people=['0']
+    s.turn=5;s.phase='march'
+    set(s,'p4','0',count+1);set(s,'p6',owner,defenders)
+    s.posts.p6.wall=wall
+    const estimate=forecast(s,'p4','p6',count)
+    assert.ok(march(s,'p4','p6',count))
+    until(s,()=>!!s.battle?.arena)
+    const fighters=s.battle!.arena!.ants
+    assert.equal(fighters.find(p=>p.id===s.active)!.initial,estimate.attack)
+    assert.equal(fighters.find(p=>p.defender)!.initial,estimate.defend)
   }
+})
+test('bots fight wild ants on the board by the same rules, and can lose',()=>{
+  let won=0
+  for(let seed=0;seed<200;seed++){
+    const s=newWorld(seed);s.phase='march';set(s,'g1','0',7)
+    assert.ok(march(s,'g1','c1',6));assert.equal(s.battle,null)
+    const {owner,troops}=s.posts.c1
+    if(owner==='0'){won++;assert.ok(troops.length>=5)}
+    else{assert.equal(s.posts.g1.troops.length,4);assert.equal(troops.length,1)}
+  }
+  assert.ok(won>150&&won<185,String(won))
 })
 
 for(const game of ['tunnels','toss'] as const)test(game+' plays on the map even when the only choice just played',()=>{

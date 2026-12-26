@@ -5,6 +5,7 @@ import { active, apply, available, connected, destinations, joinOptions, neighbo
   type Action, type World } from './world.ts'
 import { HZ, random } from './random.ts'
 import type { Input } from './mini.ts'
+import { planned, plans } from './plan.ts'
 
 // Rank reachable options by local pressure, breaking ties with seeded noise.
 function front(s:World,i:string) {
@@ -32,7 +33,9 @@ function guard(s:World,i:string){
 function mobile(s:World,i:string){
   return Math.max(0,available(s,i)-guard(s,i))
 }
-export function decision(s:World):Action {
+// How a colony with a plan decides. A beginner's first rival has none.
+export const decision=(s:World)=>s.brains[+s.active]<0?simple(s):planned(s,plans[s.brains[+s.active]])
+function simple(s:World):Action {
   const p=active(s)
   if(s.phase==='harvest'){
     const g=s.grants[0]

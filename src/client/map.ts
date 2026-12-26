@@ -157,7 +157,6 @@ const ants=(n:number)=>n+(n===1?' ant':' ants')
 const attacksLeft=(s:World)=>s.attacks+(s.attacks===1?' attack left':' attacks left')
 function odds(s:World,from:string,to:string,n:number){
   const r=forecast(s,from,to,n)
-  if(r.loss!==undefined)return 'Easy win, lose '+ants(r.loss)
   return 'Your '+r.attack+(r.attack===1?' life':' lives')+' against their '+r.defend
 }
 // Bot choice uses seeded tie-breaks. Sample on a copy to leave the real draw intact.

@@ -77,7 +77,7 @@ test('orders are seeded permutations, stable across rounds and independent of se
   assert.ok(orders.size>12)
 })
 
-test('truce blocks rival orders and overrun attempts only in round one for 3–4 players',()=>{
+test('truce blocks rival orders only in round one for 3–4 players',()=>{
   for(const n of [2,3,4]){
     const s=newWorld(13,n,8,0)
     s.phase='march'

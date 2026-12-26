@@ -25,7 +25,7 @@ Run these from the main folder. The ones marked browser need Chrome and the game
 | `node docs/audit/probe-plans.ts` | Whether one boring plan always wins a mini game |
 | `node docs/audit/probe-physics.ts` | How hits, falls and stops behave, frame by frame |
 | `node docs/audit/probe-memory.ts` | Whether duels leak memory |
-| `node docs/audit/rules.ts` | Whether the board game is fair, from 3,600 bot games |
+| `node docs/audit/matches.ts` | Whether whole matches are fair and close, and whether every bot style can win |
 
 ## Who does what
 

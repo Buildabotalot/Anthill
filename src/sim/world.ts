@@ -3,6 +3,7 @@ import { defaults, type Species } from './species.ts'
 import { affordable, builds, targets, buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, scale, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
+import { chance, spared } from './odds.ts'
 import { games, rotation, type GameId } from './games.ts'
 import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
@@ -17,7 +18,7 @@ export interface Grant { hill:string; count:number; kind:number; resources:numbe
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
-  people:string[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]
+  people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number
@@ -33,7 +34,7 @@ export type Action =
   | { type:'trade'; kind:number }
   | { type:'item'; index:number }
   | { type:'next'|'pass'|'autoPlace' }
-// The army on a spot nobody owns. A fight with a person in it is always a mini game. Bots settle the easy ones themselves.
+// The army on a spot nobody owns. A fight with a person in it is always a mini game. Bots settle theirs without one.
 const wild='wild'
 export const turnTicks=120*HZ
 export const own=(s:World,id:string)=>ids.filter(i=>s.posts[i].owner===id)
@@ -59,7 +60,7 @@ export function neighbors(s:World,id:string){
 }
 // Breadth-first search visits the entire friendly component, stopping at
 // its first hostile or wild spots. Each entry records the final approach.
-function routes(s:World,from:string){
+export function routes(s:World,from:string){
   const previous=new Map([[from,'']])
   for(const id of previous.keys()){
     if(id!==from&&s.posts[id].owner!==s.active)continue
@@ -86,6 +87,11 @@ export const headStart=[0,1,3,4] as const
 // anyone may stop them. Short first rounds also keep the wait for a first turn down.
 export const attacksIn=(round:number)=>Math.min(round,3)
 export const roundOf=(s:World)=>Math.ceil(s.turn/s.players.length)
+// Every bot colony gets its own way of playing, dealt fresh each match. See plan.ts.
+function brains(seed:number,count:number){
+  const draw={seed:~seed},deck=[0,1,2,3,4]
+  return Array.from({length:count},()=>deck.splice(Math.floor(random(draw)*deck.length),1)[0])
+}
 export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults,first?:string):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
@@ -102,7 +108,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,people:[],grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,people:[],brains:brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
@@ -221,7 +227,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
     return true
   }
   const played=s.people.includes(id)
-  if(!canAttack(s,to)||(!post.owner&&!played&&count<=post.troops.length))return false
+  if(!canAttack(s,to))return false
   let approach=from
   if(!exile){
     const path=routes(s,from)
@@ -237,7 +243,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
   const troops=exile?player.reserve.splice(0):s.posts[from].troops.splice(-count)
   const attack={id,from,approach,troops,item:-1}
   if(!post.owner&&!played) {
-    capture(s,to,attack,count-captureLoss(post.troops.length),'wild')
+    quick(s,to,attack)
   } else {
     s.battle={to,armies:[attack,{id:post.owner||wild,from:to,troops:[...post.troops],item:-1}],arena:null,game:null}
     s.phase='pile'
@@ -245,6 +251,20 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
     else fight(s,true)
   }
   return true
+}
+// Bots fight wild ants without the mini game, at the odds it would have given them.
+function quick(s:World,to:string,army:Army){
+  const post=s.posts[to],count=army.troops.length,n=post.troops.length,mine=Math.min(5,count),theirs=Math.min(5,n)
+  if(random(s)<chance(mine,theirs)){
+    capture(s,to,army,Math.max(1,Math.ceil(count*spared(mine,theirs)),count-n),'wild')
+    return
+  }
+  const back=army.from==='exile'?0:runHome(count)
+  if(back)s.posts[army.from].troops.push(...army.troops.slice(0,back))
+  s.lost+=count-back
+  post.troops.length=Math.ceil(n*spared(theirs,mine))
+  s.last={to,id:wild,kept:post.troops.length,lost:n-post.troops.length,mode:'wild',home:back}
+  s.revision++
 }
 function capture(s:World,to:string,army:Army,kept:number,mode:string){
   const p=s.posts[to],old=p.owner
@@ -262,12 +282,8 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
   s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
   s.revision++
 }
-// The preview and resolution use the same threshold and casualty rounding.
-// A third army can still turn an advertised overrun into a duel.
-const overrun=(attack:number,defend:number)=>attack>=3*defend
 // Beating an army never costs more ants than it had, and half of a beaten attack gets away.
 const runHome=(count:number)=>Math.floor(count/2)
-const captureLoss=(defend:number)=>Math.floor(defend/2)
 function lifeCount(count:number,biggest:number,defense=0){
   return Math.max(1,Math.round(5*count/biggest))+defense
 }
@@ -277,9 +293,8 @@ function defense(s:World,from:string,to:string){
 // Forecast the initial two armies before a third colony or an item intervenes.
 export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
-  if(!s.people.includes(s.active)&&(!post.owner||!s.people.includes(post.owner)&&overrun(count,n)))return {loss:captureLoss(n)}
   const approach=from==='exile'?from:routes(s,from).get(to)??from
-  return {attack:post.owner?lifeCount(count,biggest):Math.min(5,count),fall:count-runHome(count),
+  return {attack:post.owner?lifeCount(count,biggest):Math.min(5,count),fall:from==='exile'?count:count-runHome(count),
     cost:Math.min(count-1,n),defend:post.owner?lifeCount(n,biggest,defense(s,approach,to)):Math.min(5,n)}
 }
 export function lives(s:World,army:Army) {
@@ -292,13 +307,8 @@ export function lives(s:World,army:Army) {
 // Without a pile-on, players with a power-up can choose it during the existing dive.
 export const choosingItems=(s:World)=>!!s.battle&&!s.battle.arena&&(s.phase==='pile'||s.phase==='dive')
 function fight(s:World,direct=false){
-  const b=s.battle!, [a,d]=b.armies
-  if(b.armies.length===2&&!b.armies.some(v=>s.people.includes(v.id))&&overrun(a.troops.length,d.troops.length)){
-    capture(s,b.to,a,a.troops.length-captureLoss(d.troops.length),'overrun')
-    s.battle=null;s.phase='march';s.botDelay=40
-    return
-  }
-  if(d.id!==wild)s.fights--
+  const b=s.battle!
+  if(b.armies[1].id!==wild)s.fights--
   const choices=s.duels.length===1?s.duels:s.duels.filter(k=>k!==s.previous)
   b.game=s.previous=pick(s,choices)
   s.phase='dive';s.timer=diveTicks;s.revision++

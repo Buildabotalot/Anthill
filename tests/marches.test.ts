@@ -10,16 +10,17 @@ test('a target chooses its strongest legal neighbor and uses the same losses as 
   const moves=marches(s)
   assert.ok(!moves.has('w2'))
   const m=moves.get('c1')!
+  s.people=[s.active]
   assert.equal(m.from,'g1')
   assert.equal(m.max,6)
-  assert.deepEqual(expected(s,m,6),['Easy win','Send 6, lose none'])
-  assert.ok(apply(s,s.active,{type:'march',from:m.from,to:m.to,count:m.max}))
+  assert.deepEqual(expected(s,m,6),['Mini game, you’re ahead','5 lives to 1. Win and 1 at most fall, lose and 3 fall.'])
+  s.posts.c1.owner=s.active
   s.posts.g1.troops=Array(8).fill(1)
   s.posts.c1.troops=Array(6).fill(1)
   assert.equal(marches(s).get('c5')!.from,'c1')
   assert.equal(marches(s,'g1').get('c5')!.from,'g1')
 })
-test('attack previews include walls, overruns and uphill defense, while moves respect capacity',()=>{
+test('attack previews include walls and uphill defense, while moves respect capacity',()=>{
   const s=newWorld(1,4,8,0)
   s.turn=5;s.phase='march'
   s.posts.g2.troops=Array(7).fill(0)
@@ -28,7 +29,7 @@ test('attack previews include walls, overruns and uphill defense, while moves re
   assert.ok(moves.has(rankTarget(s,moves)))
   assert.equal(m.from,'g2')
   assert.match(expected(s,m,2).join(' '),/behind.*5 lives to 6/)
-  assert.match(expected(s,m,6)[0],/Easy win/)
+  assert.match(expected(s,m,6).join(' '),/ahead.*5 lives to 3/)
   s.phase='regroup'
   s.posts.g1.troops=Array(11).fill(1)
   assert.equal(marches(s).get('g1')!.max,1)

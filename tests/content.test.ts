@@ -143,20 +143,22 @@ test('another colony can march back through a permanent tunnel',()=>{
   assert.deepEqual(s.tunnels,[['g1','c5']])
 })
 
-test('overrunning a captured crown costs half the defenders and leaves third-party stock alone',()=>{
+test('a crown taken from a third colony leaves its first owner’s stock alone',()=>{
   const {s}=setup()
   s.phase='march'
   s.posts.p4={owner:'0',troops:Array(10).fill(1),wall:false}
   s.posts.p6={owner:'2',troops:[1,1,1],wall:false}
   s.players[1].stock=[7,4,9,2]
   s.players[2].stock=[2,4,6,8]
-  s.players[0].items=['Bark shield']
+  s.players[0].items=['Bark shield'];s.duels=['sumo']
   assert.ok(apply(s,'0',{type:'march',from:'p4',to:'p6',count:9}))
   assert.ok(apply(s,'0',{type:'item',index:0}))
-  for(let i=0;i<360;i++)tick(s)
-  assert.equal(s.posts.p6.troops.length,8)
+  for(let i=0;i<900&&String(s.phase)!=='duel';i++)tick(s)
+  for(const p of s.battle!.arena!.ants)if(p.id!=='0')p.lives=0
+  for(let i=0;i<9000&&String(s.phase)!=='result';i++)tick(s)
+  assert.equal(s.posts.p6.owner,'0')
   assert.deepEqual(s.players.map(p=>p.stock).slice(0,3),[[12,12,12,12],[7,4,9,2],[2,4,6,8]])
-  assert.deepEqual(s.players[0].items,['Bark shield'])
+  assert.deepEqual(s.players[0].items,[])
 })
 
 test('round three unlocks only Recruit and Wall, including for direct room orders',()=>{
