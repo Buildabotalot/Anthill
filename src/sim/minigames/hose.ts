@@ -51,7 +51,9 @@ export const hose:MiniGame<Hose>={
       if(before*after>0)continue
       // Sample the jump at the instant the rotating arm crosses the mark.
       const h=p.hop+after/(after-before)
-      const clearance=.68+Math.min(.78,Math.max(0,s.tick-s.round!.began-80)*.007)-(p.defender?.008:0)-deficit(s,p)*.012
+      // Cap the clearance at 1.40, a little below the 1.52 jump peak.
+      const rise=Math.min(.72,Math.max(0,s.tick-s.round!.began-80)*.007)
+      const clearance=.68+rise-(p.defender?.006:0)-deficit(s,p)*.012
       if(h*(26-h)*.009<clearance){
         if(p.shield&&h*(26-h)*.009>clearance-.038){p.shield--;p.safe=12}
         else out(s,p,-p.y*s.direction,p.x*s.direction)

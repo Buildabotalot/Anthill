@@ -264,3 +264,14 @@ test('watching the roll and jumping before each reversal buys four seconds on av
   }
   assert.ok(ticks>=40*4*60)
 })
+
+test('late in a round the hose clears a jump just past its peak but catches a low one',()=>{
+  const g=games.hose,s=g.init(pair,99)
+  // The arm crosses both marks exactly halfway through this tick.
+  Object.assign(s,{tick:360,angle:-.02,rate:.04,direction:1})
+  Object.assign(s.ants[0],{x:4.5,y:0,hop:10})
+  Object.assign(s.ants[1],{x:-4.5,y:0,hop:9})
+  g.step(s,{},DT)
+  assert.equal(s.ants[0].lives,5)
+  assert.equal(s.ants[1].lives,4)
+})
