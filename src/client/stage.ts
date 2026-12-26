@@ -55,6 +55,22 @@ export function faceoff(armies:Army[],t:number){
   aim(1.25,8.4,.73)
 }
 
+// The end of a match: the winner up front, the others behind it in order, and petals coming down.
+export function podium(ranking:string[],t:number){
+  shade.clear();b.clear();ground.position.y=-.2;dirt.visible=true
+  for(let i=0;i<160;i++)b.add(pebble,['#8a5a36','#a06b41','#75492b'][i%3],Math.sin(i*12.9)*9,-.015,Math.cos(i*7.7)*6-1,.05+(i%7)*.025,.05,.07,0,i)
+  ranking.forEach((id,i)=>{
+    const k=i?.62:1.15,x=[0,3.2,-3.2,5.6][i],z=i?-2.6-i*.2:.4,way=i?-x*.09:.45
+    ant(b,speciesOf(id),x,0,z,way,k,.6,'',true,t+i)
+    shade.add(x,z,way,k*1.5,soilHeight)
+  })
+  for(let i=0;i<70;i++){
+    const speed=.5+(i%5)*.09,y=6-(t*speed+i*.37)%6.4,drift=Math.sin(t*.9+i*2.1)*.35
+    if(y>-.05)b.add(pebble,['#fff4cf','#ffd9e3','#f7c948'][i%3],Math.sin(i*7.3)*6.5+drift,y,Math.cos(i*4.1)*3.2-.8,.075,.012,.055,t*1.3+i,i,t+i)
+  }
+  aim(1.5,8.6,.95)
+}
+
 export function showcase(position:number,angle:number,gear:string[],caste:number,t:number,guide:boolean,zoom:number){
   shade.clear();b.clear();ground.position.y=-.4;dirt.visible=true
   const orbit=guide?1.05-angle:0

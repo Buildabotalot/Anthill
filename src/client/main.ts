@@ -5,7 +5,7 @@ import { defaults } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, roomStep, localFocus, sendOrder } from './online.ts'
 import './style.css'
-import { categoryControls, selectedCategories, toggleCategory } from './categories.ts'
+import { categoryControls, labels, selectedCategories, toggleCategory } from './categories.ts'
 import { enabledGames, games, type GameId } from '../sim/games.ts'
 import { around, fullRounds, quickRounds, spots } from '../sim/board.ts'
 import { apply, goal, newWorld, turnTicks, type Action, type World } from '../sim/world.ts'
@@ -43,7 +43,7 @@ function explore(){
   resetView()
 }
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
-let title=true,paused=false,help=false
+let title=true,listing=false,paused=false,help=false
 const opening=newWorld(16,4,fullRounds,0)
 Object.assign(opening.players[0].ant,{x:-36,z:-21,y:0,facing:2.35,walk:.9})
 function menu(){
@@ -55,15 +55,23 @@ function menu(){
       ${button('walk','Walk the yard')}<a href="/ants.html">Meet the ants</a></nav>`)
     return
   }
+  if(listing){
+    lobby(count)
+    const list=Object.values(games)
+    show('practice',`<div class="tl"><h2>Practice a mini game</h2>${button('local','Back')}</div>
+      <div class="bl big practice">${[...new Set(list.map(g=>g.category))].map(c=>`<div><span class="label">${labels[c]}</span>
+        ${list.filter(g=>g.category===c).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>`).join('')}</div>`)
+    return
+  }
   lobby(count)
   show('setup',`<div class="tl"><h2>On this screen</h2>${button('home','Back')}</div>
     <div class="tr big">${button('count',count+' colonies')}</div>
     ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
       <button class="big" data-cmd="ant-${i}" style="color:${color(String(i))}">${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
-    <div class="bl big settings"><div class="row"><span class="label">Practice</span>
-      ${Object.values(games).map(g=>`<button data-game="${g.id}">${g.name}</button>`).join('')}</div>
+    <div class="bl big settings">
       <div class="row">${categoryControls()}</div>
-      <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'off')).join('')}</div></div>
+      <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'dim')).join('')}</div>
+      ${button('practice','Practice a mini game')}</div>
     <h2 class="br">${button('start','Start','primary')}</h2>`)
 }
 function send(id:string,a:Action){
@@ -114,7 +122,9 @@ function home(){
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
-  title=true;world=null;practice=null;clearBoard();menu()
+  // After practice, pick another game.
+  listing=!!practice;title=!practice
+  world=null;practice=null;clearBoard();menu()
 }
 function toggle(){
   view.dropped=false
@@ -151,8 +161,9 @@ ui.onclick=e=>{
       firstLobby=false
       try{if(!localStorage.getItem('yardTour'))count=2}catch{count=2}
     }
-    title=false;menu();return
+    title=listing=false;menu();return
   }
+  if(cmd==='practice'){listing=true;menu();return}
   if(cmd==='count'){count=count===4?2:count+1;menu();return}
   if(cmd.startsWith('seat-')){
     const i=+cmd.slice(-1)
@@ -239,7 +250,11 @@ addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
   if(help){help=false;return}
   if(paused){paused=false;return}
-  if(!world&&!practice){if(!title||inRoom())home();return}
+  if(!world&&!practice){
+    if(listing){listing=false;menu()}
+    else if(!title||inRoom())home()
+    return
+  }
   if(target.cancelDrag()||row.cancel())return
   if(view.confirm){view.confirm='';return}
   if(world&&seats[+world.active]&&row.takeBack())return

@@ -44,6 +44,7 @@ try{
   await p.keyboard.press('Escape')
   await p.click('[data-cmd=exit]')
   await p.click('[data-cmd=local]')
+  await p.click('[data-cmd=practice]')
   await p.click('[data-game=sumo]')
   await sample('duel')
   assert.deepEqual(errors,[])

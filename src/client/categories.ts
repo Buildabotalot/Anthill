@@ -1,7 +1,7 @@
 import { games, rotation } from '../sim/games.ts'
 import type { Category } from '../sim/mini.ts'
 
-const labels:Record<Category,string>={survive:'Survive',shoot:'Shoot',grab:'Grab',race:'Race',outsmart:'Outsmart'}
+export const labels:Record<Category,string>={survive:'Survive',shoot:'Shoot',grab:'Grab',race:'Race',outsmart:'Outsmart'}
 const available=[...new Set(rotation.map(id=>games[id].category))]
 const enabled=new Set(available)
 export const selectedCategories=()=>available.filter(c=>enabled.has(c))

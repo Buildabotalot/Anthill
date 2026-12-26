@@ -165,6 +165,7 @@ try {
   await page.goto("http://ant.test/")
   for (const id of ["sumo","cookie"]) {
     await click('local')
+    await click('practice')
     await page.click("[data-game="+id+"]")
     await page.waitForSelector("body[data-screen=duel]")
     await page.keyboard.down("d")

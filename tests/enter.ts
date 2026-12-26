@@ -99,6 +99,7 @@ try{
   await page.keyboard.press('Escape')
   await click('exit')
   await click('local')
+  await click('practice')
   await page.locator('[data-game=sumo]').click()
   await page.waitForSelector('body[data-screen=duel]')
   await page.keyboard.press('Space')

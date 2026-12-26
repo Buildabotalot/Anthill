@@ -43,7 +43,8 @@ select option{color:#211c13}
 .settings{max-width:80vw}
 .settings .row,.room-fights{flex-wrap:wrap;justify-content:flex-start;gap:.15em 1em}
 .settings .row .label,.room-fights .label{width:4em}
-.settings .row:first-child{font-size:.81em}
+.row .dim{color:rgb(255 255 255 / .55)}
+.practice{display:grid;grid-auto-flow:column;gap:2.2em;align-items:start} .practice div{display:grid;gap:.12em;justify-items:start} .practice .label{font-size:.75em;width:auto}
 .room-fights{left:3vw;right:16vw;bottom:calc(var(--s) * 8)}
 .hint,.bar{left:50%;transform:translateX(-50%);white-space:nowrap;font-size:1.22em}
 .hint{bottom:2em}
@@ -66,7 +67,6 @@ select option{color:#211c13}
 .area{transform:translate(-50%,-50%);font-size:1.07em}
 .flash{inset:0;background:radial-gradient(#fff6c5,#d1732d)}
 .bc .stack{width:min(680px,90vw);margin:auto}
-body[data-screen=finished] #ui:before{background:#130e087a}
 .room-seat{width:16vw;font-size:1.25em;line-height:1.4}
 .room-seat input{display:block;text-align:center;cursor:text}
 .room-seat input:focus{outline:none;text-decoration:underline}
@@ -176,3 +176,5 @@ body[data-close] .cue>:not(h2) *{pointer-events:none!important}
 /* Points to a spot you can use that's off the screen. */
 .edge{position:absolute;transform:translate(-50%,-50%) rotate(var(--turn));color:var(--gold);font-size:1.5em;line-height:1}
 .pipe-info{left:3vw;top:42%;width:18vw;text-align:center}
+
+.who.final{font-size:1.35em} .final td{padding-bottom:.2em}

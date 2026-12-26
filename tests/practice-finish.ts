@@ -19,6 +19,7 @@ try{
   await page.goto('http://ant.test/')
   for(const id of process.argv.length>2?process.argv.slice(2):['drain']){
     await page.click('[data-cmd=local]')
+    await page.click('[data-cmd=practice]')
     await page.click('[data-game='+id+']')
     await page.waitForSelector('body[data-screen=duel]')
     const stats=await page.evaluate(async()=>{

@@ -19,7 +19,7 @@ import { aimYard, drawYard, project } from './yard.ts'
 import { soften } from './sharp.ts'
 import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInView, isHome, pixels, resetZoom, slideTo, tucked, zoomKey } from './zoom.ts'
 import { beside, side } from './crowd.ts'
-import { faceoff } from './stage.ts'
+import { faceoff, podium } from './stage.ts'
 import { games } from '../sim/games.ts'
 import { device, held, zoomKeys } from './input.ts'
 
@@ -364,6 +364,18 @@ function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
 function nudge(){
   ui.querySelector('.cue h2')?.animate([{scale:1},{scale:1.07},{scale:1}],{duration:280,easing:'ease-in-out'})
 }
+let wonAt=0
+function ending(s:World,now:number){
+  const rows=standings(s),tie=rows[0].points===rows[1].points&&rows[0].troops>rows[1].troops
+  // A crown win happens as the turn opens, before the intro counts down.
+  const reason=s.intro?'Held '+score(s,s.winner).crowns+' crowns at the start of the turn.':
+    'Most points when the rounds ran out.'+(tie?' More ants broke the tie.':'')
+  podium([s.winner,...rows.map(r=>r.id).filter(id=>id!==s.winner)],now)
+  show('finished',`<div class="tl"><h1>${name(s.winner)} wins!</h1><p class="big">${reason}</p></div>
+    <table class="who final bl"><tr><td></td><td>Points</td><td>Spots</td><td>Crowns</td><td>Ants</td></tr>
+      ${rows.map(r=>`<tr${r.id===s.winner?' class="on"':''}><td><u style="--c:${color(r.id)}"></u>${name(r.id)}</td><td>${r.points}</td><td>${r.spots}</td><td>${r.crowns}</td><td>${r.troops}</td></tr>`).join('')}</table>
+    <nav class="br menu">${canRestart()?button('again','Play again','primary'):'<p>The host can start another game</p>'}${button('home','Back to title')}</nav>`)
+}
 const pointsRule='1 point per spot, plus 3 more per crown.'
 function announcement(s:World,seats:number[]){
   const round=Math.ceil(s.turn/s.players.length),report=s.report
@@ -554,6 +566,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     }
     return
   }
+  // Let the last move sink in on the board, then cut to the winner.
+  if(s.phase!=='finished')wonAt=0
+  else if(!wonAt)wonAt=now
+  else if(now-wonAt>2.2){row.hideRow();ending(s,now);return}
   const walking=view.walk&&s.phase!=='finished'
   const hill=walking?'':hillInView(),near=between(30,10)
   if(front){
@@ -563,14 +579,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }else row.hideRow()
   if(drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
-    // A crown win happens as the turn opens, before the intro counts down.
-    const rows=standings(s)
-    const tie=rows[0].points===rows[1].points&&rows[0].troops>rows[1].troops
-    const reason=s.intro?'Held '+score(s,s.winner).crowns+' crowns at the start of the turn.':
-      'Rounds over. '+pointsRule+(tie?' More ants broke the tie.':'')
-    show('finished',`<section class="card center stack"><small>Backyard champion</small><h2> ${name(s.winner)} wins!</h2>
-      <p>${reason}</p>
-      ${rows.map(r=>`<div class="row">${name(r.id)} <b>${r.points} pts</b> ${ants(r.troops)}</div>`).join('')}<nav class="menu">${canRestart()?button('again','Play again','primary'):'<p>The host can start another game</p>'}${button('home','Back to title')}</nav></section>`)
+    show('ending','<div class="bc"><h2>'+name(s.winner)+' wins!</h2></div>')
     return
   }
   if(announcing&&!walking){
