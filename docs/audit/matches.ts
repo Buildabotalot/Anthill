@@ -4,12 +4,15 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { newWorld, own, score, standings } from '../../src/sim/world.ts'
 import { update } from '../../src/sim/bots.ts'
 import { plans } from '../../src/sim/plan.ts'
+import { speciesKeys, type Species } from '../../src/sim/species.ts'
+import { random } from '../../src/sim/random.ts'
 
-interface Match { seat:number; plan:number; plans:number[]; crowns:boolean; rounds:number; leader:string; winner:string; gap:number; duels:number; minutes:number; idle:number; changes:number; games:number; out:boolean }
+interface Match { seat:number; plan:number; plans:number[]; crowns:boolean; rounds:number; leader:string; winner:string; gap:number; duels:number; minutes:number; idle:number; changes:number; games:number; out:boolean; species:Species[] }
 function play(seed:number,players:number,rounds:number,one:boolean):Match{
-  const s=newWorld(seed,players,rounds),seen=new Set<string>()
+  const draw={seed:Math.imul(seed,0x9e3779b1)>>>0},pool=[...speciesKeys],species=Array.from({length:players},()=>pool.splice(Math.floor(random(draw)*pool.length),1)[0])
+  const s=newWorld(seed,players,rounds,undefined,species),seen=new Set<string>()
   if(one)s.brains=s.brains.map((b,i)=>i===seed%players?b:-1)
-  const m:Match={seat:0,plan:0,plans:s.brains.slice(),crowns:false,rounds:0,leader:'',winner:'',gap:0,duels:0,minutes:0,idle:0,changes:0,games:0,out:false}
+  const m:Match={seat:0,plan:0,plans:s.brains.slice(),crowns:false,rounds:0,leader:'',winner:'',gap:0,duels:0,minutes:0,idle:0,changes:0,games:0,out:false,species}
   let turn=0,ahead='',phase=''
   for(let steps=0;s.phase!=='finished';steps++){
     if(steps>3e6)throw new Error('Match never ends: seed '+seed)
@@ -48,6 +51,7 @@ if(!isMainThread){
   console.log('  Wins by turn order          '+Array.from({length:players},(_,i)=>pct(all.filter(m=>m.seat===i).length)).join('  ')+`   (give or take ${margin})`)
   if(one)console.log('  The bot with a plan wins    '+pct(all.filter(m=>m.plan>=0).length)+', a fair share is '+pct(1,players))
   else plans.forEach((p,i)=>console.log('  '+p.name.padEnd(28)+pct(all.filter(m=>m.plan===i).length,all.filter(m=>m.plans.includes(i)).length)))
+  console.log('  Wins by species             '+speciesKeys.map(k=>k+' '+pct(all.filter(m=>m.species[+m.winner]===k).length,all.filter(m=>m.species.includes(k)).length)).join('  '))
   console.log('  Leader at half time wins    '+pct(half.filter(m=>m.leader===m.winner).length,half.length))
   console.log('  Won on crowns               '+pct(all.filter(m=>m.crowns).length)+', points between first and second '+mean(m=>m.gap))
   console.log('  Changes of leader           '+mean(m=>m.changes)+', rounds '+mean(m=>m.rounds)+', turns that took nothing '+pct(sum(m=>m.idle),sum(m=>m.rounds*players)))

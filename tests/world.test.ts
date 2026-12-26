@@ -1,4 +1,5 @@
-const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
+// The shared rules, played without species powers. species.test.ts covers those.
+const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0,[])
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, catchUp, forecast, goal, lives, newWorld as setupWorld, score, threat, tick, turnTicks, type World } from '../src/sim/world.ts'
@@ -199,12 +200,12 @@ test('a walking regroup needs a second press at a friendly destination',()=>{
   assert.equal(s.posts.g1.troops.length,1)
   assert.equal(a.count,0)
 })
-test('only four colonies receive crown reinforcements in the dealt turn order',()=>{
+test('extra ants on the home crown follow the dealt turn order',()=>{
   for(const count of [2,3,4]){
     const s=setupWorld(47,count)
     for(const [i,id] of s.order.entries()){
       const {home}=s.players[+id]
-      const n=count===4?[3,4,6,7][i]:3
+      const n=3+{2:[1,0],3:[0,0,0],4:[0,1,2,2]}[count as 2|3|4][i]
       assert.equal(s.posts[home+'6'].troops.length,n)
       assert.equal(score(s,id).troops,n+10)
     }

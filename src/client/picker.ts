@@ -63,6 +63,7 @@ export function drawPicker(time:number,guide=false){
     ${guide?'<div class="tc keys"><button data-cmd="farther">−</button><button data-cmd="spin">'+(spinning?'Pause rotation':'Rotate')+'</button><button data-cmd="closer">+</button></div>':''}
     <button class="tr big" data-cmd="caste">${caption(troops[castes.index]+' ↕')}</button>
     <section class="bc picker"><h1>${caption(current.name)}</h1>
+    <div class="big">${caption(current.power)}</div>
     <div class="big dim">${caption(current.description)}</div>
     <div class="row big">${speciesKeys.map((k,i)=>`<button class="${i===line.index?'on':''} ${taken[k]?'taken':''}" data-cmd="species-${i}" ${i===line.index?'data-main':''}>${species[k].name.replace(' ant','')}${taken[k]?'<small>'+taken[k]+'</small>':''}</button>`).join('')}</div>
     <div class="keys dim"><span>← → Species</span><span>↑ ↓ Troop type</span>

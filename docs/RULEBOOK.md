@@ -13,6 +13,17 @@ You lead a colony of ants in a backyard with six hills. Each hill has three or f
 
 You climb one level at a time, foot to slope to crown. Paths between hills only join feet, unless someone digs a tunnel.
 
+## Your species
+
+| Ant | Power |
+|---|---|
+| Fire | Two thirds of a beaten attack gets home, instead of half |
+| Bullet | 1 extra life defending a slope or a crown |
+| Steel blue | Can attack two rivals a turn from round 5, instead of one |
+| Honeypot | Its home hill stores 1 extra resource every turn |
+| Weaver | Builds a free wall every turn, on its highest spot without one |
+| Silver | The first wild spot it takes each turn adds an ant |
+
 ## Fights
 
 1. Every fight you're in is a random mini game.
@@ -27,5 +38,5 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 - A spot is 1 point and a crown is 3 more. More ants breaks a tie.
 - Take the crown of a rival's home hill and you steal half their resources.
 - If you lose every spot, your next turn is one attack with 4 new ants on any foot in the yard.
-- With four players, going first is easier, so the others start with 1, 3 and 4 extra ants.
+- Turn order is worth something, so some colonies start with extra ants on their crown. With four players the second gets 1 and the third and fourth get 2. With two players the first gets 1.
 - A full game is 8 rounds and a quick one is 5.

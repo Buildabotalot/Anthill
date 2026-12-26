@@ -13,16 +13,18 @@ export const plans:readonly Plan[]=[
   {name:'Giant killer',crown:3.5,spot:1,hill:2,ants:.5,fear:.5,leader:6,nerve:.35,rival:1.2},
   {name:'Raider',crown:5,spot:1.1,hill:2,ants:.4,fear:.35,leader:2,nerve:.42,rival:1.6}
 ]
-interface Board { owner:string[]; count:number[]; wall:boolean[]; near:number[][] }
+// bullet is the colony that defends high ground better, if it's playing.
+interface Board { owner:string[]; count:number[]; wall:boolean[]; near:number[][]; bullet:string }
 const at:Record<string,number>=Object.fromEntries(ids.map((id,i)=>[id,i]))
 const rank=ids.map(i=>spots[i].level==='crown'?2:spots[i].level==='slope'?1:0)
 const groups=Object.keys(hills).map(h=>around[h].map(i=>at[i]))
 const read=(s:World):Board=>({owner:ids.map(i=>s.posts[i].owner),count:ids.map(i=>s.posts[i].troops.length),
-  wall:ids.map(i=>s.posts[i].wall),near:ids.map(i=>neighbors(s,i).map(n=>at[n]))})
+  wall:ids.map(i=>s.posts[i].wall),near:ids.map(i=>neighbors(s,i).map(n=>at[n])),
+  bullet:s.players.find(p=>p.species==='bullet')?.id??'none'})
 function lifePair(b:Board,count:number,from:number,to:number){
   const n=b.count[to],big=Math.max(count,n)
   if(!b.owner[to])return [Math.min(5,count),Math.min(5,n)]
-  return [Math.max(1,Math.round(5*count/big)),Math.max(1,Math.round(5*n/big))+Number(from>=0&&rank[from]<rank[to])+Number(b.wall[to])]
+  return [Math.max(1,Math.round(5*count/big)),Math.max(1,Math.round(5*n/big))+Number(from>=0&&rank[from]<rank[to])+Number(b.wall[to])+Number(rank[to]>0&&b.owner[to]===b.bullet)]
 }
 function worth(s:World,b:Board,me:string,w:Plan){
   let total=0
@@ -49,32 +51,50 @@ function worth(s:World,b:Board,me:string,w:Plan){
   }
   return total
 }
+// What sending ants from f to t is worth, a win and a loss weighed by the odds.
+function attempt(s:World,b:Board,w:Plan,now:number,f:number,step:number,t:number,count:number){
+  const me=s.active,kind=s.players[+me].species,owner=b.owner[t],size=b.count[t]
+  const [a,d]=lifePair(b,count,step,t),odds=chance(a,d)
+  if(f>=0&&odds<w.nerve)return -Infinity
+  const kept=Math.max(1,Math.round(count*spared(a,d)),count-size)+Number(!owner&&!s.taken&&kind==='silver')
+  const home=f<0?0:Math.floor(kind==='fire'?count*2/3:count/2)
+  if(f>=0)b.count[f]-=count
+  b.owner[t]=me;b.count[t]=kept
+  const win=worth(s,b,me,w)+(owner?w.rival:0)
+  b.owner[t]=owner;b.count[t]=owner?Math.max(1,Math.round(size*.5)):size
+  if(f>=0)b.count[f]+=home
+  const lose=worth(s,b,me,w)
+  if(f>=0)b.count[f]+=count-home
+  b.count[t]=size
+  return odds*win+(1-odds)*lose-now+random(s)*.3
+}
 function attacks(s:World,b:Board,w:Plan){
-  const me=s.active,now=worth(s,b,me,w),exile=s.players[+me].reserve.length
+  const now=worth(s,b,s.active,w),exile=s.players[+s.active].reserve.length
   let best:{from:string;to:string;count:number;gain:number}|null=null
-  for(const from of exile?['exile']:sources(s,me)){
+  for(const from of exile?['exile']:sources(s,s.active)){
     const f=exile?-1:at[from],most=available(s,from),via=exile?null:routes(s,from)
     for(const to of destinations(s,from)){
-      const t=at[to],owner=b.owner[t],size=b.count[t]
+      const t=at[to],size=b.count[t]
       for(const count of new Set(exile?[most]:[most,most>>1,size+1,size])){
         if(count<1||count>most)continue
-        const [a,d]=lifePair(b,count,via?at[via.get(to)!]??f:f,t),odds=chance(a,d)
-        if(!exile&&odds<w.nerve)continue
-        const kept=Math.max(1,Math.round(count*spared(a,d)),count-size),home=exile?0:count>>1
-        if(f>=0)b.count[f]-=count
-        b.owner[t]=me;b.count[t]=kept
-        const win=worth(s,b,me,w)+(owner?w.rival:0)
-        b.owner[t]=owner;b.count[t]=owner?Math.max(1,Math.round(size*.5)):size
-        if(f>=0)b.count[f]+=home
-        const lose=worth(s,b,me,w)
-        if(f>=0)b.count[f]+=count-home
-        b.count[t]=size
-        const gain=odds*win+(1-odds)*lose-now+random(s)*.3
-        if(!best||gain>best.gain)best={from,to,count,gain}
+        const gain=attempt(s,b,w,now,f,via?at[via.get(to)!]??f:f,t,count)
+        if(gain>(best?.gain??-1e9))best={from,to,count,gain}
       }
     }
   }
   return best
+}
+// Dig when the tunnel opens a better attack than any there is now.
+function dig(s:World,b:Board,w:Plan,kind:number):Action|null{
+  const now=worth(s,b,s.active,w)
+  let best=Math.max(0,attacks(s,b,w)?.gain??0)+.5,order:Action|null=null
+  for(const from of targets(s,'dig',kind))for(const to of targets(s,'dig',kind,from)){
+    const count=available(s,from)
+    if(count<1||b.owner[at[to]]===s.active)continue
+    const gain=attempt(s,b,w,now,at[from],at[from],at[to],count)
+    if(gain>best){best=gain;order={type:'buy',build:'dig',kind,from,to}}
+  }
+  return order
 }
 // The value of adding ants somewhere: safer, and closer to a good attack.
 function reinforced(s:World,b:Board,w:Plan,i:number,n:number){
@@ -107,6 +127,8 @@ export function planned(s:World,w:Plan):Action{
   if(s.phase==='build'&&s.steps<8){
     const kind=p.stock.indexOf(Math.max(...p.stock))
     if(affordable(s,'rush',kind)&&destinations(s,sources(s,me)[0]??'').length)return {type:'buy',build:'rush',kind,from:'',to:''}
+    const tunnel=affordable(s,'dig',kind)&&dig(s,b,w,kind)
+    if(tunnel)return tunnel
     if(affordable(s,'recruit',kind)){
       const to=top(s,targets(s,'recruit',kind),i=>reinforced(s,b,w,at[i],1))
       if(to)return {type:'buy',build:'recruit',kind,from:'',to}

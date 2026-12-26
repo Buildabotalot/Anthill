@@ -1,7 +1,7 @@
 // Connect menu, local play and room snapshots to the animation and input loops.
 import { pickAnt, picking, drawPicker, pickerKey, pickerCommand } from './picker.ts'
 import { ground } from '../sim/walk.ts'
-import { defaults } from '../sim/species.ts'
+import { defaults, species } from '../sim/species.ts'
 import { release } from '../sim/physics.ts'
 import { enterRoom, invite, inRoom, networkFrame, roomCommand, roomStep, localFocus, sendOrder } from './online.ts'
 import './style.css'
@@ -105,7 +105,9 @@ function tour(s:World,time:number){
     else flyHome()
   }
   drawYard(s,time/1000)
-  show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+button('continue','Enter Continue','primary big')+'</div>')
+  const {name,power}=species[s.players[+id].species]
+  const mine=lesson===1?'<p class="big">'+name+'s have their own power: '+power[0].toLowerCase()+power.slice(1)+'.</p>':''
+  show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+mine+button('continue','Enter Continue','primary big')+'</div>')
   // Everyone else in a room is waiting on this.
   if(inRoom()&&time-lessonAt>=3000)advanceLesson()
 }

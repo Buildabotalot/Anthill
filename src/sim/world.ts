@@ -40,6 +40,7 @@ const wild='wild'
 export const turnTicks=120*HZ
 export const own=(s:World,id:string)=>ids.filter(i=>s.posts[i].owner===id)
 export const active=(s:World)=>s.players[+s.active]
+const is=(s:World,id:string,key:Species)=>s.players[+id]?.species===key
 export function score(s:World,id:string){
   const held=own(s,id)
   const n=held.filter(i=>spots[i].level==='crown').length
@@ -87,8 +88,8 @@ export function destinations(s:World,from:string){
   const targets=from==='exile'?feet:[...routes(s,from).keys()]
   return targets.filter(n=>canAttack(s,n))
 }
-// Four-player games compensate for moving earlier in each round.
-export const headStart=[0,1,3,4] as const
+// Extra ants on the home crown by turn order. They even out who wins in docs/audit/matches.ts. Three players need none.
+export const headStart=(s:World,id:string)=>[[1,0],[0,0,0],[0,1,2,2]][s.players.length-2][s.order.indexOf(id)]
 // Fights with wild ants and rivals both count. Without a limit, whoever plays first can take three crowns before
 // anyone may stop them. Short first rounds also keep the wait for a first turn down.
 export const attacksIn=(round:number)=>Math.min(round,3)
@@ -117,7 +118,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
     timer:0,people:[],brains:easy?Array(count).fill(-1):brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
-    const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
+    const bonus=owner?headStart(s,owner):0
     const n=owner?(level==='crown'?3+bonus:2):level==='crown'?4:level==='slope'?2:1
     s.posts[i]={owner,wall:false,troops:Array(n).fill(Math.max(0,hillKind(hill)))}
   }
@@ -131,7 +132,7 @@ function begin(s:World){
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
   s.active=s.order[(s.turn-1)%s.order.length]
-  s.remaining=turnTicks; s.phase='harvest';s.attacks=attacksIn(roundOf(s));s.fights=1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
+  s.remaining=turnTicks; s.phase='harvest';s.attacks=attacksIn(roundOf(s));s.fights=is(s,s.active,'blue')&&roundOf(s)>4?2:1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
   const p=active(s), held=own(s,p.id)
@@ -143,6 +144,11 @@ function begin(s:World){
   }
   p.reserve=[]
   s.grants=harvest(s,catchUp(s))
+  if(is(s,p.id,'honeypot'))p.stock[hillKind(p.home)]++
+  if(is(s,p.id,'weaver')){
+    const bare=held.filter(i=>!s.posts[i].wall).sort((a,b)=>spots[b].y-spots[a].y)[0]
+    if(bare)s.posts[bare].wall=true
+  }
   skipFull(s)
 }
 export function placements(s:World) {
@@ -267,7 +273,7 @@ function quick(s:World,to:string,army:Army){
     capture(s,to,army,Math.max(1,Math.ceil(count*spared(mine,theirs)),count-n),'wild')
     return
   }
-  const back=army.from==='exile'?0:runHome(count)
+  const back=army.from==='exile'?0:runHome(s,army.id,count)
   if(back)s.posts[army.from].troops.push(...army.troops.slice(0,back))
   s.lost+=count-back
   post.troops.length=Math.ceil(n*spared(theirs,mine))
@@ -287,22 +293,23 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
   if(army.id===s.active)s.lost+=army.troops.length-kept
   else if(s.battle)s.lost+=s.battle.armies[0].troops.length
   s.posts[to]={owner:army.id===wild?'':army.id,wall:p.wall,troops:army.troops.slice(0,kept)}
+  if(!old&&s.taken===1&&is(s,army.id,'silver')&&kept<cap)s.posts[to].troops.push(Math.max(0,hillKind(spots[to].hill)))
   s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
   s.revision++
 }
 // Beating an army never costs more ants than it had, and half of a beaten attack gets away.
-const runHome=(count:number)=>Math.floor(count/2)
+const runHome=(s:World,id:string,count:number)=>Math.floor(is(s,id,'fire')?count*2/3:count/2)
 function lifeCount(count:number,biggest:number,defense=0){
   return Math.max(1,Math.round(5*count/biggest))+defense
 }
 function defense(s:World,from:string,to:string){
-  return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)
+  return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)+Number(spots[to].level!=='foot'&&is(s,s.posts[to].owner,'bullet'))
 }
 // Forecast the initial two armies before a third colony or an item intervenes.
 export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
   const approach=from==='exile'?from:routes(s,from).get(to)??from
-  return {attack:post.owner?lifeCount(count,biggest):Math.min(5,count),fall:from==='exile'?count:count-runHome(count),
+  return {attack:post.owner?lifeCount(count,biggest):Math.min(5,count),fall:from==='exile'?count:count-runHome(s,s.active,count),
     cost:Math.min(count-1,n),defend:post.owner?lifeCount(n,biggest,defense(s,approach,to)):Math.min(5,n)}
 }
 export function lives(s:World,army:Army) {
@@ -349,7 +356,7 @@ function settle(s:World){
   let home=0
   for(const a of b.armies){
     if(a===winner||a.from===b.to||s.posts[a.from]?.owner!==a.id)continue
-    const back=a.troops.slice(0,runHome(a.troops.length))
+    const back=a.troops.slice(0,runHome(s,a.id,a.troops.length))
     s.posts[a.from].troops.push(...back)
     if(a===b.armies[0])home=back.length
   }

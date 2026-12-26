@@ -21,6 +21,7 @@ import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInVi
 import { beside, side } from './crowd.ts'
 import { faceoff, podium } from './stage.ts'
 import { games } from '../sim/games.ts'
+import { species } from '../sim/species.ts'
 import { buttons, device, devices, held, zoomKeys } from './input.ts'
 
 const icon: Record<string, string> = {
@@ -336,7 +337,8 @@ function goalLine(s:World,me:string){
   const need=goal(s),{crowns:have,points}=score(s,me),danger=threat(s,me)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
     (danger?winning(s,danger):have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
-    '<br><small>Round '+roundOf(s)+' of '+s.rounds+', '+points+(points===1?' point':' points')+'<br>The most points at the end also wins</small></div>'
+    '<br><small>Round '+roundOf(s)+' of '+s.rounds+', '+points+(points===1?' point':' points')+'<br>The most points at the end also wins'+
+    (held('Tab')?'<br>'+name(me)+': '+species[s.players[+me].species].power:'')+'</small></div>'
 }
 function steps(s:World,seats:number[]){
   const sec=Math.ceil(s.remaining/60)
@@ -388,7 +390,7 @@ const pointsRule='1 point per spot, plus 3 more per crown.'
 function announcement(s:World,seats:number[]){
   const round=roundOf(s),report=s.report,danger=threat(s,s.active),device=seats[+s.active],behind=catchUp(s)
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
-  const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
+  const bonus=round===1?headStart(s,s.active):0
   const reason=bonus?'<p class="big">Going '+['first','second','third','last'][s.turn-1]+': '+ants(bonus).replace(' ',' extra ')+' on the crown</p>':
     behind&&device?'<p class="big">You’re behind, so you get '+ants(behind).replace(' ',' extra ')+'</p>':''
   // Skipping the local tour doesn't advance the other players' room clock.

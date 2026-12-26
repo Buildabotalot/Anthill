@@ -2,7 +2,7 @@
 
 Started Dec 24, 2026. Living doc. Mini games are in [MINIGAMES.md](MINIGAMES.md) and the screens to match are in [ui/](ui/), drawn in the real engine.
 
-**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random mini game of 25 to 45 seconds. More troops means more lives or a head start.
+**The game:** two to four ant colonies fight over six big ant hills in one backyard. You play as your colony's champion, a realistic ant you run around the yard in third person, like a 3D Mario game. Your troops follow behind you. Underneath, the yard is a conquest board game, and each hill is a continent with levels to climb and defend. When colonies clash, the camera dives from the yard to ground level and they settle it in a random mini game of 10 to 20 seconds. More troops means more lives.
 
 **How people play:** friends online with a room link, or friends on one screen, or a mix of both. Bots fill empty seats. Runs in the browser with Three.js, so there's nothing to install.
 
@@ -46,7 +46,7 @@ There are 6 hills and 38 spots. Every spot is on one of three levels:
 The most common troop type in a group sets its perk. A spot holds 12 troops at most.
 
 ### Setup
-1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game. With 4 colonies, going first is an advantage, so the second to play starts with 1 extra troop on their crown, the third with 3 and the last with 4.
+1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game. To even out who wins, some start with extra troops on their crown: with 4 colonies the second to play gets 1 and the third and fourth get 2, and with 2 colonies the first gets 1. Three colonies come out even without any.
 2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
@@ -214,7 +214,7 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 - Spots are patches of trampled earth set into the ground with a thin ring in the owner's color, not raised game pieces.
 - Hills keep three ledges, so you can read the levels at a glance, but each one is built from what it's named after (What each hill is made of, below). Troops stand on their ledge, and tunnels show as dark holes with a dotted line between them.
 - **Ants look real and cool, never cartoonish.** Think macro photography of real ants. They have a big head with working jaws, bent antennae that keep feeling around, a narrow waist, a glossy segmented abdomen, dark compound eyes, fine hairs, and six jointed legs that step three at a time and land on the ground they walk on. The shell is shiny and catches the sun along its edges.
-- **Every colony is a different species, and you pick yours.** No two players can have the same one, so its color is also your color on the map. Each has its own body, so you'd know it from the outline alone. They all play the same for now.
+- **Every colony is a different species, and you pick yours.** No two players can have the same one, so its color is also your color on the map. Each has its own body, so you'd know it from the outline alone. Each has one power on the board, listed in [RULEBOOK.md](RULEBOOK.md). In a mini game they all play the same, so the only edges there are troop perks and power-ups.
 
 | Species | Color | Body |
 |---|---|---|
