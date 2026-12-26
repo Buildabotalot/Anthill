@@ -51,7 +51,9 @@ test('weaver ants wall their highest bare spot every turn',()=>{
 test('silver ants gain one ant on the first wild spot they take each turn',()=>{
   const s=play('silver');set(s,'g1','0',12);set(s,'c1','',1);set(s,'c5','',1)
   fight(s,'g1','c1',10,true)
-  assert.equal(s.posts.c1.troops.length,10) // One falls, one joins.
+  assert.equal(s.last!.kept,9)
+  assert.equal(s.posts.c1.troops.length,s.last!.kept+1)
   fight(s,'c1','c5',9,true)
-  assert.equal(s.posts.c5.troops.length,8)
+  assert.equal(s.last!.kept,8)
+  assert.equal(s.posts.c5.troops.length,s.last!.kept)
 })

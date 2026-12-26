@@ -114,7 +114,8 @@ function automaticBattle(s:World,humans:string[]){
 function hurry(s:World,humans:string[],input:Record<string,Input>){
   const b=s.battle!,inside=b.armies.filter(a=>humans.includes(a.id))
   if(s.phase==='pile'){
-    const thinking=humans.some(id=>joinOptions(s,id).length)||inside.some(a=>a.item<0&&s.players[+a.id].items.length)
+    const thinking=humans.some(id=>joinOptions(s,id).length)||inside.some(a=>
+      a.item<0&&s.players[+a.id].items.some(item=>useful(b.game!,item)))
     if(s.timer<260&&!thinking)s.timer=Math.min(s.timer,30)
     return
   }

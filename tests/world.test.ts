@@ -34,6 +34,8 @@ test('march, chain wild captures, leave one behind, connected regroup',()=>{
     until(s,()=>s.phase==='duel')
     s.battle!.arena!.ants.find(p=>p.id==='wild')!.lives=0
     until(s,()=>!s.battle)
+    assert.equal(s.posts[from].troops.length,1)
+    assert.equal(s.last!.lost,1)
   }
   assert.equal(s.posts.c5.troops.length,4);assert.equal(s.attacks,1)
   assert.equal(s.fights,1)

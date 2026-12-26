@@ -103,6 +103,23 @@ test('the pile-on clock stops once everyone who could join has answered',()=>{
   for(let i=0;i<102;i++)update(t,['0'])
   assert.ok(t.timer<=30)
 })
+test('only an unchosen, useful item keeps the pile-on open',()=>{
+  for(const items of [['Bark shield'],['Bark shield','Honeydew']]){
+    const s=battle(13,3)
+    s.battle!.game='draw'
+    s.players[0].items=[...items]
+    s.timer=200
+    update(s,['0'])
+    if(items.length===2){
+      assert.equal(s.timer,199)
+      assert.ok(apply(s,'0',{type:'item',index:1}))
+      update(s,['0'])
+    }
+    assert.equal(s.timer,29)
+    while(s.phase==='pile')update(s,['0'])
+    assert.deepEqual(s.players[0].items,['Bark shield'])
+  }
+})
 test('a new press from each fighter starts the game and moves the result along',()=>{
   const s=newWorld(7,2,5,0),press=(...ids:string[])=>Object.fromEntries(['0','1'].map(id=>[id,{x:0,y:0,a:ids.includes(id)}]))
   s.turn=5;s.phase='march' as World['phase'];s.intro=0
