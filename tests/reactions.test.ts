@@ -76,3 +76,18 @@ test('a poke 250 ms after the glow earns the full burst',()=>{
   stepDuel(snail,s,{0:stick(0,0,true),1:idle})
   assert.equal(s.scores![0]-score,5)
 })
+
+test('a lob gives the bot a delayed sidestep, with occasional missed reads',async()=>{
+  const {berry}=await import('../src/sim/minigames/berry.ts')
+  let moved=0
+  for(let seed=0;seed<48;seed++){
+    const s=berry.init(pair,seed),p=s.ants[1],quiet=berry.init(pair,seed)
+    s.shots.push({from:{x:0,y:5},x:p.x,y:p.y,id:'0',age:1})
+    for(let i=0;i<17;i++){
+      stepDuel(berry,s,{0:idle});stepDuel(berry,quiet,{0:idle})
+      if(i<12)assert.deepEqual(p,quiet.ants[1])
+    }
+    if(p.vy!==quiet.ants[1].vy)moved++
+  }
+  assert.ok(moved>=24&&moved<48)
+})

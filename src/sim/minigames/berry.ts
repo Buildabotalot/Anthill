@@ -7,7 +7,7 @@ import { bump, distance, run, wall, type Point } from './field.ts'
 interface Shot extends Point {from:Point;age:number;id:string}
 export interface Berry extends Arena {shots:Shot[];cubes:(Point&{hp:number})[]}
 const sugar=()=>[-3.9,3.9].flatMap(x=>[-3.9,3.9].map(y=>({x,y,hp:3})))
-export const flight=19,splash=2.35
+export const flight=39,splash=2.35
 const duration=22*60
 export function aim(p:Point&{facing:number;buffer:number}){
   const r=1.7+Math.min(48,p.buffer)*.245
@@ -37,7 +37,7 @@ export const berry:MiniGame<Berry>={
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       if(v.a&&!p.cooldown)p.buffer=Math.min(48,p.buffer+1)
-      run(s,p,p.buffer&&!v.a?idle:v,p.buffer?2.5:5)
+      run(s,p,p.buffer&&!v.a?idle:v,p.buffer?3.6:8.5)
     }
     bump(s)
     for(const p of s.ants)if(alive(p)){
@@ -85,8 +85,20 @@ export const berry:MiniGame<Berry>={
     const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>distance(a,p)-distance(b,p))[0]
     if(!q||s.round!.rest||s.round!.ready)return idle
     const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(106*noise(s,p,1e6,s.round!.began+73))
-    if(age<0)return idle
-    const cycle=Math.floor(age/78),u=age%78
+    // The shared input queue adds 12–15 ticks after the lob is visible.
+    // Decide once per throw, then sidestep without tracking a hidden target.
+    const lob=s.shots.find(b=>b.id!==id&&distance(b,p)<splash+.65)
+    if(lob){
+      const roll=noise(s,p,1e6,s.tick-lob.age+891)
+      if(roll<.86){
+        const x=lob.x-lob.from.x,y=lob.y-lob.from.y
+        const side=(p.y-lob.y)*x-(p.x-lob.x)*y
+        const sign=Math.abs(side)>.15?Math.sign(side):roll<.42?1:-1
+        return stick(-y*sign-p.x*.36,x*sign-p.y*.36,age>=0&&age%64<Math.round((distance(p,q)-1.7)/.245))
+      }
+    }
+    if(age<0)return stick(-p.y,p.x)
+    const cycle=Math.floor(age/64),u=age%64
     const side=noise(s,p,1e6,s.round!.began+cycle*79)
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)
     const drift=(noise(s,p,1e6,s.round!.began+cycle*73+1)-.5)*.48
