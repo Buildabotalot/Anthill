@@ -3,7 +3,7 @@ import * as T from 'three'
 import { color } from '../art.ts'
 import { cleared } from '../terrain.ts'
 import { solo,stony } from '../kit.ts'
-import { tension,type Tug } from '../../sim/minigames/tug.ts'
+import { leader,tension,type Tug } from '../../sim/minigames/tug.ts'
 import type { Arena } from '../../sim/mini.ts'
 
 function create(scene:T.Scene){
@@ -24,7 +24,7 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Tug
     cleared.value.set(10,1)
-    const phase=tension(s.tick).offset,slack=Math.min(1,Math.abs(phase)/22)
+    const phase=s.call?tension(s.tick,s.answer||s.call).offset:22,slack=Math.min(1,Math.abs(phase)/22)
     const taut=rhythmCue(phase)&&!s.winner
     let x=0,z=0
     for(const p of s.ants){x+=p.x/s.ants.length;z+=p.y/s.ants.length}
@@ -48,8 +48,15 @@ function create(scene:T.Scene){
     })
   }
 }
-function title(s:Arena){
-  if((s as Tug).winner)return 'Splash!'
-  return rhythmCue(tension(s.tick).offset)?'Pull!':'Wait…'
+function title(state:Arena,label:(id:string)=>string){
+  const s=state as Tug
+  if(s.winner)return 'Splash!'
+  if(s.answer)return s.tick-s.answer<24?'Pull back!':'Wait…'
+  return label(leader(s))+(s.call?', pull!':' leads')
 }
-export default {create,title,verb:'Pull',fixed:true,distance:22,at:0,levels:[0],elevation:.7,backdropZ:-5}
+function status(state:Arena,id:string){
+  const s=state as Tug
+  if(s.winner||s.pulls[id]===s.exchange)return ''
+  return leader(s)===id?s.call?'Pull!':'Your lead':s.answer?'Answer!':'Watch'
+}
+export default {create,title,status,verb:'Pull',fixed:true,distance:22,at:0,levels:[0],elevation:.7,backdropZ:-5}

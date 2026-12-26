@@ -29,7 +29,7 @@ test('takeoff on the line records a full jump and a late press misses',async()=>
 test('sprint counts one step per beat and holding does not take another step',async()=>{
   const {sprint,period}=await import('../src/sim/minigames/sprint.ts')
   const s=sprint.init(pair,18)
-  while(s.tick<68)sprint.step(s,{},DT)
+  while(!s.cue||s.tick<s.cue+15)sprint.step(s,{},DT)
   const held={0:{x:0,y:0,a:true}}
   sprint.step(s,held,DT)
   assert.equal(s.scores![0],7)
@@ -43,7 +43,7 @@ test('an early poke makes a snail hide, a timed poke gives a burst, holding cann
   const s=snail.init(pair,5),tap={x:0,y:0,a:true}
   snail.step(s,{0:tap},DT)
   assert.ok(s.ants[0].stun)
-  while(s.tick<38)snail.step(s,{},DT)
+  while(s.tick<s.next[1]-1)snail.step(s,{},DT)
   for(let i=0;i<65;i++)snail.step(s,{1:tap},DT)
   assert.deepEqual(s.scores,{0:8,1:11})
 })
@@ -61,10 +61,13 @@ test('the bubble above an ant only pops when it jumps and scores exactly once',a
 })
 
 test('a strong tug draws the rival into the puddle, and final inputs cannot change the result',async()=>{
-  const {tug,tension,end}=await import('../src/sim/minigames/tug.ts')
+  const {tug,cueFor}=await import('../src/sim/minigames/tug.ts')
   const s=tug.init(pair,4)
   const tap={x:0,y:0,a:true}
-  while(s.tick<end)tug.step(s,tension(s.tick+1).offset===0?{1:tap}:{},DT)
+  while(!tug.over(s)&&!s.winner){
+    const cue=cueFor(s,'1')
+    tug.step(s,cue&&s.tick===cue+15?{1:tap}:{},DT)
+  }
   assert.equal(s.winner,'1')
   const before={...s.scores}
   while(!tug.over(s))tug.step(s,{0:tap},DT)

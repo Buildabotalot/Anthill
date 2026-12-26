@@ -1,4 +1,4 @@
-import { arena, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
+import { arena,lead, power, size, speed, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,distance,run,type Point } from './field.ts'
@@ -14,7 +14,8 @@ function spawn(s:Rush){
 function spill(s:Rush,a:Ant,b:Ant){
   if(!a.dash||b.safe)return
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1
-  const force=12*a.power/(b.mass??1)
+  if(b.shield&&s.bags[b.id].length){b.shield--;b.safe=25;return}
+  const force=12*power(s,a)/(b.mass??1)
   b.vx=force*dx/d;b.vy=force*dy/d;b.stun=8;b.safe=25
   impact(s,b,dx,dy)
   for(const value of s.bags[b.id]){
@@ -28,7 +29,7 @@ export const crumb:MiniGame<Rush>={
   delayedControls:true,
   howTo:'Carry up to three crumbs back to your corner. Bump rivals to steal theirs.',
   init(fs,seed){
-    const s:Rush={...arena(fs,seed,10,f=>f.lives-1),food:[],bags:{}}
+    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+2*Number(lead(fs,f)>=2)),food:[],bags:{}}
     s.ants.forEach((p,i)=>{
       p.x=i%2?8:-8;p.y=i===1||i===2?-8:8;p.start=[p.x,p.y]
       s.bags[p.id]=[]
@@ -43,10 +44,10 @@ export const crumb:MiniGame<Rush>={
       const v=inputs[p.id]??idle
       if(v.a&&!p.pressed&&!p.cooldown&&!p.stun){p.cooldown=60;p.dash=11}
       p.pressed=v.a
-      run(s,p,v,p.dash?16:9*(1-.12*s.bags[p.id].length))
+      run(s,p,v,p.dash?16:9*(1-.12*s.bags[p.id].length/size(s,p))/(1+.28*(speed(s,p)-1)))
     }
     bump(s)
-    for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&distance(a,b)<2.6)spill(s,a,b)
+    for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&distance(a,b)<2.6+1.65*(power(s,a)-1))spill(s,a,b)
     for(const p of s.ants){
       p.x=edge(p.x);p.y=edge(p.y)
       const bag=s.bags[p.id]
@@ -61,7 +62,7 @@ export const crumb:MiniGame<Rush>={
       let best=.94,winner:Ant|undefined
       for(const p of s.ants){
         if(s.bags[p.id].length===3||p.stun)continue
-        const d=(p.x-c.x)**2+(p.y-c.y)**2
+        const d=((p.x-c.x)**2+(p.y-c.y)**2)/size(s,p)**2
         if(d<best){best=d;winner=p}
       }
       if(winner){s.bags[winner.id].push(c.value);s.food.splice(i,1)}

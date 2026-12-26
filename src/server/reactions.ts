@@ -4,6 +4,8 @@ import type { WebSocket } from 'ws'
 import { randomBytes, randomInt } from 'node:crypto'
 import { idle, type Arena, type Input } from '../sim/mini.ts'
 import type { GameId } from '../sim/games.ts'
+import type { Hose } from '../sim/minigames/hose.ts'
+import { wake, type Derby } from '../sim/minigames/snail.ts'
 import { signal, type Draw } from '../sim/minigames/draw.ts'
 import { reset as startRun, type Jump } from '../sim/minigames/jump.ts'
 import { reversalWarning, type Twig } from '../sim/minigames/twig.ts'
@@ -35,6 +37,7 @@ export function probe(socket:WebSocket,delay:Delay){
 }
 
 const initialized=new WeakSet<Arena>()
+const served=new WeakSet<NonNullable<Arena['round']>>()
 const history=new WeakMap<Arena,Record<string,Input>[]>()
 const reactionGames=new Set<GameId>(['draw','sprint','snail','tug','jump','hose','twig'])
 
@@ -43,12 +46,19 @@ const reactionGames=new Set<GameId>(['draw','sprint','snail','tug','jump','hose'
 export function secureCues(game:GameId,s:Arena){
   if(!reactionGames.has(game))return
   s.seed=randomInt(0x100000000)
+  // A fresh round also rolls public starting positions. Keep its first
+  // hidden reversal or speed change independent of that stream.
+  if(s.round&&!served.has(s.round)){
+    served.add(s.round)
+    if(game==='twig')(s as Twig).reverse=randomInt(66,90)
+    if(game==='hose')(s as Hose).surge=randomInt(43,77)/1000
+  }
   if(initialized.has(s))return
   initialized.add(s)
   if(s.tick)return
+  if(game==='snail')wake(s as Derby)
   if(game==='jump')startRun(s as Jump)
   if(game==='draw')signal(s as Draw)
-  if(game==='twig')(s as Twig).reverse=randomInt(66,90)
 }
 
 export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,delay:Record<string,number>){
@@ -73,6 +83,7 @@ export function visibleArena(game:GameId,s:Arena){
   for(const key of ['privatePicks','sightings','strikes'])delete view[key]
   if(reactionGames.has(game)){
     delete view.seed
+    delete view.surge
     if(game==='draw'&&s.tick<(s as Draw).dropAt)delete view.dropAt
     if(game==='twig'&&(s as Twig).reverse+s.round!.began-s.tick>=reversalWarning)delete view.reverse
     if(game==='snail'){

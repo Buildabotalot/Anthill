@@ -55,10 +55,10 @@ test('rooms hide future signals through every reset and grade equal reactions th
 })
 
 test('the room withholds reversal, glow and runway schedules without changing the host',()=>{
-  for(const id of ['twig','snail','jump'] as const){
+  for(const id of ['twig','snail','jump','hose'] as const){
     const {arena,read}=match(id,[0,0])
     const before=structuredClone(arena),snap=read()
-    assert.ok(!('seed' in snap||'reverse' in snap||'next' in snap))
+    assert.ok(!('seed' in snap||'reverse' in snap||'next' in snap||'surge' in snap))
     if(id==='snail')assert.equal(snap.ants[0].cooldown,1)
     if(id==='jump')assert.ok(!('edge' in snap.runs[0]))
     visibleArena(id,arena)
@@ -69,12 +69,28 @@ test('the room withholds reversal, glow and runway schedules without changing th
 test('equal taps on the same visible pulse score equally across connections',()=>{
   for(const delays of [[0,6],[6,0]]){
     const {hub,read,arena,press}=match('sprint',delays)
-    const first=69
+    while(!read().cue)hub.step()
+    const first=read().cue+16
     while(arena.tick<first+10){
       delays.forEach((delay,i)=>press(i,arena.tick===first+delay-1))
       hub.step()
     }
     assert.equal(read().scores[0],7)
     assert.equal(arena.scores![1],7)
+  }
+})
+
+test('a false start cannot reveal the runway signal through the flight path',async()=>{
+  const {jump}=await import('../src/sim/minigames/jump.ts')
+  const {DT}=await import('../src/sim/random.ts')
+  const fs=['0','1'].map(id=>({id,lives:5,power:1,speed:1,shield:0}))
+  const trials=[50,77].map(edge=>{
+    const s=jump.init(fs,71)
+    for(const r of s.runs)r.edge=edge
+    return s
+  })
+  for(let t=1;t<30;t++){
+    for(const s of trials)jump.step(s,{0:{x:0,y:0,a:t===6}},DT)
+    assert.deepEqual(visibleArena('jump',trials[0]),visibleArena('jump',trials[1]))
   }
 })

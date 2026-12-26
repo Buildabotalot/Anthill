@@ -4,7 +4,7 @@ import { firstRound,paused,resetRound } from './rounds.ts'
 import { decided,out,reactions,resolve } from './contest.ts'
 export interface Draw extends Arena {dropAt:number;early:string[];strikes:Record<string,number>}
 export function signal(s:Draw){
-  s.dropAt=s.round!.began+36+Math.floor(random(s)*54)
+  s.dropAt=s.round!.began+30+Math.floor(random(s)*48)
   s.early=[];s.strikes={}
 }
 export const draw:MiniGame<Draw>={
@@ -45,7 +45,7 @@ export const draw:MiniGame<Draw>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle
-    const reaction=3+31*noise(s,p,1e6,16)+36*noise(s,p,1e6,s.round!.began+68)
-    return {x:0,y:0,a:s.tick>=s.dropAt+Math.max(11,Math.min(60,Math.round(reaction)-(p.defender?1:0)))}
+    const reaction=3+21*noise(s,p,1e6,16)+46*noise(s,p,1e6,s.round!.began+68)
+    return {x:0,y:0,a:s.tick>=s.dropAt+Math.max(11,Math.min(60,Math.round(reaction)))}
   }
 }

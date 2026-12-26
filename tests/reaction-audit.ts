@@ -4,8 +4,8 @@
 import { games, type GameId } from '../src/sim/games.ts'
 import { alive,idle,stepDuel,type Arena,type Input } from '../src/sim/mini.ts'
 import { rhythmCue } from '../src/client/rhythm.ts'
-import { beat,offset } from '../src/sim/minigames/sprint.ts'
-import { tension } from '../src/sim/minigames/tug.ts'
+import { type Sprint } from '../src/sim/minigames/sprint.ts'
+import { cueFor,type Tug } from '../src/sim/minigames/tug.ts'
 import type { Draw } from '../src/sim/minigames/draw.ts'
 import { reversalWarning,type Twig } from '../src/sim/minigames/twig.ts'
 import type { Hose } from '../src/sim/minigames/hose.ts'
@@ -16,8 +16,8 @@ function observe(id:GameId,s:Arena,seat:string):Input{
   const tap=(a:boolean)=>({x:0,y:0,a})
   switch(id){
     case 'draw':return tap(s.tick>=(s as Draw).dropAt)
-    case 'sprint':return tap(beat(s.tick)>=0&&rhythmCue(offset(s.tick)))
-    case 'tug':return tap(rhythmCue(tension(s.tick).offset))
+    case 'sprint':return tap(!!(s as Sprint).cue&&rhythmCue(s.tick-(s as Sprint).cue-16))
+    case 'tug':return tap(!!cueFor(s as Tug,seat)&&rhythmCue(s.tick-cueFor(s as Tug,seat)-16))
     case 'snail':return tap(!p.cooldown&&!p.stun)
     case 'twig':{
       const log=s as Twig
@@ -30,7 +30,7 @@ function observe(id:GameId,s:Arena,seat:string):Input{
       const gap=angle-Math.floor(angle/Math.PI)*Math.PI
       return tap(gap<h.rate*33)
     }
-    case 'jump':return tap(p.x>=-4.5)
+    case 'jump':return tap(!!(s as import('../src/sim/minigames/jump.ts').Jump).flash)
     default:return games[id].bot(s,seat)
   }
 }

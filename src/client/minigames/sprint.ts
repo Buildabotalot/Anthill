@@ -4,7 +4,7 @@ import { color } from '../art.ts'
 import { cleared } from '../terrain.ts'
 import { solo,stony,sheet } from '../kit.ts'
 import type { Arena } from '../../sim/mini.ts'
-import { beat,beats,offset,period,type Sprint } from '../../sim/minigames/sprint.ts'
+import { beats,offset,period,type Sprint } from '../../sim/minigames/sprint.ts'
 
 function create(scene:T.Scene){
   const leaf=stony('spring-leaf',3,.23,.64,1.23,.013,{color:'#529433',side:T.DoubleSide})
@@ -22,10 +22,10 @@ function create(scene:T.Scene){
   })
   return (s:Arena)=>{
     cleared.value.set(14,1)
-    const phase=offset(s.tick)
+    const {cue}=s as Sprint,phase=offset(s.tick,cue)
     rings.forEach(({base,moving,paint},i)=>{
       const p=s.ants[i]
-      base.visible=!!p;moving.visible=!!p&&beat(s.tick)>=0&&beat(s.tick)<beats
+      base.visible=!!p;moving.visible=!!p&&!!cue&&phase<=18
       if(!p)return
       base.position.set(p.x,.06,p.y)
       moving.position.set(p.x,.078,p.y)
@@ -35,14 +35,14 @@ function create(scene:T.Scene){
   }
 }
 function title(s:Arena){
-  const k=beat(s.tick)
-  if(k<0)return 'Ready'
-  if(k>=beats)return 'Finish'
-  return rhythmCue(offset(s.tick))?'Step!':(k+1)+' / '+beats
+  const {pulse,cue}=s as Sprint
+  if(!cue)return 'Ready'
+  if(pulse===beats&&s.tick>cue+30)return 'Finish'
+  return rhythmCue(offset(s.tick,cue))?'Step!':pulse+' / '+beats
 }
 function status(state:Arena,id:string){
   const s=state as Sprint
-  if(s.taps[id]!==beat(s.tick))return ''
+  if(s.taps[id]!==s.pulse)return ''
   return ['Miss','Good','Great','Perfect'][s.ants.find(p=>p.id===id)!.buffer]
 }
 export default {create,title,status,verb:'Step',fixed:true,distance:23,at:0,levels:[0],elevation:.7,backdropZ:-4}

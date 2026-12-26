@@ -1,7 +1,7 @@
 import { charge } from './throw.ts'
 // The shot crosses the moving hoop on the way down. Preview and scoring
 // both use the same crossing point, including a pull with the mouse.
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,lead,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { distance,type Point } from './field.ts'
@@ -29,7 +29,7 @@ export const hoops:MiniGame<Hoops>={
     const s=arena(fs,seed,9,()=>0)
     const nuts:Nut[]=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.55;p.y=4.6;p.start=[p.x,p.y];p.facing=Math.PI
-      return {x:0,y:0,left:2+p.lives,age:-1,angle:0,held:0,made:0,miss:''}
+      return {x:0,y:0,left:3+p.lives+Number(lead(fs,fs[i])>=2),age:-1,angle:0,held:0,made:0,miss:''}
     })
     return {...s,nuts,phase:random(s)*6.28}
   },
@@ -41,7 +41,7 @@ export const hoops:MiniGame<Hoops>={
         n.age++
         if(n.age===cross){
           const basket=hoop(s),miss=distance(n,basket)
-          n.made=miss<.52?3:miss<1.22?2:0
+          n.made=miss<.52?3:miss<1.22+(power(s,p)-1)*.42?2:0
           const dx=n.x-basket.x,dy=n.y-basket.y
           n.miss=n.made?'':Math.abs(dy)>Math.abs(dx)?(dy>0?'short':'long'):(dx<0?'left':'right')
           s.scores![p.id]+=n.made

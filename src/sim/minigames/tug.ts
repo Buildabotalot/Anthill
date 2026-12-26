@@ -1,21 +1,19 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,idle,noise,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
+import { random } from '../random.ts'
 import { impact } from './contest.ts'
 
-export interface Tug extends Arena {winner:string;pulls:Record<string,number>}
-export const end=810
-// Each stretch is a little faster than the last. The knot pulses at full tension.
-export function tension(t:number){
-  let pulse=0
-  for(let width=68;width>=38;width-=2){
-    if(t<width)return {pulse,offset:t-width*.5}
-    pulse++;t-=width
-  }
-  return {pulse,offset:50}
+export interface Tug extends Arena {
+  winner:string; pulls:Record<string,number>
+  exchange:number; began:number; call:number; answer:number; finished:number
 }
+export const exchanges=12,end=exchanges*123
+export const leader=(s:Tug)=>s.ants[s.exchange%s.ants.length].id
+export const cueFor=(s:Tug,id:string)=>id===leader(s)?s.call:s.answer
+export const tension=(tick:number,cue=0)=>({offset:tick-cue-16})
 export const tug:MiniGame<Tug>={
   id:'tug',name:'Tug of Worm',category:'grab',seconds:(end+42)/60,
-  howTo:'Pull when the worm stretches taut. Drag rivals into the puddle.',
+  howTo:'Take turns leading. Pull on your signal or answer when your rival pulls.',
   init(fs,seed){
     const s=arena(fs,seed,9,p=>p.lives-1)
     s.ants.forEach((p,i)=>{
@@ -23,25 +21,43 @@ export const tug:MiniGame<Tug>={
       p.x=5*cos(angle);p.y=5*sin(angle);p.start=[p.x,p.y]
       p.facing=atan2(-p.x,-p.y)
     })
-    return {...s,winner:'',pulls:{}}
+    return {...s,winner:'',pulls:{},exchange:0,began:0,call:0,answer:0,finished:0}
   },
   step(s,inputs){
     startTick(s)
-    for(const p of s.ants){
-      const {pulse,offset}=tension(s.tick-(s.delay?.[p.id]??0))
-      const a=(inputs[p.id]??idle).a
-      if(a&&!p.pressed&&s.tick<end&&s.pulls[p.id]!==pulse){
-        s.pulls[p.id]=pulse
-        const miss=Math.abs(offset)
-        const amount=miss<=4?3:miss<=11?2:miss<=17?1:0
-        s.scores![p.id]+=amount
-        p.buffer=amount
-        if(amount)p.hop=12
-        else p.stun=12
+    if(!s.winner){
+      const age=s.tick-s.began
+      if(!s.call&&age>=17&&(random(s)<.095||age>=40))s.call=s.tick
+      // Only a real pull starts the counter window. If the leader misses,
+      // the worm springs back by itself and everyone else gets a chance.
+      const lead=leader(s)
+      let pulled=false
+      for(const p of s.ants){
+        const a=!!inputs[p.id]?.a,at=s.tick-(s.delay?.[p.id]??0)
+        const cue=cueFor(s,p.id)
+        if(a&&!p.pressed&&cue&&at>=cue&&at-cue<=32&&s.pulls[p.id]!==s.exchange){
+          s.pulls[p.id]=s.exchange
+          const miss=Math.abs(tension(at,cue).offset)
+          const pull=at-cue<8?0:miss<=5?3:miss<=10?2:miss<=15?1:0
+          const rescue=p.shield&&(pull===0||pull===1&&p.id!==lead)?1:0
+          p.shield-=rescue
+          const strong=power(s,p)
+          const bonus=strong>1&&miss<=(strong>=1.5?1:0)?1:0
+          p.buffer=pull+rescue+bonus
+          s.scores![p.id]+=p.buffer
+          p.hop=12
+          if(p.id===lead)pulled=true
+        }
+        p.pressed=a
       }
-      p.pressed=a
+      if(!s.answer&&s.call&&(pulled||s.tick-s.call>=41))s.answer=s.tick
+      if(s.answer&&s.tick-s.answer>=42){
+        s.began=s.tick;s.call=s.answer=0
+        if(++s.exchange===exchanges){
+          s.winner=result(s).ranking[0];s.finished=s.tick
+        }
+      }
     }
-    if(s.tick===end)s.winner=result(s).ranking[0]
     const high=Math.max(...Object.values(s.scores!))
     for(const p of s.ants){
       const gap=high-s.scores![p.id]
@@ -52,17 +68,16 @@ export const tug:MiniGame<Tug>={
       p.vy+=((y*radius/5-p.y)*9-p.vy)*.31
       p.x+=p.vx/60;p.y+=p.vy/60
       if(s.winner&&p.id!==s.winner){
-        if(s.tick===end+10)impact(s,p,-x,-y,.75)
-        p.height=-.3*Math.min(1,(s.tick-end)/22)
+        if(s.tick===s.finished+10)impact(s,p,-x,-y,.75)
+        p.height=-.3*Math.min(1,(s.tick-s.finished)/22)
       }
     }
   },
-  over:s=>s.tick>=end+42,result,
+  over:s=>s.tick>=end+42||!!s.finished&&s.tick>=s.finished+42,result,
   bot(s,id){
-    const p=s.ants.find(a=>a.id===id)!
-    if(s.winner)return idle
-    const {pulse,offset}=tension(s.tick+1)
-    const error=Math.round(noise(s,p,1e6,pulse+173)*22)-5
-    return {x:0,y:0,a:offset===error}
+    const p=s.ants.find(a=>a.id===id)!,cue=cueFor(s,id)
+    if(!cue||s.winner)return idle
+    const error=Math.round(noise(s,p,1e6,s.exchange+173)*21)-5
+    return {x:0,y:0,a:tension(s.tick+1,cue).offset===error}
   }
 }

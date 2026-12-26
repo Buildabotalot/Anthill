@@ -1,17 +1,24 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,lead,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
+import { random } from '../random.ts'
 const length=14*60
-interface Derby extends Arena {next:Record<string,number>}
+export interface Derby extends Arena {next:Record<string,number>}
+export function wake(s:Derby){
+  const first=31+Math.floor(random(s)*26)
+  for(const p of s.ants)p.cooldown=s.next[p.id]=first
+}
 export const snail:MiniGame<Derby>={
   id:'snail',name:'Snail Derby',category:'race',seconds:14,
   howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
   init(fs,seed){
-    const s=arena(fs,seed,12,f=>2*(f.lives-1)+Number(!!f.defender))
+    const s=arena(fs,seed,12,f=>2*(f.lives-1)+3*Number(lead(fs,f)>=2)+Number(!!f.defender))
     s.ants.forEach((p,i)=>{
       p.x=-10+s.scores![p.id]*.175;p.y=(i-(fs.length-1)/2)*2.65
-      p.facing=Math.PI/2;p.start=[p.x,p.y];p.cooldown=39
+      p.facing=Math.PI/2;p.start=[p.x,p.y]
     })
-    return {...s,next:Object.fromEntries(fs.map(p=>[p.id,39]))}
+    const race={...s,next:{}}
+    wake(race)
+    return race
   },
   step(s,inputs){
     startTick(s)
@@ -24,8 +31,8 @@ export const snail:MiniGame<Derby>={
           p.stun=58;p.cooldown=78
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
-          s.scores![p.id]+=at-s.next[p.id]<=15?5:4
-          p.cooldown=38-(s.tick-at);p.hop=12
+          s.scores![p.id]+=at-s.next[p.id]<=15+Number(p.buffer%3!==0)*Math.round((speed(s,p)-1)*7)?5:4
+          p.cooldown=14+Math.floor(random(s)*52)-(s.tick-at);p.hop=12
         }
       }
       if(p.cooldown)s.next[p.id]=s.tick+p.cooldown

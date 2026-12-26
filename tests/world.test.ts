@@ -65,14 +65,15 @@ test('pile on, uphill wall lives, proportional losses, no repeat',()=>{
   const s=newWorld(3);s.turn=5;s.phase='march';s.attacks=2
   set(s,'c1','0',8);set(s,'c5','1',2);set(s,'c3','2',4);set(s,'c6','3',5)
   s.posts.c5.wall=true
+  s.duels=['sumo','cookie']
+  s.previous='cookie'
   assert.ok(march(s,'c1','c5',7))
+  assert.equal(s.battle!.game,'sumo')
   for(const [id,from] of [['2','c3'],['3','c6']]){
     const a={type:'join',from,to:'c5',count:3} as const
     assert.ok(apply(s,id,a));assert.ok(!apply(s,id,a))
   }
   assert.deepEqual(s.battle!.armies.map(a=>lives(s,a)),[5,3,2,2])
-  s.duels=['sumo','cookie']
-  s.previous='cookie'
   run(s,360)
   assert.equal(s.phase,'dive')
   assert.equal(s.timer,108)

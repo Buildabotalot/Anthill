@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
+import { deficit, arena,power,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
 import { atan2 } from '../trig.ts'
 import { random } from '../random.ts'
 import { bump,distance,run,type Point } from './field.ts'
@@ -8,12 +8,20 @@ export interface Soccer extends Arena {
   pea:Point&{vx:number;vy:number;last:string;angle:number}
   pause:number;scorer:string
 }
+function sideline(p:Ant){
+  const x=Math.max(-9.42,Math.min(9.42,p.x)),y=Math.max(-6.42,Math.min(6.42,p.y))
+  if((p.x-x)*p.vx>0)p.vx=0
+  if((p.y-y)*p.vy>0)p.vy=0
+  p.x=x;p.y=y
+}
 function kickoff(s:Soccer){
   const offset=random(s)*4-2
   Object.assign(s.pea,{x:0,y:offset,vx:0,vy:0,last:'',angle:0})
   s.ants.forEach((p,i)=>{
     const g=goals[i]
-    p.x=g.x*.54;p.y=g.y*.74;p.start=[p.x,p.y]
+    // A smaller side starts closer to its own goal.
+    const cover=deficit(s,p)?.03:0
+    p.x=g.x*(.54+cover);p.y=g.y*(.74+cover);p.start=[p.x,p.y]
     p.facing=atan2(-p.x,-p.y)
     p.vx=p.vy=p.cooldown=p.dash=p.stun=0
   })
@@ -24,13 +32,13 @@ function rival(s:Soccer,p:Ant){
 }
 function play(s:Soccer,p:Ant,x:number,y:number){
   const b=s.pea,d=distance(p,b)
-  if(d>1.95)return
+  if(d>1.95+.38*(power(s,p)-1))return
   const dx=(b.x-p.x)/(d||1),dy=(b.y-p.y)/(d||1)
   const approach=(p.vx-b.vx)*dx+(p.vy-b.vy)*dy
   if(p.dash){
     const goal=rival(s,p)
     const aim=x||y?stick(x,y):stick(goal.x-b.x,goal.y-b.y)
-    const k=(21+Math.max(0,approach)*.24)*p.power/(Math.hypot(aim.x,aim.y)||1)
+    const k=(21+Math.max(0,approach)*.24)*power(s,p)/(Math.hypot(aim.x,aim.y)||1)
     b.vx=aim.x*k;b.vy=aim.y*k;p.dash=0
     impact(s,p,-aim.x,-aim.y,.84)
   }else if(d<1.17&&approach>0){
@@ -63,10 +71,9 @@ export const soccer:MiniGame<Soccer>={
       p.pressed=v.a
       run(s,p,v,7.6)
     }
-    bump(s)
+    bump(s,sideline)
     const b=s.pea
     for(const p of s.ants){
-      p.x=Math.max(-9.42,Math.min(9.42,p.x));p.y=Math.max(-6.42,Math.min(6.42,p.y))
       const v=inputs[p.id]??idle
       play(s,p,v.x,v.y)
     }

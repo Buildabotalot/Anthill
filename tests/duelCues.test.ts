@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
-import { offset, beat, beats } from '../src/sim/minigames/sprint.ts'
-import { tension, end } from '../src/sim/minigames/tug.ts'
+import { beats,type Sprint } from '../src/sim/minigames/sprint.ts'
+import { cueFor,exchanges,type Tug } from '../src/sim/minigames/tug.ts'
 import { cross, hoop, hoops } from '../src/sim/minigames/hoops.ts'
 import { DT } from '../src/sim/random.ts'
 
@@ -13,8 +13,8 @@ for(const id of ['sprint','tug'] as const)test(id+' gives a quarter-second react
   let last=false,tap=-1,count=0
   while(!g.over(s)){
     const t=s.tick
-    const visible=id==='sprint'?beat(t)>=0&&beat(t)<beats&&rhythmCue(offset(t)):
-      t<end&&rhythmCue(tension(t).offset)
+    const cue=id==='sprint'?(s as Sprint).cue:cueFor(s as Tug,'0')
+    const visible=!!cue&&rhythmCue(t-cue-16)
     if(visible&&!last)tap=t+15
     last=visible
     const press=t+1===tap
@@ -25,7 +25,7 @@ for(const id of ['sprint','tug'] as const)test(id+' gives a quarter-second react
       assert.equal(s.scores![0]-score,3,'cue '+count)
     }
   }
-  assert.equal(count,id==='sprint'?beats:15)
+  assert.equal(count,id==='sprint'?beats:exchanges)
 })
 
 test('hoop feedback uses the basket position at the crossing and stays until the next shot',()=>{

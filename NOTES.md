@@ -97,3 +97,10 @@ In 1,000 duels against a bot, picking 3 every time won four.
 
 1. Quick Draw ends at 20 seconds even if everyone keeps striking early. Hose and Twig stop at 35 seconds, Sumo and Cookie at 60. The usual ranking breaks ties.
 2. Rooms keep upcoming cues and pending strikes private. The server measures round trips with WebSocket pings and allows up to 150 ms for a response to travel.
+3. The draw appears before you pick an item. You keep anything that can’t help. Harvesters draw from the useful items, and the intro explains each active perk. Run `PERKS=1 node tests/balance.ts 640` to compare wins.
+4. Berry bots circle while waiting and sometimes sidestep a visible lob after 12–15 ticks. The longer flight gives either player time to dodge.
+5. Snail, Sprint and Jump vary their cues. The hose changes speed, and the twig kicks back on red. In Tug, your rival’s pull starts your chance to answer.
+6. Each enabled game comes up once per bag. A fresh bag avoids the previous game when there’s a choice. An overrun leaves the game in the bag.
+7. Rapier resolves the dash once. The center slows a sliding ant less, and the hit effect follows the final change in velocity.
+8. Curling checks the whole path of each stone and separates overlaps. Soccer resolves wall and player contact together, even when a heavier ant presses against the edge.
+9. A two-life lead can buy extra attempts or a longer head start. The balance check runs five against three both ways and compares each perk with the same unboosted attacker.

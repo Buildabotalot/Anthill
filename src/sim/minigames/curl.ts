@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { charge } from './throw.ts'
@@ -9,29 +9,50 @@ export interface Curl extends Arena {
   sliders:{angle:number;held:number;left:number}[]
   stones:Stone[];wind:number
 }
-const limit=18.5*60
-const drift=(s:Curl)=>1.44*sin(s.wind+s.tick/14)
+const limit=20*60
+const drift=(s:Curl,p:Curl['ants'][number])=>1.44*sin(s.wind+s.tick/14)/(1+10*(speed(s,p)-1))
 export function landing(s:Curl,i:number){
   const p=s.ants[i],n=s.sliders[i],r=2+10*(1-Math.abs(n.held/64%2-1))
-  return {x:p.x+sin(n.angle)*r+drift(s),y:p.y-cos(n.angle)*r}
+  return {x:p.x+sin(n.angle)*r+drift(s,p),y:p.y-cos(n.angle)*r}
 }
-// Constant drag per tick. For the unobstructed shot the displacement is
-// a geometric sum, so the aim ring stays accurate at any power.
+// Solve |relative position + t * relative velocity| = diameter for
+// the first approaching contact, including glancing hits between samples.
+function contact(a:Stone,b:Stone){
+  const x=a.x-b.x,y=a.y-b.y,u=a.vx-b.vx,v=a.vy-b.vy
+  const gap=x*x+y*y-.81,approach=-(x*u+y*v)
+  if(gap< -1e-8)return 0
+  if(approach<=1e-9)return Infinity
+  const disc=approach*approach-(u*u+v*v)*gap
+  return disc<=0?Infinity:Math.max(0,gap/(approach+Math.sqrt(disc)))
+}
+function collide(s:Curl,a:Stone,b:Stone){
+  const dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)
+  // Stable pair order supplies a normal even for coincident resting stones.
+  const x=d?dx/d:1,y=d?dy/d:0,gap=Math.max(0,.9-d)/2
+  a.x+=x*gap;a.y+=y*gap;b.x-=x*gap;b.y-=y*gap
+  const v=((b.vx-a.vx)*x+(b.vy-a.vy)*y)*.93
+  if(v<=0)return
+  a.vx+=x*v;a.vy+=y*v;b.vx-=x*v;b.vy-=y*v
+  if(v>.046)s.effects.push({kind:'hit',id:'',x:a.x,y:a.y,layer:0,height:.35,dx:x,dz:y,tick:s.tick,strength:Math.min(.9,v*3)})
+}
 function slide(s:Curl){
-  for(const a of s.stones){
-    a.x+=a.vx;a.y+=a.vy;a.vx*=.92;a.vy*=.92
-    if(a.vx*a.vx+a.vy*a.vy<.000004)a.vx=a.vy=0
+  const stones=s.stones
+  let left=1
+  // Recompute after each impulse. In a jam, stop at the last safe contact.
+  for(let pass=0;left>0&&pass<4*stones.length+8;pass++){
+    let dt=left,a:Stone|undefined,b:Stone|undefined
+    for(let i=1;i<stones.length;i++)for(let j=0;j<i;j++){
+      const t=contact(stones[i],stones[j])
+      if(t<=dt){dt=t;a=stones[i];b=stones[j]}
+    }
+    for(const c of stones){c.x+=c.vx*dt;c.y+=c.vy*dt}
+    left-=dt
+    if(a&&b)collide(s,a,b)
   }
-  for(let i=0;i<s.stones.length;i++)for(let j=0;j<i;j++){
-    const a=s.stones[i],b=s.stones[j],dx=a.x-b.x,dy=a.y-b.y
-    if(dx*dx+dy*dy>=.81)continue
-    const d=Math.hypot(dx,dy)||.001,x=dx/d,y=dy/d
-    const gap=(.9-d)/2
-    a.x+=x*gap;a.y+=y*gap;b.x-=x*gap;b.y-=y*gap
-    const v=((b.vx-a.vx)*x+(b.vy-a.vy)*y)*.93
-    if(v<=0)continue
-    a.vx+=x*v;a.vy+=y*v;b.vx-=x*v;b.vy-=y*v
-    if(v>.046)s.effects.push({kind:'hit',id:'',x:a.x,y:a.y,layer:0,height:.35,dx:x,dz:y,tick:s.tick,strength:Math.min(.9,v*3)})
+  // Apply drag once per tick so the unobstructed aim preview stays exact.
+  for(const a of stones){
+    a.vx*=.92;a.vy*=.92
+    if(a.vx*a.vx+a.vy*a.vy<.000004)a.vx=a.vy=0
   }
   for(const p of s.ants)s.scores![p.id]=0
   s.stones=s.stones.filter(c=>Math.abs(c.x)<9&&Math.abs(c.y)<7.6)
@@ -48,7 +69,7 @@ export const curl:MiniGame<Curl>={
     const s=arena(fs,seed,9,()=>0)
     const sliders=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.6;p.y=5;p.start=[p.x,p.y];p.facing=Math.PI
-      return {angle:0,held:0,left:4+p.initial}
+      return {angle:0,held:0,left:3+p.initial}
     })
     return {...s,sliders,stones:[],wind:random(s)*6.28}
   },
@@ -71,7 +92,7 @@ export const curl:MiniGame<Curl>={
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.sliders[i]
     if(!n.left||p.cooldown)return idle
-    const x=-p.x-drift(s)+(noise(s,p,limit,n.left*71)-.5)*3.65
+    const x=-p.x-drift(s,p)+(noise(s,p,limit,n.left*71)-.5)*3.65
     const r=Math.hypot(x,6.8)
     const delay=(noise(s,p,limit,n.left*91)-.5)*23
     const aim=(r-2)*6.4+delay

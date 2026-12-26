@@ -240,7 +240,7 @@ test('Cookie defenders dig in without altering the caste or the next Sumo match'
 })
 
 test('a planted Sumo defender absorbs part of the hit, with no bonus while running or stunned',()=>{
-  function knockback(defender:boolean,speed=0,stun=0,x=0){
+  function knockback(defender:boolean,speed=0,stun=0,x=0,coast=0){
     const game=games.sumo
     const s=game.init([{...entrants[0]},{...entrants[1],defender}],12)
     const [attacker,target]=s.ants
@@ -249,10 +249,11 @@ test('a planted Sumo defender absorbs part of the hit, with no bonus while runni
     try{
       game.step(s,{},DT)
       assert.ok(s.effects.some(e=>e.kind==='hit'))
+      for(let t=0;t<coast;t++)game.step(s,{},DT)
       return target.vx
     }finally{release(s)}
   }
-  assert.ok(knockback(false)>knockback(false,0,0,4))
+  assert.ok(knockback(false,0,0,0,3)>knockback(false,0,0,4,3))
   assert.ok(Math.abs(knockback(true)/knockback(false)-.96)<1e-5)
   assert.equal(knockback(true,5),knockback(false,5))
   assert.equal(knockback(true,0,5),knockback(false,0,5))

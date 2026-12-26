@@ -132,17 +132,33 @@ test('smaller armies resist shoves in both games, with a cap and no bonus for lo
   }
 })
 
-test('a Sumo shove gains force toward the lip but not back toward the center',()=>{
-  function shove(x:number,tick:number){
-    const s=games.sumo.init(roster.slice(0,2),7),[p,q]=s.ants
+test('a dash transfers momentum once at the center, slope and rim',()=>{
+  for(const x of [0,2,4])for(const tick of [0,192]){
+    const s=games.sumo.init([roster[0],{...roster[1],defender:true}],7),[p,q]=s.ants
     s.tick=tick
-    Object.assign(p,{x:x-1.31,y:0,vx:14,dash:6,facing:Math.PI/2})
+    Object.assign(p,{x:x-2.04,y:0,vx:15,dash:8,facing:Math.PI/2})
     Object.assign(q,{x,y:0,facing:-Math.PI/2})
     try{
-      games.sumo.step(s,{},DT)
-      return q.vx
+      for(let i=0;i<6&&!s.effects.length;i++)games.sumo.step(s,{},DT)
+      const hit=s.effects.find(e=>e.kind==='hit'&&e.id===q.id)
+      assert.ok(hit?.kind==='hit')
+      assert.ok(q.vx>9)
+      assert.ok(p.vx**2+p.vy**2+q.vx**2+q.vy**2<=225)
+      assert.ok(Math.abs(hit.strength-Math.hypot(q.vx,q.vy)/20)<.001)
     }finally{release(s)}
   }
-  assert.ok(shove(4,240)>shove(4,0)*1.5)
-  assert.ok(shove(-4,240)<shove(4,240)*.75)
+})
+
+test('bark catches one Cookie slip and leaves the next one to the player',()=>{
+  const s=games.cookie.init([{...roster[0],shield:1},roster[1]],5)
+  const p=s.ants[0]
+  try{
+    for(const bounce of [true,false]){
+      Object.assign(p,{x:-9,y:0,height:-.1,vh:-2,hop:0,edge:5,falling:true})
+      games.cookie.step(s,{},DT)
+      assert.equal(p.shield,0)
+      assert.equal(p.vh>0,bounce)
+      assert.equal(p.falling,!bounce)
+    }
+  }finally{release(s)}
 })

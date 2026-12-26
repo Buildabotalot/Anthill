@@ -1,0 +1,51 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { games } from '../src/sim/games.ts'
+import { initDuel, stepDuel, stick } from '../src/sim/mini.ts'
+import { tug, cueFor } from '../src/sim/minigames/tug.ts'
+import { DT } from '../src/sim/random.ts'
+
+const fs=['0','1'].map(id=>({id,speed:1,power:1,shield:0,lives:5,defender:id==='1'}))
+const pulls=Array.from({length:16},(_,i)=>34+68*i-i*i)
+for(const [id,start,period] of [['sprint',6,21],['snail',53,53],['tug',21,23]] as const){
+  test(id+' rejects a faster blind cadence too',()=>{
+    const g=games[id]
+    let wins=0
+    for(let seed=60000;seed<60128;seed++){
+      const s=initDuel(g,fs,seed)
+      while(!g.over(s))stepDuel(g,s,{0:stick(0,0,(s.tick+1-start)%period===0)})
+      if(g.result(s).ranking[0]==='0')wins++
+    }
+    assert.ok(wins<64,id+' won '+wins+' of 128')
+  })
+}
+
+for(const id of ['sprint','tug','snail','hose','twig','jump'] as const){
+  test(id+' rewards responding over repeating the old winning pattern',()=>{
+    const g=games[id]
+    let wins=0
+    for(let seed=19000;seed<19048;seed++){
+      const s=initDuel(g,fs,seed),p=s.ants.find(p=>p.id==='0')!
+      while(!g.over(s)){
+        const t=s.tick+1
+        const tap=id==='sprint'?t>=69&&(t-69)%46===0:id==='tug'?pulls.includes(t):
+          id==='snail'?t>=39&&(t-39)%38===0:id==='hose'?t%44===10:
+          id==='twig'?t%48===0:p.x>=-2.18&&p.x< -2
+        stepDuel(g,s,{0:stick(0,id==='twig'?-Math.sign(p.y):0,tap)})
+      }
+      if(g.result(s).ranking[0]==='0')wins++
+    }
+    assert.ok(wins<24,id+' won '+wins+' of 48 without watching')
+  })
+}
+
+test('a rival chooses when the counter window opens',()=>{
+  for(const wait of [12,24]){
+    const s=tug.init(fs,32)
+    while(!s.call)tug.step(s,{},DT)
+    for(let i=1;i<wait;i++)tug.step(s,{},DT)
+    assert.equal(cueFor(s,'1'),0)
+    tug.step(s,{0:stick(0,0,true)},DT)
+    assert.equal(cueFor(s,'1'),s.call+wait)
+  }
+})

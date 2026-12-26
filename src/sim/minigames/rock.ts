@@ -1,4 +1,4 @@
-import {alive, power, type Arena} from '../mini.ts'
+import {alive, contactMass, type Arena} from '../mini.ts'
 import {DT} from '../random.ts'
 
 // Direction and grade of the downhill slope, and its angular velocity.
@@ -15,7 +15,7 @@ export function rock(s:Arena){
   let x=0,z=0
   for(const p of s.ants){
     if(!alive(p)||p.falling||p.height>surface(r,p.x,p.y)+.12)continue
-    const load=(p.mass??1)*power(s,p)/s.radius
+    const load=contactMass(s,p)/s.radius
     x+=p.x*load;z+=p.y*load
   }
   // An unloaded, balanced cap still wobbles on its stone after a replay.

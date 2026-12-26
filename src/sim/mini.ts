@@ -14,6 +14,7 @@ export interface Fighter {
   power: number
   shield: number
   item?: string
+  perk?: string
   defender?: boolean
   troops?: number
   gear?: string
@@ -85,6 +86,17 @@ export function stick(x: number, y: number, a = false): Input {
   const len = Math.max(1, Math.sqrt(x*x + y*y))
   return { x: x / len, y: y / len, a }
 }
+// Limit the catch-up allowance to the original four-life spread.
+export function deficit(s:Arena,p:Ant){
+  let gap=0
+  for(const other of s.ants)gap=Math.max(gap,other.initial-p.initial)
+  return Math.min(4,gap)
+}
+// Give the clear leader a little more ammunition or a longer head start.
+// An extra life on an otherwise even field still buys the usual single step.
+export function lead(fighters:Fighter[],f:Fighter){
+  return Math.max(0,f.lives-Math.max(...fighters.filter(other=>other!==f).map(other=>other.lives)))
+}
 export function arena(fighters: Fighter[], seed: number, radius: number, startScore?: (fighter:Fighter)=>number): Arena {
   if (fighters.length < 2 || fighters.length > 4 || new Set(fighters.map(f => f.id)).size !== fighters.length)
     throw new Error('Need 2–4 distinct fighters')
@@ -128,6 +140,16 @@ export function speed(s: Arena, p: Ant) {
 }
 export function power(s: Arena, p: Ant) {
   return p.power * (s.tick <= boostTicks ? p.boostPower ?? 1 : 1)
+}
+// Only the part of a caste's load carried into contact changes a shove.
+// Drive strength acts through the dash, so don't multiply the mass by it.
+export function contactMass(s:Arena,p:Ant){
+  const mass=p.mass??1
+  if(!s.rock){
+    const footing=p.defender?1.09:1
+    return footing+(mass-footing)*.25+(power(s,p)-1)*.15
+  }
+  return (1+Math.max(0,mass-1)*.24)*size(s,p)
 }
 export function size(s: Arena, p: Ant) {
   return s.tick <= boostTicks ? p.boostSize ?? 1 : 1

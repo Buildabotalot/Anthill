@@ -1,6 +1,6 @@
 import { charge } from './throw.ts'
 // Throw a metal lid toward the chalk bullseye. Keep the closest resting spot.
-import { arena, idle, noise, startTick, result, type Arena, type Input, type MiniGame } from '../mini.ts'
+import { arena,lead, speed, idle, noise, startTick, result, type Arena, type Input, type MiniGame } from '../mini.ts'
 import { HZ, random } from '../random.ts'
 import {  cos, sin } from '../trig.ts'
 
@@ -28,7 +28,7 @@ function distance(time:number){
 }
 export function landing(s:Toss,i:number):Point{
   const p=s.ants[i],d=s.discs[i],r=distance(d.held)
-  return {x:p.x+sin(d.angle)*r+drift(s),y:p.y-cos(d.angle)*r}
+  return {x:p.x+sin(d.angle)*r+drift(s)/(1+1.6*(speed(s,p)-1)),y:p.y-cos(d.angle)*r}
 }
 
 // Use the same trajectory for the preview, flying disc and final resting spot.
@@ -54,7 +54,7 @@ export const toss:MiniGame<Toss>={
     const discs=base.ants.map((p,i)=>{
       p.x=(i-(fighters.length-1)/2)*2.6;p.y=4.2;p.facing=Math.PI
       p.start=[p.x,p.y]
-      return {angle:0,held:0,left:p.initial,age:-1,x:p.x,y:p.y,best:null}
+      return {angle:0,held:0,left:p.initial+2*Number(lead(fighters,fighters[i])>=2),age:-1,x:p.x,y:p.y,best:null}
     })
     return {...base,wind,target,discs}
   },
@@ -94,7 +94,7 @@ export const toss:MiniGame<Toss>={
     // estimate stable during a throw and independent of opponents' controls.
     const precision=p.defender?.9:1
     const miss=(noise(s,p,duration,d.left*79)-.5)*precision
-    const dx=s.target.x-p.x-drift(s)+miss*1.5,dy=p.y-s.target.y
+    const dx=s.target.x-p.x-drift(s)/(1+1.6*(speed(s,p)-1))+miss*1.5,dy=p.y-s.target.y
     const r=Math.hypot(dx,dy)
     const timing=(noise(s,p,duration,d.left*53)-.5)*9*precision
     const beat=s.tick%132
