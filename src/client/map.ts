@@ -9,7 +9,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain, spotLocation } from './shop.ts'
 import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, truce, turnTicks,
+import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -21,7 +21,7 @@ import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInVi
 import { beside, side } from './crowd.ts'
 import { faceoff, podium } from './stage.ts'
 import { games } from '../sim/games.ts'
-import { device, held, zoomKeys } from './input.ts'
+import { buttons, device, devices, held, zoomKeys } from './input.ts'
 
 const icon: Record<string, string> = {
   leaf: '<svg viewBox="0 0 20 20"><path d="M3 17C2 8 8 2 18 2c0 10-5 16-13 14z" fill="#8ed04b"/><path d="M3 18 13 7" stroke="#4b7f22" stroke-width="1.3" fill="none"/></svg>',
@@ -83,7 +83,7 @@ function pile(s:World,seats:number[]){
       const side=options.some(j=>i!==j&&spotName(i)===spotName(j))?
         ' ('+['north','northeast','east','southeast','south','southwest','west','northwest'][(dir+8)%8]+')':''
       return button('join-'+p.id+'-'+i,label(p.id)+' can join with '+available(s,i)+' from '+spotName(i)+side)
-    })
+    }).concat(options.length?button('stay-'+p.id,'Stay out'):[])
   })
   const armies=b.armies.map((a,j)=>{
     const n=lives(s,a)
@@ -267,8 +267,6 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
     keys:[['← →','Pick a target'],['Enter','Send '+ants(t.amount)],done]}
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
   if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
-  if(t.advance&&!t.aim)return {say:t.report||'Attack again?',why:'Pick another target, or move ants to guard your spots.',
-    keys:[['← →','Pick a target'],['Enter','Done attacking'],done]}
   if(t.carried)return {say:'Release to '+(attack?'attack with ':'move ')+ants(t.amount),why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
@@ -331,18 +329,19 @@ function canFight(s:World){
   return s.fights>0&&(active(s).reserve.length?['exile']:sources(s,s.active))
     .some(i=>destinations(s,i).some(j=>s.posts[j].owner))
 }
+const winning=(s:World,id:string)=>name(id)+' holds '+score(s,id).crowns+' crowns and wins next turn. Take one back.'
 // Top left: how to win, and how far along you are.
 function goalLine(s:World,me:string){
   if(!s.players[+me])return ''
-  const need=goal(s),{crowns:have,points}=score(s,me),left=s.rounds-Math.ceil(s.turn/s.players.length)
+  const need=goal(s),{crowns:have,points}=score(s,me),danger=threat(s,me)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
-    (have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
-    '<br><small>'+points+(points===1?' point. ':' points. ')+(left?'Or have the most after '+(left+1)+' more rounds.':'The most points wins after this round.')+'</small></div>'
+    (danger?winning(s,danger):have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
+    '<br><small>Round '+roundOf(s)+' of '+s.rounds+', '+points+(points===1?' point':' points')+'<br>The most points at the end also wins</small></div>'
 }
 function steps(s:World,seats:number[]){
   const sec=Math.ceil(s.remaining/60)
   const phases=[['harvest','Place'],['build','Build'],['march','Attack'],['regroup','Move']]
-  return '<div class="steps">'+(seats.filter(Boolean).length>1?'<strong style="color:'+color(s.active)+'">'+name(s.active)+'</strong>':'')+
+  return '<div class="steps">'+(several(seats)?'<strong style="color:'+color(s.active)+'">'+name(s.active)+'</strong>':'')+
     phases.filter(([id])=>id!=='build'||storesOpen(s)).map(([id,title])=>id===s.phase?'<b>'+title+'</b>':'<span>'+title+'</span>').join('')+
     (sec<=20?'<em>0:'+String(sec).padStart(2,'0')+'</em>':'')+'</div>'
 }
@@ -365,32 +364,43 @@ function nudge(){
   ui.querySelector('.cue h2')?.animate([{scale:1},{scale:1.07},{scale:1}],{duration:280,easing:'ease-in-out'})
 }
 let wonAt=0
+// The same points and the same ants after the last round is a shared win.
+function shared(s:World){
+  const rows=standings(s)
+  return s.intro?[s.winner]:rows.filter(r=>r.points===rows[0].points&&r.troops===rows[0].troops).map(r=>r.id)
+}
+const verdict=(s:World)=>shared(s).length>1?'It’s a tie!':name(s.winner)+' wins!'
 function ending(s:World,now:number){
-  const rows=standings(s),tie=rows[0].points===rows[1].points&&rows[0].troops>rows[1].troops
+  const rows=standings(s),tie=rows[0].points===rows[1].points,even=shared(s).map(name)
   // A crown win happens as the turn opens, before the intro counts down.
   const reason=s.intro?'Held '+score(s,s.winner).crowns+' crowns at the start of the turn.':
+    even.length>1?even.slice(0,-1).join(', ')+' and '+even.at(-1)+' share the win, with the same points and ants.':
     'Most points when the rounds ran out.'+(tie?' More ants broke the tie.':'')
   podium([s.winner,...rows.map(r=>r.id).filter(id=>id!==s.winner)],now)
-  show('finished',`<div class="tl"><h1>${name(s.winner)} wins!</h1><p class="big">${reason}</p></div>
+  show('finished',`<div class="tl"><h1>${verdict(s)}</h1><p class="big">${reason}</p></div>
     <table class="who final bl"><tr><td></td><td>Points</td><td>Spots</td><td>Crowns</td><td>Ants</td></tr>
-      ${rows.map(r=>`<tr${r.id===s.winner?' class="on"':''}><td><u style="--c:${color(r.id)}"></u>${name(r.id)}</td><td>${r.points}</td><td>${r.spots}</td><td>${r.crowns}</td><td>${r.troops}</td></tr>`).join('')}</table>
+      ${rows.map(r=>`<tr${shared(s).includes(r.id)?' class="on"':''}><td><u style="--c:${color(r.id)}"></u>${name(r.id)}</td><td>${r.points}</td><td>${r.spots}</td><td>${r.crowns}</td><td>${r.troops}</td></tr>`).join('')}</table>
     <nav class="br menu">${canRestart()?button('again','Play again','primary'):'<p>The host can start another game</p>'}${button('home','Back to title')}</nav>`)
 }
+const several=(seats:number[])=>seats.filter(Boolean).length>1
+const controls=(d:number)=>devices[d]+(d<3?' and '+buttons[d]:'')
 const pointsRule='1 point per spot, plus 3 more per crown.'
 function announcement(s:World,seats:number[]){
-  const round=Math.ceil(s.turn/s.players.length),report=s.report
+  const round=roundOf(s),report=s.report,danger=threat(s,s.active),device=seats[+s.active],behind=catchUp(s)
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
   const bonus=round===1&&s.players.length===4?headStart[s.turn-1]:0
-  const reason=bonus?'<p class="big">Going '+['first','second','third','last'][s.turn-1]+': '+ants(bonus).replace(' ',' extra ')+' on the crown</p>':''
+  const reason=bonus?'<p class="big">Going '+['first','second','third','last'][s.turn-1]+': '+ants(bonus).replace(' ',' extra ')+' on the crown</p>':
+    behind&&device?'<p class="big">You’re behind, so you get '+ants(behind).replace(' ',' extra ')+'</p>':''
   // Skipping the local tour doesn't advance the other players' room clock.
   const countdown=view.names.length&&s.turn===1?'<p class="big">Placing starts in '+Math.ceil(s.intro/60)+' s</p>':''
-  const news=truce(s)?'One attack each, on wild ants. Rivals can’t attack yet.':
+  const news=danger?winning(s,danger):truce(s)?'One attack each, on wild ants. Rivals can’t attack yet.':
     round===1?'One attack each this round.':
     round===2?(s.players.length>2?'The truce is over. Two attacks each, one of them on a rival.':'Two attacks each this round.'):
     round===3?'Three attacks a turn from now on, and your stores are open.':
     round===s.rounds?'Final round. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
-  return '<section class="center"><h1>'+(seats[+s.active]?'Your turn':name(s.active)+'’s turn')+'</h1><p class="big">'+news+'</p>'+reason+countdown+
+  return '<section class="center"><h1>'+(device&&!several(seats)?'Your turn':name(s.active)+'’s turn')+'</h1>'+
+    (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){
@@ -561,7 +571,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       show(s.phase==='dive'?'dive':'return','')
     }else{
       const arena=(s.phase==='duel'||s.phase==='result')&&view.names.length?roomDuel.frame(b.arena,seats,now*1000,s.phase==='result'):b.arena
-      const post=s.phase==='result'&&s.last?spotLocation(s.last.to)+' · '+ants(s.last.kept):''
+      const post=s.phase==='brief'?b.armies.flatMap(a=>seats[+a.id]?[buttons[seats[+a.id]]]:[]).join(' and ').replace(/$/,' to start now'):
+        s.phase==='result'&&s.last?spotLocation(s.last.to)+' · '+ants(s.last.kept):''
       drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }
     return
@@ -579,7 +590,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }else row.hideRow()
   if(drawYard(s,now,walking?follow:'',0,false,front&&(!!plan?.carried||row.busy()))&&front)row.drawRow(now,plan?.carried)
   if(s.phase==='finished'){
-    show('ending','<div class="bc"><h2>'+name(s.winner)+' wins!</h2></div>')
+    show('ending','<div class="bc"><h2>'+verdict(s)+'</h2></div>')
     return
   }
   if(announcing&&!walking){
@@ -633,7 +644,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
   show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+beyond+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
-  if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.advance?'next':plan?.hint?'spot-'+plan.hint:undefined)
+  if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.hint?'spot-'+plan.hint:undefined)
   // The number jumps a little as each ant lands on it.
   for(const i of row.landings.splice(0))ui.querySelector('[data-cmd=spot-'+i+'] span')?.animate([{scale:1.7},{scale:1}],{duration:260,easing:'ease-out'})
 }
@@ -693,5 +704,6 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   else if(key==='cancel')reset()
   else if(key==='go'){
     send(id,{type:s.phase==='march'?'march':'regroup',from:view.from,to:view.to,count:view.n});reset()
-  }else if(key==='join')send(i,{type:'join',from:j,to:s.battle!.to,count:available(s,j)})
+  }else if(key==='stay')send(i,{type:'stay'})
+  else if(key==='join')send(i,{type:'join',from:j,to:s.battle!.to,count:available(s,j)})
 }

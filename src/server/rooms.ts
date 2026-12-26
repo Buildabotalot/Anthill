@@ -12,7 +12,7 @@ import type { WalkInput } from '../sim/walk.ts'
 interface Seat { fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
 interface Room {
   code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
-  max:number; rounds:number; duels?:GameId[]; game:World|null; frame:number; empty:number
+  max:number; rounds:number; easy:boolean; duels?:GameId[]; game:World|null; frame:number; empty:number
 }
 export interface Peer {
   send:(text:string)=>void
@@ -46,7 +46,7 @@ export class Rooms {
         if(![2,3,4].includes(m.max)||![quickRounds,fullRounds].includes(m.rounds))return error(p,'Check the room settings')
         let code=''
         do {code=Array.from({length:4},()=>String.fromCharCode(65+randomInt(26))).join('')}while(this.rooms.has(code))
-        r={code,host:secret(),seats:{},peers:new Map(),max:m.max,rounds:m.rounds,game:null,frame:0,empty:0}
+        r={code,host:secret(),seats:{},peers:new Map(),max:m.max,rounds:m.rounds,easy:m.easy===true,game:null,frame:0,empty:0}
       }else if(m.type==='join')r=this.rooms.get(m.code)
       if(!r)return error(p,'Room unavailable')
       const returning=!creating&&typeof m.token==='string'&&Object.values(r.seats).some(s=>s.token===m.token)
@@ -83,7 +83,7 @@ export class Rooms {
     // The host starts the first game, and any rematch once it's over.
     if(m.type==='start'&&(!r.game||r.game.winner)&&p.token===r.host){
       const first=m.tutorial===true?Object.keys(r.seats).find(id=>r.seats[id].token===p.token):undefined
-      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first)
+      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first,r.easy||!!first)
       r.game.duels=r.duels??enabledGames(m.categories)
       if(first)r.game.intro+=9*60
       this.publish(r)

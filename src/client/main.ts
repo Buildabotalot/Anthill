@@ -28,7 +28,7 @@ import { hear, pickSound, setVolume, stepSound, volume } from './sound.ts'
 
 const seats=[1,0,0,0]
 const choices=defaults.slice()
-let count=4, rounds=fullRounds,firstLobby=true
+let count=4, rounds=fullRounds,easy=false,firstLobby=true
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -71,6 +71,7 @@ function menu(){
     <div class="bl big settings">
       <div class="row">${categoryControls()}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'dim')).join('')}</div>
+      <div class="row"><span class="label">Bots</span>${['Smart','Easy'].map(n=>button('bots-'+n,n,easy===(n==='Easy')?'on':'dim')).join('')}</div>
       ${button('practice','Practice a mini game')}</div>
     <h2 class="br">${button('start','Start','primary')}</h2>`)
 }
@@ -105,7 +106,8 @@ function tour(s:World,time:number){
   }
   drawYard(s,time/1000)
   show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+button('continue','Enter Continue','primary big')+'</div>')
-  if(time-lessonAt>=3000)advanceLesson()
+  // Everyone else in a room is waiting on this.
+  if(inRoom()&&time-lessonAt>=3000)advanceLesson()
 }
 function hostRoom(){
   enterRoom(seats,count,rounds,(s,devices)=>{
@@ -182,7 +184,7 @@ ui.onclick=e=>{
   }else if(cmd==='start'||cmd==='again'){
     clearBoard()
     startLesson()
-    world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined)
+    world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined,easy||lesson===0)
     world.duels=enabledGames(selectedCategories())
     resetZoom()
     resetView()
@@ -190,6 +192,7 @@ ui.onclick=e=>{
   else if(cmd==='walk')explore()
   else if(cmd==='map')toggle()
   else if(cmd==='home'||cmd==='exit')home()
+  else if(cmd.startsWith('bots-')){easy=cmd==='bots-Easy';menu()}
   else if(cmd.startsWith('rounds-')){rounds=+cmd.split('-')[1];menu()}
   else if(world)mapCommand(world,cmd,send)
 }
@@ -362,7 +365,7 @@ function frame(time:number){
     }else if(world===preview){
       update(world,['0'],walkInputs([walkingDevice()],'0',!view.walk));world.remaining=turnTicks
     }else if(world){
-      const values=world.phase==='duel'?inputs(seats):view.walk?walkInputs(seats,world.active,!view.walk):{}
+      const values=world.battle?.arena?inputs(seats):view.walk?walkInputs(seats,world.active,!view.walk):{}
       if(view.walk)applyWalkingButton(world,values)
       const briefing=world.phase==='brief'
       const humans=connectedSeats()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {update} from '../src/sim/bots.ts'
-import {apply, diveTicks, joinOptions, newWorld, tick, turnTicks} from '../src/sim/world.ts'
+import {apply, diveTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, type World} from '../src/sim/world.ts'
 
 test('solo planning can wait indefinitely and the room clock still expires',()=>{
   const s=newWorld(1,2,5,0)
@@ -87,4 +87,40 @@ test('long bot shopping trips and repeated fights fit within about eight seconds
       if(s.turn!==turn)frames=0
     }
   }
+})
+test('the pile-on clock stops once everyone who could join has answered',()=>{
+  const s=battle(13,3)
+  for(let i=0;i<200;i++)update(s,['1'])
+  assert.equal(s.timer,160)
+  assert.ok(apply(s,'1',{type:'stay'}))
+  assert.deepEqual(joinOptions(s,'1'),[])
+  assert.ok(!apply(s,'1',{type:'stay'}))
+  // Only bots are left in this one, so it plays out on the map.
+  update(s,['1'])
+  assert.ok(s.battle!.automatic)
+  // With nobody left to ask, it only waits for the bots.
+  const t=battle(13,3)
+  for(let i=0;i<102;i++)update(t,['0'])
+  assert.ok(t.timer<=30)
+})
+test('a new press from each fighter starts the game and moves the result along',()=>{
+  const s=newWorld(7,2,5,0),press=(...ids:string[])=>Object.fromEntries(['0','1'].map(id=>[id,{x:0,y:0,a:ids.includes(id)}]))
+  s.turn=5;s.phase='march' as World['phase'];s.intro=0
+  s.posts.w2={owner:'1',troops:[1,1],wall:false}
+  const both=['0','1'];s.people=both
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+  while(s.phase==='dive')update(s,both,press('0','1'))
+  // Still holding the button from before doesn't count, and one player can't start it alone.
+  for(let i=0;i<20;i++)update(s,both,press('0','1'))
+  update(s,both,press());update(s,both,press('0'))
+  assert.equal(s.phase,'brief')
+  update(s,both,press('1'));update(s,both,press())
+  assert.equal(s.phase,'duel')
+  for(let i=0;i<20000&&s.phase==='duel';i++)update(s,[])
+  assert.equal(s.phase,'result')
+  const up=s.timer
+  for(let i=0;i<50;i++)update(s,both,press(...(i%2?both:[])))
+  assert.equal(s.timer,up-50)
+  for(let i=0;i<20;i++)update(s,both,press(...(i%2?both:[])))
+  assert.ok(s.timer<=returnTicks)
 })

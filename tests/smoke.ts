@@ -58,6 +58,9 @@ try {
   await page.keyboard.press('Enter')
   assert.equal(await page.locator('[data-cmd=ant-0]').textContent(),'Silver ant')
   await click('start')
+  // The tour goes at the player's own pace.
+  await page.waitForSelector('body[data-screen=tour]')
+  for(let i=0;i<3;i++){await page.keyboard.press('Enter');await page.waitForTimeout(200)}
   await page.waitForSelector('body[data-screen=yard]')
   assert.equal(await page.locator('.post').count(),38)
   assert.equal(await page.locator('.post:not(:empty)').count(),6)

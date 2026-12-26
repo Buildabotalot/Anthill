@@ -112,6 +112,8 @@ try{
     await press('Escape');await expectPick('resume')
     await press('ArrowDown');await press('ArrowDown');await expectPick('look')
     await press('ArrowRight');await page.getByText('Mouse speed 6').waitFor();await press('ArrowLeft');await page.getByText('Mouse speed 5').waitFor()
+    await press('ArrowDown');await expectPick('effects')
+    await press('ArrowDown');await expectPick('music')
     await press('ArrowDown');await expectPick('exit')
     await press('Enter');await expectPick('host')
     assert.deepEqual(errors,[])

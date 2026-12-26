@@ -249,16 +249,18 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const result=ended?duelResult(s,game.result(s).ranking,label):undefined
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
-    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id,ended)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
-  const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
+    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id,ended)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}
+    ${local.length>1&&verb&&seats[+p.id]&&!ended?'<div class="big">'+buttons[seats[+p.id]]+' '+verb+'</div>':''}</div>`).join('')
+  // Two people here each find their own button under their name.
+  const keys=verb&&local.length===1?buttons[seats[+local[0].id]]:''
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const mouse=steering?(local.length>1?label(local[0].id)+' can use':'Or use')+' the mouse: hold to move, click to '+verb.toLowerCase():''
-  const hint=view.spec.hint?.(s)??(keys?keys+(steering&&local.length===1?' or click':'')+' '+verb:'')
+  const hint=view.spec.hint?.(s)??(keys?keys+(steering?' or click':'')+' '+verb:'')
   const outcome=post?'<div class="bc big">'+post+'</div>':''
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
-    intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b>${Math.ceil(intro/60)}</b></div>`:
+    intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
     view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }

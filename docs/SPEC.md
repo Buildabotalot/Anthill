@@ -55,7 +55,7 @@ With 3 or 4 players, round 1 is a truce: you can take wild spots, but nobody can
 
 The game opens up as it goes. Rounds 1 and 2 have three steps: Place, Attack and Move. Resources pile up from the start, and Build joins the row in round 3.
 
-1. **Place.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold.
+1. **Place.** Resources arrive on their own. You place new troops on any spots you hold on the hill that made them. Everyone gets at least 3 troops a turn. If your hills made fewer, place the rest on any spot you hold. With two colonies, the one behind gets 1 extra troop for every 4 points it trails by, up to 3, because nobody else can hold the leader back.
 2. **Build,** from round 3, and only when you can afford something. Buy any of these. Each resource is used in two of the four builds, so every hill matters.
    - Recruit: 2 of one resource for 1 troop of that type, on a hill that makes that type.
    - Wall: 1 grit and 1 sap. Defenders on that spot get 1 extra life. Lost when the spot changes hands. One per spot.
@@ -110,6 +110,8 @@ Someone who has never played should get through a whole turn without asking what
 
 Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), your rivals and their crowns at the top right, your spots, and the instruction. The view switch joins the keys line. Everything else waits until you ask.
 
+Under the goal, a line gives the round and your points. If a rival already holds enough crowns, the goal line says so on every turn until they lose one: "Bullet ant holds 3 crowns and wins next turn. Take one back."
+
 1. **Numbers only where you can act.** Place: your spots. Attack: your spots that can attack, then the ones the picked spot can reach. Move: your spots. Every other spot keeps its owner's color and has no number.
 2. **Color, not lines.** Each owned spot is a soft patch of its owner's color. Paths aren't painted. Only the picked spot shows where it leads.
 3. **Who's winning** is one short line per colony at the top right: its color, its name and its crowns, as in "Fire ant" and two crowns out of three. Yours is bright.
@@ -120,7 +122,7 @@ Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), yo
 
 ### Learning the game
 
-1. **The opening shot explains it,** in your first game. The camera flies up to a crown: "Every hill has a crown on top. Hold 3 to win." It comes down on your hill: "This hill is yours. It makes new ants every turn." Then: "Each turn, place ants, attack, then move." About 3 seconds each, and Enter skips ahead.
+1. **The opening shot explains it,** in your first game. The camera flies up to a crown: "Every hill has a crown on top. Hold 3 to win." It comes down on your hill: "This hill is yours. It makes new ants every turn." Then: "Each turn, place ants, attack, then move." Each waits for Enter. Online, where others are waiting, it moves on after 3 seconds.
 2. **Your first game has one rival,** and you go first, so there's wild land to grab. Going last, the wild spots next to you can be gone before your first turn, and Attack gets skipped.
 3. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
 4. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
@@ -128,7 +130,7 @@ Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), yo
 6. **Things you can't afford say what's missing.** Costs are resource icons, and the ones you're short of are red.
 
 ### A duel
-1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
+1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are. Stay out ends your part of the wait, and the clock stops once nobody is left to ask.
 2. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
 3. **Lives.** Between rivals, the biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
 4. **Losses.** Half of a beaten attack, rounded down, runs home, and the rest fall. A losing defender loses the spot and every troop on it. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end, and never loses more troops than the other side had.
@@ -136,7 +138,7 @@ Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), yo
 6. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
 
 ### Winning
-Hold 3 crowns at the start of your turn (4 crowns in a two player game). If the rounds run out first, the most points wins: 1 for each spot and 3 more for each crown. Ties go to total troops.
+Hold 3 crowns at the start of your turn (4 crowns in a two player game). If the rounds run out first, the most points wins: 1 for each spot and 3 more for each crown. Ties go to total troops, and if those match too, the win is shared.
 
 Your points show under your goal, and everyone's show next to their crowns.
 
@@ -146,9 +148,13 @@ Nobody is knocked out. A colony with no spots becomes exiles: each turn it gets 
 The board holds for two seconds so everyone sees the last move. Then the view cuts to the winning ant, close up, with the others behind it and petals coming down. The final table shows points, spots, crowns and ants. **Play again** starts a new match with the same colonies. Online, only the host can press it.
 
 ### Length
-Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 45 seconds of walking and planning, that's roughly 45 minutes. Quick mode is about 30.
+Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 45 seconds of walking and planning, that's roughly 45 minutes with four people. One person and three bots take about 14. Quick mode is about 30.
+
+Nobody has to sit through a clock. A press from everyone in the fight starts a mini game early, and another moves the result along after a second.
 
 ### Bots
+**Smart** bots each get one of five ways to play. **Easy** ones have no plan, and a beginner's first rival is always easy. The setup screen and the room both have the choice.
+
 Each bot colony plays one of five styles, dealt fresh each match, so rivals want different things: the crown hunter goes for crowns, the wanderer spreads out, the hill keeper wants whole hills, the giant killer goes after the leader and the raider picks fights. They weigh every attack they can make by its odds and by what they could lose next turn. `node docs/audit/matches.ts` checks that each style wins about its fair share. The first rival a beginner meets has no style and plays gently.
 
 ### Power-ups

@@ -33,7 +33,7 @@ const powerUps:Record<string,(f:Fighter)=>void>={
 }
 export const items=Object.keys(powerUps)
 
-export function harvest(s:World):Grant[]{
+export function harvest(s:World,more:number):Grant[]{
   const p=s.players[+s.active], grants:Grant[]=[]
   let made=0
   for(const hill of Object.keys(hills)){
@@ -49,7 +49,8 @@ export function harvest(s:World):Grant[]{
     // The middle hill's pick pays once, even if troops are split over several posts.
     if(count||kind<0&&feet)grants.push({hill,count,kind,resources:kind<0?feet:0})
   }
-  if(made<3)grants.push({hill:'',count:3-made,kind:hillKind(p.home),resources:0})
+  const extra=Math.max(0,3-made)+more
+  if(extra)grants.push({hill:'',count:extra,kind:hillKind(p.home),resources:0})
   return grants
 }
 export function raid(loser:number[],winner:number[]){

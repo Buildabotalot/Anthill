@@ -97,9 +97,7 @@ export function targetBoard(s:World,picked:string){
     hint=rankTarget(s,list)
     choice=''
   }
-  // Wild spots are duels too. Offer to move on after one fight, even after a loss.
-  const advance=s.phase==='march'&&s.turn===1&&!!s.last
-  aim=hand?post(hand.x,hand.y):list.has(picked)?picked:advance?'':hint
+  aim=hand?post(hand.x,hand.y):list.has(picked)?picked:hint
   const m=list.get(aim)
   if(hand){
     aim=m?.to??''
@@ -117,5 +115,5 @@ export function targetBoard(s:World,picked:string){
   }
   if(hand&&!m)arrow=orderArrow(hand.from,hand,camera)
   const carried=hand?{x:hand.x,y:hand.y,owner:s.active,troops:s.posts[hand.from].troops.slice(-amount)}:null
-  return {advance,hint,choices:[...list.keys()],amount,aim,arrow,preview,carried,from:hand?.from??active?.from,landed:receipt?.to,report:receipt?.text}
+  return {hint,choices:[...list.keys()],amount,aim,arrow,preview,carried,from:hand?.from??active?.from,landed:receipt?.to,report:receipt?.text}
 }

@@ -13,7 +13,8 @@ export const diveTicks=Math.round(HZ*1.8),victoryTicks=2*HZ,returnTicks=Math.rou
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
-interface Battle { automatic?:boolean; to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
+// out lists players who chose not to join in. ready holds each fighter's button: 1 let go, 2 pressed.
+interface Battle { automatic?:boolean; out?:string[]; ready?:Record<string,number>; to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 export interface Grant { hill:string; count:number; kind:number; resources:number }
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
@@ -33,7 +34,7 @@ export type Action =
   | { type:'gather'; from:string; count:number }
   | { type:'trade'; kind:number }
   | { type:'item'; index:number }
-  | { type:'next'|'pass'|'autoPlace' }
+  | { type:'next'|'pass'|'autoPlace'|'stay' }
 // The army on a spot nobody owns. A fight with a person in it is always a mini game. Bots settle theirs without one.
 const wild='wild'
 export const turnTicks=120*HZ
@@ -46,6 +47,11 @@ export function score(s:World,id:string){
     troops:held.reduce((sum,i)=>sum+s.posts[i].troops.length,0) }
 }
 export const goal=(s:World)=>s.players.length===2?4:3
+// Someone else already holds enough crowns, and wins as their next turn opens unless they lose one.
+export const threat=(s:World,me:string)=>s.players.find(p=>p.id!==me&&score(s,p.id).crowns>=goal(s))?.id??''
+// With only two colonies nobody else can hold the leader back, so the one behind gets a few more ants.
+export const catchUp=(s:World)=>s.players.length>2?0:
+  Math.max(0,Math.min(3,Math.floor((score(s,s.players.find(p=>p.id!==s.active)!.id).points-score(s,s.active).points)/4)))
 export function standings(s:World){
   return s.players.map(p=>({...score(s,p.id),id:p.id})).sort((a,b)=>b.points-a.points||b.troops-a.troops)
 }
@@ -92,7 +98,7 @@ function brains(seed:number,count:number){
   const draw={seed:~seed},deck=[0,1,2,3,4]
   return Array.from({length:count},()=>deck.splice(Math.floor(random(draw)*deck.length),1)[0])
 }
-export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults,first?:string):World{
+export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,species:Species[]=defaults,first?:string,easy=!!first):World{
   if(!Number.isInteger(count)||count<2||count>4||![quickRounds,fullRounds].includes(rounds))throw new Error('Invalid setup')
   // Rotate the board, keeping two-player starts diagonally opposite.
   const draw={seed}
@@ -103,12 +109,12 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
     const j=i+Math.floor(random(draw)*(count-i))
     const saved=order[i];order[i]=order[j];order[j]=saved
   }
-  // Give the first lesson a playable opening without changing seats or homes. Its bots have no plan, so they go easy.
+  // Give the first lesson a playable opening without changing seats or homes. Easy bots have no plan.
   if(first&&order.includes(first))order.unshift(...order.splice(order.indexOf(first),1))
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,people:[],brains:first?Array(count).fill(-1):brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,people:[],brains:easy?Array(count).fill(-1):brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0
@@ -136,7 +142,7 @@ function begin(s:World){
     return
   }
   p.reserve=[]
-  s.grants=harvest(s)
+  s.grants=harvest(s,catchUp(s))
   skipFull(s)
 }
 export function placements(s:World) {
@@ -203,7 +209,7 @@ export function sources(s:World,id:string){
   return own(s,id).filter(i=>s.posts[i].troops.length>1)
 }
 export function joinOptions(s:World,id:string){
-  if(s.phase!=='pile'||!s.battle||s.battle.armies.some(a=>a.id===id||a.id===wild))return []
+  if(s.phase!=='pile'||!s.battle||s.battle.out?.includes(id)||s.battle.armies.some(a=>a.id===id||a.id===wild))return []
   return neighbors(s,s.battle.to).filter(i=>s.posts[i].owner===id&&s.posts[i].troops.length>1)
 }
 export function available(s:World,from:string){
@@ -363,6 +369,11 @@ export function apply(s:World,id:string,a:Action):boolean {
     const army=s.battle!.armies.find(b=>b.id===id)
     if(!army||!Number.isInteger(a.index)||a.index< -1||a.index>=s.players[+id].items.length)return false
     army.item=a.index;s.revision++
+    return true
+  }
+  if(a.type==='stay'){
+    if(!joinOptions(s,id).length)return false
+    ;(s.battle!.out??=[]).push(id);s.revision++
     return true
   }
   if(s.phase!=='pile'&&id!==s.active)return false

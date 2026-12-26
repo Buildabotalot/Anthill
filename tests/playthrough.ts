@@ -86,6 +86,7 @@ try{
       for(let i=0;i<8000;i++){
         window.advanceFrame();window.advanceFrame()
         if(i%15===0)await new Promise(r=>setTimeout(r,0))
+        if(screen()==='tour'){press('Enter');continue}
         const state=window.matchStatus()!
         // Give the browser time to import the arena before fast-forwarding the duel.
         if(state.phase==='brief'&&screen()==='dive'){
@@ -98,7 +99,7 @@ try{
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
         if(screen()==='finished'){
           const summary=document.querySelector('main')!.textContent!
-          const reason=state.intro?'crowns at the start':'1 point per spot'
+          const reason=state.intro?'crowns at the start':'Most points'
           if(!summary.includes(reason))throw Error('Missing reason for victory: '+summary)
           if(plan==='walking'&&!checkedMove)throw Error('No Move pickup checked')
           return {turns:turns.size,duels,actions,reported}

@@ -18,8 +18,10 @@ try{
   })
   await page.goto('http://ant.test/')
   for(const id of process.argv.length>2?process.argv.slice(2):['drain']){
-    await page.click('[data-cmd=local]')
-    await page.click('[data-cmd=practice]')
+    if(await page.getAttribute('body','data-screen')!=='practice'){
+      await page.click('[data-cmd=local]')
+      await page.click('[data-cmd=practice]')
+    }
     await page.click('[data-game='+id+']')
     await page.waitForSelector('body[data-screen=duel]')
     const stats=await page.evaluate(async()=>{
@@ -35,8 +37,8 @@ try{
     })
     console.log(id,stats)
     assert.equal(stats.screen,'result')
-    await page.waitForSelector('body[data-screen=menu] [data-cmd=local]')
-    console.log(id,'returned to menu')
+    await page.waitForSelector('body[data-screen=practice]')
+    console.log(id,'returned to the list')
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

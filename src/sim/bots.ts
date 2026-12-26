@@ -1,7 +1,7 @@
 // Choose legal colony orders and automate unoccupied seats between battles.
 import { affordable,targets } from './content.ts'
 import { cap, spots } from './board.ts'
-import { active, apply, available, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,
+import { active, apply, available, returnTicks, victoryTicks, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,
   type Action, type World } from './world.ts'
 import { HZ, random } from './random.ts'
 import type { Input } from './mini.ts'
@@ -110,6 +110,22 @@ function automaticBattle(s:World,humans:string[]){
   }
   return true
 }
+// Nobody waits on a clock once the people in a fight have answered it.
+function hurry(s:World,humans:string[],input:Record<string,Input>){
+  const b=s.battle!,inside=b.armies.filter(a=>humans.includes(a.id))
+  if(s.phase==='pile'){
+    const thinking=humans.some(id=>joinOptions(s,id).length)||inside.some(a=>a.item<0&&s.players[+a.id].items.length)
+    if(s.timer<260&&!thinking)s.timer=Math.min(s.timer,30)
+    return
+  }
+  // A new press from each of them starts the game, or moves the result along once it has been up for a second.
+  const brief=s.phase==='brief'
+  if(!brief&&(s.phase!=='result'||s.timer<=returnTicks||s.timer>returnTicks+victoryTicks-HZ)){delete b.ready;return}
+  const ready=b.ready??={}
+  for(const {id} of inside)if(!input[id]?.a)ready[id]||=1
+  else if(ready[id]===1)ready[id]=2
+  if(inside.length&&inside.every(a=>ready[a.id]===2)){s.timer=brief?1:returnTicks;delete b.ready}
+}
 export function update(s:World,humans:string[],input:Record<string,Input>={}){
   s.people=humans
   // Keep long bot shopping trips and chains of captures from stretching the wait.
@@ -130,6 +146,7 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
     if(!apply(s,s.active,a))throw new Error('Invalid bot action '+JSON.stringify(a))
   }
   if(s.battle&&automaticBattle(s,humans))return
+  if(s.battle)hurry(s,humans,input)
   if(['harvest','build','march','regroup'].includes(s.phase))travel(s,input)
   // A bot can end its turn above. The next player's announcement needs the full clock.
   if(s.turn===turn)tick(s,input)

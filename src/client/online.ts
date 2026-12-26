@@ -18,7 +18,7 @@ export const invite=new URL(location.href).searchParams.get('room')?.toUpperCase
 const escape=(v:string)=>v.replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 let socket:WebSocket|null=null
 let code='',host=false,ids:string[]=[],setup=false,playing=false
-let assignments=[0,0,0,0],rounds=8,max=4
+let assignments=[0,0,0,0],rounds=8,max=4,easy=false
 let applyWorld:(s:World,seats:number[])=>void
 let target:World|null=null,model:World|null=null
 const prediction=new Prediction()
@@ -85,7 +85,7 @@ function form(note=''){
     <a class="big" href="/">Back</a></div>
     ${lineup(max,i=>occupied[i]?'<div>'+escape(occupied[i])+'</div>':`<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(draft[i]??'')}">
       ${button('device-'+i,assignments[i]?devices[assignments[i]]:'Open')}`)}
-    ${invite?'':`<div class="tr stack big">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}</div>`}
+    ${invite?'':`<div class="tr stack big">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}${button('bots',(easy?'Easy':'Smart')+' bots')}</div>`}
     <div class="bl big room-help">${escape(note)||'Choose controls for each local player. Leave open seats for friends or bots.'}</div>
     <h2 class="br">${button('connect',invite?'Join room':'Create room','primary')}</h2>`)
   const capacity=document.querySelector<HTMLElement>('[data-cmd=capacity]')
@@ -107,7 +107,7 @@ function connect(token=''){
   if(socket){socket.onclose=null;socket.close()}
   const ws=socket=new WebSocket(address())
   const seats=assignments.flatMap((d,i)=>d?[{id:String(i),species:speciesList[i],name:document.querySelector<HTMLInputElement>('#name'+i)?.value||colony[i]}]:[])
-  ws.onopen=()=>send({type:code?'join':'host',code,token,seats,rounds,max})
+  ws.onopen=()=>send({type:code?'join':'host',code,token,seats,rounds,max,easy})
   ws.onmessage=e=>{
     const data=JSON.parse(e.data)
     if(data.error){
@@ -175,6 +175,7 @@ export function roomCommand(cmd:string){
     while(assignments[i]&&assignments.indexOf(assignments[i])!==assignments.lastIndexOf(assignments[i]))
     form()
   }else if(cmd==='length'){rounds=rounds===fullRounds?quickRounds:fullRounds;form()}
+  else if(cmd==='bots'){easy=!easy;form()}
   else if(cmd==='capacity'){
     resizeRoom(1)
   }else if(cmd==='copy'){
@@ -215,7 +216,7 @@ export function roomStep(){
 // While you're in the menu the match goes on, but the keys belong to the menu.
 export function networkFrame(now:number,menu:boolean){
   if(!model||!target)return
-  const values:Record<string,WalkInput>=model.phase==='duel'?menu?Object.fromEntries(ids.map(id=>[id,idle])):inputs(assignments):
+  const values:Record<string,WalkInput>=model.battle?.arena?menu?Object.fromEntries(ids.map(id=>[id,idle])):inputs(assignments):
     walking.on?walkInputs(assignments,localFocus(),!view.walk):{}
   if(view.walk)applyWalkingButton(model,values)
   for(const id of ids){
@@ -224,7 +225,7 @@ export function networkFrame(now:number,menu:boolean){
     pending[id]={...v,a:v.a||!!was?.a,jump:!!v.jump||!!was?.jump,dash:!!v.dash||!!was?.dash}
     if(v.jump||v.dash)pressed[id]={jump:!!v.jump||!!pressed[id]?.jump,dash:!!v.dash||!!pressed[id]?.dash}
   }
-  orders=model.phase==='duel'?{}:values
+  orders=model.battle?.arena?{}:values
   prediction.advance(now,values)
   if(now-previous>=1000/30-1){
     previous=now

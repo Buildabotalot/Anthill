@@ -1,7 +1,7 @@
 const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, forecast, goal, lives, newWorld as setupWorld, score, tick, turnTicks, type World } from '../src/sim/world.ts'
+import { apply, catchUp, forecast, goal, lives, newWorld as setupWorld, score, threat, tick, turnTicks, type World } from '../src/sim/world.ts'
 import { games } from '../src/sim/games.ts'
 import { update } from '../src/sim/bots.ts'
 import { base, ids, spots } from '../src/sim/board.ts'
@@ -326,4 +326,24 @@ test('an attack on foot starts with your biggest group that can fight',()=>{
   s.phase='build';set(s,'g1','0',7);Object.assign(ant,{x:g1.x*6,y:g1.y*6,z:g1.z*6})
   assert.ok(apply(s,'0',{type:'next'}))
   assert.equal(standing(ant),'g1')
+})
+test('with two colonies the one behind gets up to three extra ants, and nobody does with more',()=>{
+  const s=newWorld(1,2),foot=ids.filter(i=>spots[i].level==='foot'&&!s.posts[i].owner)
+  assert.equal(catchUp(s),0)
+  for(const i of foot.slice(0,9))set(s,i,'1',1)
+  assert.equal(catchUp(s),2)
+  for(const i of foot)set(s,i,'1',1)
+  assert.equal(catchUp(s),3)
+  s.active='1'
+  assert.equal(catchUp(s),0)
+  const four=newWorld(1)
+  for(const i of ids.filter(i=>!four.posts[i].owner))set(four,i,'1',1)
+  assert.equal(catchUp(four),0)
+})
+test('everyone is warned about a rival who holds enough crowns',()=>{
+  const s=newWorld(1)
+  assert.equal(threat(s,'0'),'')
+  for(const i of ids.filter(i=>spots[i].level==='crown').slice(0,3))set(s,i,'2',2)
+  assert.equal(threat(s,'0'),'2')
+  assert.equal(threat(s,'2'),'')
 })
