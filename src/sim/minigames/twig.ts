@@ -30,21 +30,23 @@ export const twig:MiniGame<Twig>={
       const t=(24-p.stun)*.085
       p.tilt={x:Math.sign(p.y)*sin(t),y:0,z:0,w:cos(t)}
     }
-    if(paused(s,()=>{resetRound(s,15);serve(s)}))return
+    if(paused(s,()=>{resetRound(s,9);serve(s)}))return
     const age=s.tick-s.round!.began
     if(age===s.reverse){
-      // Only planted feet catch the sudden reversal. A well-timed jump
-      // clears the kick. Countersteering can still recover a glancing slip.
-      for(const p of s.ants)if(alive(p)&&p.hop<3){
-        p.vy-=s.sign*17;p.stun=10
+      // Clear the reversal near the top of a jump. Countersteering
+      // can still recover a glancing slip.
+      for(const p of s.ants)if(alive(p)&&p.hop<9){
+        // Landing too early leaves no time to brace for the change.
+        const kick=p.cooldown?10:7
+        p.vy-=s.sign*kick;p.stun=kick
       }
       s.sign*=-1;s.reverse+=51+Math.floor(random(s)*32)
     }
     // Let the first roll gather speed while players find their footing.
     // The bark carries them toward the lip only after the warm-up.
-    const speed=age<=0?.55*s.tick/180:Math.max(0,age-12)*.111
+    const speed=age<=0?.55*s.tick/180:Math.max(0,age-12)*.027
     // A held arrow should match the slow opening roll instead of sprinting off the back.
-    const stride=.22+(5.6-.22)*Math.min(1,Math.max(0,age-12)/50)
+    const stride=.22+(5.6-.22)*Math.min(1,Math.max(0,age-12)/100)
     s.spin+=(s.sign*speed-s.spin)*.16
     s.angle+=s.spin/150
     for(const p of s.ants)if(alive(p)){
@@ -53,14 +55,14 @@ export const twig:MiniGame<Twig>={
       p.pressed=v.a
       if(!p.stun)p.vy+=(v.y*stride-p.vy)*.22
       if(v.y)p.facing=v.y>0?0:Math.PI
-      const edge=1.85+(p.defender?.018:0)+deficit(s,p)*.016
+      const edge=1.85+deficit(s,p)*.016
       const y=p.y,h=p.height
       if(age<=0){
         const target=(p.start[1]+v.y*.65)*(1-s.tick/180)
         p.y+=(target-p.y)*.16
       }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.3))/60
       // Leave the log at the lip instead of snapping down its far side.
-      if(Math.abs(p.y)>edge&&p.shield&&p.vy*p.y<0&&Math.abs(p.y)-edge<.034){
+      if(Math.abs(p.y)>edge&&p.shield&&p.vy*p.y<0&&Math.abs(p.y)-edge<.012){
         p.shield--;p.vy=-Math.sign(p.y)*5;p.y=Math.sign(p.y)*edge;p.hop=8
       }
       const slipped=Math.abs(p.y)>edge
@@ -73,7 +75,7 @@ export const twig:MiniGame<Twig>={
         p.stun=24
       }
     }
-    resolve(s,26)
+    resolve(s,24)
   },
   over:s=>s.tick>=35*60||decided(s),result,
   bot(s,id){
@@ -81,8 +83,8 @@ export const twig:MiniGame<Twig>={
     if(s.round!.rest||s.tick<s.round!.began)return idle
     const effort=.82+.18*noise(s,p,42,9)
     // Change direction only after the visible warning, with time to react.
-    const reaction=11+Math.floor(9*noise(s,p,1e6,s.reverse+s.round!.began))
+    const reaction=21+Math.floor(14*noise(s,p,1e6,s.reverse+s.round!.began))
     const soon=s.reverse-(s.tick-s.round!.began)<reversalWarning-reaction
-    return stick(0,(-p.y*3.5+(soon?1:-1)*s.sign*(s.tick-s.round!.began)*.11)*effort/5.6,soon)
+    return stick(0,(-p.y*3.5+(soon?1:-1)*s.sign*Math.abs(s.spin))*effort/5.6,soon)
   }
 }

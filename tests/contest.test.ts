@@ -158,7 +158,7 @@ for(const id of ['draw','twig'] as const)test(id+' gives everyone three safe sec
     assert.ok(s.ants.every(p=>p.lives===5&&p.offAt===undefined))
     assert.equal(s.round!.n,1)
     if(id==='twig')assert.notEqual((s as import('../src/sim/minigames/twig.ts').Twig).angle,0)
-    while(s.tick<360&&!s.round!.rest)stepDuel(g,s,held)
+    while(s.tick<(id==='twig'?600:360)&&!s.round!.rest)stepDuel(g,s,held)
     assert.ok(s.round!.rest)
   }
 })
@@ -240,4 +240,27 @@ test('a fresh press in midair delays takeoff even if the ant lands immediately',
   assert.equal(s.ants[0].vh,0)
   assert.ok(s.ants[1].vh>0)
   assert.ok(s.ants[0].hop>0)
+})
+
+test('watching the roll and jumping before each reversal buys four seconds on average',async()=>{
+  const {twig}=await import('../src/sim/minigames/twig.ts')
+  let ticks=0
+  for(let seed=1;seed<=40;seed++){
+    const s=twig.init(pair,seed),p=s.ants[0],history:number[]=[]
+    s.tick=180
+    p.y=0
+    while(!p.offAt&&s.tick<720){
+      const age=s.tick-180
+      history.push(s.spin)
+      const need=-(history[Math.max(0,age-12)]+p.y*4.5)
+      const stride=.22+5.38*Math.min(1,Math.max(0,age-12)/50)
+      const y=Math.abs(need)<stride*.35?0:Math.sign(need)
+      const input={x:0,y,a:s.reverse-age===5}
+      // Keep the other rider aboard to measure a single run through the reversals.
+      Object.assign(s.ants[1],{y:0,vy:0,hop:15})
+      twig.step(s,{0:input},DT)
+    }
+    ticks+=s.tick-180
+  }
+  assert.ok(ticks>=40*4*60)
 })
