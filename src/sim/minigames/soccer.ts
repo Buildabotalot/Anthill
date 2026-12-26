@@ -47,7 +47,7 @@ function finished(s:Soccer){
   return scores.filter(n=>n===top).length===1
 }
 export const soccer:MiniGame<Soccer>={
-  id:'soccer',name:'Pea Soccer',category:'grab',seconds:30,
+  id:'soccer',name:'Pea Soccer',category:'grab',seconds:30,overtime:5,
   delayedControls:true,
   howTo:'Kick the pea into a rival’s goal. Guard your own color.',
   init(fs,seed){

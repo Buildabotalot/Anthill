@@ -15,7 +15,7 @@ const pace = (n:number) => Math.max(60,300-80*(n-1))
 // How long the last ant standing gets to enjoy it before the next cookie.
 const restTicks = (n:number) => n===1 ? 75 : 42
 // No match lasts past this. Then the most lives wins.
-const limit = 120*HZ
+const limit = 60*HZ
 const rings: number[][] = Array.from({length:N+1},()=>[])
 const width = Math.sqrt(3) * HEX
 const offsets = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]]
@@ -67,7 +67,7 @@ function serve(s:Arena){
   }
 }
 export const cookie: MiniGame<Arena> = {
-  id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30,
+  id: 'cookie', name: 'Cookie Crumble', category: 'survive', seconds: 30, overtime: limit/HZ-30,
   delayedControls:true,
   howTo: 'The floor cracks underfoot. Lunge to solid cookie and be last standing.',
   init(fighters, seed) {

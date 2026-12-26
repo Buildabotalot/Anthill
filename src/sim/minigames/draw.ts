@@ -37,7 +37,7 @@ export const draw:MiniGame<Draw>={
     }
     resolve(s)
   },
-  over:decided,result,
+  over:s=>s.tick>=20*60||decided(s),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle

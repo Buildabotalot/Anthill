@@ -26,6 +26,7 @@ export interface Input { x: number; y: number; a: boolean }
 export interface Result { ranking: string[]; health: Record<string, number> }
 export interface MiniGame<S> {
   id: string; name: string; category: Category; seconds: number; howTo: string
+  overtime?: number // Maximum extra seconds after the displayed clock expires.
   turnBased?: boolean
   delayedControls?: boolean
   init(fighters: Fighter[], seed: number): S
