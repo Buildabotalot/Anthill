@@ -6,6 +6,7 @@ import { ground, scale } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 import { color } from './art.ts'
 import { software } from './arena.ts'
+import { landing } from './flags.ts'
 import { lines, point, styleOf } from './lines.ts'
 import { between } from './zoom.ts'
 
@@ -81,7 +82,8 @@ export function territory(scene:T.Scene){
     return (s:World,time:number,dt:number)=>{
       const owner=s.posts[id].owner,whose=owner&&color(owner),on=Number(lights.on.includes(id))
       if(last!==whose){
-        changed=last===undefined?-1:time
+        // On a crown the color waits for the new flag to go in.
+        changed=last===undefined?-1:Math.max(time,landing(id))
         look.old.value.copy(mine);look.before.value=look.style.value;look.held.value=last?1:0
         last=whose
         mine.set(color(owner||'4'));look.style.value=styleOf(owner)
