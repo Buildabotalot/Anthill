@@ -15,6 +15,7 @@ const run = async (n, curious) => {
     const mine = s.mine, now = s.screen + s.mine + s.step + s.cue; if (now !== last) { last = now; same = Date.now() } else if (mine && Date.now() - same > 9000) { stuck++; log.push('STUCK: ' + JSON.stringify(s)); same = Date.now(); if (out) await p.screenshot({ path: `${out}/b${n}-stuck${stuck}.png` }) }
     if (s.screen !== prev) { if (s.screen === 'turn' && prev !== 'turn') turns++; if (/duel|dive/.test(s.screen) && !/duel|dive|brief/.test(prev)) duels++; prev = s.screen }
     if (s.screen === 'pause') { await k('Escape', 300); continue }
+    if (s.screen === 'tour') { await k('Enter', 300); continue }
     if (s.screen === 'walk' && mine) {
       // On foot: press Enter where it does something, otherwise turn toward the arrow and run.
       const t = await p.evaluate(() => { const e = document.querySelector('.way'); return e && { turn: +e.dataset.turn, far: +e.dataset.far * 6 } })
