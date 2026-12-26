@@ -31,3 +31,35 @@ test('players pressing into one sideline stay inside and apart in both mass orde
     }
   }
 })
+
+test('either end of the pitch can aim a kick at either post with one arrow',()=>{
+  for(const i of [0,1])for(const y of [-1,0,1]){
+    const s=soccer.init(pair,32)
+    const striker=s.ants[i],direction=i===0?1:-1
+    Object.assign(striker,{x:-2*direction,y:1})
+    Object.assign(s.pea,{x:0,y:1})
+    stepDuel(soccer,s,{0:idle,1:idle,[striker.id]:stick(0,y,true)})
+    assert.equal(s.pea.last,striker.id)
+    assert.ok(s.pea.vx*direction>0)
+    const atGoal=s.pea.y+(direction*10-s.pea.x)*s.pea.vy/s.pea.vx
+    assert.ok(Math.abs(atGoal-2*y)<1e-6)
+  }
+})
+
+test('reversing the roster does not change the outcome of a contested kick',()=>{
+  function contest(reverse:boolean){
+    const s=soccer.init(pair,72)
+    const [a,b]=s.ants
+    Object.assign(a,{x:-1.8,y:0})
+    Object.assign(b,{x:1.6,y:0})
+    Object.assign(s.pea,{x:0,y:0})
+    if(reverse){
+      s.ants.reverse()
+      a.x*=-1
+      b.x*=-1
+    }
+    stepDuel(soccer,s,{0:stick(0,0,true),1:stick(0,0,true)})
+    return s.pea.last
+  }
+  assert.equal(contest(false),contest(true))
+})

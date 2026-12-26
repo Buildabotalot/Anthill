@@ -27,7 +27,7 @@ function kickoff(s:Soccer){
   s.ants.forEach((p,i)=>{
     const g=pitch(s.ants.length)[i]
     // A smaller side starts closer to its own goal.
-    const cover=deficit(s,p)?.03:0
+    const cover=deficit(s,p)?.015:0
     const mark=(many?.74:.54)+cover
     p.x=g.x*mark;p.y=g.y*mark
     p.start=[p.x,p.y]
@@ -41,22 +41,28 @@ function rival(s:Soccer,p:Ant){
 }
 function play(s:Soccer,p:Ant,x:number,y:number){
   const b=s.pea,d=distance(p,b)
-  if(d>1.95+.12*(power(s,p)-1))return
+  const reach=2.25+(p.defender?.1:0)+.1*(power(s,p)-1)
+  if(d>reach)return
   const dx=(b.x-p.x)/(d||1),dy=(b.y-p.y)/(d||1)
   const approach=(p.vx-b.vx)*dx+(p.vy-b.vy)*dy
   if(p.dash){
     const goal=rival(s,p)
-    const aim=x||y?stick(x,y):stick(goal.x-b.x,goal.y-b.y)
-    const k=(21+Math.max(0,approach)*.24)*(1+.25*(power(s,p)-1))/(Math.hypot(aim.x,aim.y)||1)
+    // With one rival, steer across the goal mouth. Up and down reach
+    // the posts even when the player is approaching from the side.
+    const direction=stick(x,y)
+    const aim=s.ants.length===2
+      ?stick(goal.x-b.x,2*direction.y-b.y)
+      :x||y?direction:stick(goal.x-b.x,goal.y-b.y)
+    const k=(20+Math.max(0,approach)*.24)*(1+.2*(power(s,p)-1))/(Math.hypot(aim.x,aim.y)||1)
     b.vx=aim.x*k;b.vy=aim.y*k;p.dash=0
     impact(s,p,-aim.x,-aim.y,.84)
-  }else if(d<1.17+.65*(speed(s,p)-1)+.36*(power(s,p)-1)&&approach>0){
+  }else if(d<1.17+.65*(speed(s,p)-1)&&approach>0){
     b.vx+=dx*approach*1.22;b.vy+=dy*approach*1.22
     if(approach>5)impact(s,p,-dx,-dy,.42)
   }else return
   b.last=p.id
 }
-export const regulation=30*60,finalWhistle=regulation+5*60
+export const regulation=20*60,finalWhistle=regulation+5*60
 function finished(s:Soccer){
   if(s.tick<regulation)return false
   if(s.tick>=finalWhistle)return true
@@ -64,7 +70,7 @@ function finished(s:Soccer){
   return scores.filter(n=>n===top).length===1
 }
 export const soccer:MiniGame<Soccer>={
-  id:'soccer',name:'Pea Soccer',category:'grab',seconds:30,overtime:5,
+  id:'soccer',name:'Pea Soccer',category:'grab',seconds:regulation/60,overtime:5,
   delayedControls:true,
   howTo:'Kick the pea into a rival’s goal. Guard your own color.',
   init(fs,seed){
@@ -76,15 +82,17 @@ export const soccer:MiniGame<Soccer>={
     if(s.pause){if(!--s.pause)kickoff(s);return}
     for(const p of s.ants){
       const v=inputs[p.id]??idle
-      if(v.a&&!p.pressed&&!p.cooldown){p.dash=16+Math.round(12*(power(s,p)-1));p.cooldown=Math.round(31/speed(s,p))}
+      if(v.a&&!p.pressed&&!p.cooldown){p.dash=16+Math.round(4*(power(s,p)-1));p.cooldown=Math.round(31/speed(s,p))}
       p.pressed=v.a
-      run(s,p,v,7.6/(1+.65*(speed(s,p)-1)))
+      run(s,p,stick(v.x*1.6,v.y*1.6),6.5/(1+.65*(speed(s,p)-1)))
     }
     const round=s.ants.length>2
     bump(s,round?p=>wall(p,6.42):sideline)
     const b=s.pea
-    // Vary the first contact so simultaneous kicks don't favor the last seat.
-    const first=round?Math.floor(random(s)*s.ants.length):0
+    // Resolve the closer touch first. Alternate exact ties so a contested
+    // kick at midfield doesn't always give the same goal the last touch.
+    const gap=distance(b,s.ants[0])-distance(b,s.ants[1])
+    const first=round?Math.floor(random(s)*s.ants.length):gap===0?s.tick%2:Number(gap>0)
     for(let i=0;i<s.ants.length;i++){
       const p=s.ants[(i+first)%s.ants.length]
       const v=inputs[p.id]??idle

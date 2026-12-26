@@ -123,3 +123,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 ## Duel balance follow-up
 
 - In Tug of Worm, an Engineer or a bark shield can save a weak reply on any exchange. The first miss or reply eight or more ticks off the beat uses the shield.
+- Pea Soccer lasts 20 seconds plus up to five for a tie. With two players, up and down aim across the rival’s goal. The closer ant touches the pea first on a contested kick.
