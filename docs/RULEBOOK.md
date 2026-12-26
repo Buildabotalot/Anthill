@@ -38,5 +38,5 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 - A spot is 1 point and a crown is 3 more. More ants breaks a tie.
 - Take the crown of a rival's home hill and you steal half their resources.
 - If you lose every spot, your next turn is one attack with 4 new ants on any foot in the yard.
-- Turn order is worth something, so some colonies start with extra ants on their crown. With four players the second gets 1 and the third and fourth get 2. With two players the first gets 1.
+- Turn order is worth something, so some colonies start with extra ants on their crown. With four players the third and fourth get 1 each. With two players the first gets 1.
 - A full game is 8 rounds and a quick one is 5.

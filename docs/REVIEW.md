@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed. Four-player turn order and the mini games still need work, and whether it's fun is for people to say. This merges three separate reviews from December 26, 2026: a first-time player's session, a check of all 18 mini games with scripts that play at human speed, and a code and balance review. Each one scored the game 5 out of 10.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. The mini games still need work, and whether it's fun is for people to say. This merges three separate reviews from December 26, 2026: a first-time player's session, a check of all 18 mini games with scripts that play at human speed, and a code and balance review. Each one scored the game 5 out of 10.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -31,23 +31,23 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Matches | 280 | 160 | 280 |
-| Wins by turn order | 48, 53% | 38, 32, 30% | 18, 21, 31, 29% |
-| Wins by species, lowest to highest | 35 to 63% | 29 to 36% | 18 to 33% |
-| Wins by bot style, lowest to highest | 36 to 65% | 25 to 39% | 20 to 30% |
-| Leader at half time wins | 66% | 57% | 49% |
-| Mini games in a match, and different ones | 14 and 10 | 24 and 13 | 37 and 16 |
+| Matches | 280 | 160 | 480 |
+| Wins by turn order | 48, 53% | 38, 32, 30% | 27, 26, 23, 24% |
+| Wins by species, lowest to highest | 35 to 63% | 29 to 36% | 23 to 27% |
+| Wins by bot style, lowest to highest | 36 to 65% | 25 to 39% | 21 to 32% |
+| Leader at half time wins | 66% | 57% | 57% |
+| Mini games in a match, and different ones | 14 and 10 | 24 and 13 | 36 and 16 |
 
-An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 6 points with two players, 7 with three and 5 with four. Species and styles are looser, because each one only plays in some of the matches.
+An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 6 points with two players, 7 with three and 4 with four. Species and styles are looser, because each one only plays in some of the matches.
 
 ## Still open
 
-1. **Four-player turn order.** The last two to play win more than the first two. Different starting ants are being measured.
-2. **People have to play it.** Scripts can't tell if a mini game is fun, if the music is good or if a turn drags.
-3. Real controllers, slower laptops and friends on other networks haven't been tested.
-4. Matches can't be saved and picked up later.
-5. Online play needs a computer on the same network, or a server someone runs.
-6. With two players, holding whole hills wins less often than raiding.
+1. **People have to play it.** Scripts can't tell if a mini game is fun, if the music is good or if a turn drags.
+2. Real controllers, slower laptops and friends on other networks haven't been tested.
+3. Matches can't be saved and picked up later.
+4. Online play needs a computer on the same network, or a server someone runs.
+5. With two players, holding whole hills wins less often than raiding.
+6. With two players, species aren't even yet: steel blue won 63% and honeypot 35%.
 
 ## Rules that don't change
 
