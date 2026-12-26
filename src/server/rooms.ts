@@ -7,6 +7,7 @@ import { update } from '../sim/bots.ts'
 import { fullRounds, quickRounds } from '../sim/board.ts'
 import { enabledGames, type GameId } from '../sim/games.ts'
 import { idle, stick } from '../sim/mini.ts'
+import { Delay, secureCues, timedInputs, visibleArena } from './reactions.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
 interface Seat { fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
@@ -16,10 +17,10 @@ interface Room {
 }
 export interface Peer {
   send:(text:string)=>void
-  token:string; code:string; credit:number
+  token:string; code:string; credit:number; delay:Delay
 }
 const empty=()=>({token:'',code:'',credit:90})
-export function peer(send:Peer['send']):Peer{return {...empty(),send}}
+export function peer(send:Peer['send']):Peer{return {...empty(),send,delay:new Delay()}}
 const name=(value:unknown)=>String(value??'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,12)||'Player'
 const error=(p:Peer,msg:string)=>p.send(JSON.stringify({error:msg}))
 const secret=()=>randomBytes(24).toString('hex')
@@ -121,14 +122,12 @@ export class Rooms {
     const ack=names.map((_,i)=>r.seats[i]?.sequence??0)
     // How many steps each input has been in use for.
     const used=names.map((_,i)=>r.frame-(r.seats[i]?.frame??r.frame))
-    let world=r.game
+    let world=r.game&&{...r.game,seed:0}
     const battle=world?.battle
     // Only publish visible actions, never held choices or queued bot controls.
-    if(world&&battle?.arena&&(battle.arena.pending||'privatePicks' in battle.arena||'sightings' in battle.arena)){
-      const {pending,...arena}=battle.arena
-      if('privatePicks' in arena)delete arena.privatePicks
-      if('sightings' in arena)delete arena.sightings
-      world={...world,battle:{...battle,arena}}
+    if(world&&battle?.arena&&battle.game){
+      secureCues(battle.game,battle.arena)
+      world={...world,battle:{...battle,arena:visibleArena(battle.game,battle.arena)}}
     }
     const message=JSON.stringify({names,species,online,ack,used,world,rounds:r.rounds,frame:r.frame})
     for(const p of r.peers.values())p.send(message)
@@ -150,7 +149,15 @@ export class Rooms {
         humans.push(id)
         inputs[id]=r.frame-seat.frame<12?seat.input:idle
       }
-      update(r.game,humans,inputs)
+      const b=r.game.battle
+      let controls:Record<string,WalkInput>=inputs
+      if(b?.arena&&b.game&&r.game.phase==='duel'){
+        secureCues(b.game,b.arena)
+        const delays=Object.fromEntries(b.armies.filter(a=>humans.includes(a.id))
+          .map(a=>[a.id,r.peers.get(r.seats[a.id].token)!.delay.ticks]))
+        controls=timedInputs(b.game,b.arena,inputs,delays)
+      }
+      update(r.game,humans,controls)
       const fast=humans.some(id=>r.seats[id].fast&&r.frame-r.seats[id].frame<12)
       for(let i=0;i<6&&fast&&!humans.includes(r.game.active)&&(!r.game.battle||r.game.battle.automatic)&&!r.game.winner;i++)
         update(r.game,humans)

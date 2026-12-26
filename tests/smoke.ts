@@ -20,7 +20,10 @@ try {
       return original(a)
     }})
   })
-  page.setDefaultTimeout(60000)
+  // Software WebGL can take several seconds to draw one frame. Only scale
+  // Playwright's waits for page elements, never the game clock or inputs.
+  const wait=Number(process.env.SMOKE_WAIT_MS)||0
+  page.setDefaultTimeout(wait||60000)
   const errors: string[] = []
   page.on('pageerror', e => { console.error(e); errors.push(e.message) })
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
@@ -35,7 +38,7 @@ try {
     await page.screenshot({path:'test-results/'+name+'.png'})
   }
   await shot('title')
-  const click=async(cmd:string)=>page.click('[data-cmd="'+cmd+'"]',{timeout:60000})
+  const click=async(cmd:string)=>page.click('[data-cmd="'+cmd+'"]',{timeout:wait||60000})
   await click('walk')
   await page.waitForSelector('body[data-screen=walk]')
   await page.keyboard.down('w')
@@ -85,7 +88,7 @@ try {
   assert.ok(lines.every((y,i)=>y>500&&(!i||y>lines[i-1])))
   await shot('yard')
   await page.locator('.post.valid:has(em)').hover()
-  await cue.locator('p').filter({hasText:/crown.*Makes 1 new ant/}).waitFor({timeout:3000})
+  await cue.locator('p').filter({hasText:/crown.*Makes 1 new ant/}).waitFor({timeout:wait||3000})
   await page.mouse.move(1,1)
   await page.keyboard.press('v')
   await page.waitForSelector('body[data-screen=walk]')
@@ -115,7 +118,7 @@ try {
   // Both ways of choosing Back must return the followers, just like Escape.
   for(const control of ['click','pad']){
     await page.keyboard.press('Enter')
-    await page.locator('.cue [data-cmd=cancel]').waitFor({timeout:3000})
+    await page.locator('.cue [data-cmd=cancel]').waitFor({timeout:wait||3000})
     assert.doesNotMatch(await page.locator('.party').innerText(),/\b0 following/)
     if(control==='click')await click('cancel')
     else await page.evaluate(async()=>{
@@ -126,7 +129,7 @@ try {
       await new Promise(requestAnimationFrame)
       Reflect.deleteProperty(navigator,'getGamepads')
     })
-    await page.locator('.party:has-text("0 following")').waitFor({timeout:3000})
+    await page.locator('.party:has-text("0 following")').waitFor({timeout:wait||3000})
     assert.equal(await page.locator('.cue [data-cmd=cancel]').count(),0)
   }
   await page.keyboard.press('v')

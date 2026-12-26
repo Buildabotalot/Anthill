@@ -15,7 +15,7 @@ function serve(s:Twig){
   })
 }
 export const twig:MiniGame<Twig>={
-  id:'twig',name:'Twig Roll',category:'survive',seconds:20,
+  id:'twig',name:'Twig Roll',category:'survive',seconds:20,overtime:15,
   howTo:'Run up or down against the roll. Jump to let the bark spin past.',
   init(fs,seed){
     const s={...arena(fs,seed,7),round:firstRound(),angle:0,spin:0,sign:1,reverse:0}
@@ -65,7 +65,7 @@ export const twig:MiniGame<Twig>={
     }
     resolve(s,26)
   },
-  over:decided,result,
+  over:s=>s.tick>=35*60||decided(s),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.tick<s.round!.began)return idle

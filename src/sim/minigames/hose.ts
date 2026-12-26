@@ -20,7 +20,7 @@ function serve(s:Hose){
   })
 }
 export const hose:MiniGame<Hose>={
-  id:'hose',name:'Hose Whip',category:'survive',seconds:20,
+  id:'hose',name:'Hose Whip',category:'survive',seconds:20,overtime:15,
   howTo:'Jump just before the hose sweeps under you. It speeds up!',
   init(fs,seed){
     const s={...arena(fs,seed,7),round:firstRound(),angle:0,rate:0,direction:1}
@@ -50,7 +50,7 @@ export const hose:MiniGame<Hose>={
     }
     resolve(s)
   },
-  result,over:decided,
+  result,over:s=>s.tick>=35*60||decided(s),
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(p.hop>10||s.round!.rest||s.round!.ready)return idle

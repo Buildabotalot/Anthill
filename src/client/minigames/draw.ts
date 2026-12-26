@@ -22,7 +22,7 @@ function create(scene:T.Scene){
   const shade=solo(scene,new T.CircleGeometry(1,32).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:'#3d2211',transparent:true,opacity:.32}),0,.012)
   return (state:Arena)=>{
-    const s=state as Draw,u=Math.max(0,Math.min(1,(s.tick-s.dropAt)/51))
+    const s=state as Draw,u=Math.max(0,Math.min(1,(s.tick-(s.dropAt??s.tick))/51))
     cleared.value.set(8,1)
     leaf.position.set(.86*Math.sin(7*u)*(1-u),.16+3.3*(1-u)-2.7*(s.round!.n===1?(s.round!.ready??0)/180:0),.25*Math.sin(8*u))
     leaf.rotation.set(.82*(1-u),.55+u*3,1.13*Math.sin(9*u))

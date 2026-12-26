@@ -92,3 +92,8 @@ Shared picks cancel. If two solo picks remain, 3 beats 2, 2 beats 1 and
 1 steals 3. The winner takes the larger prize. With one or three solo
 picks, each takes its own prize. Each life above one adds a starting point.
 In 1,000 duels against a bot, picking 3 every time won four.
+
+## Duel review
+
+1. Quick Draw ends at 20 seconds even if everyone keeps striking early. Hose and Twig stop at 35 seconds, Sumo and Cookie at 60. The usual ranking breaks ties.
+2. Rooms keep upcoming cues and pending strikes private. The server measures round trips with WebSocket pings and allows up to 150 ms for a response to travel.

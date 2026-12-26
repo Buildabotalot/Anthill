@@ -17,14 +17,15 @@ export const snail:MiniGame<Derby>={
     startTick(s)
     for(const p of s.ants){
       const tap=(inputs[p.id]??idle).a
-      if(tap&&!p.pressed&&!p.stun&&s.tick<length-20){
+      const at=s.tick-(s.delay?.[p.id]??0)
+      if(tap&&!p.pressed&&!p.stun&&at<length-20){
         p.buffer++
-        if(p.cooldown){
+        if(at<s.next[p.id]){
           p.stun=58;p.cooldown=78
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
-          s.scores![p.id]+=s.tick-s.next[p.id]<=15?5:4
-          p.cooldown=38;p.hop=12
+          s.scores![p.id]+=at-s.next[p.id]<=15?5:4
+          p.cooldown=38-(s.tick-at);p.hop=12
         }
       }
       if(p.cooldown)s.next[p.id]=s.tick+p.cooldown

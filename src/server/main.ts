@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { createReadStream, stat } from 'node:fs'
 import { extname } from 'node:path'
 import { WebSocketServer, WebSocket } from 'ws'
+import { probe } from './reactions.ts'
 import { peer, Rooms } from './rooms.ts'
 
 const hub=new Rooms()
@@ -31,6 +32,7 @@ ws.on('connection',(socket,request)=>{
   const p=peer(data=>{
     if(socket.readyState===WebSocket.OPEN&&socket.bufferedAmount<256000)socket.send(data)
   })
+  probe(socket,p.delay)
   const timeout=setTimeout(()=>{if(!p.code)socket.close()},15000)
   socket.on('error',()=>socket.terminate())
   socket.on('message',data=>hub.receive(p,data.toString()))

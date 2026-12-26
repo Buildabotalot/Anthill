@@ -4,7 +4,7 @@ import { random } from '../random.ts'
 interface Attempt {left:number;edge:number;takeoff:number;mark:number}
 export interface Jump extends Arena {runs:Attempt[]}
 const cycle=132,air=43
-function reset(s:Jump){
+export function reset(s:Jump){
   const edge=50+Math.floor(random(s)*28)
   for(const [i,p] of s.ants.entries()){
     const r=s.runs[i]
@@ -36,8 +36,9 @@ export const jump:MiniGame<Jump>={
       if(!r.takeoff){
         p.x=-10+8*Math.min(t/r.edge,1)
         p.vx=480/r.edge
-        if(tap&&t<=r.edge)r.takeoff=t
-        if(t>r.edge){p.vx=0;p.stun=10;r.takeoff=-1;r.left--}
+        const at=t-(s.delay?.[p.id]??0)
+        if(tap&&at>0&&at<=r.edge)r.takeoff=at
+        if(at>r.edge){p.vx=0;p.stun=10;r.takeoff=-1;r.left--}
       }else if(r.takeoff>0){
         const u=(t-r.takeoff)/air
         const speed=r.takeoff/r.edge

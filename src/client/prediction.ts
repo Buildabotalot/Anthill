@@ -76,7 +76,8 @@ export class Prediction {
   private step({values}:Sample){
     const game=games[this.game!]
     for(const p of this.state!.ants)this.before.set(p.id,spot(p))
-    if(!game.over(this.state!))game.step(this.state!,values,DT)
+    // A concealed cue can only advance on the host.
+    if(this.state!.seed!==undefined&&!game.over(this.state!))game.step(this.state!,values,DT)
   }
   advance(now:number,values:Record<string,Input>){
     if(!this.state)return

@@ -27,8 +27,8 @@ export const tug:MiniGame<Tug>={
   },
   step(s,inputs){
     startTick(s)
-    const {pulse,offset}=tension(s.tick)
     for(const p of s.ants){
+      const {pulse,offset}=tension(s.tick-(s.delay?.[p.id]??0))
       const a=(inputs[p.id]??idle).a
       if(a&&!p.pressed&&s.tick<end&&s.pulls[p.id]!==pulse){
         s.pulls[p.id]=pulse

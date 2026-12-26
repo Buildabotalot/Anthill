@@ -17,7 +17,7 @@ function restart(s:Sumo){
   s.rock={x:0,z:0,vx:0,vz:0}
 }
 export const sumo: MiniGame<Sumo> = {
-  id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30,
+  id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30, overtime: 30,
   howTo: 'Shove your rivals off the shrinking cap. Dash to hit harder!',
   init: (fighters, seed) => ({...arena(fighters,seed,7),round:firstRound(),rock:{x:0,z:0,vx:0,vz:0}}),
   step(s, inputs) {
@@ -52,7 +52,7 @@ export const sumo: MiniGame<Sumo> = {
     }
     finishRound(s,winner,winner?22:60)
   },
-  over:matchOver, result,
+  over:s=>s.tick>=60*60||matchOver(s), result,
   bot(s, id) {
     const p = s.ants.find(a => a.id === id)!
     let target: Rival | undefined, d2 = Infinity

@@ -1,0 +1,80 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Rooms,peer } from '../src/server/rooms.ts'
+import { Delay, visibleArena } from '../src/server/reactions.ts'
+import { games, type GameId } from '../src/sim/games.ts'
+import type { Draw } from '../src/sim/minigames/draw.ts'
+
+function match(id:GameId,delays:number[]){
+  const hub=new Rooms()
+  let wire=''
+  const players=[peer(m=>wire=m),peer(()=>{})]
+  const send=(seat:number,m:object)=>hub.receive(players[seat],JSON.stringify(m))
+  send(0,{type:'host',max:2,rounds:5,seats:[{id:'0'}]})
+  send(1,{type:'join',code:players[0].code,seats:[{id:'1'}]})
+  send(0,{type:'start'})
+  const room=hub.rooms.get(players[0].code)!,s=room.game!
+  s.intro=0;s.phase='duel'
+  const fs=delays.map((d,i)=>{
+    players[i].delay.measure(d*1000/60)
+    return {id:String(i),speed:1,power:1,shield:0,lives:5,defender:i===1}
+  })
+  const arena=games[id].init(fs,91)
+  s.battle={game:id,to:'p6',arena,armies:fs.map(p=>({id:p.id,from:p.defender?'p6':'p4',troops:[1,1,1,1,1],item:-1}))}
+  hub.publish(room)
+  return {hub,s,arena,read:()=>JSON.parse(wire).world.battle.arena,
+    press:(seat:number,a:boolean)=>send(seat,{type:'input',id:String(seat),delay:99,value:{x:0,y:0,a,delay:99}})}
+}
+
+test('measured round trip credit is bounded and ignores a transient stall',()=>{
+  const d=new Delay()
+  d.measure(600)
+  assert.equal(d.ticks,9)
+  d.measure(51);d.measure(300)
+  assert.equal(d.ticks,3)
+})
+
+test('rooms hide future signals through every reset and grade equal reactions the same either way',()=>{
+  for(const lag of [1,3,6,9])for(const delays of [[0,lag],[lag,0]]){
+    const {hub,s,arena,read,press}=match('draw',delays)
+    let seen=-1,signals=0
+    const d=arena as Draw
+    while(s.phase==='duel'&&arena.tick<1200){
+      const packet=read()
+      assert.ok(!('seed' in packet||'strikes' in packet||'delay' in packet))
+      if(packet.round.began===d.round!.began&&packet.tick<d.dropAt)assert.ok(!('dropAt' in packet))
+      if(packet.dropAt!==undefined&&!packet.round.rest&&seen<0){seen=arena.tick;signals++}
+      if(packet.round.rest)seen=-1
+      delays.forEach((delay,i)=>press(i,seen>=0&&arena.tick===seen+15+delay))
+      hub.step()
+    }
+    assert.equal(signals,5)
+    assert.equal(s.last?.id,'1')
+    assert.deepEqual(arena.ants.map(p=>p.lives),[0,5])
+  }
+})
+
+test('the room withholds reversal, glow and runway schedules without changing the host',()=>{
+  for(const id of ['twig','snail','jump'] as const){
+    const {arena,read}=match(id,[0,0])
+    const before=structuredClone(arena),snap=read()
+    assert.ok(!('seed' in snap||'reverse' in snap||'next' in snap))
+    if(id==='snail')assert.equal(snap.ants[0].cooldown,1)
+    if(id==='jump')assert.ok(!('edge' in snap.runs[0]))
+    visibleArena(id,arena)
+    assert.deepEqual(arena,before)
+  }
+})
+
+test('equal taps on the same visible pulse score equally across connections',()=>{
+  for(const delays of [[0,6],[6,0]]){
+    const {hub,read,arena,press}=match('sprint',delays)
+    const first=69
+    while(arena.tick<first+10){
+      delays.forEach((delay,i)=>press(i,arena.tick===first+delay-1))
+      hub.step()
+    }
+    assert.equal(read().scores[0],7)
+    assert.equal(arena.scores![1],7)
+  }
+})
