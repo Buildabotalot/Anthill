@@ -7,7 +7,7 @@ import { clear, deadTones, note, polar } from './place.ts'
 import { salad } from './garden.ts'
 import { scan } from './scans.ts'
 
-const peel=clearView(stony('peel',7,1,.8,1.15,.006,{vertexColors:true,side:T.DoubleSide,roughness:.55}))
+export const peel=clearView(stony('peel',7,1,.8,1.15,.006,{vertexColors:true,side:T.DoubleSide,roughness:.55}))
 // Half a hollow shell, open side up: the skin outside, pith or shell inside, and a ragged edge.
 export function bowl(skin:string,inside:string,thick:number,ragged:number,seed:number,tall=1){
   const inner=new T.Color(inside),outer=new T.Color(skin),wall=(k:number,color:T.Color,flip:boolean)=>{
@@ -23,12 +23,12 @@ export function bowl(skin:string,inside:string,thick:number,ragged:number,seed:n
   }
   return mergeGeometries([wall(1,outer,false),wall(1-thick,inner,true).translate(0,thick*.8,0)])
 }
-const cap=(()=>{
+export const cap=(()=>{
   const g=new T.LatheGeometry([[.2,-1],[.15,-.6],[.16,.36],[.5,.34],[.93,.26],[1,.32],[.97,.48],[.86,.66],[.7,.8],[.35,.97],[0,1]].map(q=>new T.Vector2(q[0],q[1])),22),p=g.getAttribute('position')
   return dyed(g,i=>p.getY(i)>.31?tint.set('#b98d5e').lerp(new T.Color('#ead3ac'),Math.min(1,Math.hypot(p.getX(i),p.getZ(i)))**2):tint.set('#e6d9bf'))
 })()
 // What's left of an apple: skin at both ends, brown flesh in the bitten middle.
-const core=(()=>{
+export const core=(()=>{
   const g=new T.LatheGeometry([[0,-.86],[.2,-1],[.5,-.95],[.7,-.74],[.72,-.58],[.5,-.42],[.33,-.2],[.27,.05],[.34,.3],[.55,.5],[.8,.62],[.8,.78],[.62,.96],[.3,1],[.08,.82],[0,.8]].map(q=>new T.Vector2(q[0],q[1])),36),p=g.getAttribute('position')
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),mid=fade(.75,.35,Math.abs(y)),k=1+mid*(.55*(noise(Math.cos(a)*2+4,Math.sin(a)*2+y*2.6)-.5)+.1*Math.sin(a*9+y*13))
@@ -40,7 +40,7 @@ const core=(()=>{
   return mergeGeometries([skin,stem])
 })()
 // An empty banana skin, pulled into four strips that flop outward and go brown.
-const strips=(()=>{
+export const strips=(()=>{
   const parts:T.BufferGeometry[]=[]
   for(let j=0;j<4;j++)for(const inside of [false,true]){
     const g=frond(16,6,2.5+.3*Math.sin(j*2),.05+.1*j%.2,2.25,t=>.4*Math.sin(Math.PI*Math.min(1,.18+t*.8))**.7,(u,t)=>(inside?-.05:0)-u*u*.16*(1-.5*t)+.05*Math.sin(t*6+j)).rotateY(j*1.57+.3*Math.sin(j*5)),p=g.getAttribute('position'),uv=g.getAttribute('uv')
@@ -56,7 +56,7 @@ const strips=(()=>{
   return mergeGeometries(parts)
 })()
 // The cut top of a carrot with its leaves still on.
-const carrot=(()=>{
+export const carrot=(()=>{
   const parts=[dyed(new T.LatheGeometry([[0,-.35],[.5,-.35],[.62,-.1],[.55,.12],[.25,.2],[0,.16]].map(q=>new T.Vector2(q[0],q[1])),20),()=>tint.set('#c26a28'))],r=stream(4)
   for(let j=0;j<9;j++){
     const a=j*2.4,lean=.25+.5*r(),bend=.9+.6*r(),long=1.7+.8*r(),at=(t:number)=>{const e=lean+bend*t;return [long*(Math.sin(e)-Math.sin(lean))/bend+.12,long*(Math.cos(lean)-Math.cos(e))/bend] as const}
@@ -66,6 +66,9 @@ const carrot=(()=>{
   }
   return mergeGeometries(parts)
 })()
+export const straw=tube(2,3,t=>[.02*Math.sin(t*5),t,0,1]),hayMat=clearView(stony('hay',4,.2,.8,1.2,.001))
+export const capMat=clearView(stony('cap',3,1,.85,1.1,.004,{vertexColors:true,roughness:.6}))
+export const orange=bowl('#c9742a','#ecd9b4',.13,.12,3),egg=bowl('#dccbb0','#f3ead8',.05,.5,8,1.25),brownEgg=bowl('#b98a63','#efe2cb',.05,.55,21,1.2)
 // Warm heaps steam a little. Each puff drifts up from behind the crown and fades.
 function steam(scene:T.Object3D){
   const puff=paper(128,128,g=>{const c=g.createRadialGradient(64,64,0,64,64,64);c.addColorStop(0,'rgba(255,255,255,.55)');c.addColorStop(.5,'rgba(255,255,255,.2)');c.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=c;g.fillRect(0,0,128,128)})
@@ -76,7 +79,7 @@ function steam(scene:T.Object3D){
   }
 }
 export function compost(scene:T.Object3D){
-  const r=stream(17),dead=trio(leaves,leafMat),hay=new Field(tube(2,3,t=>[.02*Math.sin(t*5),t,0,1]),clearView(stony('hay',4,.2,.8,1.2,.001)),false)
+  const r=stream(17),dead=trio(leaves,leafMat),hay=new Field(straw,hayMat,false)
   // The title screen looks at the ant here, so nothing big lies in front of it.
   const title=(x:number,z:number)=>Math.hypot(x+6.3,z+3.3)<2.7
   for(let i=0;i<230;i++){
@@ -101,7 +104,6 @@ export function compost(scene:T.Object3D){
   drop('banana',banana.geometry,banana.material,186,6.1,.85,[0,.3,0],0,1.1,.9)
   drop('apple',apple.geometry,apple.material,148,6.15,.62,[.9,1,.4],.35,.75,1.4)
   drop('onion',onion.geometry,onion.material,222,6.1,.62,[1.3,2,0],.5,.65,1.2)
-  const orange=bowl('#c9742a','#ecd9b4',.13,.12,3),egg=bowl('#dccbb0','#f3ead8',.05,.5,8,1.25),brownEgg=bowl('#b98a63','#efe2cb',.05,.55,21,1.2)
   drop('orange rind',orange,peel,166,3.35,.62,[.35,0,.2],0,.62,.75)
   drop('apple core',core,peel,127,8.9,.95,[.15,.35,1.3],.72,1.1,1.6)
   drop('banana skin',strips,peel,244,9.1,1,[0,1,0],0,1.6,1.1)
@@ -111,7 +113,7 @@ export function compost(scene:T.Object3D){
   drop('eggshell',egg,peel,226,8.7,.62,[.5,3,.3],0,.6,.9)
   drop('eggshell',brownEgg,peel,239,6.1,.5,[1,.5,.4],.1,.5,.8)
   drop('eggshell',brownEgg,peel,172,8.7,.6,[.3,0,.5],0,.6,.9)
-  const caps=new Field(cap,clearView(stony('cap',3,1,.85,1.1,.004,{vertexColors:true,roughness:.6})))
+  const caps=new Field(cap,capMat)
   for(const [deg,d,n] of [[252,6.2,5],[140,3.3,4],[178,7.6,4]] as const)for(let i=0;i<n;i++){
     const p=polar('c',deg+(r()-.5)*60/d,d+(r()-.5)*.6),k=.2+.2*r(),h=k*(1.1+.8*r())
     if(note('c','mushroom',p.x,p.z,k,p.y+h*2))caps.add(p.x,p.y+h*.9,p.z,k,h,k,.3*(r()-.5),r()*6,.3*(r()-.5),'#ffffff')

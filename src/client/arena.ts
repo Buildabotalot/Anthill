@@ -15,11 +15,13 @@ import { games, type GameId } from '../sim/games.ts'
 
 import { recoil } from './impact.ts'
 import { flake } from './crumb.ts'
+import { behind } from './hills/behind.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
+  pond?:boolean
   floor?:(z:number)=>number
   fixed?:boolean
   flick?:boolean
@@ -90,9 +92,19 @@ function create(spec:Visuals,id:GameId){
   const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
-  if(!spec.side)meadow(backdrop,false,true)
-  backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
+  backdrop.position.set(0,-4,spec.backdropZ??0)
   scene.add(backdrop)
+  // Duels from the board are fought at the hill they're about. Practice has the meadow. Says if anything changed.
+  let grass:T.Group|undefined
+  const lawn=()=>{const g=new T.Group();g.scale.y=2.5;meadow(g,false,true);return g}
+  const place=(hill:string)=>{
+    if(spec.side)return false
+    const next=hill?behind(hill,spec.pond):grass??=lawn()
+    // The arenas share the hills, so another one may have taken this one since.
+    if(next.parent===backdrop)return false
+    backdrop.clear();backdrop.add(next)
+    return true
+  }
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
@@ -225,23 +237,33 @@ function create(spec:Visuals,id:GameId){
     board(s,camera)
     renderer.render(scene,camera)
   }
-  return {scene,render}
+  return {scene,render,place}
 }
 const cache:Partial<Record<GameId,ReturnType<typeof create>&{spec:Visuals}>>={}
 const loading=new Set<GameId>()
-export function prepare(id:GameId) {
+// Where the next picture is set. The board says so every frame. Practice never does, so it gets the meadow.
+let field=''
+export function prepare(id:GameId,to=''){
+  field=to[0]??''
+  load(id,field||undefined)
+}
+function load(id:GameId,hill?:string){
+  const view=cache[id]
+  if(view&&hill!==undefined&&view.place(hill))void renderer.compileAsync(view.scene,camera)
   if(loading.has(id))return
   loading.add(id)
   void loaders['./minigames/'+id+'.ts']().then(async({default:spec})=>{
     const view=create(spec,id)
+    if(hill!==undefined)view.place(hill)
     // Make the shaders side by side while the last picture stays up, not one by one in the first frame. Don't wait forever.
     await Promise.race([renderer.compileAsync(view.scene,camera),new Promise(done=>setTimeout(done,1500))])
     cache[id]={...view,spec}
   })
 }
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[],post='') {
+  load(id,field);field=''
   const view=cache[id]
-  if(!view){prepare(id);return}
+  if(!view)return
   view.render(s,seats)
   const local=s.ants.filter(p=>seats[+p.id]).sort((a,b)=>+a.id- +b.id)
   const steering=(id==='sumo'||id==='cookie')&&local.length>0

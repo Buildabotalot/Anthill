@@ -8,7 +8,7 @@ import { note, polar } from './place.ts'
 import { scan } from './scans.ts'
 
 // Damp sand, packed in a bucket and drying from the top down. It's made of the same grains as the sand around it.
-const packed=clearView(stony('packed sand',7,1,.8,1.18,.006,{color:'#c69d66'},`
+export const packed=clearView(stony('packed sand',7,1,.8,1.18,.006,{color:'#c69d66'},`
   // Grains are laid on from whichever side a face looks to, with a ragged seam between.
   vec3 at=vSpot/7.,face=abs(normalize(cross(dFdx(vWhere),dFdy(vWhere))))+.25*speckle(at.xz*40.+at.y*31.)*vec3(1.,-1.,0.);
   vec3 ax=dFdx(at),ay=dFdy(at);mat3 pickd=face.y>max(face.x,face.z)?mat3(at.x,at.z,0.,ax.x,ax.z,0.,ay.x,ay.z,0.):face.x>face.z?mat3(at.z+7.,at.y,0.,ax.z,ax.y,0.,ay.z,ay.y,0.):mat3(at.x+3.,at.y,0.,ax.x,ax.y,0.,ay.x,ay.y,0.);
@@ -18,7 +18,7 @@ const packed=clearView(stony('packed sand',7,1,.8,1.18,.006,{color:'#c69d66'},`
   shape+=tall*1.1;`,heaped+sandy))
 // What a bucket leaves behind: sloping sides, a stepped rim and square battlements molded in one piece with it.
 // Corners have crumbled, a tooth or two has broken off, and loose sand has slid down around the foot, which meets the ground.
-function tower(px:number,pz:number,y0:number,r:number,h:number,seed:number,turn:number,teeth=7){
+export function tower(px:number,pz:number,y0:number,r:number,h:number,seed:number,turn:number,teeth=7,land=floor){
   const chewed=(i:number)=>{const n=noise(i*7.3+seed,seed*1.7);return n>.74?.25+n*.4:.86+.2*n}
   const out=[[1.62,-.02],[1.36,.05],[1.15,.13],[1.05,.2],[.98,.36],[.94,.58],[.94,.61],[1.03,.635],[1.05,.66],[1.03,.8]]
   const wall=sheet(46,196,(u,t)=>{
@@ -36,12 +36,20 @@ function tower(px:number,pz:number,y0:number,r:number,h:number,seed:number,turn:
     d*=1+.05*wob(1.6,y*1.3)+.035*wob(6,y*5)+.014*wob(19,y*17);d-=.05*edge*fade(.8,1,y/h)
     y+=h*.035*wob(8,seed)*fade(.7,.9,y/h)
     const x=r*d*Math.sin(a),z=r*d*Math.cos(a),foot=fade(1.12,1.55,d)
-    return [x,y*(1-foot)+foot*(floor(px+x,pz+z)-y0+.02*(1-t*20)),z]
+    return [x,y*(1-foot)+foot*(land(px+x,pz+z)-y0+.02*(1-t*20)),z]
   })
   const top=new T.CircleGeometry(r*.76,40,0,6.2832).rotateX(-Math.PI/2),q=top.getAttribute('position')
   for(let i=0;i<q.count;i++)q.setY(i,h*(.785-.05*Math.hypot(q.getX(i),q.getZ(i))/r+.03*noise(q.getX(i)*5+seed,q.getZ(i)*5)))
   top.computeVertexNormals()
   return mergeGeometries([wall.toNonIndexed(),top.toNonIndexed()])
+}
+export const plastic=clearView(stony('toy',5,1,.9,1.05,.002,{color:'#cf7f86',roughness:.38}))
+export function spade(){
+  const blade=new T.Shape();blade.moveTo(-.62,0);blade.lineTo(.62,0);blade.lineTo(.6,-1.1);blade.quadraticCurveTo(.4,-1.75,0,-1.9);blade.quadraticCurveTo(-.4,-1.75,-.6,-1.1)
+  const dish=new T.ExtrudeGeometry(blade,{depth:.07,bevelSize:.04,bevelThickness:.03,bevelSegments:2}),q=dish.getAttribute('position')
+  for(let i=0;i<q.count;i++)q.setZ(i,q.getZ(i)+.3*q.getX(i)**2)
+  dish.computeVertexNormals()
+  return mergeGeometries([dish,new T.CylinderGeometry(.13,.15,3,14).translate(0,1.45,.05).toNonIndexed(),new T.TorusGeometry(.42,.12,10,24).scale(1.1,.8,1).translate(0,3.25,.05).toNonIndexed()])
 }
 export function sandbox(scene:T.Object3D){
   // Sand fills the corner of the box and spills out ragged on the lawn side.
@@ -64,13 +72,7 @@ export function sandbox(scene:T.Object3D){
   note('s','shell',s.x,s.z,.9,s.y+.7)
 
   // A toy spade, left standing.
-  const plastic=clearView(stony('toy',5,1,.9,1.05,.002,{color:'#cf7f86',roughness:.38}))
-  const blade=new T.Shape();blade.moveTo(-.62,0);blade.lineTo(.62,0);blade.lineTo(.6,-1.1);blade.quadraticCurveTo(.4,-1.75,0,-1.9);blade.quadraticCurveTo(-.4,-1.75,-.6,-1.1)
-  const dish=new T.ExtrudeGeometry(blade,{depth:.07,bevelSize:.04,bevelThickness:.03,bevelSegments:2}),q=dish.getAttribute('position')
-  for(let i=0;i<q.count;i++)q.setZ(i,q.getZ(i)+.3*q.getX(i)**2)
-  dish.computeVertexNormals()
-  const spade=mergeGeometries([dish,new T.CylinderGeometry(.13,.15,3,14).translate(0,1.45,.05).toNonIndexed(),new T.TorusGeometry(.42,.12,10,24).scale(1.1,.8,1).translate(0,3.25,.05).toNonIndexed()])
-  const at=polar('s',104,6.4),t=solo(scene,spade,plastic,at.x,at.y+1,at.z);t.rotation.set(-.3,.25,.12)
+  const at=polar('s',104,6.4),t=solo(scene,spade(),plastic,at.x,at.y+1,at.z);t.rotation.set(-.3,.25,.12)
   if(!note('s','spade',at.x,at.z,.6,at.y+4.6))console.warn('blocked spade')
 
   const wood=clearView(plank.clone())

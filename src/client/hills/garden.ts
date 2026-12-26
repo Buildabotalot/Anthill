@@ -22,7 +22,7 @@ export const lettuce=(()=>{
   return mergeGeometries(parts)
 })()
 // A radish a couple of weeks old, with its red shoulder just out of the soil.
-const radish=(()=>{
+export const radish=(()=>{
   const parts:T.BufferGeometry[]=[]
   const blush=tint.clone(),root=lump(2,3,.12).scale(.2,.2,.2).translate(0,.02,0);root.setAttribute('uv',new T.BufferAttribute(new Float32Array(root.getAttribute('position').count*2).fill(.9),2))
   parts.push(dyed(root,()=>blush.set('#c05a72')))
@@ -32,6 +32,24 @@ const radish=(()=>{
   }
   return mergeGeometries(parts)
 })()
+// A row marker, printed on the front and weathered all over.
+export function marker(){
+  const r=stream(62)
+  const print=paper(256,384,g=>{
+    g.fillStyle='#33481f';g.font='700 62px Georgia, serif';g.textAlign='center';g.fillText('Lettuce',128,84)
+    for(let i=0;i<34;i++){const a=i*2.4,d=68*Math.sqrt(1-i/34);g.fillStyle=i%3?'#6a9440':'#8fb55c';g.globalAlpha=.9;g.beginPath();g.ellipse(128+d*Math.cos(a),200+.86*d*Math.sin(a),30,22,a,0,7);g.fill();g.strokeStyle='#3d5a24';g.lineWidth=1.5;g.stroke()}
+    g.globalCompositeOperation='destination-out';g.fillStyle='#000'
+    for(let i=0;i<420;i++){g.globalAlpha=.25+.5*r();g.beginPath();g.ellipse(r()*256,r()*384,1+2*r(),4+22*r()**2,0,0,7);g.fill()}
+  })
+  const stake=new T.Shape();stake.moveTo(-.5,2.55);stake.quadraticCurveTo(0,2.75,.5,2.55);stake.lineTo(.5,.5);stake.lineTo(0,-.4);stake.lineTo(-.5,.5)
+  const sign=new T.Group()
+  const grain=clearView(plank.clone());grain.color.setRGB(1.75,1.6,1.35)
+  const board=new T.ExtrudeGeometry(stake,{depth:.09,bevelSize:.03,bevelThickness:.03,bevelSegments:2}),uv=board.getAttribute('uv')
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.42+.31,uv.getY(i)*.33)
+  solo(sign,board,grain)
+  const ink=solo(sign,new T.PlaneGeometry(1,1.5),clearView(new T.MeshStandardMaterial({map:print,transparent:true,roughness:.8,depthWrite:false})),0,1.75,.126);ink.castShadow=false
+  return sign
+}
 export function garden(scene:T.Object3D){
   const r=stream(61),heads=new Field(lettuce,salad),young=new Field(radish,salad)
   // Crops follow the ledges, the way a hillside is planted.
@@ -55,19 +73,6 @@ export function garden(scene:T.Object3D){
   const t=solo(scene,tool.geometry,tool.material,dig.x,dig.y+1.9,dig.z);t.scale.setScalar(.85);t.rotation.set(-1.15,2.5,0,'YXZ')
   note('g','trowel',dig.x,dig.z,.6,dig.y+5)
 
-  // A row marker, printed on the front and weathered all over.
-  const print=paper(256,384,g=>{
-    g.fillStyle='#33481f';g.font='700 62px Georgia, serif';g.textAlign='center';g.fillText('Lettuce',128,84)
-    for(let i=0;i<34;i++){const a=i*2.4,d=68*Math.sqrt(1-i/34);g.fillStyle=i%3?'#6a9440':'#8fb55c';g.globalAlpha=.9;g.beginPath();g.ellipse(128+d*Math.cos(a),200+.86*d*Math.sin(a),30,22,a,0,7);g.fill();g.strokeStyle='#3d5a24';g.lineWidth=1.5;g.stroke()}
-    g.globalCompositeOperation='destination-out';g.fillStyle='#000'
-    for(let i=0;i<420;i++){g.globalAlpha=.25+.5*r();g.beginPath();g.ellipse(r()*256,r()*384,1+2*r(),4+22*r()**2,0,0,7);g.fill()}
-  })
-  const stake=new T.Shape();stake.moveTo(-.5,2.55);stake.quadraticCurveTo(0,2.75,.5,2.55);stake.lineTo(.5,.5);stake.lineTo(0,-.4);stake.lineTo(-.5,.5)
-  const s=polar('g',206,6.75),sign=new T.Group();sign.position.set(s.x,s.y-.1,s.z);sign.rotation.set(-.16,.25,.06);scene.add(sign)
-  const grain=clearView(plank.clone());grain.color.setRGB(1.75,1.6,1.35)
-  const board=new T.ExtrudeGeometry(stake,{depth:.09,bevelSize:.03,bevelThickness:.03,bevelSegments:2}),uv=board.getAttribute('uv')
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.42+.31,uv.getY(i)*.33)
-  solo(sign,board,grain)
-  const ink=solo(sign,new T.PlaneGeometry(1,1.5),clearView(new T.MeshStandardMaterial({map:print,transparent:true,roughness:.8,depthWrite:false})),0,1.75,.126);ink.castShadow=false
+  const s=polar('g',206,6.75),sign=marker();sign.position.set(s.x,s.y-.1,s.z);sign.rotation.set(-.16,.25,.06);scene.add(sign)
   note('g','label',s.x,s.z,.5,s.y+2.5)
 }
