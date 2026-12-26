@@ -46,7 +46,7 @@ export function pose(s:Toss,i:number){
 export const toss:MiniGame<Toss>={
   id:'toss',name:'Cap Toss',category:'shoot',seconds:duration/HZ,
   delayedControls:true,
-  howTo:'Hold and release or flick toward the gold. Only your closest throw counts.',
+  howTo:'Hold or pull back to charge. Release toward the gold. Closest throw counts.',
   init(fighters,seed){
     const base=arena(fighters,seed,9,()=>0)
     const target={x:(random(base)-.5)*3,y:-3-random(base)}
@@ -78,7 +78,7 @@ export const toss:MiniGame<Toss>={
       // Leave room for the gust even at maximum power.
       const low=Math.asin(Math.max(-.9,(-6.8-p.x)/12))
       const high=Math.asin(Math.min(.9,(6.8-p.x)/12))
-      charge(d,v,chargeTicks,low,high)
+      charge(d,v,chargeTicks,low,high,2.45)
       p.facing=Math.PI-d.angle
       if(d.held&&(!v.a||s.tick===duration-settle)){
         Object.assign(d,landing(s,i))

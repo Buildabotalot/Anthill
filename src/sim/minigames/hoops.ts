@@ -24,7 +24,7 @@ export function path(s:Hoops,i:number){
 export const hoops:MiniGame<Hoops>={
   id:'hoops',name:'Acorn Hoops',category:'shoot',seconds:18,
   delayedControls:true,
-  howTo:'Aim ahead of the hoop. Hold for distance and release to shoot.',
+  howTo:'Aim ahead of the hoop. Hold or pull back to charge, release to shoot.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0)
     const nuts:Nut[]=s.ants.map((p,i)=>{
@@ -50,7 +50,7 @@ export const hoops:MiniGame<Hoops>={
         return
       }
       if(!n.left||s.tick>duration-cross)return
-      charge(n,v,60,-.85,.85)
+      charge(n,v,60,-.85,.85,2.4)
       p.facing=Math.PI-n.angle
       if(n.held&&(!v.a||s.tick===duration-cross)){
         Object.assign(n,target(s,i));n.left--;n.age=0;n.held=0;n.made=0;n.miss=''

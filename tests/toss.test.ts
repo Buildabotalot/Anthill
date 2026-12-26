@@ -35,11 +35,21 @@ test('Cap Toss takes one cap per release and only scores when it stops',()=>{
 
 test('a pull back to the left throws right and the last flight finishes on the clock',()=>{
   const s=toss.init(roster,77)
-  s.tick=toss.seconds*60-66
-  stepDuel(toss,s,{0:stick(-.6,.8,true),1:idle})
+  s.tick=toss.seconds*60-80
+  for(let i=0;i<15;i++)stepDuel(toss,s,{0:stick(-.6,.8,true),1:idle})
   const d=s.discs[0]
   assert.ok(d.x>s.ants[0].x&&d.y<s.ants[0].y)
   while(!toss.over(s))stepDuel(toss,s,{0:idle,1:idle})
   assert.ok(d.best)
   assert.equal(s.tick,16*60)
+})
+
+test('a mouse pull needs time to reach full strength and can ease back before release',async()=>{
+  const {charge}=await import('../src/sim/minigames/throw.ts')
+  const shot={angle:0,held:0}
+  const full=stick(0,1,true)
+  for(let i=0;i<10;i++)charge(shot,full,60,-1,1,2.4)
+  assert.ok(Math.abs(shot.held-24)<1e-6)
+  charge(shot,stick(0,.25,true),60,-1,1,2.4)
+  assert.equal(shot.held,15)
 })
