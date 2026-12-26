@@ -6,6 +6,8 @@ import { ground, scale } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 import { color } from './art.ts'
 import { software } from './arena.ts'
+import { landing } from './flags.ts'
+import { lines, point, styleOf } from './lines.ts'
 import { between } from './zoom.ts'
 
 // What the player can act on right now. With something in hand, every other spot steps back.
@@ -34,13 +36,20 @@ const leveled=(shape:T.BufferGeometry,x:number,z:number)=>
   shape.setAttribute('level',new T.BufferAttribute(new Float32Array(shape.getAttribute('position').count).fill(drape(x,z)+.06),1))
 const light=(tint:string)=>new T.MeshBasicMaterial({...painted,color:tint,vertexColors:true,side:T.DoubleSide,opacity:0,polygonOffsetFactor:-5})
 // A light wash and a thin ring. Up close the wash drains away, so you see what it's lying on.
-function thins(m:T.MeshBasicMaterial){
+// When a spot changes hands the new color spreads out over the old one.
+const looks=()=>({style:{value:0},before:{value:0},old:{value:new T.Color()},held:{value:0},grown:{value:1}})
+function thins(m:T.MeshBasicMaterial,look:ReturnType<typeof looks>){
   m.onBeforeCompile=s=>{
     flat(s)
+    Object.assign(s.uniforms,look,{point})
     s.vertexShader='varying vec2 across;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nacross=uv*2.-1.;')
-    s.fragmentShader='varying vec2 across;uniform float near;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      float r=length(across),w=fwidth(r),line=1.-smoothstep(mix(.7,1.,near)*w,mix(1.7,2.2,near)*w,abs(r-.76));
-      diffuseColor.a*=max(.4*(1.-near),line/max(vColor.a,.001));`)
+    s.fragmentShader='varying vec2 across;uniform float near,style,before,held,grown;uniform vec3 old;\n'+lines+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float r=length(across),px=length(vec2(dFdx(r),dFdy(r))),fresh=smoothstep(r-px,r+px,grown*1.03),here=mix(held,1.,fresh);
+      vec2 ink=inked(mix(before,style,step(.5,fresh)),r-.76,atan(across.x,across.y)/6.2832+.5,4.775,px*point);
+      // The wash, then the dark edge over it, then the line.
+      float wash=.4*(1.-near)*vColor.a,edge=.68*ink.y,under=edge+wash*(1.-edge),all=ink.x+under*(1.-ink.x);
+      vec3 own=mix(old,diffuse,fresh);
+      diffuseColor=vec4((own*(ink.x+wash*(1.-edge)*(1.-ink.x))+vec3(.012,.006,.003)*edge*(1.-ink.x))/max(all,.001),opacity*all*here);`)
   }
   return m
 }
@@ -60,9 +69,9 @@ export function territory(scene:T.Scene){
       tint.set([1,1,1,1-T.MathUtils.smoothstep(r,.65,1.65)],i*4)
     }
     shape.setAttribute('color',new T.BufferAttribute(tint,4))
-    const mesh=new T.Mesh(shape,thins(new T.MeshBasicMaterial({
+    const look=looks(),mesh=new T.Mesh(shape,thins(new T.MeshBasicMaterial({
       ...painted,vertexColors:true,side:T.DoubleSide,opacity:.85,polygonOffsetFactor:-4
-    })))
+    }),look))
     const halo=new T.Mesh(band(x,z,.95,2.2,14,r=>Math.min(1,r*5)*(1-r)**1.6),light('#fff3bd'))
     leveled(shape,x,z)
     halo.material.onBeforeCompile=flat
@@ -71,18 +80,20 @@ export function territory(scene:T.Scene){
     let last:string|undefined,changed=-1,lit=0
     const mine=new T.Color(),gold=new T.Color('#ffd24a')
     return (s:World,time:number,dt:number)=>{
-      const owner=s.posts[id].owner,on=Number(lights.on.includes(id))
-      if(last!==owner){
-        changed=last===undefined?-1:time
-        last=owner
-        mine.set(color(owner||'4'))
+      const owner=s.posts[id].owner,whose=owner&&color(owner),on=Number(lights.on.includes(id))
+      if(last!==whose){
+        // On a crown the color waits for the new flag to go in.
+        changed=last===undefined?-1:Math.max(time,landing(id))
+        look.old.value.copy(mine);look.before.value=look.style.value;look.held.value=last?1:0
+        last=whose
+        mine.set(color(owner||'4'));look.style.value=styleOf(owner)
       }
       // Up close the thin ring turns gold when it's your pick.
       const chosen=lights.aim===id?near.value:0
       mesh.material.color.copy(mine).lerp(gold,chosen)
       mesh.visible=!!owner||chosen>0
       const t=changed<0?1:progress(time-changed,'land')
-      shape.setDrawRange(0,Math.round(12*t)*40*6)
+      look.grown.value=t
       const was=lit
       lit=toward(lit,on,dt/.2)
       halo.visible=lit>0

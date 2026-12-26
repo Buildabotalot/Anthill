@@ -65,7 +65,7 @@ export function enterRoom(seats:number[],count:number,length:number,receive:type
 function lineup(count:number,slot:(i:number)=>string){
   lobby(count)
   return Array.from({length:count},(_,i)=>`<div class="at room-seat" style="${project((i-(count-1)/2)*2.6,-1.06,.4)}">
-    <button class="species" data-cmd="speciesSeat-${i}" style="color:${color(String(i))}" ${occupied[i]||socket?.readyState===WebSocket.OPEN?'disabled':''}>${colony[i]}</button>${slot(i)}</div>`).join('')
+    <button class="species" data-cmd="speciesSeat-${i}" style="--c:${color(String(i))}" ${occupied[i]||socket?.readyState===WebSocket.OPEN?'disabled':''}><u></u>${colony[i]}</button>${slot(i)}</div>`).join('')
 }
 function rememberNames(){
   for(let i=0;i<max;i++){

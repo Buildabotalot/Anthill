@@ -12,6 +12,7 @@ import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
 import { column, forget, heave, marching } from './column.ts'
 import { contactShadows } from './contact.ts'
 import { dust } from './dust.ts'
+import { flags } from './flags.ts'
 import { clearScuff, scuff } from './scuff.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
@@ -76,7 +77,7 @@ function glide(key:string,time:number){
 const level=new T.Matrix4()
 const paint=territory(scene),gather=crowd(scene)
 const rim=rims(scene)
-const shade=contactShadows(scene,52),kickedUp=dust(scene,sun.position)
+const shade=contactShadows(scene,52),kickedUp=dust(scene,sun.position),fly=flags(scene)
 warmUp(scene,camera,renderer)
 function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1,lean=0){
   const jump=y-floor(x,z),up=jump>.04
@@ -166,12 +167,12 @@ export function aimYard(s:World,time:number,follow='',dive=0,menu=false){
   camera.updateMatrixWorld()
   return u
 }
-let rendered=''
+let rendered='',airborne=false
 export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=false){
   const u=aimYard(s,time,follow,dive,menu)
   const key=s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
-  const painting=paint(s,!follow&&!dive,time),alive=gather(s,time,follow)
-  const moving=busy||painting||u<1||!!follow||!!dive||alive||marching()||sight.moving||s.players.some(p=>traveling(p.ant))
+  const planting=fly(s,time),painting=paint(s,!follow&&!dive,time),alive=gather(s,time,follow)
+  const moving=busy||planting||airborne||painting||u<1||!!follow||!!dive||alive||marching()||sight.moving||s.players.some(p=>traveling(p.ant))
   const sharper=!dive&&!menu&&sharpen(u<1||sight.moving,moving,time)
   if(!moving&&!sharper&&rendered===key)return false
   rendered=moving?'':key
@@ -206,7 +207,11 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
     pressGrass(feet,ant3.x,ant3.z,dt)
     pushLoose(feet,dt,camera.position,camera.getWorldDirection(v))
     scuff(feet,dt,trail)
-  }else if(u===1){clearPress();tidyLoose();forget();clearScuff()}
+  }else{
+    // Dust from a flag going in settles, whatever the view.
+    airborne=scuff([],dt,trail)
+    if(u===1){clearPress();tidyLoose();forget();if(!airborne)clearScuff()}
+  }
   kickedUp()
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
