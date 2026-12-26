@@ -26,19 +26,28 @@ test('starting points, banked crumbs and race delays use the equipped life count
   const first=Math.max(...race.ants.map(p=>p.initial))
   assert.deepEqual(race.ants.map(p=>Math.round((first-p.initial)*.4/DT)),[0,48,72,96])
   race.scores={0:12.5,1:25,2:10,3:40}
-  assert.equal(result(race).health[3],.375)
+  assert.equal(result(race).health[3],.35*1.375)
 })
 
-test('score health uses only the runner-up, clamps close wins and breaks ties deterministically',()=>{
+test('score health uses only the runner-up, scales close wins and breaks ties deterministically',()=>{
   const s=arena(entrants,17,8,()=>0)
-  assert.deepEqual(result(s),{ranking:['1','3','2','0'],health:{0:0,1:.2,2:0,3:0}})
+  assert.deepEqual(result(s),{ranking:['1','3','2','0'],health:{0:0,1:.35,2:0,3:0}})
   s.scores={0:10,1:3,2:10,3:8}
   assert.equal(result(s).ranking[0],'2')
-  assert.equal(result(s).health[2],.2)
+  assert.equal(result(s).health[2],.35)
   s.scores[2]=9
-  assert.equal(result(s).health[0],.2)
+  assert.equal(result(s).health[0],.35*1.1)
   s.scores={0:10,1:0,2:0,3:0}
-  assert.equal(result(s).health[0],1)
+  assert.equal(result(s).health[0],.7)
+})
+
+test('surviving troops scale with remaining lives across the same range as score wins',()=>{
+  const s=arena(entrants,1,8)
+  for(const p of s.ants)p.lives=0
+  for(let left=1;left<=5;left++){
+    s.ants[0].lives=left
+    assert.equal(Math.ceil(10*result(s).health[0]),[5,5,6,7,7][left-1])
+  }
 })
 
 // Exercise the plugin boundary without registering an unfinished mini game.

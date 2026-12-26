@@ -165,13 +165,14 @@ export function result(s: Arena): Result {
     return lead || defenderFirst(a,b) || (a.troops??a.initial)-(b.troops??b.initial)
   })
   const ranking=sorted.map(p=>p.id)
-  if(!scores)return {ranking,health:Object.fromEntries(sorted.map(p=>[p.id,p.lives/p.initial]))}
   const [winner,runnerUp]=ranking
-  const best=scores[winner]
-  const margin=best>0 ? (best-scores[runnerUp])/best : 0
-  const health=Object.fromEntries(ranking.map(id=>[id,0]))
-  // The defender or smaller army can win a 0–0 tie. It keeps the minimum share.
-  health[winner]=Math.max(.2,Math.min(1,margin))
+  const margin=scores
+    ? scores[winner]>0 ? (scores[winner]-scores[runnerUp])/scores[winner] : 0
+    : sorted[0].lives/sorted[0].initial
+  // A narrow win returns four of ten troops, a clean sweep returns seven.
+  // The board rounds up once, after multiplying by the actual army size.
+  const health=Object.fromEntries(sorted.map(p=>[p.id,scores?0:p.lives/p.initial]))
+  health[winner]=.35*(1+Math.min(1,margin))
   return {ranking,health}
 }
 // Bots sample the same snapshot as humans. Decisions stay constant for a few ticks.

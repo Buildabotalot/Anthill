@@ -109,3 +109,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 ## Second duel review
 
 1. Bots vary their timing and aim around each cue. Collectors need a fifth of a second to spot a target and can head home as soon as their bags fill.
+2. The winner brings home 35–70% of the army. The share rises with the score margin or the fraction of lives left, and the board rounds up.

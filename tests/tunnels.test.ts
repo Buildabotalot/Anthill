@@ -56,7 +56,7 @@ test('after a clash the next bell comes sooner and tied scores still favor the d
   assert.ok(tunnels.over(s))
   assert.equal(s.history.length,5)
   assert.equal(s.tick,14*60)
-  assert.deepEqual(tunnels.result(s),{ranking:['1','0'],health:{0:0,1:.2}})
+  assert.deepEqual(tunnels.result(s),{ranking:['1','0'],health:{0:0,1:.35}})
 })
 
 test('the full four seconds return after a scoring pick',()=>{
