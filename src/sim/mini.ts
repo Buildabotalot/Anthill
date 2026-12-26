@@ -67,6 +67,7 @@ export interface Hit extends Effect {
 }
 export interface Arena extends Stream {
   tick: number
+  delay?: Record<string,number> // Measured by the room, in ticks.
   pending?: Record<string,Input[]>
   ants: Ant[]
   // Score games use lives for their starting advantage, then rank by score.

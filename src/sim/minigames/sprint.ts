@@ -19,11 +19,11 @@ export const sprint:MiniGame<Sprint>={
   },
   step(s,inputs){
     startTick(s)
-    const k=beat(s.tick)
     for(const p of s.ants){
+      const at=s.tick-(s.delay?.[p.id]??0),k=beat(at)
       const a=!!inputs[p.id]?.a
       if(a&&!p.pressed&&k>=0&&k<beats&&s.taps[p.id]!==k){
-        const miss=Math.abs(offset(s.tick))
+        const miss=Math.abs(offset(at))
         const stride=miss<=5?3:miss<=11?2:miss<=16?1:0
         s.taps[p.id]=k
         p.buffer=stride

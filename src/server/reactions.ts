@@ -1,0 +1,85 @@
+// One measured round trip covers delivery of the cue and the return input.
+// Use the low end of recent samples so queue spikes don't buy extra time.
+import type { WebSocket } from 'ws'
+import { randomBytes, randomInt } from 'node:crypto'
+import { idle, type Arena, type Input } from '../sim/mini.ts'
+import type { GameId } from '../sim/games.ts'
+import { signal, type Draw } from '../sim/minigames/draw.ts'
+import { reset as startRun, type Jump } from '../sim/minigames/jump.ts'
+import { reversalWarning, type Twig } from '../sim/minigames/twig.ts'
+
+export class Delay {
+  private samples:number[]=[]
+  measure(ms:number){
+    if(Number.isFinite(ms)&&ms>=0)this.samples=[...this.samples.slice(-4),ms]
+  }
+  get ticks(){return this.samples.length?Math.min(9,Math.round(Math.min(...this.samples)*.06)):0}
+}
+export function probe(socket:WebSocket,delay:Delay){
+  let nonce='',sent=0
+  function ping(){
+    if(socket.readyState!==socket.OPEN)return
+    nonce=randomBytes(12).toString('hex')
+    sent=performance.now()
+    socket.ping(nonce)
+  }
+  socket.on('pong',data=>{
+    if(nonce&&data.toString()===nonce){
+      delay.measure(performance.now()-sent)
+      nonce=''
+    }
+  })
+  ping()
+  const timer=setInterval(ping,2000)
+  socket.once('close',()=>clearInterval(timer))
+}
+
+const initialized=new WeakSet<Arena>()
+const history=new WeakMap<Arena,Record<string,Input>[]>()
+const reactionGames=new Set<GameId>(['draw','sprint','snail','tug','jump','hose','twig'])
+
+// Arena creation also sets public positions and bot identities. Never use
+// that stream for a secret cue. Refresh it again before subsequent rolls.
+export function secureCues(game:GameId,s:Arena){
+  if(!reactionGames.has(game))return
+  s.seed=randomInt(0x100000000)
+  if(initialized.has(s))return
+  initialized.add(s)
+  if(s.tick)return
+  if(game==='jump')startRun(s as Jump)
+  if(game==='draw')signal(s as Draw)
+  if(game==='twig')(s as Twig).reverse=randomInt(66,90)
+}
+
+export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,delay:Record<string,number>){
+  if(!reactionGames.has(game))return inputs
+  // Freeze measurements for the contest. Changing offsets during a held
+  // input can turn a single tap into two or skip the tap entirely.
+  s.delay??=delay
+  if(game!=='hose'&&game!=='twig')return inputs
+  // Continuous jumps and steering interact with moving geometry. Align
+  // controls to the same bounded age instead of rewinding collisions.
+  const frames=history.get(s)??[]
+  frames.unshift(inputs)
+  if(frames.length>10)frames.pop()
+  history.set(s,frames)
+  const lag=Math.max(0,...Object.values(s.delay))
+  return Object.fromEntries(Object.keys(inputs).map(id=>[id,frames[lag-(s.delay![id]??0)]?.[id]??idle]))
+}
+
+export function visibleArena(game:GameId,s:Arena){
+  const {pending,delay,...arena}=s
+  const view:Record<string,unknown>=arena
+  for(const key of ['privatePicks','sightings','strikes'])delete view[key]
+  if(reactionGames.has(game)){
+    delete view.seed
+    if(game==='draw'&&s.tick<(s as Draw).dropAt)delete view.dropAt
+    if(game==='twig'&&(s as Twig).reverse+s.round!.began-s.tick>=reversalWarning)delete view.reverse
+    if(game==='snail'){
+      delete view.next
+      arena.ants=s.ants.map(p=>({...p,cooldown:Number(!!p.cooldown)}))
+    }
+    if(game==='jump'&&Array.isArray(view.runs))view.runs=view.runs.map(({edge,...run})=>run)
+  }
+  return arena
+}
