@@ -8,6 +8,12 @@ export interface Soccer extends Arena {
   pea:Point&{vx:number;vy:number;last:string;angle:number}
   pause:number;scorer:string
 }
+function sideline(p:Ant){
+  const x=Math.max(-9.42,Math.min(9.42,p.x)),y=Math.max(-6.42,Math.min(6.42,p.y))
+  if((p.x-x)*p.vx>0)p.vx=0
+  if((p.y-y)*p.vy>0)p.vy=0
+  p.x=x;p.y=y
+}
 function kickoff(s:Soccer){
   const offset=random(s)*4-2
   Object.assign(s.pea,{x:0,y:offset,vx:0,vy:0,last:'',angle:0})
@@ -63,10 +69,9 @@ export const soccer:MiniGame<Soccer>={
       p.pressed=v.a
       run(s,p,v,7.6)
     }
-    bump(s)
+    bump(s,sideline)
     const b=s.pea
     for(const p of s.ants){
-      p.x=Math.max(-9.42,Math.min(9.42,p.x));p.y=Math.max(-6.42,Math.min(6.42,p.y))
       const v=inputs[p.id]??idle
       play(s,p,v.x,v.y)
     }

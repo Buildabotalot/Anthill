@@ -18,22 +18,31 @@ export function wall(p:Ant,radius:number){
   const x=p.x/d,y=p.y/d,v=Math.max(0,x*p.vx+y*p.vy)
   p.x=x*radius;p.y=y*radius;p.vx-=x*v;p.vy-=y*v
 }
-export function bump(s:Arena,hit?:(a:Ant,b:Ant)=>void){
+export function bump(s:Arena,confine?:(p:Ant)=>void){
   const players=s.ants.filter(alive)
-  for(const [i,a] of players.entries())for(const b of players.slice(i+1)){
-    const d=distance(a,b)
-    if(d>=1.34)continue
-    const x=d?(a.x-b.x)/d:1,y=d?(a.y-b.y)/d:0
-    const speed=(b.vx-a.vx)*x+(b.vy-a.vy)*y
-    const m=(a.mass??1)+(b.mass??1)
-    for(const p of [a,b]){
-      const share=(p===a?1:-1)*(1-(p.mass??1)/m)
-      p.x+=share*x*(1.34-d);p.y+=share*y*(1.34-d)
-      if(speed>0){
-        p.vx+=x*share*1.4*speed;p.vy+=y*share*1.4*speed
-        if(speed>3)impact(s,p,share*x,share*y,Math.min(1,speed/15))
+  // Separating one pair can press a neighbor into a wall. Project both
+  // constraints until they agree. Only approaching bodies exchange speed.
+  if(confine)players.forEach(confine)
+  for(let pass=0;pass<(confine?36:1);pass++){
+    let overlap=false
+    for(const [i,a] of players.entries())for(const b of players.slice(i+1)){
+      const d=distance(a,b)
+      if(d>=1.34)continue
+      if(d<1.34-1e-6)overlap=true
+      const x=d?(a.x-b.x)/d:1,y=d?(a.y-b.y)/d:0
+      const speed=(b.vx-a.vx)*x+(b.vy-a.vy)*y
+      const m=(a.mass??1)+(b.mass??1)
+      for(const p of [a,b]){
+        const share=(p===a?1:-1)*(1-(p.mass??1)/m)
+        p.x+=share*x*(1.34-d);p.y+=share*y*(1.34-d)
+        if(speed>0){
+          p.vx+=x*share*1.4*speed;p.vy+=y*share*1.4*speed
+          if(speed>3)impact(s,p,share*x,share*y,Math.min(1,speed/15))
+        }
       }
     }
-    hit?.(a,b)
+    if(!confine)break
+    players.forEach(confine)
+    if(!overlap)break
   }
 }

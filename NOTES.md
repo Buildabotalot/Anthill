@@ -102,3 +102,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 5. Snail, Sprint and Jump vary their cues. The hose changes speed, and the twig kicks back on red. In Tug, your rival’s pull starts your chance to answer.
 6. Each enabled game comes up once per bag. A fresh bag avoids the previous game when there’s a choice. An overrun leaves the game in the bag.
 7. Rapier resolves the dash once. The center slows a sliding ant less, and the hit effect follows the final change in velocity.
+8. Curling checks the whole path of each stone and separates overlaps. Soccer resolves wall and player contact together, even when a heavier ant presses against the edge.
