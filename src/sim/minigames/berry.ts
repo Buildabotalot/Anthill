@@ -47,10 +47,14 @@ export const berry:MiniGame<Berry>={
       if(p.buffer&&v.a){
         let best=-Infinity
         const facing=p.facing
+        let priority=-1
         for(const q of s.ants)if(q!==p&&alive(q)){
           const dx=q.x-p.x,dy=q.y-p.y
           const dot=(dx*sin(facing)+dy*cos(facing))/(distance(p,q)||1)
-          if(dot>best){p.facing=atan2(dx,dy);best=dot}
+          const tie=noise(s,p,1e6,q.brain)
+          if(dot>best+1e-5||Math.abs(dot-best)<=1e-5&&tie>priority){
+            p.facing=atan2(dx,dy);best=dot;priority=tie
+          }
         }
       }
       if(!v.a&&p.buffer){
@@ -84,7 +88,10 @@ export const berry:MiniGame<Berry>={
   over:s=>decided(s)||s.tick>=duration,result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+    const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>{
+      const gap=distance(a,p)-distance(b,p)
+      return Math.abs(gap)>.01?gap:noise(s,p,60,a.brain)-noise(s,p,60,b.brain)
+    })[0]
     if(!q||s.round!.rest||s.round!.ready)return idle
     const cadence=58-4*deficit(s,p)
     const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(36*noise(s,p,1e6,s.round!.began+73))

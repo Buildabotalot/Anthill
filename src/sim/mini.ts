@@ -180,7 +180,7 @@ export function result(s: Arena): Result {
   const scores=s.scores
   const sorted=[...s.ants].sort((a,b)=>{
     const lead=scores ? scores[b.id]-scores[a.id] : b.lives-a.lives || b.deadAt-a.deadAt
-    return lead || defenderFirst(a,b) || (a.troops??a.initial)-(b.troops??b.initial)
+    return lead || defenderFirst(a,b) || (a.troops??a.initial)-(b.troops??b.initial) || a.brain-b.brain
   })
   const ranking=sorted.map(p=>p.id)
   const [winner,runnerUp]=ranking

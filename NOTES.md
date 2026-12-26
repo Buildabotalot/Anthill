@@ -114,3 +114,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 4. Scouts weigh the same as Harvesters. Soldiers weigh 10% more, with most of their Sumo advantage coming from grip. Central ledges, jumps and timed bonus windows limit how often perks help.
 5. Equal leaders in Sprint, Tug and Snail earn a deciding point for better timing. Quick Draw replays a simultaneous strike once before the defender takes a second tie.
 6. A berry takes 32 ticks to land. The ring and the hit both use a radius of 1.75 for everyone. A smaller team can move faster while aiming and throw again sooner.
+7. Berry and Crumb bots vary tied choices. Carriers have equal runs and smaller speed bonuses. Hose and Curling rotate marks. Three or four Soccer goals share a circle.

@@ -12,7 +12,8 @@ function serve(s:Hose){
   s.angle=opening?-half/2:-s.direction*(s.ants.length===2?1.92:2.87)
   s.rate=opening?.002:.035
   s.surge=.043+random(s)*.034
-  s.ants.forEach((p,i)=>{
+  s.ants.forEach((p,seat)=>{
+    const i=s.ants.length>2?(seat+s.round!.n-1)%s.ants.length:seat
     // Stagger the marks slightly, so one end always reaches an ant first.
     const a=opening&&s.ants.length>2?[-.5,half+.19,.5,half-.19][i]:
       i*2*half/s.ants.length+(i%2?.1:-.1)+(i>=2?.2:0)
@@ -52,7 +53,7 @@ export const hose:MiniGame<Hose>={
       const h=p.hop+after/(after-before)
       const clearance=.68+Math.min(.78,Math.max(0,s.tick-s.round!.began-80)*.007)-(p.defender?.008:0)-deficit(s,p)*.012
       if(h*(26-h)*.009<clearance){
-        if(p.shield&&h*(26-h)*.009>clearance-.13){p.shield--;p.safe=12}
+        if(p.shield&&h*(26-h)*.009>clearance-.038){p.shield--;p.safe=12}
         else out(s,p,-p.y*s.direction,p.x*s.direction)
       }
     }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { color } from '../art.ts'
 import { solo,stony,lump,paper } from '../kit.ts'
 import { cleared } from '../terrain.ts'
-import { finalWhistle,regulation,goals,type Soccer } from '../../sim/minigames/soccer.ts'
+import { finalWhistle,regulation,goals,pitch,type Soccer } from '../../sim/minigames/soccer.ts'
 import type { Arena } from '../../sim/mini.ts'
 
 function create(scene:T.Scene){
@@ -18,6 +18,7 @@ function create(scene:T.Scene){
   })
   const turf=stony('turf',6,1,.52,1.18,.054,{map})
   solo(scene,new T.BoxGeometry(20,.55,14),turf,0,-.275)
+  const boundary=solo(scene,new T.RingGeometry(6.9,7,96).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#fff4c9'}),0,.018)
   const frames=goals.map(g=>{
     const posts=new T.Group();scene.add(posts)
     posts.position.set(g.x,0,g.y);posts.rotation.y=Math.atan2(g.x,g.y)
@@ -39,9 +40,15 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Soccer,b=s.pea
     cleared.value.set(14,1)
+    boundary.visible=s.ants.length>2
+    const marks=pitch(s.ants.length)
     frames.forEach(({posts,paint},i)=>{
       const p=s.ants[i];posts.visible=!!p
-      if(p)paint.color.set(color(p.id))
+      if(p){
+        const g=marks[i]
+        posts.position.set(g.x,0,g.y);posts.rotation.y=Math.atan2(g.x,g.y)
+        paint.color.set(color(p.id))
+      }
     })
     pea.position.set(b.x,.58,b.y);pea.rotation.set(b.angle,0,-b.angle)
     shadow.position.set(b.x,.02,b.y)
