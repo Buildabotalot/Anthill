@@ -100,7 +100,7 @@ body[data-screen=pause] #ui:before{background:#150b05a6}
 body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}
 body[data-screen=turn] #ui:before{background:#130e0866}
 .hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; } .hill .any svg { margin: 0 .05em; } .hill .any { margin: 0 .2em 0 .4em; }
-.who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
+.who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u, .at button u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
 body[data-screen=yard] .orders{top:26%;right:1.8em;gap:.48em}
 .who{font-size:min(1em,1.05vw);right:2.2em;white-space:nowrap}
 .who td{padding-left:.84em}

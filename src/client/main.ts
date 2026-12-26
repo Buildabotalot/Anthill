@@ -67,7 +67,7 @@ function menu(){
   show('setup',`<div class="tl"><h2>On this screen</h2>${button('home','Back')}</div>
     <div class="tr big">${button('count',count+' colonies')}</div>
     ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
-      <button class="big" data-cmd="ant-${i}" style="color:${color(String(i))}">${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
+      <button class="big" data-cmd="ant-${i}" style="--c:${color(String(i))}"><u></u>${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
     <div class="bl big settings">
       <div class="row">${categoryControls()}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'dim')).join('')}</div>
