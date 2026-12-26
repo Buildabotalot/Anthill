@@ -6,7 +6,7 @@ import { impact } from './contest.ts'
 
 interface Crumb extends Point {value:number;ready:number}
 type Carrier=Point&{vx:number;vy:number;id:string;safe:number;loaded:boolean}
-export interface Rush extends Arena {food:Crumb[];bags:Record<string,number[]>;sightings?:Carrier[][]}
+export interface Rush extends Arena {food:Crumb[];bags:Record<string,number[]>;runTicks:Record<string,number>;sightings?:Carrier[][]}
 const edge=(n:number)=>Math.max(-9.4,Math.min(9.4,n))
 function spawn(s:Rush){
   const gold=s.tick===900
@@ -29,7 +29,7 @@ export const crumb:MiniGame<Rush>={
   id:'crumb',name:'Crumb Rush',category:'grab',seconds:30,
   howTo:'Carry up to three crumbs back to your base. Bump rivals to steal theirs.',
   init(fs,seed){
-    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+Number(lead(fs,f)>=2)),food:[],bags:{}}
+    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+Number(lead(fs,f)>=2)),food:[],bags:{},runTicks:{}}
     s.ants.forEach((p,i)=>{
       p.x=i%2?8:-8;p.y=i===1||i===2?-8:8
       if(fs.length===3){
@@ -38,6 +38,7 @@ export const crumb:MiniGame<Rush>={
       }
       p.start=[p.x,p.y]
       s.bags[p.id]=[]
+      s.runTicks[p.id]=0
     })
     for(let i=0;i<12;i++)spawn(s)
     return s
@@ -55,16 +56,23 @@ export const crumb:MiniGame<Rush>={
       const v=inputs[p.id]??idle
       if(v.a&&!p.pressed&&!p.cooldown&&!p.stun){p.cooldown=60;p.dash=11}
       p.pressed=v.a
-      const pace=p.dash?16:9*(1-.12*s.bags[p.id].length/size(s,p))
+      // Build speed over a fifth of a second on a straight run. Small
+      // corrections keep the run going. A turn, stop or hit resets it.
+      const dir=stick(v.x,v.y)
+      const tilt=Math.hypot(dir.x,dir.y)
+      const forward=dir.x*sin(p.facing)+dir.y*cos(p.facing)
+      const running=!p.stun&&tilt>.5&&forward>=.999*tilt
+      const ticks=s.runTicks[p.id]=running?Math.min(12,s.runTicks[p.id]+1):0
+      const pace=p.dash?16:(6+ticks/2)*(1-.12*s.bags[p.id].length/size(s,p))
       const extra=speed(s,p)-1
-      run(s,p,v,pace/(1+(extra>.2?.69:.78)*extra))
+      run(s,p,dir,pace/(1+(extra>.2?.69:.78)*extra))
     }
     bump(s)
     for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&distance(a,b)<2.6+.85*Math.min(.3,power(s,a)-1))spill(s,a,b)
     for(const p of s.ants){
       p.x=edge(p.x);p.y=edge(p.y)
       const bag=s.bags[p.id]
-      if(bag.length&&Math.hypot(p.x-p.start[0],p.y-p.start[1])<1.65){
+      if(bag.length&&Math.hypot(p.x-p.start[0],p.y-p.start[1])<1.95){
         for(const value of bag)s.scores![p.id]+=value
         bag.length=0
       }
@@ -72,7 +80,7 @@ export const crumb:MiniGame<Rush>={
     for(let i=s.food.length-1;i>=0;i--){
       const c=s.food[i]
       if(c.ready>s.tick)continue
-      let best=.94,winner:Ant|undefined
+      let best=2,winner:Ant|undefined
       for(const p of s.ants){
         if(s.bags[p.id].length===3||p.stun)continue
         const d=((p.x-c.x)**2+(p.y-c.y)**2)/(1+.18*(size(s,p)-1))

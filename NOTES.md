@@ -125,3 +125,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 - In Tug of Worm, an Engineer or a bark shield can save a weak reply on any exchange. The first miss or reply eight or more ticks off the beat uses the shield.
 - Pea Soccer lasts 20 seconds plus up to five for a tie. With two players, up and down aim across the rival’s goal. The closer ant touches the pea first on a contested kick.
 - Sprint and Tug give full credit within six ticks, with one more on recovery steps and replies. Ties go to the most taps exactly on the beat, then the smallest total timing error.
+- In Crumb Rush a steady direction builds speed over 12 ticks. Small corrections keep the speed. Ants can collect crumbs and bank them from a little farther away.
