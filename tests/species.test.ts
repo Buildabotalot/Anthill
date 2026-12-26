@@ -5,7 +5,7 @@ import { update } from '../src/sim/bots.ts'
 import { type Species } from '../src/sim/species.ts'
 
 // The first colony plays the species under test, and nobody else has a power.
-const play=(key?:Species)=>newWorld(3,4,8,0,key?[key]:[])
+const play=(key?:Species,count=4)=>newWorld(3,count,8,0,key?[key]:[])
 function set(s:World,i:string,id:string,n:number){s.posts[i]={owner:id,troops:Array(n).fill(1),wall:false}}
 function turnOf(s:World,turn:number){s.turn=turn-1;s.phase='regroup';assert.ok(apply(s,s.active,{type:'pass'}));assert.equal(s.turn,turn)}
 function until(s:World,done:()=>boolean){for(let i=0;i<5000&&!done();i++)update(s,s.people)}
@@ -24,29 +24,39 @@ test('fire ants get two thirds of a beaten attack home, and other species half',
     assert.equal(s.posts.g1.troops.length,8-fall)
   }
 })
-test('bullet ants defend slopes and crowns with an extra life, and the ground without one',()=>{
-  const s=play('bullet');s.active='1'
-  set(s,'c5','0',3);set(s,'c1','1',4);set(s,'g1','0',3)
-  const plain=play();plain.active='1'
-  set(plain,'c5','0',3);set(plain,'c1','1',4);set(plain,'g1','0',3)
-  assert.equal(forecast(s,'c1','c5',3).defend,forecast(plain,'c1','c5',3).defend+1)
-  assert.equal(forecast(s,'c1','g1',3).defend,forecast(plain,'c1','g1',3).defend)
+test('bullet ants defend crowns with an extra life, and lower spots without one',()=>{
+  const s=play('bullet'),plain=play()
+  for(const w of [s,plain]){
+    w.active='1'
+    set(w,'c7','0',3);set(w,'c6','0',3);set(w,'c5','1',4)
+  }
+  const extra=(to:string)=>forecast(s,'c5',to,3).defend-forecast(plain,'c5',to,3).defend
+  assert.deepEqual([extra('c7'),extra('c6')],[1,0])
 })
-test('steel blue ants can attack two rivals a turn from round 5',()=>{
-  const s=play('blue'),fights=[]
-  for(let turn=1;turn<=17;turn+=4){turnOf(s,turn);fights.push(s.fights)}
-  assert.deepEqual(fights,[1,1,1,1,2])
+test('steel blue ants can attack two rivals a turn from round 5, or 6 with two players',()=>{
+  for(const [count,first] of [[4,5],[2,6]]){
+    const s=play('blue',count),fights=[],mine=s.order.indexOf('0')+1
+    for(let round=1;round<=6;round++){turnOf(s,(round-1)*count+mine);fights.push(s.fights)}
+    assert.deepEqual(fights,[1,2,3,4,5,6].map(round=>round<first?1:2))
+  }
 })
-test('a honeypot home hill stores one extra resource every turn',()=>{
+test('a honeypot home hill stores two extra resources every turn',()=>{
   const s=play('honeypot'),plain=play()
   for(const turn of [5,9]){turnOf(s,turn);turnOf(plain,turn)}
-  assert.deepEqual(s.players[0].stock.map((n,k)=>n-plain.players[0].stock[k]),[3,0,0,0])
+  assert.deepEqual(s.players[0].stock.map((n,k)=>n-plain.players[0].stock[k]),[6,0,0,0])
 })
 test('weaver ants wall their highest bare spot every turn',()=>{
   const s=play('weaver'),walls=()=>Object.values(s.posts).filter(p=>p.wall&&p.owner==='0').length
   assert.equal(walls(),1)
   turnOf(s,5)
   assert.equal(walls(),2)
+})
+test('with two players weaver ants build two walls a turn',()=>{
+  const s=play('weaver',2)
+  for(const post of Object.values(s.posts))post.wall=false
+  for(const i of ['g1','g2','g3','g4'])set(s,i,'0',2)
+  turnOf(s,2+s.order.indexOf('0')+1)
+  assert.equal(Object.values(s.posts).filter(p=>p.wall).length,2)
 })
 test('silver ants gain one ant on the first wild spot they take each turn',()=>{
   const s=play('silver');set(s,'g1','0',12);set(s,'c1','',1);set(s,'c5','',1)

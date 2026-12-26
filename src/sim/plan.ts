@@ -13,7 +13,7 @@ export const plans:readonly Plan[]=[
   {name:'Giant killer',crown:3.5,spot:1,hill:2,ants:.5,fear:.5,leader:6,nerve:.35,rival:1.2},
   {name:'Raider',crown:5,spot:1.1,hill:2,ants:.4,fear:.35,leader:2,nerve:.42,rival:1.6}
 ]
-// bullet is the colony that defends high ground better, if it's playing.
+// bullet is the colony that defends crowns better, if it's playing.
 interface Board { owner:string[]; count:number[]; wall:boolean[]; near:number[][]; bullet:string }
 const at:Record<string,number>=Object.fromEntries(ids.map((id,i)=>[id,i]))
 const rank=ids.map(i=>spots[i].level==='crown'?2:spots[i].level==='slope'?1:0)
@@ -24,7 +24,7 @@ const read=(s:World):Board=>({owner:ids.map(i=>s.posts[i].owner),count:ids.map(i
 function lifePair(b:Board,count:number,from:number,to:number){
   const n=b.count[to],big=Math.max(count,n)
   if(!b.owner[to])return [Math.min(5,count),Math.min(5,n)]
-  return [Math.max(1,Math.round(5*count/big)),Math.max(1,Math.round(5*n/big))+Number(from>=0&&rank[from]<rank[to])+Number(b.wall[to])+Number(rank[to]>0&&b.owner[to]===b.bullet)]
+  return [Math.max(1,Math.round(5*count/big)),Math.max(1,Math.round(5*n/big))+Number(from>=0&&rank[from]<rank[to])+Number(b.wall[to])+Number(rank[to]===2&&b.owner[to]===b.bullet)]
 }
 function worth(s:World,b:Board,me:string,w:Plan){
   let total=0
