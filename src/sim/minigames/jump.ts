@@ -55,7 +55,7 @@ export const jump:MiniGame<Jump>={
         const from=approach(r.takeoff,r.edge)
         // An early jump must not reveal the upcoming flash through its speed.
         const run=1-Math.min(warning,r.edge-r.takeoff)/66
-        const lift=(power(s,p)-1)*.45*Number(r.takeoff<r.edge)
+        const lift=(power(s,p)-1)*.3*Number(r.takeoff<r.edge)
         p.x=from+u*(6+6*run+lift+.1*Number(lead(s.ants,p)>=2))
         p.height=10*u*(1-u);p.vx=0
         if(u===1){

@@ -29,7 +29,7 @@ export const sprint:MiniGame<Sprint>={
       if(a&&!p.pressed&&k&&at>=s.cue&&s.taps[p.id]!==k){
         const miss=Math.abs(offset(at,s.cue))-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
         const stride=at-s.cue<8?0:miss<=5?3:miss<=11?2:miss<=16?1:0
-        const extra=stride<2&&p.shield?1:0
+        const extra=p.shield&&(stride<2||stride===2&&k%5===0)?1:0
         p.shield-=extra
         s.taps[p.id]=k
         p.buffer=stride+extra

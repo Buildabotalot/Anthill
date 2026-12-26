@@ -1,4 +1,4 @@
-import { arena,power,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,speed,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,run,wall,type Point } from './field.ts'
@@ -26,7 +26,7 @@ export const bubble:MiniGame<Foam>={
       if(v.a&&!p.pressed&&!p.cooldown){p.hop=34;p.cooldown=40}
       p.pressed=v.a
       p.height=p.hop*(34-p.hop)*.006
-      run(s,p,v,7)
+      run(s,p,v,7/Math.sqrt(speed(s,p)))
     }
     bump(s)
     for(const p of s.ants)wall(p,7.35)

@@ -149,7 +149,7 @@ export function contactMass(s:Arena,p:Ant){
     const footing=p.defender?1.09:1
     return footing+(mass-footing)*.25+(power(s,p)-1)*.15
   }
-  return (1+Math.max(0,mass-1)*.24)*size(s,p)
+  return (1+Math.max(0,mass-1)*.1)*size(s,p)
 }
 export function size(s: Arena, p: Ant) {
   return s.tick <= boostTicks ? p.boostSize ?? 1 : 1

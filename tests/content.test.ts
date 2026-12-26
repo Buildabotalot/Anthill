@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, neighbors, newWorld as setupWorld, tick } from '../src/sim/world.ts'
 import { dominant, equip, items, useful } from '../src/sim/content.ts'
-import { arena, speed, size, power, type Fighter } from '../src/sim/mini.ts'
+import { arena, contactMass, speed, size, power, type Fighter } from '../src/sim/mini.ts'
 
 function setup(){
   const s=newWorld(12)
@@ -50,7 +50,7 @@ test('pile choice consumed on duel, engineer shield, soldier power and scout spe
   const attack=ants.find(p=>!p.defender)!,defend=ants.find(p=>p.defender)!
   assert.equal(attack.lives,6)
   assert.equal(attack.power,1.25)
-  assert.equal(attack.mass,1.3)
+  assert.equal(attack.mass,1.1)
   assert.equal(defend.mass,1)
   assert.equal(defend.shield,1)
   assert.equal(s.players[0].items.length,0)
@@ -58,7 +58,10 @@ test('pile choice consumed on duel, engineer shield, soldier power and scout spe
   const f:Fighter={id:'0',speed:1,lives:1,shield:0,power:1}
   equip(s,{id:'0',troops:[1],item:-1,from:'p1'},f)
   assert.equal(f.speed,1.12)
-  assert.equal(f.mass,.85)
+  assert.equal(f.mass,1)
+  const cap=s.battle!.arena!
+  assert.equal(contactMass(cap,{...attack,power:1,mass:f.mass}),1)
+  assert.ok(contactMass(cap,attack)>1&&contactMass(cap,attack)<=1.1)
 })
 test('crumbs trade off turn, twice per round',()=>{
   const {s}=setup()
