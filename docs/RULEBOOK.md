@@ -18,10 +18,10 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 | Ant | Power |
 |---|---|
 | Fire | Two thirds of a beaten attack gets home, instead of half |
-| Bullet | 1 extra life defending a slope or a crown |
-| Steel blue | Can attack two rivals a turn from round 5, instead of one |
-| Honeypot | Its home hill stores 1 extra resource every turn |
-| Weaver | Builds a free wall every turn, on its highest spot without one |
+| Bullet | 1 extra life defending a crown |
+| Steel blue | Can attack two rivals a turn from round 5, or round 6 with two players |
+| Honeypot | Its home hill stores 2 extra resources every turn |
+| Weaver | Builds a free wall every turn, on its highest spot without one. With two players it builds two |
 | Silver | The first wild spot it takes each turn adds an ant |
 
 ## Fights
@@ -29,7 +29,7 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 1. Every fight you're in is a random mini game.
 2. Against wild ants, each ant is one life, up to 5. Against a rival, the bigger army gets 5 lives and the smaller one gets its share.
 3. A defender gets 1 extra life if you attack from below and 1 more for a wall. The defender wins ties.
-4. Win and you take the spot. You never lose more ants than the other side had.
+4. Win and you take the spot. You keep 4 to 7 of every 10 ants, more for a clearer win, and you never lose more than the other side had.
 5. Lose an attack and half your ants run home. Lose a spot and every ant on it is gone.
 6. When two rivals fight, anyone with ants next to the spot has 6 seconds to join in.
 
@@ -38,5 +38,5 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 - A spot is 1 point and a crown is 3 more. More ants breaks a tie.
 - Take the crown of a rival's home hill and you steal half their resources.
 - If you lose every spot, your next turn is one attack with 4 new ants on any foot in the yard.
-- Turn order is worth something, so some colonies start with extra ants on their crown. With four players the third and fourth get 1 each. With two players the first gets 1.
+- Turn order is worth something, so some colonies start with extra ants on their crown. With three players the second and third get 1 each. With four the last gets 1. With two, nobody does.
 - A full game is 8 rounds and a quick one is 5.

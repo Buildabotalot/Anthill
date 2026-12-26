@@ -88,8 +88,8 @@ export function destinations(s:World,from:string){
   const targets=from==='exile'?feet:[...routes(s,from).keys()]
   return targets.filter(n=>canAttack(s,n))
 }
-// Extra ants on the home crown by turn order. They even out who wins in docs/audit/matches.ts. Three players need none.
-export const headStart=(s:World,id:string)=>[[1,0],[0,0,0],[0,0,1,1]][s.players.length-2][s.order.indexOf(id)]
+// Extra ants on the home crown by turn order. They even out who wins in docs/audit/matches.ts. Two players need none.
+export const headStart=(s:World,id:string)=>[[0,0],[0,1,1],[0,0,0,1]][s.players.length-2][s.order.indexOf(id)]
 // Fights with wild ants and rivals both count. Without a limit, whoever plays first can take three crowns before
 // anyone may stop them. Short first rounds also keep the wait for a first turn down.
 export const attacksIn=(round:number)=>Math.min(round,3)
@@ -126,13 +126,14 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   return s
 }
 function begin(s:World){
+  const duo=Number(s.players.length===2)
   s.turn++
   for(const {ant} of s.players){
     ant.count=0;ant.from=''
     if((s.turn-1)%s.players.length===0)ant.trades=0
   }
   s.active=s.order[(s.turn-1)%s.order.length]
-  s.remaining=turnTicks; s.phase='harvest';s.attacks=attacksIn(roundOf(s));s.fights=is(s,s.active,'blue')&&roundOf(s)>4?2:1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
+  s.remaining=turnTicks; s.phase='harvest';s.attacks=attacksIn(roundOf(s));s.fights=is(s,s.active,'blue')&&roundOf(s)>4+duo?2:1;s.rush=false;s.steps=0;s.intro=60;s.botDelay=1;s.botTicks=0
   s.revision++
   if(score(s,s.active).crowns>=goal(s)){s.phase='finished';s.winner=s.active;return}
   const p=active(s), held=own(s,p.id)
@@ -144,8 +145,8 @@ function begin(s:World){
   }
   p.reserve=[]
   s.grants=harvest(s,catchUp(s))
-  if(is(s,p.id,'honeypot'))p.stock[hillKind(p.home)]++
-  if(is(s,p.id,'weaver')){
+  if(is(s,p.id,'honeypot'))p.stock[hillKind(p.home)]+=2
+  if(is(s,p.id,'weaver'))for(let n=0;n<1+duo;n++){
     const bare=held.filter(i=>!s.posts[i].wall).sort((a,b)=>spots[b].y-spots[a].y)[0]
     if(bare)s.posts[bare].wall=true
   }
@@ -303,7 +304,7 @@ function lifeCount(count:number,biggest:number,defense=0){
   return Math.max(1,Math.round(5*count/biggest))+defense
 }
 function defense(s:World,from:string,to:string){
-  return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)+Number(spots[to].level!=='foot'&&is(s,s.posts[to].owner,'bullet'))
+  return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)+Number(spots[to].level==='crown'&&is(s,s.posts[to].owner,'bullet'))
 }
 // Forecast the initial two armies before a third colony or an item intervenes.
 // Easy bots also fight with fewer lives, because their timing is as good as anyone's.

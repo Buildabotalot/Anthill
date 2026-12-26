@@ -1,10 +1,10 @@
 // Species names, colors, powers and distinct seat assignments for local and online games. The rules for each power are in world.ts.
 export const species={
   fire:{name:'Fire ant',color:'#f4533e',power:'Two thirds of a beaten attack gets home, instead of half',description:'A compact, bristly ant with a raised stinger.'},
-  bullet:{name:'Bullet ant',color:'#bd81ff',power:'1 extra life defending a slope or a crown',description:'Heavy legs, dark armor and a long stinger.'},
-  blue:{name:'Steel blue ant',color:'#429fff',power:'Can attack two rivals a turn from round 5, instead of one',description:'A sleek runner with a narrow waist and a metallic sheen.'},
-  honeypot:{name:'Honeypot ant',color:'#ffcb37',power:'Its home hill stores 1 extra every turn',description:'Short legs carry a round, translucent amber abdomen.'},
-  weaver:{name:'Weaver ant',color:'#8fd64a',power:'Builds a free wall every turn',description:'Long legs and antennae frame a pale green abdomen.'},
+  bullet:{name:'Bullet ant',color:'#bd81ff',power:'1 extra life defending a crown',description:'Heavy legs, dark armor and a long stinger.'},
+  blue:{name:'Steel blue ant',color:'#429fff',power:'Can attack two rivals a turn from round 5, or 6 with two players',description:'A sleek runner with a narrow waist and a metallic sheen.'},
+  honeypot:{name:'Honeypot ant',color:'#ffcb37',power:'Its home hill stores 2 extra every turn',description:'Short legs carry a round, translucent amber abdomen.'},
+  weaver:{name:'Weaver ant',color:'#8fd64a',power:'Builds a free wall every turn, or two with two players',description:'Long legs and antennae frame a pale green abdomen.'},
   silver:{name:'Silver ant',color:'#e6ebee',power:'The first wild spot it takes each turn adds an ant',description:'A bright coat of fine silver hairs above long legs.'}
 } as const
 export type Species=keyof typeof species
