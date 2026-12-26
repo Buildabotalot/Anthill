@@ -2,9 +2,15 @@ import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from
 import { random } from '../random.ts'
 
 interface Attempt {left:number;edge:number;takeoff:number;mark:number}
-export interface Jump extends Arena {runs:Attempt[]}
+export interface Jump extends Arena {runs:Attempt[]; flash:number}
+const warning=20
+function approach(t:number,edge:number){
+  const start=edge-warning
+  return t<start?-10+.065*t:-2-(8-.065*start)*Math.max(0,edge-t)/warning
+}
 const cycle=132,air=43
 export function reset(s:Jump){
+  s.flash=0
   const edge=50+Math.floor(random(s)*28)
   for(const [i,p] of s.ants.entries()){
     const r=s.runs[i]
@@ -14,7 +20,7 @@ export function reset(s:Jump){
 }
 export const jump:MiniGame<Jump>={
   id:'jump',name:'Long Jump',category:'race',seconds:19.8,
-  howTo:'Jump just before the white line. Your longest jump counts.',
+  howTo:'Jump as the line turns gold. The closer to the line, the better.',
   init(fs,seed){
     const s=arena(fs,seed,12,()=>0)
     const warmups=Math.max(0,4-Math.max(...fs.map(f=>f.lives)))
@@ -22,7 +28,7 @@ export const jump:MiniGame<Jump>={
       p.x=-10;p.y=(i-(fs.length-1)/2)*2.6;p.facing=Math.PI/2;p.start=[p.x,p.y]
       return {left:p.initial+warmups,edge:0,takeoff:0,mark:-2}
     })
-    const state={...s,runs}
+    const state={...s,runs,flash:0}
     reset(state);return state
   },
   step(s,inputs){
@@ -34,15 +40,23 @@ export const jump:MiniGame<Jump>={
       const tap=a&&!p.pressed;p.pressed=a
       if(!r.left)return
       if(!r.takeoff){
-        p.x=-10+8*Math.min(t/r.edge,1)
-        p.vx=480/r.edge
+        // The approach gives away no deadline. The final sprint is visible
+        // for one third of a second and reaches the line in a full stride.
+        const start=r.edge-warning
+        if(t===start)s.flash=s.tick
+        const before=p.x
+        p.x=approach(t,r.edge)
+        p.vx=(p.x-before)*60
         const at=t-(s.delay?.[p.id]??0)
         if(tap&&at>0&&at<=r.edge)r.takeoff=at
         if(at>r.edge){p.vx=0;p.stun=10;r.takeoff=-1;r.left--}
       }else if(r.takeoff>0){
         const u=(t-r.takeoff)/air
-        const speed=r.takeoff/r.edge
-        p.x=-10+8*speed+u*(6+6*speed+(power(s,p)-1)*.27)
+        const from=approach(r.takeoff,r.edge)
+        // An early jump must not reveal the upcoming flash through its speed.
+        const run=1-Math.min(warning,r.edge-r.takeoff)/66
+        const lift=(power(s,p)-1)*.27
+        p.x=from+u*(6+6*run+lift)
         p.height=10*u*(1-u);p.vx=0
         if(u===1){
           r.mark=Math.max(r.mark,p.x)
@@ -56,8 +70,8 @@ export const jump:MiniGame<Jump>={
   over:s=>s.tick>=cycle*9||s.tick>=cycle*4&&s.tick%cycle===0&&s.runs.every(r=>!r.left),result,
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],r=s.runs[i]
-    if(!r.left)return idle
-    const early=Math.round(5+(noise(s,p,cycle,71)-.5)*25)
+    if(!r.left||!s.flash)return idle
+    const early=Math.round(3+(noise(s,p,cycle,71)-.5)*12)
     return {x:0,y:0,a:s.tick%cycle===r.edge-early-1}
   }
 }

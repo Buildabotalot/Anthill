@@ -25,7 +25,7 @@ interface Visuals {
   fixed?:boolean
   flick?:boolean
   backdropZ?:number
-  title?:(s:Arena)=>string
+  title?:(s:Arena,label:(id:string)=>string)=>string
   hint?:(s:Arena)=>string
   status?:(s:Arena,id:string,ended:boolean)=>string
   verb:string
@@ -256,7 +256,7 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
     ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id,ended)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}</div>`).join('')
   const keys=!verb?'':s.ants.filter(p=>seats[+p.id]).map(p=>buttons[seats[+p.id]]).join(' ')
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
-  const title=view.spec.title?.(s)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
+  const title=view.spec.title?.(s,label)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const mouse=steering?(local.length>1?label(local[0].id)+' can use':'Or use')+' the mouse: hold to move, click to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??(keys?keys+(steering&&local.length===1?' or click':'')+' '+verb:'')

@@ -44,17 +44,18 @@ test('a relay of snapshots does not smear a goal reset, a new game or a fall',()
 })
 
 test('rhythm cues allow a 250 ms reaction with 20 Hz snapshots and 30 Hz input',async()=>{
-  const {beat,beats,offset}=await import('../src/sim/minigames/sprint.ts')
-  const {tension,end}=await import('../src/sim/minigames/tug.ts')
+  const {beats}=await import('../src/sim/minigames/sprint.ts')
+  const {cueFor,exchanges}=await import('../src/sim/minigames/tug.ts')
   const {rhythmCue}=await import('../src/client/rhythm.ts')
   for(const id of ['sprint','tug'] as const){
     const g=games[id],s=g.init(pair,17),view=new RoomDuel()
     let snapshot=structuredClone(s),last=false,send=-1,count=0
     while(!g.over(s)){
       if(s.tick%3===0)snapshot=structuredClone(s)
-      const t=view.frame(snapshot,[1,0],s.tick*1000/60).tick
-      const cue=id==='sprint'?beat(t)>=0&&beat(t)<beats&&rhythmCue(offset(t)):
-        t<end&&rhythmCue(tension(t).offset)
+      const frame=view.frame(snapshot,[1,0],s.tick*1000/60)
+      const start=id==='sprint'?(frame as import('../src/sim/minigames/sprint.ts').Sprint).cue:
+        cueFor(frame as import('../src/sim/minigames/tug.ts').Tug,'0')
+      const cue=!!start&&rhythmCue(frame.tick-start-16)
       if(cue&&!last)send=2*Math.ceil((s.tick+15)/2)
       last=cue
       const before=s.scores![0]
@@ -65,7 +66,7 @@ test('rhythm cues allow a 250 ms reaction with 20 Hz snapshots and 30 Hz input',
         assert.equal(s.scores![0]-before,3,id+' beat '+count)
       }
     }
-    assert.equal(count,id==='sprint'?13:15)
+    assert.equal(count,id==='sprint'?beats:exchanges)
   }
 })
 

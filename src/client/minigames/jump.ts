@@ -24,6 +24,7 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Jump
     cleared.value.set(13,1)
+    white.color.set(s.flash&&s.tick-s.flash<=20?0xffbd00:0xfff9e0)
     markers.forEach(({paint,line,best},i)=>{
       const p=s.ants[i]
       line.visible=!!p;best.visible=!!p&&s.runs[i].mark>-2
@@ -38,4 +39,8 @@ function status(state:Arena,id:string){
   const s=state as Jump,r=s.runs[s.ants.findIndex(a=>a.id===id)]
   return r.takeoff<0&&s.ants.find(a=>a.id===id)!.x===-2?'Missed the line':r.left+' left'
 }
-export default {create,status,fixed:true,verb:'Jump',distance:22,at:0,elevation:.7,levels:[0],backdropZ:-4}
+function title(state:Arena){
+  const s=state as Jump
+  return s.flash&&s.tick-s.flash<=20?'Jump!':'Run up'
+}
+export default {create,title,status,fixed:true,verb:'Jump',distance:22,at:0,elevation:.7,levels:[0],backdropZ:-4}

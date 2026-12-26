@@ -1,30 +1,34 @@
 import { arena,speed,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { random } from '../random.ts'
 
-export interface Sprint extends Arena { taps:Record<string,number> }
+export interface Sprint extends Arena { taps:Record<string,number>; pulse:number; cue:number }
 export const beats=13,period=46
-const start=46
-export const beat=(tick:number)=>Math.floor((tick-start)/period)
-export const offset=(tick:number)=>tick-start-period*beat(tick)-period/2
-const length=start+beats*period+19
+// Only the pulse already visible on screen has a time.
+export const offset=(tick:number,cue=0)=>tick-cue-16
+const length=beats*76+45
 const track=(n:number)=>-10+n*.44
 export const sprint:MiniGame<Sprint>={
   id:'sprint',name:'Leaf Sprint',category:'race',seconds:length/60,
-  howTo:'Step once per pulse when the rings meet. Better timing takes you farther.',
+  howTo:'Step once when the rings meet. Watch for the beat to change.',
   init(fs,seed){
     const s=arena(fs,seed,11,f=>f.lives-1)
     s.ants.forEach((p,i)=>{
       p.x=track(p.initial-1);p.y=(i-(fs.length-1)/2)*2.5;p.facing=Math.PI/2;p.start=[p.x,p.y]
     })
-    return {...s,taps:{}}
+    return {...s,taps:{},pulse:0,cue:0}
   },
   step(s,inputs){
     startTick(s)
+    const age=s.tick-s.cue
+    if(s.pulse<beats&&age>=44&&(random(s)<.065||age>=76)){
+      s.cue=s.tick;s.pulse++
+    }
     for(const p of s.ants){
-      const at=s.tick-(s.delay?.[p.id]??0),k=beat(at)
+      const at=s.tick-(s.delay?.[p.id]??0),k=s.pulse
       const a=!!inputs[p.id]?.a
-      if(a&&!p.pressed&&k>=0&&k<beats&&s.taps[p.id]!==k){
-        const miss=Math.abs(offset(at))-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
-        const stride=miss<=5?3:miss<=11?2:miss<=16?1:0
+      if(a&&!p.pressed&&k&&at>=s.cue&&s.taps[p.id]!==k){
+        const miss=Math.abs(offset(at,s.cue))-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
+        const stride=at-s.cue<8?0:miss<=5?3:miss<=11?2:miss<=16?1:0
         const extra=stride<2&&p.shield?1:0
         p.shield-=extra
         s.taps[p.id]=k
@@ -39,11 +43,10 @@ export const sprint:MiniGame<Sprint>={
       p.height=.003*p.hop*(15-p.hop)
     }
   },
-  over:s=>s.tick>=length,result,
+  over:s=>s.tick>=length||s.pulse===beats&&s.tick>=s.cue+44,result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    const t=s.tick+1,k=beat(t)
-    const jitter=Math.round(noise(s,p,1e6,k+709)*22)-5
-    return {x:0,y:0,a:k>=0&&offset(t)===jitter}
+    const jitter=Math.round(noise(s,p,1e6,s.pulse+709)*22)-5
+    return {x:0,y:0,a:!!s.pulse&&offset(s.tick+1,s.cue)===jitter}
   }
 }
