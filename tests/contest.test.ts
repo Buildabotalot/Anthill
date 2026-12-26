@@ -83,17 +83,17 @@ test('the whole short climb fits eight ledges and ends on the rim',async()=>{
   assert.ok(drain.over(s))
 })
 
-test('drain ledges are shared, starters wait 24 ticks per life and water washes back two ledges',()=>{
+test('drain ledges are shared, starters wait three ticks per life and water washes back two ledges',()=>{
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
-  assert.equal(b.cooldown,72)
+  assert.equal(b.cooldown,9)
   Object.assign(a,{height:8,layer:4,x:0})
   s.tick=1080
   g.step(s,{},DT)
   assert.equal(a.stun,30)
   for(let k=0;k<30;k++)g.step(s,{},DT)
   assert.equal(a.height,4)
-  assert.equal(b.cooldown,41)
+  assert.equal(b.cooldown,0)
 })
 
 test('flooding ends the climb on the last reachable ledge, using landed heights',async()=>{
@@ -216,4 +216,16 @@ test('only a tie at the top earns up to five more seconds of Pea Soccer',async()
   }
   assert.ok(soccer.over(tie))
   assert.equal(soccer.result(tie).ranking[0],'1')
+})
+
+test('a fresh press in midair delays takeoff even if the ant lands immediately',()=>{
+  const g=games.drain,s=g.init(pair,10)
+  for(const p of s.ants)Object.assign(p,{height:.01,vh:-1})
+  const jump={x:0,y:0,a:true}
+  g.step(s,{0:jump},DT)
+  g.step(s,{},DT)
+  g.step(s,{0:jump,1:jump},DT)
+  assert.equal(s.ants[0].vh,0)
+  assert.ok(s.ants[1].vh>0)
+  assert.ok(s.ants[0].hop>0)
 })

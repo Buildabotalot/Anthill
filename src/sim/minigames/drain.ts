@@ -14,12 +14,10 @@ export function flooded(s:Drain){
   return s.ants.every(p=>stranded(s,p))
 }
 const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
-// Leave a shorter gap when the two starters are just one life apart.
-const stagger=(gap:number)=>gap===1?16:gap*24
+const stagger=(gap:number)=>gap*3
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
-  delayedControls:true,
-  howTo:'Jump to the rim. If the pipe floods, highest ledge reached wins.',
+  howTo:'Jump when you land. Tapping in midair delays your next jump. Highest ledge wins.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
     const ledges=[0]
@@ -48,7 +46,10 @@ export const drain:MiniGame<Drain>={
       }
       if(stranded(s,p))continue
       const v=inputs[p.id]??idle
-      if(v.a&&!p.pressed)p.buffer=14
+      if(v.a&&!p.pressed){
+        if(p.vh){p.hop=40;p.buffer=0}
+        else if(!p.hop)p.buffer=14
+      }
       p.pressed=v.a
       if(p.buffer&&p.vh===0&&!p.stun){p.vh=(p.layer===rim-1?10.55:11.8);p.buffer=0}
       if(p.buffer)p.buffer--
@@ -70,6 +71,8 @@ export const drain:MiniGame<Drain>={
           p.layer=p.height<=0?0:k;p.height=p.layer*2;p.vh=0
         }
       }
+      if(p.vh)p.edge=0
+      else p.edge++
       if(p.vh===0)s.best[p.id]=Math.max(s.best[p.id],2*p.layer)
       if(!p.safe){
         if(p.height<=s.water&&s.water>=0){
@@ -89,7 +92,7 @@ export const drain:MiniGame<Drain>={
       if(stranded(s,p)||stranded(s,q)||p.safe||q.safe||p.cooldown||q.cooldown||Math.abs(p.height-q.height)>1||Math.abs(p.x-q.x)>1.32)continue
       for(const a of [p,q]){
         const x=(p.x<q.x?-1:1)*(a===p?1:-1)
-        a.vx=x*(a.defender?5.5:7)/((a.mass??1)*power(s,a));a.stun=a.defender?4:5;a.safe=24
+        a.vx=x*(a.defender?6.5:7)/((a.mass??1)*power(s,a));a.stun=5;a.safe=24
         impact(s,a,x,0,.58)
       }
     }
@@ -100,10 +103,10 @@ export const drain:MiniGame<Drain>={
     if(p.cooldown)return idle
     const k=p.layer+1
     const target=s.ledges[k]??0
-    // Plant for takeoff, then steer across near the apex.
-    const planting=p.vh>9.8||!p.vh&&p.height===p.layer*2
-    const x=planting?s.ledges[p.layer]+Math.sign(target-s.ledges[p.layer])*.55-p.x:target-p.x
-    const elapsed=s.tick-stagger(Math.max(...s.ants.map(a=>a.initial))-p.initial)
-    return stick(x/2.1,0,elapsed%92===Math.floor(noise(s,p,1e6)*49)&&noise(s,p,92,14)>.09)
+    // The ledges are visible in advance. Aim for the next landing, with
+    // a small error in both the landing point and the next takeoff.
+    const aim=(noise(s,p,1e6,k)-.5)*1.6
+    const wait=Math.floor(noise(s,p,1e6,k+10)*8.95)
+    return stick((target+aim-p.x)/.5,0,!p.vh&&!p.hop&&p.edge>=wait&&!p.pressed)
   }
 }
