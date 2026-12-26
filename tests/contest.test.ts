@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
-import { berry, flight } from '../src/sim/minigames/berry.ts'
+import { berry, flight, splash } from '../src/sim/minigames/berry.ts'
 import { stepDuel, stick } from '../src/sim/mini.ts'
 import { DT } from '../src/sim/random.ts'
 const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
@@ -29,15 +29,26 @@ test('moving while throwing still hits a rival in the two keyboard pattern',()=>
   const s=berry.init(pair,10)
   const keys=(d:string,a:boolean)=>stick(+d.includes('d')-+d.includes('a'),+d.includes('s')-+d.includes('w'),a)
   for(let i=0;i<90&&!berry.over(s);i++){
-    const a=i%4===2,b=i%5===1
+    const a=i%2===0,b=i%3===1
     const red=['w','w','wd','d','a','s','a','w'][i%8],blue=['a','d','w','s'][Math.floor(i%8/2)]
-    for(let t=0;t<15+(a||b?25:0);t++){
+    for(let t=0;t<8+(a||b?25:0);t++){
       stepDuel(berry,s,{0:keys(red,a&&t<25),1:keys(blue,b&&t<25)})
       if(s.tick<180)assert.ok(s.ants.every(p=>p.lives===5))
     }
   }
   assert.ok(berry.over(s)&&s.tick<=22*60)
   assert.ok(s.ants[0].lives+s.ants[1].lives<=7)
+})
+
+test('the splash ring is the hit boundary even for a one-life defender',()=>{
+  for(const lives of [1,3,5])for(const offset of [-.01,.01]){
+    const s=berry.init([pair[0],{...pair[1],lives}],13)
+    const p=s.ants[1]
+    p.safe=0
+    s.shots.push({x:splash+offset,y:p.y,from:{x:0,y:5},id:'0',age:flight-1})
+    berry.step(s,{},DT)
+    assert.equal(p.lives,lives-Number(offset<0))
+  }
 })
 
 test('a berry follows its advertised arc, cracks cover, and a fresh round restores it',()=>{

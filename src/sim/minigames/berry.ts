@@ -7,7 +7,7 @@ import { bump, distance, run, wall, type Point } from './field.ts'
 interface Shot extends Point {from:Point;age:number;id:string}
 export interface Berry extends Arena {shots:Shot[];cubes:(Point&{hp:number})[]}
 const sugar=()=>[-3.9,3.9].flatMap(x=>[-3.9,3.9].map(y=>({x,y,hp:3})))
-export const flight=39,splash=2.35
+export const flight=32,splash=1.75
 const duration=22*60
 export function aim(p:Point&{facing:number;buffer:number}){
   const r=1.7+Math.min(48,p.buffer)*.245
@@ -37,7 +37,7 @@ export const berry:MiniGame<Berry>={
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       if(v.a&&!p.cooldown)p.buffer=Math.min(48,p.buffer+1)
-      run(s,p,p.buffer&&!v.a?idle:v,(p.buffer?3.6:8.5)/Math.sqrt(speed(s,p)))
+      run(s,p,p.buffer&&!v.a?idle:v,(p.buffer?3.6+.85*deficit(s,p):8.5)/Math.sqrt(speed(s,p)))
     }
     bump(s)
     for(const p of s.ants)if(alive(p)){
@@ -55,7 +55,7 @@ export const berry:MiniGame<Berry>={
       }
       if(!v.a&&p.buffer){
         s.shots.push({...aim(p),from:{x:p.x,y:p.y},age:0,id:p.id})
-        p.buffer=0;p.cooldown=22
+        p.buffer=0;p.cooldown=22-3*deficit(s,p)
       }
       wall(p,7.35)
       for(const c of s.cubes)if(c.hp&&distance(p,c)<1.57){
@@ -72,10 +72,9 @@ export const berry:MiniGame<Berry>={
       if(b.age<flight)return true
       s.effects.push({kind:'crumb',tick:s.tick,x:b.x,y:b.y,layer:0})
       for(const p of s.ants)if(alive(p)&&b.id!==p.id){
-        const radius=splash-deficit(s,p)*.285
         const d=distance(p,b)
-        if(d>=radius)continue
-        if(p.safe||p.shield&&d>radius-.25){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
+        if(d>=splash)continue
+        if(p.safe||p.shield&&d>splash-.25){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
         out(s,p,b.x-b.from.x,b.y-b.from.y)
       }
       return false
@@ -87,21 +86,22 @@ export const berry:MiniGame<Berry>={
     const p=s.ants.find(a=>a.id===id)!
     const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>distance(a,p)-distance(b,p))[0]
     if(!q||s.round!.rest||s.round!.ready)return idle
-    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(82*noise(s,p,1e6,s.round!.began+73))
+    const cadence=58-4*deficit(s,p)
+    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(36*noise(s,p,1e6,s.round!.began+73))
     // The shared input queue adds 12–15 ticks after the lob is visible.
     // Decide once per throw, then sidestep without tracking a hidden target.
     const lob=s.shots.find(b=>b.id!==id&&distance(b,p)<splash+.65)
     if(lob){
       const roll=noise(s,p,1e6,s.tick-lob.age+891)
-      if(roll<.8){
+      if(roll<.68){
         const x=lob.x-lob.from.x,y=lob.y-lob.from.y
         const side=(p.y-lob.y)*x-(p.x-lob.x)*y
-        const sign=Math.abs(side)>.15?Math.sign(side):roll<.4?1:-1
-        return stick(-y*sign-p.x*.36,x*sign-p.y*.36,age>=0&&age%58<Math.round((distance(p,q)-1.7)/.245))
+        const sign=Math.abs(side)>.15?Math.sign(side):roll<.34?1:-1
+        return stick(-y*sign-p.x*.36,x*sign-p.y*.36,age>=0&&age%cadence<Math.round((distance(p,q)-1.7)/.245))
       }
     }
     if(age<0)return stick(-p.y,p.x)
-    const cycle=Math.floor(age/58),u=age%58
+    const cycle=Math.floor(age/cadence),u=age%cadence
     const side=noise(s,p,1e6,s.round!.began+cycle*79)
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)
     const drift=(noise(s,p,1e6,s.round!.began+cycle*73+1)-.5)*.48
