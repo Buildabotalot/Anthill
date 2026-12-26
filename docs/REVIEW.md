@@ -17,10 +17,10 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 7 | Long waits between turns | Shorter pile-ons, briefings and results, and a button to skip each one. With four players the wait is 9 to 22 seconds, down from 10 to 27 | Built |
 | 8 | No sound, no real ending, no rematch | Sound and music, a winner's screen, and Play again | Built |
 | 9 | Two people on one keyboard couldn't tell whose turn or keys were whose | Names, colors and keys on every shared screen | Built |
-| 10 | In 11 of 18 mini games, a person with one life beat a five-life bot more than half the time | Stronger bots in the timing games | In progress |
+| 10 | In 11 of 18 mini games, a person with one life beat a five-life bot more than half the time | Bots react about as fast as a person in nine timing and chase games. One life now beats five 13 to 37% of the time in ten of the twelve games rechecked. Bubble Pop and Crumb Rush are at 9 to 13% with arrow keys, but about 50% with smooth steering. Drain Climb and Soccer are next | Partly built |
 | 11 | How many ants survive a win depended on which mini game came up | The same range for every game | In progress |
-| 12 | The same mini games kept coming back | A shuffled bag, and near copies left out of the default draw | In progress |
-| 13 | Troop perks and power-ups sometimes did nothing, or hurt | Each perk worth 3 to 10 points, and useless items never offered | In progress |
+| 12 | The same mini games kept coming back | A shuffled bag, so every game comes up once before any comes back. Tug of Worm is now about answering your rival, so it no longer plays like Leaf Sprint | Built |
+| 13 | Troop perks and power-ups sometimes did nothing, or hurt | You see the game before you pick an item, and only the items that help are offered. Most perks are worth 3 to 10 points, and the rest are being tuned | Partly built |
 | 14 | Online, the player with the faster connection won Quick Draw | The room allows for each player's connection delay, up to 0.15 seconds | Built |
 | 15 | Three arenas looked unfinished, and all of them had the same background | New arenas, and the hill you're fighting over behind every fight | Built |
 | 16 | Taking a crown felt like taking any other spot | A flag on every crown, and a moment when it changes hands | Built |
@@ -31,14 +31,14 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Matches | 280 | 160 | 480 |
-| Wins by turn order | 48, 53% | 38, 32, 30% | 27, 26, 23, 24% |
-| Wins by species, lowest to highest | 35 to 63% | 29 to 36% | 23 to 27% |
-| Wins by bot style, lowest to highest | 36 to 65% | 25 to 39% | 21 to 32% |
-| Leader at half time wins | 66% | 57% | 57% |
-| Mini games in a match, and different ones | 14 and 10 | 24 and 13 | 36 and 16 |
+| Matches | 480 | 280 | 480 |
+| Wins by turn order | 51, 49% | 37, 33, 30% | 24, 25, 26, 25% |
+| Wins by species, lowest to highest | 41 to 61% | 29 to 37% | 21 to 29% |
+| Wins by bot style, lowest to highest | 33 to 62% | 26 to 45% | 20 to 31% |
+| Leader at half time wins | 63% | 61% | 58% |
+| Mini games in a match, and different ones | 14 and 14 | 24 and 17 | 36 and 18 |
 
-An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 6 points with two players, 7 with three and 4 with four. Species and styles are looser, because each one only plays in some of the matches.
+An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points with two players, 6 with three and 4 with four. Species and styles are looser, because each one only plays in some of the matches.
 
 ## Still open
 
@@ -47,7 +47,7 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 3. Matches can't be saved and picked up later.
 4. Online play needs a computer on the same network, or a server someone runs.
 5. With two players, holding whole hills wins less often than raiding.
-6. With two players, species aren't even yet: steel blue won 63% and honeypot 35%.
+6. With two players, species aren't even yet: steel blue won 61% and weaver 41%.
 
 ## Rules that don't change
 
