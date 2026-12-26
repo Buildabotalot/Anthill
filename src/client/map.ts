@@ -338,7 +338,7 @@ function goalLine(s:World,me:string){
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
     (danger?winning(s,danger):have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
     '<br><small>Round '+roundOf(s)+' of '+s.rounds+', '+points+(points===1?' point':' points')+'<br>The most points at the end also wins'+
-    (held('Tab')?'<br>'+name(me)+': '+species[s.players[+me].species].power:'')+'</small></div>'
+    (held('Tab')?'<em>'+name(me)+': '+species[s.players[+me].species].power+'</em>':'')+'</small></div>'
 }
 function steps(s:World,seats:number[]){
   const sec=Math.ceil(s.remaining/60)

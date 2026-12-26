@@ -94,7 +94,7 @@ body[data-screen=pause] #ui:before{background:#150b05a6}
 .cue .n{font-style:normal;display:inline-block;min-width:.56em}
 .steps{display:flex;justify-content:center;align-items:baseline;gap:1.3em;font-size:1.32em;color:rgb(255 255 255 / .62)}
 .steps b{color:var(--gold)} .steps em{font-style:normal;color:#ffae7c;font-weight:600} .steps strong{font-weight:600}
-.goal{font-size:1.12em} .goal span{font-size:1.5em;letter-spacing:.12em;color:#ffffff59} .goal b{color:var(--c)}
+.goal{font-size:1.12em} .goal span{font-size:1.5em;letter-spacing:.12em;color:#ffffff59} .goal b{color:var(--c)} .goal em{display:block;max-width:15em;font-style:normal;color:#fff}
 .keys { display: flex; justify-content: center; gap: 1.6em; margin-top: .45em; font-size: 1.08em; } .cue .keys b { color: var(--gold); } .cue .keys [data-cmd] { pointer-events: auto; cursor: pointer; }
 .scores,.orders{top:19%}
 body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}

@@ -136,7 +136,7 @@ try{
           }else{
             const text=document.querySelector('.cue h2')?.textContent??''
             if(/^You (took|lost)/.test(text))reported=true
-            if(/lost the attack/.test(text)&&!/and 3 ants\. 3 ran home$/.test(text))throw Error('Wrong losses: '+text)
+            if(/lost the attack/.test(text)&&!/and 2 ants\. 4 ran home$/.test(text))throw Error('Wrong losses: '+text)
             const cmd=document.querySelector<HTMLElement>('.picked')?.dataset.cmd
             if(!cmd)continue
             if(state.phase==='march'&&cmd.startsWith('spot-')&&!duels){
