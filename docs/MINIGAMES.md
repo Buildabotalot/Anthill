@@ -91,7 +91,7 @@ Numbers are starting points to tune by playing.
 ### Three Tunnels
 - Seven rounds of 4 seconds. Three tunnels show their prize: 3, 2 and 1 crumbs, shuffled each round.
 - Hold left, up or right as the timer hits zero. Ants stay still until then, so nobody sees your pick.
-- Pick a tunnel alone and you get the prize. Pick the same one as someone else and neither of you gets anything.
+- Shared picks cancel. If two solo picks remain, 3 beats 2, 2 beats 1, and 1 steals 3. The winner takes the larger prize. Otherwise each solo pick earns its prize.
 - Start with 1 point for every 2 lives, rounded down. Most points wins.
 
 ## Where ideas came from
