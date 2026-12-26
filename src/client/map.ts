@@ -240,7 +240,7 @@ function prompt(s:World,mine:boolean):Prompt{
   if(s.phase==='harvest'){
     const n=row.left(),undo:Key[]=row.placed()?[['Esc','Take one back','undo']]:[]
     const gift=row.gifts().map(g=>hills[g.hill].name+' makes '+kinds.map((k,i)=>button('gift-'+g.grant+'-'+i,k.resource,i===g.kind?'on':'')).join(' ')).join('<br>')
-    if(row.spare())return {say:'No room for '+ants(row.spare())+' more',why:gift||cap+' ants fit on a spot.',keys:[['Enter',nextStep(s),'next'],...undo]}
+    if(row.spare())return {say:'No room for '+ants(row.spare()).replace(' ',' more '),why:gift||cap+' ants fit on a spot.',keys:[['Enter',nextStep(s),'next'],...undo]}
     if(!n)return {say:row.placed()?'All placed':'Choose what your hill makes',why:gift||'Drag an ant back if you change your mind.',keys:[['Enter',nextStep(s),'next'],...undo]}
     return {say:n===1?'Drag your '+(row.placed()?'last':'new')+' ant onto a spot':'Drag your <i class="n">'+n+'</i> new ants onto your spots',
       why:gift||'More ants on a spot make it harder to take, and stronger when it attacks.',

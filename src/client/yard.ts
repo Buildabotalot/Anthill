@@ -13,6 +13,7 @@ import { column, forget, heave, marching } from './column.ts'
 import { contactShadows } from './contact.ts'
 import { dust } from './dust.ts'
 import { flags } from './flags.ts'
+import { styleOf } from './lines.ts'
 import { clearScuff, scuff } from './scuff.ts'
 import { speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
@@ -104,7 +105,7 @@ function updatePosts(s:World,follow:string){
   lastKey=key;troops.clear()
   for(const i of ids){
     const {x,y,z}=spots[i],p=s.posts[i]
-    rim(i,follow?p.owner?color(p.owner):'#cfb388':'')
+    rim(i,follow?p.owner?color(p.owner):'#cfb388':'',p.owner?styleOf(p.owner):0)
     if(me&&Math.hypot(x-mx,z-mz)>30)continue
     if(p.wall)for(let j=0;j<8;j++)troops.add(box,'#68412a',x+Math.sin(j*.785),y+.37,z+Math.cos(j*.785),.46,.55,.23,0,j*.785)
   }
