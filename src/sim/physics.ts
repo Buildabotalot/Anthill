@@ -86,7 +86,10 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
     const slide=slope?8*Math.max(0,1-.036/Math.max(.036,Math.hypot(slope.x,slope.z))):0
     const dx=x*top+(slope?.x??0)*slide-p.vx,dy=y*top+(slope?.z??0)*slide-p.vy
     const airborne=p.falling&&!p.edge||p.hop||p.height>(s.rock?surface(s.rock,p.x,p.y):0)+.12
-    const accel=p.stun?8:airborne?14:42
+    // Smooth metal slows a sliding ant less. Once it has its feet back
+    // it can brake normally, regardless of where the collision happened.
+    const brake=s.rock?2+10*Math.min(1,Math.hypot(p.x,p.y)/s.radius):8
+    const accel=p.stun?brake:airborne?14:42
     const f=Math.min(1,accel*DT/Math.max(.0001,Math.hypot(dx,dy)))
     p.vx+=dx*f;p.vy+=dy*f
   }
@@ -164,6 +167,9 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
     if(!body.isEnabled())body.setEnabled(true)
     for(const hull of hulls)hull.setSensor(!!p.safe||p.falling&&!fracture)
     turn(s,p,inputs[p.id]??idle,course)
+    // A coiled dash rebounds more than a sustained push. Let the solver
+    // combine the two shells' restitution during contact.
+    if(s.rock)for(const hull of hulls)hull.setRestitution(p.dash?.94:course.bounce)
     const ground=floor(p)
     const support=solid(s,p.x,p.y,p.layer)
     const flying=p.height>ground+.045||p.vh>1
@@ -227,49 +233,41 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
       p.twist=Math.max(-15,Math.min(15,body.angvel().y))
       p.facing+=p.twist*DT
     }
-    const dx=v.x-p.vx,dz=v.z-p.vy,impulse=Math.hypot(dx,dz)
-    const oldX=p.x,oldY=p.y,oldHeight=p.height
+    const oldX=p.x,oldY=p.y,oldHeight=p.height,vx=p.vx,vy=p.vy
     p.x=pos.x;p.y=pos.z;p.height=pos.y-.5*size(s,p);p.vh=v.y
-    const hit=impulse>=course.minImpact
-    if(hit){
-      const at=contactPoint(world,bodies[i].hulls,pos)
-      s.effects.push({kind:'hit',id:p.id,x:at.x,y:at.z,height:at.y,layer:p.layer,tick:s.tick,
-        dx:dx/impulse,dz:dz/impulse,strength:Math.min(1,impulse/20)})
-    }
-    if(hit&&p.shield){
-      p.shield--;p.safe=15
-    }else{
-      // On the cap a planted defender can absorb a little of a shove.
-      // Only damp the collision impulse, leaving steering and dash speed alone.
-      const braced=hit&&course.button==='dash'&&p.defender&&!p.dash&&!p.stun&&!p.edge&&
-        !p.falling&&p.height<=floor(p)+.045&&Math.hypot(p.vx,p.vy)<=course.speed*.5
-      // The smooth center offers less purchase against a shove than the rim.
-      const slip=hit&&s.rock&&!p.stun&&!p.dash&&Math.hypot(p.vx,p.vy)<course.speed*.5
-        ? 1.35*Math.max(0,1-Math.hypot(oldX,oldY)/(s.radius*.55)):0
-      let extra=braced?slip*.96-.04:slip
-      if(hit&&s.rock&&s.tick>3*HZ){
-        if(p.defender)extra-=(1+extra)*.066
-        // Running out of footing: the outward component of a blow carries
-        // farther on the sloping lip. Side swipes still follow their tangent.
-        const r=Math.hypot(oldX,oldY)
-        const rim=Math.max(0,r/s.radius-.25)
-        if(rim>0)extra+=rim*2.4*Math.max(0,(oldX*dx+oldY*dz)/(r*impulse))
-      }
-      // A smaller starting force has a little more grip. Base it on starting
-      // lives so losing a round never awards extra resistance.
-      if(hit){
+    p.vx=v.x;p.vy=v.z
+    if(Math.hypot(v.x-vx,v.z-vy)>=course.minImpact){
+      const blocked=p.shield>0
+      if(blocked){
+        p.shield--;p.safe=15
+        p.vx=p.vy=0
+      }else{
         let gap=0
         for(const a of s.ants)gap=Math.max(gap,a.initial-p.initial)
-        extra-=(1+extra)*Math.min(.4,gap*(s.rock ? .012 : .14))
+        if(s.rock){
+          // Rapier has already exchanged momentum. Ground grip can only
+          // remove energy from the outgoing motion, even on the sloping lip.
+          const planted=!p.dash&&!p.stun&&!p.edge&&!p.falling&&
+            p.height<=floor(p)+.045&&Math.hypot(vx,vy)<=course.speed*.5
+          const grip=(planted&&p.defender?.96:1)*(p.defender&&s.tick>3*HZ?.934:1)*
+            (1-Math.min(.4,gap*.012))
+          p.vx*=grip;p.vy*=grip
+        }else{
+          const grip=Math.min(.4,gap*.14)
+          p.vx+=(vx-v.x)*grip;p.vy+=(vy-v.z)*grip
+        }
       }
-      p.vx=v.x+dx*extra
-      p.vy=v.z+dz*extra
-      if(hit){
-        p.stun=Math.min(25,Math.round(impulse*.93));p.dash=0
+      const dx=p.vx-vx,dz=p.vy-vy,change=Math.hypot(dx,dz)
+      if(change>0){
+        const at=contactPoint(world,bodies[i].hulls,pos)
+        s.effects.push({kind:'hit',id:p.id,x:at.x,y:at.z,height:at.y,layer:p.layer,tick:s.tick,
+          dx:dx/change,dz:dz/change,strength:Math.min(1,change/20)})
+      }
+      if(!blocked){
+        p.stun=Math.min(25,Math.round(change*.93));p.dash=0
         if(p.stun>12){
-          // Off-center force at leg height pitches the thorax along the impulse.
           p.roll=13
-          const k=Math.min(1.38,23/impulse)
+          const k=Math.min(1.38,23/change)
           p.spin={x:dz*k,y:0,z:-dx*k}
         }
       }
