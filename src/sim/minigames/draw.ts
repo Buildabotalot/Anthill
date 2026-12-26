@@ -2,9 +2,9 @@ import { alive,arena,idle,noise,result,startTick,type Arena,type MiniGame } from
 import { random } from '../random.ts'
 import { firstRound,paused,resetRound } from './rounds.ts'
 import { decided,out,reactions,resolve } from './contest.ts'
-export interface Draw extends Arena {dropAt:number;early:string[];strikes:Record<string,number>}
+export interface Draw extends Arena {replay?:boolean;dropAt:number;early:string[];strikes:Record<string,number>}
 export function signal(s:Draw){
-  s.dropAt=s.round!.began+30+Math.floor(random(s)*48)
+  s.dropAt=s.round!.began+(s.replay?15:25)+Math.floor(random(s)*(s.replay?22:40))
   s.early=[];s.strikes={}
 }
 export const draw:MiniGame<Draw>={
@@ -31,21 +31,28 @@ export const draw:MiniGame<Draw>={
       p.pressed=a
     }
     const active=s.ants.filter(alive)
+    if(active.length===1)s.replay=false
     const first=Math.min(s.dropAt+65,...Object.values(strikes))
     // Wait until every connection could have delivered an equally fast strike.
     if(active.every(p=>strikes[p.id]!==undefined||s.tick>=first+(s.delay?.[p.id]??0))){
-      const [winner]=active.sort((a,b)=>(strikes[a.id]??Infinity)-(strikes[b.id]??Infinity)||
+      const [winner,next]=active.sort((a,b)=>(strikes[a.id]??Infinity)-(strikes[b.id]??Infinity)||
         Number(!!b.defender)-Number(!!a.defender)||a.initial-b.initial)
-      for(const p of active)if(p===winner)p.dash=12
-      else out(s,p,p.x*2,p.y*2)
+      if(!s.replay&&next&&strikes[winner.id]!==undefined&&strikes[winner.id]===strikes[next.id]){
+        s.replay=true
+        for(const p of active)out(s,p,p.x,p.y)
+      }else if(winner){
+        s.replay=false
+        for(const p of active)if(p===winner)p.dash=12
+        else out(s,p,p.x*2,p.y*2)
+      }
     }
-    resolve(s)
+    resolve(s,s.replay?12:20)
   },
   over:s=>s.tick>=20*60||decided(s),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle
-    const reaction=7+9*noise(s,p,1e6,16)+11*noise(s,p,1e6,s.round!.began+68)
+    const reaction=7+7*noise(s,p,1e6,16)+11.5*noise(s,p,1e6,s.round!.began+68)
     return {x:0,y:0,a:s.tick>=s.dropAt+Math.max(11,Math.min(60,Math.round(reaction)))}
   }
 }

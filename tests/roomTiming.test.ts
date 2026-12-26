@@ -48,7 +48,7 @@ test('rooms hide future signals through every reset and grade equal reactions th
       delays.forEach((delay,i)=>press(i,seen>=0&&arena.tick===seen+15+delay))
       hub.step()
     }
-    assert.equal(signals,5)
+    assert.equal(signals,10)
     assert.equal(s.last?.id,'1')
     assert.deepEqual(arena.ants.map(p=>p.lives),[0,5])
   }

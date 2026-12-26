@@ -39,3 +39,17 @@ test('hoop feedback uses the basket position at the crossing and stays until the
     assert.equal(n.made,expected?0:3)
   }
 })
+
+for(const id of ['sprint','tug'] as const)test(id+' resolves equal strides by timing the whole match',()=>{
+  const g=games[id],s=g.init([pair[0],{...pair[1],defender:true}],31)
+  while(!g.over(s)){
+    const keys=s.ants.map(p=>{
+      const cue=id==='sprint'?(s as Sprint).cue:cueFor(s as Tug,p.id)
+      return {x:0,y:0,a:!!cue&&s.tick+1===cue+(p.defender?19:16)}
+    })
+    g.step(s,{0:keys[0],1:keys[1]},DT)
+  }
+  assert.equal(s.timingWinner,'0')
+  assert.equal(g.result(s).ranking[0],'0')
+  assert.equal(s.scores![0],s.scores![1]+1)
+})

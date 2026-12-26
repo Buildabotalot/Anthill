@@ -52,6 +52,7 @@ export type Vector={x:number;y:number;z:number}
 export type Rotation=Vector & {w:number}
 export interface Ant extends Fighter {
   x: number; y: number; vx: number; vy: number; facing: number
+  precision?: number
   initial: number; deadAt: number; respawn: number; safe: number
   pressed: boolean; cooldown: number; dash: number; layer: number; hop: number
   height:number; vh:number; falling:boolean; edge:number; buffer:number
@@ -73,6 +74,7 @@ export interface Arena extends Stream {
   ants: Ant[]
   // Score games use lives for their starting advantage, then rank by score.
   scores?: Record<string, number>
+  timingWinner?: string
   radius: number
   // Games played in rounds: which one, the tick it began, and the ticks left before the next one.
   round?: { n: number; began: number; rest: number; winner: string; ready?: number }
@@ -157,6 +159,22 @@ export function size(s: Arena, p: Ant) {
 export const alive = (p: Ant) => p.lives > 0 && !p.respawn
 export function over(s: Arena) {
   return s.tick >= 30 * HZ || s.ants.filter(p => p.lives > 0).length <= 1
+}
+// Each missed signal costs the whole window. Equal scores go to the
+// smallest total error, with one visible point for winning the tiebreak.
+export function recordTiming(p:Ant,error:number){
+  p.precision=(p.precision??0)+Math.max(0,32-Math.abs(error))
+}
+export function timingPoint(s:Arena){
+  const scores=s.scores!
+  const high=Math.max(...Object.values(scores))
+  const tied=s.ants.filter(p=>scores[p.id]===high)
+  if(tied.length<2)return
+  const best=Math.max(...tied.map(p=>p.precision??0))
+  const leaders=tied.filter(p=>(p.precision??0)===best)
+  if(leaders.length===tied.length)return
+  for(const p of leaders)scores[p.id]++
+  if(leaders.length===1)s.timingWinner=leaders[0].id
 }
 export function result(s: Arena): Result {
   const scores=s.scores

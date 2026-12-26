@@ -1,4 +1,4 @@
-import { arena,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,idle,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 import { random } from '../random.ts'
 const length=14*60
@@ -31,6 +31,7 @@ export const snail:MiniGame<Derby>={
           p.stun=58;p.cooldown=78
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
+          recordTiming(p,at-s.next[p.id])
           s.scores![p.id]+=at-s.next[p.id]<=15+Number(p.buffer%5===1&&speed(s,p)>1)*3?5:4
           p.cooldown=14+Math.floor(random(s)*52)-(s.tick-at);p.hop=12
         }
@@ -40,6 +41,7 @@ export const snail:MiniGame<Derby>={
       p.vx+=((-10+s.scores![p.id]*.175-p.x)*7-p.vx)*.3
       p.x+=p.vx/60
     }
+    if(s.tick===length)timingPoint(s)
   },
   over:s=>s.tick>=length,result,
   bot(s,id){
