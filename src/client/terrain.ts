@@ -161,15 +161,15 @@ export const cleared={value:new T.Vector2()}
 const uniforms={pool,pieces,cleared,tracks:{value:tracks()},patchwork:{value:patchwork()},worn:{value:worn},dirt:{value:soil.map},
   bridges:{value:bridges.map(([a,b])=>new T.Vector4(a.x,a.y,b.x,b.y))}}
 // Lawn and hills share one shader. A hill's own look comes from hills/grounds.ts.
-function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
+function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE',middle=new T.Vector3()){
   const hill=grounds[kind]
   const material=from.clone()
   define(material,hill?'MOUND':kind,part)
   material.customProgramCacheKey=()=>kind+part
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,uniforms);matte(s,`mix(${hill?.shine??.08},1.,glint)`)
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround,vLocal;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;vGround=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef PLAIN\nvGround=position;\n#endif')
+    Object.assign(s.uniforms,uniforms,{middle:{value:middle}});matte(s,`mix(${hill?.shine??.08},1.,glint)`)
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGround,vLocal;uniform vec3 middle;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvLocal=position;vGround=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef PLAIN\nvGround=position;\n#endif\n#ifdef STAGE\nvLocal=position-vec3(middle.x,0.,middle.z);vGround.y+=middle.y;\n#endif')
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vGround,vLocal;
       uniform sampler2D tracks,patchwork,worn,dirt,pool;
@@ -224,6 +224,9 @@ function earth(from:T.MeshStandardMaterial,kind:string,part='WHOLE'){
         float rill=.6*speckle(way*19.+row*.5)+.4*speckle(way*47.+row*1.1);
         ${hill?.look??''}
         tone=mix(tone,track,wear*.85)*mix(1.,.55,wet);
+        #ifdef STAGE
+          tone*=1.-.78*cleared.y*smoothstep(cleared.x+2.,cleared.x-3.,6.*length(vGround.xz));
+        #endif
       #endif
       ${kind==='p'?'':`{
         // Up close, finer copies of the same photos keep the ground from going blurry.
@@ -313,6 +316,14 @@ export function skirt(id:string,half:number,at:(x:number,z:number)=>[number,numb
   const m=new T.Mesh(draped(g,h.x*1.37,h.z*1.73),earth(photos[grounds[id].photo],id,'SKIRT'))
   m.position.set(h.x,0,h.z);m.receiveShadow=true
   return m
+}
+// The same ground laid out behind a duel. height() shapes it, and middle is where the hill would be, y being how high up it is.
+export function stage(id:string,middle:T.Vector3,height:(x:number,z:number)=>number){
+  const g=new T.PlaneGeometry(17,12.5,170,125).rotateX(-Math.PI/2).translate(0,0,-2),v=g.getAttribute('position'),m=earth(photos[grounds[id].photo],id,'STAGE',middle)
+  for(let i=0;i<v.count;i++)v.setY(i,height(v.getX(i),v.getZ(i)))
+  define(m,'PLAIN');g.computeVertexNormals()
+  const o=new T.Mesh(planar(g,middle.x,middle.z),m);o.receiveShadow=true
+  return o
 }
 export function landscape(scene:T.Scene){
   scene.add(lawn(),...bridges.map(ditch),...Object.entries(hills).map(([id,h])=>mound(id,h)))

@@ -566,7 +566,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }
   if(b?.arena&&b.game){
     const id=b.game
-    prepare(id)
+    prepare(id,b.to)
     // Keep the same framing from the first arena frame through the result.
     if(s.phase==='dive'||s.phase==='result'&&s.timer<=returnTicks){
       drawDuel(id,b.arena,seats,0,false,false)

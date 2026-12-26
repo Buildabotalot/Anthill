@@ -15,11 +15,13 @@ import { games, type GameId } from '../sim/games.ts'
 
 import { recoil } from './impact.ts'
 import { flake } from './crumb.ts'
+import { behind } from './hills/behind.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { buttons, devices, aimCamera } from './input.ts'
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
+  pond?:boolean
   floor?:(z:number)=>number
   fixed?:boolean
   flick?:boolean
@@ -86,20 +88,30 @@ function fallingBody(scene:T.Scene){
     }
   }
 }
-function create(spec:Visuals,id:GameId) {
+function create(spec:Visuals,id:GameId){
   const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
-  if(!spec.side)meadow(backdrop,false,true)
-  backdrop.position.set(0,-4,spec.backdropZ??0);backdrop.scale.y=2.5
+  backdrop.position.set(0,-4,spec.backdropZ??0)
   scene.add(backdrop)
+  // Duels from the board are fought at the hill they're about. Practice has the meadow. Says if anything changed.
+  let grass:T.Group|undefined
+  const lawn=()=>{const g=new T.Group();g.scale.y=2.5;meadow(g,false,true);return g}
+  const place=(hill:string)=>{
+    if(spec.side)return false
+    const next=hill?behind(hill,spec.pond):grass??=lawn()
+    // The arenas share the hills, so another one may have taken this one since.
+    if(next.parent===backdrop)return false
+    backdrop.clear();backdrop.add(next)
+    return true
+  }
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
-  // The brown floor and piles of bread can hide the red shell. A light
+  // The brown floor, the cap's red rim and piles of bread can hide the red shell. A light
   // pointer with a dark edge follows the player above the clutter.
   const pointers=new Map<string,T.Group>()
-  const markLocal=id==='cookie'||id==='twig'||id==='crumb'
+  const markLocal=id==='sumo'||id==='cookie'||id==='twig'||id==='crumb'
   function pointer(key:string){
     let mark=pointers.get(key)
     if(mark)return mark
@@ -116,10 +128,11 @@ function create(spec:Visuals,id:GameId) {
     return mark
   }
   // A ring in the colony's color, and the same soft shade under every ant as in the yard.
-  const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
+  // The cream edge is for a red ant on the red rim of the cap, or on brown toast.
+  const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),edge=new T.RingGeometry(.99,1.08,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
   const slope=new T.Quaternion(),normal=new T.Vector3(),footing=new T.Matrix4()
-  return (s:Arena,seats:number[])=>{
+  const render=(s:Arena,seats:number[])=>{
     if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
     else slope.identity()
     moving.clear();shade.clear()
@@ -142,6 +155,7 @@ function create(spec:Visuals,id:GameId) {
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.floor?.(p.y)??spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
+        moving.add(edge,'#fffbee',0,.038,0,.72*k,1,.72*k)
         moving.transform=null
         shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):(_,z)=>spec.floor?.(z)??spec.levels[p.layer])
       }else if(p.landed)shade.add(p.x,p.y,p.facing,k,()=>-3.94)
@@ -225,19 +239,33 @@ function create(spec:Visuals,id:GameId) {
     board(s,camera)
     renderer.render(scene,camera)
   }
+  return {scene,render,place}
 }
-const cache:Partial<Record<GameId,{render:ReturnType<typeof create>;spec:Visuals}>>={}
+const cache:Partial<Record<GameId,ReturnType<typeof create>&{spec:Visuals}>>={}
 const loading=new Set<GameId>()
-export function prepare(id:GameId) {
+// Where the next picture is set. The board says so every frame. Practice never does, so it gets the meadow.
+let field=''
+export function prepare(id:GameId,to=''){
+  field=to[0]??''
+  load(id,field||undefined)
+}
+function load(id:GameId,hill?:string){
+  const view=cache[id]
+  if(view&&hill!==undefined&&view.place(hill))void renderer.compileAsync(view.scene,camera)
   if(loading.has(id))return
   loading.add(id)
-  void loaders['./minigames/'+id+'.ts']().then(({default:spec})=>{
-    cache[id]={render:create(spec,id),spec}
+  void loaders['./minigames/'+id+'.ts']().then(async({default:spec})=>{
+    const view=create(spec,id)
+    if(hill!==undefined)view.place(hill)
+    // Make the shaders side by side while the last picture stays up, not one by one in the first frame. Don't wait forever.
+    await Promise.race([renderer.compileAsync(view.scene,camera),new Promise(done=>setTimeout(done,1500))])
+    cache[id]={...view,spec}
   })
 }
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[],post='') {
+  load(id,field);field=''
   const view=cache[id]
-  if(!view){prepare(id);return}
+  if(!view)return
   view.render(s,seats)
   const local=s.ants.filter(p=>seats[+p.id]).sort((a,b)=>+a.id- +b.id)
   const steering=(id==='sumo'||id==='cookie')&&local.length>0
@@ -261,6 +289,5 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const outcome=post?'<div class="bc big">'+post+'</div>':''
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
-    view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }

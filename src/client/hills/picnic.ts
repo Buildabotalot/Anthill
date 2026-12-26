@@ -8,15 +8,15 @@ import { floor, noise, skirt, speckle } from '../terrain.ts'
 import { note, polar } from './place.ts'
 import { scan } from './scans.ts'
 
-const berry=(()=>{
+export const berry=(()=>{
   const g=new T.LatheGeometry([[0,-1],[.22,-.93],[.5,-.6],[.72,-.12],[.78,.25],[.66,.52],[.35,.64],[0,.6]].map(q=>new T.Vector2(q[0],q[1])),20),parts=[dyed(g,()=>tint.set('#ffffff'))]
   for(let i=0;i<8;i++)parts.push(dyed(sheet(3,2,(u,t)=>[u*.13*(1-t),.62+.12*Math.sin(t*3),.08+.55*t]).rotateY(i*.785),()=>tint.set('#6f9a3c')))
   return mergeGeometries(parts)
 })()
-const berryMat=clearView(plant('berry',.2,`
+export const berryMat=clearView(plant('berry',.2,`
   vec2 seat=vec2(vUv.x*15.+.5*mod(floor(vUv.y*11.),2.),vUv.y*11.);float pip=length((fract(seat)-.5)*vec2(1.,1.5));
   if(c.r>.9)c=mix(vec3(.52,.055,.045),vec3(.66,.42,.12),smoothstep(.2,.1,pip));`,{vertexColors:true,roughness:.35}))
-const cookieGeo=(()=>{
+export const cookieGeo=(()=>{
   const g=lump(4,31,.16).scale(1,.2,1),parts=[dyed(g,()=>tint.set('#b8844a'))],r=stream(9),dough=g.getAttribute('position')
   // Chips sit in the dough, with only their tops showing.
   const top=(x:number,z:number)=>{let y=0,near=9;for(let i=0;i<dough.count;i++){const d=Math.hypot(dough.getX(i)-x,dough.getZ(i)-z);if(dough.getY(i)>0&&d<near){near=d;y=dough.getY(i)}}return y}
@@ -26,6 +26,18 @@ const cookieGeo=(()=>{
   }
   return mergeGeometries(parts.map(p=>{p.deleteAttribute('uv');return p}))
 })()
+export const cookieMat=clearView(stony('cookie',6,1,.55,1.3,.035,{vertexColors:true,roughness:.9}))
+export const cube=new RoundedBoxGeometry(1,1,1,2,.07),sugarMat=clearView(stony('sugar',15,1,.72,1.1,.012,{color:'#e6e1d6',roughness:.55}))
+export const steel=clearView(new T.MeshStandardMaterial({color:'#cfc8ba',metalness:.55,roughness:.34}))
+export function fork(){
+  const s=new T.Shape();s.moveTo(-.11,-2.4);s.lineTo(.11,-2.4);s.quadraticCurveTo(.2,-1,.09,.6);s.quadraticCurveTo(.42,.9,.42,1.4);s.lineTo(.4,2.4)
+  for(const x of [.3,.17,.04,-.09,-.22]){s.lineTo(x,2.4);s.lineTo(x,1.35);if(x>-.2){s.lineTo(x-.05,1.35);s.lineTo(x-.05,2.4)}}
+  s.lineTo(-.3,1.35);s.lineTo(-.3,2.4);s.lineTo(-.4,2.4);s.lineTo(-.42,1.4);s.quadraticCurveTo(-.42,.9,-.09,.6);s.quadraticCurveTo(-.2,-1,-.11,-2.4)
+  const g=new T.ExtrudeGeometry(s,{depth:.04,bevelSize:.02,bevelThickness:.02,bevelSegments:1}).rotateX(-Math.PI/2),w=g.getAttribute('position')
+  for(let i=0;i<w.count;i++)w.setY(i,w.getY(i)+.1+.05*Math.sin(w.getZ(i)*1.4))
+  g.computeVertexNormals()
+  return g
+}
 // Someone has had a bite. It leaves the marks of teeth, and the softer a layer is, the further it was pulled out.
 const mouth=new T.Vector2(24.36,-16.5),lunch=new T.Vector2(24.75,-17.75)
 const spot2=(v:T.Vector2)=>`vec2(${v.x.toFixed(3)},${v.y.toFixed(3)})`
@@ -117,8 +129,8 @@ export function picnic(scene:T.Object3D){
   }
   crumbs.build(scene)
   const croissant=scan('croissant');put('croissant',croissant.geometry,croissant.material,11.3,.02,-17.6,.78,[0,.7,0],1.5,1.2)
-  const cookies=new Field(cookieGeo,clearView(stony('cookie',6,1,.55,1.3,.035,{vertexColors:true,roughness:.9})))
-  const berries=new Field(berry,berryMat),sugar=new Field(new RoundedBoxGeometry(1,1,1,2,.07),clearView(stony('sugar',15,1,.72,1.1,.012,{color:'#e6e1d6',roughness:.55})))
+  const cookies=new Field(cookieGeo,cookieMat)
+  const berries=new Field(berry,berryMat),sugar=new Field(cube,sugarMat)
   const add=(kind:string,f:Field,deg:number,d:number,k:number,lift:number,turn:[number,number,number],top:number,color='#ffffff')=>{
     const p=polar('p',deg,d);if(note('p',kind,p.x,p.z,k,p.y+lift+top))f.add(p.x,p.y+lift,p.z,k,k,k,...turn,color)
   }
@@ -134,12 +146,6 @@ export function picnic(scene:T.Object3D){
   for(const [deg,d] of [[146,6.2],[143,6.4],[150,6.3]])add('sugar cube',sugar,deg,d,.4,.6,[0,r()*6,0],.2)
   for(const f of [cookies,berries,sugar])f.build(scene)
 
-  const s=new T.Shape();s.moveTo(-.11,-2.4);s.lineTo(.11,-2.4);s.quadraticCurveTo(.2,-1,.09,.6);s.quadraticCurveTo(.42,.9,.42,1.4);s.lineTo(.4,2.4)
-  for(const x of [.3,.17,.04,-.09,-.22]){s.lineTo(x,2.4);s.lineTo(x,1.35);if(x>-.2){s.lineTo(x-.05,1.35);s.lineTo(x-.05,2.4)}}
-  s.lineTo(-.3,1.35);s.lineTo(-.3,2.4);s.lineTo(-.4,2.4);s.lineTo(-.42,1.4);s.quadraticCurveTo(-.42,.9,-.09,.6);s.quadraticCurveTo(-.2,-1,-.11,-2.4)
-  const fork=new T.ExtrudeGeometry(s,{depth:.04,bevelSize:.02,bevelThickness:.02,bevelSegments:1}).rotateX(-Math.PI/2),w=fork.getAttribute('position')
-  for(let i=0;i<w.count;i++)w.setY(i,w.getY(i)+.1+.05*Math.sin(w.getZ(i)*1.4))
-  fork.computeVertexNormals()
-  put('fork',fork,clearView(new T.MeshStandardMaterial({color:'#cfc8ba',metalness:.55,roughness:.34})),21.3,.02,-18.7,.8,[0,-1.25,0],.4,.25)
+  put('fork',fork(),steel,21.3,.02,-18.7,.8,[0,-1.25,0],.4,.25)
 }
 const salad2=bitten(clearView(plant('leafy',.6,'c*=.75+.4*t;',{color:'#7fa63f',roughness:.5})))
