@@ -92,7 +92,7 @@ export const toss:MiniGame<Toss>={
     if(!d.left||d.age>=0)return idle
     // Misread the breeze and release a few ticks early or late. Keep each
     // estimate stable during a throw and independent of opponents' controls.
-    const precision=p.defender?.9:1
+    const precision=p.defender?1:1.1
     const miss=(noise(s,p,duration,d.left*79)-.5)*precision
     const dx=s.target.x-p.x-drift(s)/(1+1.6*(speed(s,p)-1))+miss*1.5,dy=p.y-s.target.y
     const r=Math.hypot(dx,dy)

@@ -1,4 +1,4 @@
-import { arena,lead,power,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,run,wall,type Point } from './field.ts'
@@ -12,10 +12,9 @@ function spawn(s:Foam){
 export const altitude=(s:Foam,b:Bubble)=>1.98+.32*sin((s.tick-b.born)/22)
 export const bubble:MiniGame<Foam>={
   id:'bubble',name:'Bubble Pop',category:'grab',seconds:16,
-  delayedControls:true,
   howTo:'Chase the floating bubbles. Jump over their shadows to pop them.',
   init(fs,seed){
-    const s:Foam={...arena(fs,seed,8,p=>p.lives-1+Number(lead(fs,p)>=2)),bubbles:[]}
+    const s:Foam={...arena(fs,seed,8,p=>p.lives-1),bubbles:[]}
     for(let i=0;i<7;i++)spawn(s)
     return s
   },
@@ -53,14 +52,15 @@ export const bubble:MiniGame<Foam>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     let d=Infinity,x=0,y=0
-    const bias=noise(s,p,85)*6
+    const bias=noise(s,p,85)*.8
     for(const b of s.bubbles){
-      const dx=b.x+b.vx*36-p.x,dy=b.y+b.vy*36-p.y
+      if(s.tick-b.born<12)continue
+      const dx=b.x+b.vx*14-p.x,dy=b.y+b.vy*14-p.y
       const cost=dx*dx+dy*dy+(b.vx<0?bias:0)
       if(cost<d){d=cost;x=dx;y=dy}
     }
-    const pace=.38+.62*noise(s,p,600,3)
-    const u=stick(x/1.8,y/1.8)
-    return {x:u.x*pace,y:u.y*pace,a:p.cooldown<22&&x*x+y*y<13&&d<Infinity&&s.tick%7===0}
+    const pace=.61+.3*noise(s,p,600,3)
+    const u=stick(x/.55,y/.55)
+    return {x:u.x*pace,y:u.y*pace,a:!p.cooldown&&x*x+y*y<2.6&&d<Infinity&&s.tick%5<3}
   }
 }

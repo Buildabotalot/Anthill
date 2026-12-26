@@ -1,7 +1,7 @@
 import { charge } from './throw.ts'
 // The shot crosses the moving hoop on the way down. Preview and scoring
 // both use the same crossing point, including a pull with the mouse.
-import { arena,lead,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { distance,type Point } from './field.ts'
@@ -29,7 +29,7 @@ export const hoops:MiniGame<Hoops>={
     const s=arena(fs,seed,9,()=>0)
     const nuts:Nut[]=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.55;p.y=4.6;p.start=[p.x,p.y];p.facing=Math.PI
-      return {x:0,y:0,left:3+p.lives+Number(lead(fs,fs[i])>=2),age:-1,angle:0,held:0,made:0,miss:''}
+      return {x:0,y:0,left:3+p.lives,age:-1,angle:0,held:0,made:0,miss:''}
     })
     return {...s,nuts,phase:random(s)*6.28}
   },
@@ -61,9 +61,9 @@ export const hoops:MiniGame<Hoops>={
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.nuts[i]
     if(n.age>=0||!n.left)return idle
-    const x=hoop(s,s.tick+cross).x-p.x+(noise(s,p,duration,n.left*23)-.5)*3.4
+    const x=hoop(s,s.tick+cross).x-p.x+(noise(s,p,duration,n.left*23)-.5)*2.1
     const y=p.y+3,r=Math.hypot(x,y)
-    const delay=(noise(s,p,duration,n.left*31)-.5)*17
+    const delay=(noise(s,p,duration,n.left*31)-.5)*10
     return {x:x/r,y:-y/r,a:s.tick%123<Math.round((r-2)*6+delay)}
   }
 }

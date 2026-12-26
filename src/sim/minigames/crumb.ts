@@ -5,7 +5,8 @@ import { bump,distance,run,type Point } from './field.ts'
 import { impact } from './contest.ts'
 
 interface Crumb extends Point {value:number;ready:number}
-export interface Rush extends Arena {food:Crumb[];bags:Record<string,number[]>}
+type Carrier=Point&{vx:number;vy:number;id:string;safe:number;loaded:boolean}
+export interface Rush extends Arena {food:Crumb[];bags:Record<string,number[]>;sightings?:Carrier[][]}
 const edge=(n:number)=>Math.max(-9.4,Math.min(9.4,n))
 function spawn(s:Rush){
   const gold=s.tick===900
@@ -26,10 +27,9 @@ function spill(s:Rush,a:Ant,b:Ant){
 }
 export const crumb:MiniGame<Rush>={
   id:'crumb',name:'Crumb Rush',category:'grab',seconds:30,
-  delayedControls:true,
   howTo:'Carry up to three crumbs back to your corner. Bump rivals to steal theirs.',
   init(fs,seed){
-    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+2*Number(lead(fs,f)>=2)),food:[],bags:{}}
+    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+Number(lead(fs,f)>=2)),food:[],bags:{}}
     s.ants.forEach((p,i)=>{
       p.x=i%2?8:-8;p.y=i===1||i===2?-8:8;p.start=[p.x,p.y]
       s.bags[p.id]=[]
@@ -39,6 +39,12 @@ export const crumb:MiniGame<Rush>={
   },
   step(s,inputs){
     startTick(s)
+    // See other carriers a fifth of a second late, but feel a full load immediately.
+    const frames=s.sightings??=[]
+    if(s.tick%3===1){
+      frames.push(s.ants.map(({id,x,y,vx,vy,safe})=>({id,x,y,vx,vy,safe,loaded:!!s.bags[id].length})))
+      if(frames.length>5)frames.shift()
+    }
     if(s.tick%60===0)spawn(s)
     for(const p of s.ants){
       const v=inputs[p.id]??idle
@@ -71,25 +77,22 @@ export const crumb:MiniGame<Rush>={
   over:s=>s.tick>=1800,result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,bag=s.bags[id]
-    let target:Point={x:p.start[0],y:p.start[1]},best=Infinity
-    const home=distance(p,target)
-    if(bag.length<3&&(!bag.length||home>2.8)&&!bag.includes(3)){
-      const bias=noise(s,p,90)*4
-      for(const c of s.food){
-        const d=distance(p,c)/c.value+(c.x*c.y>0?bias:0)
-        if(d<best&&(!bag.length||d<home+2)){best=d;target=c}
-      }
+    const home={x:p.start[0],y:p.start[1]}
+    const banking=bag.length===3||bag.includes(3)||bag.length&&s.tick+distance(p,home)*7+40>=1800
+    let target:Point=home,best=Infinity
+    if(!banking)for(const c of s.food){
+      if(c.ready+12>s.tick)continue
+      const d=distance(p,c)/c.value
+      if(d<best){target=c;best=d}
     }
-    if(bag.length<3)for(const q of s.ants){
-      if(q!==p&&s.bags[q.id].length&&distance(p,q)<5.2)target=q
+    let rush=banking&&distance(p,home)>4
+    if(!banking&&!p.cooldown&&s.sightings?.length===5)for(const q of s.sightings[0]){
+      if(q.id===id||q.safe>12||!q.loaded)continue
+      const next={x:q.x+q.vx*.32,y:q.y+q.vy*.32}
+      if(distance(p,next)<3.5){target=next;rush=true;break}
     }
-    let rush=false
-    for(const q of s.ants)if(q!==p&&distance(p,q)<3.8&&!p.cooldown){
-      rush=true
-      if(s.bags[q.id].length)target=q
-    }
-    const u=stick((target.x-p.x)/2.8,(target.y-p.y)/2.8,rush)
-    const pace=.47+.53*noise(s,p,900)
-    return {x:u.x*pace,y:u.y*pace,a:rush}
+    const pace=.79+.18*noise(s,p,900)
+    const u=stick(target.x-p.x,target.y-p.y,!!rush)
+    return {x:u.x*pace,y:u.y*pace,a:u.a}
   }
 }

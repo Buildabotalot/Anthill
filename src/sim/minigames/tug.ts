@@ -15,7 +15,7 @@ export const tug:MiniGame<Tug>={
   id:'tug',name:'Tug of Worm',category:'grab',seconds:(end+42)/60,
   howTo:'Take turns leading. Pull on your signal or answer when your rival pulls.',
   init(fs,seed){
-    const s=arena(fs,seed,9,p=>p.lives-1)
+    const s=arena(fs,seed,9,p=>Math.ceil(p.lives*.75))
     s.ants.forEach((p,i)=>{
       const angle=i*Math.PI*2/fs.length
       p.x=5*cos(angle);p.y=5*sin(angle);p.start=[p.x,p.y]
@@ -77,7 +77,7 @@ export const tug:MiniGame<Tug>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,cue=cueFor(s,id)
     if(!cue||s.winner)return idle
-    const error=Math.round(noise(s,p,1e6,s.exchange+173)*21)-5
+    const error=Math.round(noise(s,p,1e6,s.exchange+173)*14)-5
     return {x:0,y:0,a:tension(s.tick+1,cue).offset===error}
   }
 }

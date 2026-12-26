@@ -105,3 +105,7 @@ In 1,000 duels against a bot, picking 3 every time won four.
 7. Rapier resolves the dash once. The center slows a sliding ant less, and the hit effect follows the final change in velocity.
 8. Curling checks the whole path of each stone and separates overlaps. Soccer resolves wall and player contact together, even when a heavier ant presses against the edge.
 9. A two-life lead can buy extra attempts or a longer head start. The balance check runs five against three both ways and compares each perk with the same unboosted attacker.
+
+## Second duel review
+
+1. Bots vary their timing and aim around each cue. Collectors need a fifth of a second to spot a target and can head home as soon as their bags fill.

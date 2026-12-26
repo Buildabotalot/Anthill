@@ -37,12 +37,12 @@ export const hose:MiniGame<Hose>={
     if(s.tick<=180)s.rate=.002+s.tick*s.tick*.00000036
     else if(s.tick<217)s.rate+=.0011
     else{
-      if((s.tick-s.round!.began)%93===0)s.surge=.032+random(s)*.053
+      if((s.tick-s.round!.began)%93===0)s.surge=.038+random(s)*.052
       s.rate+=(s.surge-s.rate)*.046
     }
     for(const p of s.ants)if(alive(p)){
       const a=(inputs[p.id]??idle).a
-      if(a&&!p.pressed&&!p.cooldown){p.hop=26;p.cooldown=38}
+      if(a&&!p.pressed&&!p.cooldown){p.hop=26;p.cooldown=31}
       p.pressed=a
       p.height=p.hop*(26-p.hop)*.009
       const side=(t:number)=>p.x*sin(t)-p.y*cos(t)
@@ -50,7 +50,7 @@ export const hose:MiniGame<Hose>={
       if(before*after>0)continue
       // Sample the jump at the instant the rotating arm crosses the mark.
       const h=p.hop+after/(after-before)
-      const clearance=.68-(p.defender?.04:0)-deficit(s,p)*.08
+      const clearance=.68+Math.min(.78,Math.max(0,s.tick-s.round!.began-80)*.007)-(p.defender?.008:0)-deficit(s,p)*.012
       if(h*(26-h)*.009<clearance){
         if(p.shield&&h*(26-h)*.009>clearance-.13){p.shield--;p.safe=12}
         else out(s,p,-p.y*s.direction,p.x*s.direction)
@@ -65,7 +65,7 @@ export const hose:MiniGame<Hose>={
     const angle=(atan2(p.y,p.x)-s.angle)*s.direction
     const lap=Math.ceil(angle/half)
     const gap=angle-(lap-1)*half
-    const lead=16+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*22
+    const lead=13+(noise(s,p,1e6,lap*107+s.round!.began)-.5)*14
     return {x:0,y:0,a:gap<=s.rate*lead&&gap>s.rate*(lead-2.5)}
   }
 }
