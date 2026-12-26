@@ -26,7 +26,7 @@ export const builds=[
 ] as const
 const maxTunnels=4, maxItems=2
 export const boostTicks=8*HZ
-const powerUps:Record<string,(f:Fighter)=>void>={
+export const powerUps:Record<string,(f:Fighter)=>void>={
   'Honeydew':f=>{f.lives++},
   'Sugar rush':f=>{f.boostSpeed=1.3},
   'Growth spurt':f=>{f.boostSize=1.3;f.boostPower=1.5},
@@ -114,17 +114,17 @@ export function buy(s:World,a:Extract<Action,{type:'buy'}>){
 }
 // Each column describes an actual rule the caste can use in that arena.
 const perks:Record<GameId,[string,string,string]>={
-  sumo:['Faster footwork','Heavier dash','Blocks a hit'],
-  cookie:['Faster footwork','Heavier lunge','Blocks a hit'],
+  sumo:['Quicker recovery','Heavier dash','Stops a shove toward the rim'],
+  cookie:['Quicker lunges','Stronger grip','Bounces back from a slip'],
   tunnels:['','','Saves a point on a clash'],
   toss:['Less wind drift','',''],
   hose:['','','Saves a low jump'],
-  berry:['Faster footwork','','Blocks a splash'],
+  berry:['Faster footwork','','Blocks a glancing splash'],
   crumb:['Faster footwork','Longer tackle','Protects a load'],
-  drain:['Faster footwork','Stronger grip','Blocks a hit'],
+  drain:['Faster footwork','Stronger grip','Catches a miss or a drop'],
   hoops:['','Tips in near misses',''],
   draw:['','',''],
-  twig:['','','Catches one slip'],
+  twig:['','','Catches a slip while braking'],
   soccer:['Faster footwork','Stronger kicks',''],
   curl:['Less wind drift','',''],
   jump:['','Longer jump',''],
@@ -155,7 +155,8 @@ export function equip(s:World,a:Army,f:Fighter){
   if('randomItem' in bonus){
     f.perk='Harvester – Free item'
     // Honeydew stacks. Two identical timed boosts would overwrite each other.
-    uses.push(pick(s,items.filter(item=>useful(game,item)&&(item!==saved||item==='Honeydew'))))
+    const pool=items.filter(item=>useful(game,item)&&(item!==saved||item==='Honeydew'))
+    uses.push(pick(s,pool))
   }
   if(saved&&useful(game,saved))uses.push(...held.splice(a.item,1))
   for(const item of uses)powerUps[item](f)

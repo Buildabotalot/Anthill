@@ -1,4 +1,4 @@
-import { alive, arena, idle, noise, result, startTick, stick, type Arena, type MiniGame } from '../mini.ts'
+import { deficit, alive, arena, speed, idle, noise, result, startTick, stick, type Arena, type MiniGame } from '../mini.ts'
 import { atan2, cos, sin } from '../trig.ts'
 import { firstRound, paused, resetRound } from './rounds.ts'
 import { decided, impact, out, reactions, resolve } from './contest.ts'
@@ -37,7 +37,7 @@ export const berry:MiniGame<Berry>={
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       if(v.a&&!p.cooldown)p.buffer=Math.min(48,p.buffer+1)
-      run(s,p,p.buffer&&!v.a?idle:v,p.buffer?3.6:8.5)
+      run(s,p,p.buffer&&!v.a?idle:v,(p.buffer?3.6:8.5)/Math.sqrt(speed(s,p)))
     }
     bump(s)
     for(const p of s.ants)if(alive(p)){
@@ -71,8 +71,11 @@ export const berry:MiniGame<Berry>={
       }
       if(b.age<flight)return true
       s.effects.push({kind:'crumb',tick:s.tick,x:b.x,y:b.y,layer:0})
-      for(const p of s.ants)if(alive(p)&&b.id!==p.id&&distance(p,b)<splash-Math.max(0,5-p.initial)*.235){
-        if(p.safe||p.shield&&distance(p,b)>1.47){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
+      for(const p of s.ants)if(alive(p)&&b.id!==p.id){
+        const radius=splash-deficit(s,p)*.285
+        const d=distance(p,b)
+        if(d>=radius)continue
+        if(p.safe||p.shield&&d>radius-.25){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
         out(s,p,b.x-b.from.x,b.y-b.from.y)
       }
       return false
@@ -84,21 +87,21 @@ export const berry:MiniGame<Berry>={
     const p=s.ants.find(a=>a.id===id)!
     const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>distance(a,p)-distance(b,p))[0]
     if(!q||s.round!.rest||s.round!.ready)return idle
-    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(106*noise(s,p,1e6,s.round!.began+73))
+    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(82*noise(s,p,1e6,s.round!.began+73))
     // The shared input queue adds 12–15 ticks after the lob is visible.
     // Decide once per throw, then sidestep without tracking a hidden target.
     const lob=s.shots.find(b=>b.id!==id&&distance(b,p)<splash+.65)
     if(lob){
       const roll=noise(s,p,1e6,s.tick-lob.age+891)
-      if(roll<.86){
+      if(roll<.8){
         const x=lob.x-lob.from.x,y=lob.y-lob.from.y
         const side=(p.y-lob.y)*x-(p.x-lob.x)*y
-        const sign=Math.abs(side)>.15?Math.sign(side):roll<.42?1:-1
-        return stick(-y*sign-p.x*.36,x*sign-p.y*.36,age>=0&&age%64<Math.round((distance(p,q)-1.7)/.245))
+        const sign=Math.abs(side)>.15?Math.sign(side):roll<.4?1:-1
+        return stick(-y*sign-p.x*.36,x*sign-p.y*.36,age>=0&&age%58<Math.round((distance(p,q)-1.7)/.245))
       }
     }
     if(age<0)return stick(-p.y,p.x)
-    const cycle=Math.floor(age/64),u=age%64
+    const cycle=Math.floor(age/58),u=age%58
     const side=noise(s,p,1e6,s.round!.began+cycle*79)
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)
     const drift=(noise(s,p,1e6,s.round!.began+cycle*73+1)-.5)*.48

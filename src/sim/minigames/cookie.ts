@@ -139,7 +139,7 @@ export const cookie: MiniGame<Arena> = {
     if(time>30&&time<safe&&(patient||distance>4.5)&&distance>2.6)return stick(-p.x,-p.y)
     // On the faster cookies take more chances on a shove. Outnumbered
     // ants favor escaping to an open tile over trading hits.
-    const caution=(fast ? .56 : .78)+.2*Math.max(0,(rival?.initial??0)-p.initial)
+    const caution=(fast ? .56 : .78)+.1*Math.max(0,(rival?.initial??0)-p.initial)
     const conserve=rival&&(distance>3.3||!closing&&noise(s,p,65,19)<caution)
     if(time>=safe&&(conserve||!rival||patient)){
       // Save fresh hexes and keep an escape route.

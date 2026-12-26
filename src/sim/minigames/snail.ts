@@ -1,4 +1,4 @@
-import { arena,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,lead,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 import { random } from '../random.ts'
 const length=14*60
@@ -11,7 +11,7 @@ export const snail:MiniGame<Derby>={
   id:'snail',name:'Snail Derby',category:'race',seconds:14,
   howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
   init(fs,seed){
-    const s=arena(fs,seed,12,f=>2*(f.lives-1)+Number(!!f.defender))
+    const s=arena(fs,seed,12,f=>2*(f.lives-1)+3*Number(lead(fs,f)>=2)+Number(!!f.defender))
     s.ants.forEach((p,i)=>{
       p.x=-10+s.scores![p.id]*.175;p.y=(i-(fs.length-1)/2)*2.65
       p.facing=Math.PI/2;p.start=[p.x,p.y]
@@ -31,7 +31,7 @@ export const snail:MiniGame<Derby>={
           p.stun=58;p.cooldown=78
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
-          s.scores![p.id]+=at-s.next[p.id]<=15+Number(p.buffer%2===1)*Math.round((speed(s,p)-1)*7)?5:4
+          s.scores![p.id]+=at-s.next[p.id]<=15+Number(p.buffer%3!==0)*Math.round((speed(s,p)-1)*7)?5:4
           p.cooldown=14+Math.floor(random(s)*52)-(s.tick-at);p.hop=12
         }
       }

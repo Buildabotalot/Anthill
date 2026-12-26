@@ -1,4 +1,4 @@
-import { alive,arena,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { deficit, alive,arena,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { firstRound,paused,resetRound } from './rounds.ts'
@@ -53,15 +53,15 @@ export const twig:MiniGame<Twig>={
       p.pressed=v.a
       if(!p.stun)p.vy+=(v.y*stride-p.vy)*.22
       if(v.y)p.facing=v.y>0?0:Math.PI
-      const edge=1.85+(p.defender?.05:0)+Math.max(0,5-p.initial)*.05
+      const edge=1.85+(p.defender?.018:0)+deficit(s,p)*.016
       const y=p.y,h=p.height
       if(age<=0){
         const target=(p.start[1]+v.y*.65)*(1-s.tick/180)
         p.y+=(target-p.y)*.16
       }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.3))/60
       // Leave the log at the lip instead of snapping down its far side.
-      if(Math.abs(p.y)>edge&&p.shield){
-        p.shield--;p.vy=-Math.sign(p.y)*5;p.y=Math.sign(p.y)*edge;p.hop=14
+      if(Math.abs(p.y)>edge&&p.shield&&p.vy*p.y<0&&Math.abs(p.y)-edge<.034){
+        p.shield--;p.vy=-Math.sign(p.y)*5;p.y=Math.sign(p.y)*edge;p.hop=8
       }
       const slipped=Math.abs(p.y)>edge
       if(slipped)p.y=Math.sign(p.y)*edge

@@ -1,4 +1,4 @@
-import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,lead,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
 interface Attempt {left:number;edge:number;takeoff:number;mark:number}
@@ -26,7 +26,7 @@ export const jump:MiniGame<Jump>={
     const warmups=Math.max(0,4-Math.max(...fs.map(f=>f.lives)))
     const runs=s.ants.map((p,i)=>{
       p.x=-10;p.y=(i-(fs.length-1)/2)*2.6;p.facing=Math.PI/2;p.start=[p.x,p.y]
-      return {left:p.initial+warmups,edge:0,takeoff:0,mark:-2}
+      return {left:p.initial+warmups+Number(lead(fs,fs[i])>=2),edge:0,takeoff:0,mark:-2}
     })
     const state={...s,runs,flash:0}
     reset(state);return state
@@ -55,8 +55,8 @@ export const jump:MiniGame<Jump>={
         const from=approach(r.takeoff,r.edge)
         // An early jump must not reveal the upcoming flash through its speed.
         const run=1-Math.min(warning,r.edge-r.takeoff)/66
-        const lift=(power(s,p)-1)*.27
-        p.x=from+u*(6+6*run+lift)
+        const lift=(power(s,p)-1)*.45*Number(r.takeoff<r.edge)
+        p.x=from+u*(6+6*run+lift+.1*Number(lead(s.ants,p)>=2))
         p.height=10*u*(1-u);p.vx=0
         if(u===1){
           r.mark=Math.max(r.mark,p.x)
@@ -71,7 +71,7 @@ export const jump:MiniGame<Jump>={
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],r=s.runs[i]
     if(!r.left||!s.flash)return idle
-    const early=Math.round(3+(noise(s,p,cycle,71)-.5)*12)
+    const early=Math.round((noise(s,p,cycle,71)-.5)*18)
     return {x:0,y:0,a:s.tick%cycle===r.edge-early-1}
   }
 }

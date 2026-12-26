@@ -1,4 +1,4 @@
-import { alive, arena, idle, noise, result, startTick, type Arena, type MiniGame } from '../mini.ts'
+import { deficit, alive, arena, idle, noise, result, startTick, type Arena, type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { firstRound, paused, resetRound } from './rounds.ts'
@@ -50,9 +50,9 @@ export const hose:MiniGame<Hose>={
       if(before*after>0)continue
       // Sample the jump at the instant the rotating arm crosses the mark.
       const h=p.hop+after/(after-before)
-      const clearance=.68-(p.defender?.075:0)-Math.max(0,5-p.initial)*.08
+      const clearance=.68-(p.defender?.04:0)-deficit(s,p)*.08
       if(h*(26-h)*.009<clearance){
-        if(p.shield&&p.hop){p.shield--;p.safe=12}
+        if(p.shield&&h*(26-h)*.009>clearance-.13){p.shield--;p.safe=12}
         else out(s,p,-p.y*s.direction,p.x*s.direction)
       }
     }

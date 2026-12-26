@@ -1,6 +1,6 @@
 import { charge } from './throw.ts'
 // Throw a metal lid toward the chalk bullseye. Keep the closest resting spot.
-import { arena, speed, idle, noise, startTick, result, type Arena, type Input, type MiniGame } from '../mini.ts'
+import { arena,lead, speed, idle, noise, startTick, result, type Arena, type Input, type MiniGame } from '../mini.ts'
 import { HZ, random } from '../random.ts'
 import {  cos, sin } from '../trig.ts'
 
@@ -54,7 +54,7 @@ export const toss:MiniGame<Toss>={
     const discs=base.ants.map((p,i)=>{
       p.x=(i-(fighters.length-1)/2)*2.6;p.y=4.2;p.facing=Math.PI
       p.start=[p.x,p.y]
-      return {angle:0,held:0,left:p.initial,age:-1,x:p.x,y:p.y,best:null}
+      return {angle:0,held:0,left:p.initial+2*Number(lead(fighters,fighters[i])>=2),age:-1,x:p.x,y:p.y,best:null}
     })
     return {...base,wind,target,discs}
   },

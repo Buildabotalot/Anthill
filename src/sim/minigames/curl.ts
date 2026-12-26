@@ -9,11 +9,11 @@ export interface Curl extends Arena {
   sliders:{angle:number;held:number;left:number}[]
   stones:Stone[];wind:number
 }
-const limit=18.5*60
-const drift=(s:Curl)=>1.44*sin(s.wind+s.tick/14)
+const limit=20*60
+const drift=(s:Curl,p:Curl['ants'][number])=>1.44*sin(s.wind+s.tick/14)/(1+10*(speed(s,p)-1))
 export function landing(s:Curl,i:number){
   const p=s.ants[i],n=s.sliders[i],r=2+10*(1-Math.abs(n.held/64%2-1))
-  return {x:p.x+sin(n.angle)*r+drift(s)/(1+2*(speed(s,p)-1)),y:p.y-cos(n.angle)*r}
+  return {x:p.x+sin(n.angle)*r+drift(s,p),y:p.y-cos(n.angle)*r}
 }
 // Solve |relative position + t * relative velocity| = diameter for
 // the first approaching contact, including glancing hits between samples.
@@ -69,7 +69,7 @@ export const curl:MiniGame<Curl>={
     const s=arena(fs,seed,9,()=>0)
     const sliders=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.6;p.y=5;p.start=[p.x,p.y];p.facing=Math.PI
-      return {angle:0,held:0,left:4+p.initial}
+      return {angle:0,held:0,left:3+p.initial}
     })
     return {...s,sliders,stones:[],wind:random(s)*6.28}
   },
@@ -92,7 +92,7 @@ export const curl:MiniGame<Curl>={
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.sliders[i]
     if(!n.left||p.cooldown)return idle
-    const x=-p.x-drift(s)+(noise(s,p,limit,n.left*71)-.5)*3.65
+    const x=-p.x-drift(s,p)+(noise(s,p,limit,n.left*71)-.5)*3.65
     const r=Math.hypot(x,6.8)
     const delay=(noise(s,p,limit,n.left*91)-.5)*23
     const aim=(r-2)*6.4+delay

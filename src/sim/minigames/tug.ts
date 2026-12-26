@@ -38,11 +38,13 @@ export const tug:MiniGame<Tug>={
         if(a&&!p.pressed&&cue&&at>=cue&&at-cue<=32&&s.pulls[p.id]!==s.exchange){
           s.pulls[p.id]=s.exchange
           const miss=Math.abs(tension(at,cue).offset)
-          const pull=at-cue<8?0:miss<=5?3:miss<=11?2:1
-          const rescue=pull<2&&p.shield?1:0
+          const pull=at-cue<8?0:miss<=5?3:miss<=10?2:miss<=15?1:0
+          const rescue=p.shield&&(pull===0||pull===1&&p.id!==lead)?1:0
           p.shield-=rescue
-          p.buffer=pull+rescue
-          s.scores![p.id]+=p.buffer+(pull===3?(power(s,p)-1)*.5:0)
+          const strong=power(s,p)
+          const bonus=strong>1&&miss<=(strong>=1.5?1:0)?1:0
+          p.buffer=pull+rescue+bonus
+          s.scores![p.id]+=p.buffer
           p.hop=12
           if(p.id===lead)pulled=true
         }

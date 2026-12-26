@@ -1,4 +1,4 @@
-import { arena,power,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,lead,power,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,run,wall,type Point } from './field.ts'
@@ -15,7 +15,7 @@ export const bubble:MiniGame<Foam>={
   delayedControls:true,
   howTo:'Chase the floating bubbles. Jump over their shadows to pop them.',
   init(fs,seed){
-    const s:Foam={...arena(fs,seed,8,p=>p.lives-1),bubbles:[]}
+    const s:Foam={...arena(fs,seed,8,p=>p.lives-1+Number(lead(fs,p)>=2)),bubbles:[]}
     for(let i=0;i<7;i++)spawn(s)
     return s
   },
@@ -39,7 +39,7 @@ export const bubble:MiniGame<Foam>={
       const h=altitude(s,b)
       for(const p of s.ants){
         if(p.height<.58)continue
-        const d=(b.x-p.x)**2+(b.y-p.y)**2+(h-p.height-.62)**2-(p.defender?.05:0)-(power(s,p)-1)*.43
+        const d=(b.x-p.x)**2+(b.y-p.y)**2+(h-p.height-.62)**2-(p.defender?.05:0)-(power(s,p)-1)*.43-(size(s,p)-1)*.65
         if(d<best){winner=p;best=d}
       }
       if(winner){

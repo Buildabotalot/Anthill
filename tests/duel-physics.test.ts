@@ -143,3 +143,17 @@ test('a dash transfers momentum once at the center, slope and rim',()=>{
     }finally{release(s)}
   }
 })
+
+test('bark catches one Cookie slip and leaves the next one to the player',()=>{
+  const s=games.cookie.init([{...roster[0],shield:1},roster[1]],5)
+  const p=s.ants[0]
+  try{
+    for(const bounce of [true,false]){
+      Object.assign(p,{x:-9,y:0,height:-.1,vh:-2,hop:0,edge:5,falling:true})
+      games.cookie.step(s,{},DT)
+      assert.equal(p.shield,0)
+      assert.equal(p.vh>0,bounce)
+      assert.equal(p.falling,!bounce)
+    }
+  }finally{release(s)}
+})

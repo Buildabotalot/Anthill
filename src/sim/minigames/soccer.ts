@@ -1,4 +1,4 @@
-import { arena,power,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
+import { deficit, arena,power,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
 import { atan2 } from '../trig.ts'
 import { random } from '../random.ts'
 import { bump,distance,run,type Point } from './field.ts'
@@ -19,7 +19,9 @@ function kickoff(s:Soccer){
   Object.assign(s.pea,{x:0,y:offset,vx:0,vy:0,last:'',angle:0})
   s.ants.forEach((p,i)=>{
     const g=goals[i]
-    p.x=g.x*.54;p.y=g.y*.74;p.start=[p.x,p.y]
+    // A smaller side starts closer to its own goal.
+    const cover=deficit(s,p)?.03:0
+    p.x=g.x*(.54+cover);p.y=g.y*(.74+cover);p.start=[p.x,p.y]
     p.facing=atan2(-p.x,-p.y)
     p.vx=p.vy=p.cooldown=p.dash=p.stun=0
   })
@@ -30,7 +32,7 @@ function rival(s:Soccer,p:Ant){
 }
 function play(s:Soccer,p:Ant,x:number,y:number){
   const b=s.pea,d=distance(p,b)
-  if(d>1.95)return
+  if(d>1.95+.38*(power(s,p)-1))return
   const dx=(b.x-p.x)/(d||1),dy=(b.y-p.y)/(d||1)
   const approach=(p.vx-b.vx)*dx+(p.vy-b.vy)*dy
   if(p.dash){

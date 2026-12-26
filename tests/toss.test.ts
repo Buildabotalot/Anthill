@@ -8,12 +8,12 @@ const roster=[5,3].map((lives,i)=>({id:String(i),speed:1,power:1,lives,shield:0}
 test('Cap Toss takes one cap per release and only scores when it stops',()=>{
   const s=toss.init(roster,14)
   const d=s.discs[0]
-  assert.deepEqual(s.discs.map(p=>p.left),[5,3])
+  assert.deepEqual(s.discs.map(p=>p.left),[7,3])
   for(let n=0;n<36;n++)stepDuel(toss,s,{0:stick(0,0,true),1:idle})
   const preview=landing(s,0),held=pose(s,0)
-  assert.equal(d.left,5)
+  assert.equal(d.left,7)
   stepDuel(toss,s,{0:idle,1:idle})
-  assert.equal(d.left,4)
+  assert.equal(d.left,6)
   assert.ok(Math.hypot(d.x-preview.x,d.y-preview.y)<.08)
   let last=pose(s,0)
   assert.deepEqual(last,held)

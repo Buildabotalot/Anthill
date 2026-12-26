@@ -14,6 +14,8 @@ export function flooded(s:Drain){
   return s.ants.every(p=>stranded(s,p))
 }
 const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
+// Leave a shorter gap when the two starters are just one life apart.
+const stagger=(gap:number)=>gap===1?16:gap*24
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
   delayedControls:true,
@@ -24,7 +26,7 @@ export const drain:MiniGame<Drain>={
     for(let i=1;i<=rim;i++)ledges.push((i%4===0?0:i%4<2?1:-1)*(3+random(s)*1.05))
     s.ants.forEach((p,i)=>{
       p.x=(i-(fs.length-1)/2)*1.8;p.y=i*.32
-      p.cooldown=(best-p.initial)*24
+      p.cooldown=stagger(best-p.initial)
     })
     return {...s,ledges,best:{...s.scores},drops:[],water:-1}
   },
@@ -55,9 +57,16 @@ export const drain:MiniGame<Drain>={
       p.x=Math.max(-8,Math.min(8,p.x))
       const h=p.height
       if(p.vh||Math.abs(p.x-s.ledges[p.layer])>width){
-        p.vh-=.34;p.height+=p.vh/60
+        // Sugar accelerates the jump without changing the arc.
+        const step=pace/p.speed
+        p.vh-=.34*step;p.height+=p.vh*step/60
         const k=Math.min(rim,Math.floor(h/2))
-        if(p.height<=0||p.vh<0&&p.height<=2*k&&Math.abs(p.x-s.ledges[k])<=width+(p.defender?.41:0)+2.9*(pace-1)+.85*(power(s,p)-1)){
+        const miss=Math.abs(p.x-s.ledges[k])-width-(p.defender?.41:0)-8*(pace-1)-2.4*(power(s,p)-1)
+        const catchLip=p.vh<0&&p.height<=2*k
+        if(catchLip&&miss>0&&miss<1.35&&p.shield){
+          p.shield--;p.x=s.ledges[k]+Math.sign(p.x-s.ledges[k])*width*.9;p.vx=0
+          p.layer=k;p.height=k*2;p.vh=0
+        }else if(p.height<=0||catchLip&&miss<=0){
           p.layer=p.height<=0?0:k;p.height=p.layer*2;p.vh=0
         }
       }
@@ -80,7 +89,6 @@ export const drain:MiniGame<Drain>={
       if(stranded(s,p)||stranded(s,q)||p.safe||q.safe||p.cooldown||q.cooldown||Math.abs(p.height-q.height)>1||Math.abs(p.x-q.x)>1.32)continue
       for(const a of [p,q]){
         const x=(p.x<q.x?-1:1)*(a===p?1:-1)
-        if(a.shield){a.shield--;a.safe=24;continue}
         a.vx=x*(a.defender?5.5:7)/((a.mass??1)*power(s,a));a.stun=a.defender?4:5;a.safe=24
         impact(s,a,x,0,.58)
       }
@@ -95,7 +103,7 @@ export const drain:MiniGame<Drain>={
     // Plant for takeoff, then steer across near the apex.
     const planting=p.vh>9.8||!p.vh&&p.height===p.layer*2
     const x=planting?s.ledges[p.layer]+Math.sign(target-s.ledges[p.layer])*.55-p.x:target-p.x
-    const elapsed=s.tick-24*(Math.max(...s.ants.map(a=>a.initial))-p.initial)
+    const elapsed=s.tick-stagger(Math.max(...s.ants.map(a=>a.initial))-p.initial)
     return stick(x/2.1,0,elapsed%92===Math.floor(noise(s,p,1e6)*49)&&noise(s,p,92,14)>.09)
   }
 }
