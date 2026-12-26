@@ -1,4 +1,4 @@
-import { arena,idle,noise,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,idle,noise,recordTiming,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { random } from '../random.ts'
 import { impact } from './contest.ts'
@@ -15,7 +15,7 @@ export const tug:MiniGame<Tug>={
   id:'tug',name:'Tug of Worm',category:'grab',seconds:(end+42)/60,
   howTo:'Take turns leading. Pull on your signal or answer when your rival pulls.',
   init(fs,seed){
-    const s=arena(fs,seed,9,p=>p.lives-1)
+    const s=arena(fs,seed,9,p=>Math.ceil(p.lives*.75))
     s.ants.forEach((p,i)=>{
       const angle=i*Math.PI*2/fs.length
       p.x=5*cos(angle);p.y=5*sin(angle);p.start=[p.x,p.y]
@@ -38,11 +38,12 @@ export const tug:MiniGame<Tug>={
         if(a&&!p.pressed&&cue&&at>=cue&&at-cue<=32&&s.pulls[p.id]!==s.exchange){
           s.pulls[p.id]=s.exchange
           const miss=Math.abs(tension(at,cue).offset)
+          recordTiming(p,miss)
           const pull=at-cue<8?0:miss<=5?3:miss<=10?2:miss<=15?1:0
-          const rescue=p.shield&&(pull===0||pull===1&&p.id!==lead)?1:0
+          const rescue=p.shield&&(pull===0||pull===1&&p.id!==lead||pull===2&&miss===8&&p.id!==lead&&s.exchange%3===0)?1:0
           p.shield-=rescue
           const strong=power(s,p)
-          const bonus=strong>1&&miss<=(strong>=1.5?1:0)?1:0
+          const bonus=strong>1&&p.id===lead&&miss===1&&s.exchange%3===0?1:0
           p.buffer=pull+rescue+bonus
           s.scores![p.id]+=p.buffer
           p.hop=12
@@ -54,6 +55,7 @@ export const tug:MiniGame<Tug>={
       if(s.answer&&s.tick-s.answer>=42){
         s.began=s.tick;s.call=s.answer=0
         if(++s.exchange===exchanges){
+          timingPoint(s)
           s.winner=result(s).ranking[0];s.finished=s.tick
         }
       }
@@ -77,7 +79,7 @@ export const tug:MiniGame<Tug>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,cue=cueFor(s,id)
     if(!cue||s.winner)return idle
-    const error=Math.round((noise(s,p,1e6,s.exchange+173)-.5)*(10+10*noise(s,p,1e6,31)))
+    const error=Math.round(noise(s,p,1e6,s.exchange+173)*13.4)-5
     return {x:0,y:0,a:tension(s.tick+1,cue).offset===error}
   }
 }

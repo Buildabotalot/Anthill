@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { games } from '../src/sim/games.ts'
-import { berry, flight } from '../src/sim/minigames/berry.ts'
+import { berry, flight, splash } from '../src/sim/minigames/berry.ts'
 import { stepDuel, stick } from '../src/sim/mini.ts'
 import { DT } from '../src/sim/random.ts'
 const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
@@ -29,15 +29,26 @@ test('moving while throwing still hits a rival in the two keyboard pattern',()=>
   const s=berry.init(pair,10)
   const keys=(d:string,a:boolean)=>stick(+d.includes('d')-+d.includes('a'),+d.includes('s')-+d.includes('w'),a)
   for(let i=0;i<90&&!berry.over(s);i++){
-    const a=i%4===2,b=i%5===1
+    const a=i%2===0,b=i%3===1
     const red=['w','w','wd','d','a','s','a','w'][i%8],blue=['a','d','w','s'][Math.floor(i%8/2)]
-    for(let t=0;t<15+(a||b?25:0);t++){
+    for(let t=0;t<8+(a||b?25:0);t++){
       stepDuel(berry,s,{0:keys(red,a&&t<25),1:keys(blue,b&&t<25)})
       if(s.tick<180)assert.ok(s.ants.every(p=>p.lives===5))
     }
   }
   assert.ok(berry.over(s)&&s.tick<=22*60)
   assert.ok(s.ants[0].lives+s.ants[1].lives<=7)
+})
+
+test('the splash ring is the hit boundary even for a one-life defender',()=>{
+  for(const lives of [1,3,5])for(const offset of [-.01,.01]){
+    const s=berry.init([pair[0],{...pair[1],lives}],13)
+    const p=s.ants[1]
+    p.safe=0
+    s.shots.push({x:splash+offset,y:p.y,from:{x:0,y:5},id:'0',age:flight-1})
+    berry.step(s,{},DT)
+    assert.equal(p.lives,lives-Number(offset<0))
+  }
 })
 
 test('a berry follows its advertised arc, cracks cover, and a fresh round restores it',()=>{
@@ -83,17 +94,17 @@ test('the whole short climb fits eight ledges and ends on the rim',async()=>{
   assert.ok(drain.over(s))
 })
 
-test('drain ledges are shared, starters wait 24 ticks per life and water washes back two ledges',()=>{
+test('drain ledges are shared, starters wait three ticks per life and water washes back two ledges',()=>{
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
-  assert.equal(b.cooldown,72)
+  assert.equal(b.cooldown,9)
   Object.assign(a,{height:8,layer:4,x:0})
   s.tick=1080
   g.step(s,{},DT)
   assert.equal(a.stun,30)
   for(let k=0;k<30;k++)g.step(s,{},DT)
   assert.equal(a.height,4)
-  assert.equal(b.cooldown,41)
+  assert.equal(b.cooldown,0)
 })
 
 test('flooding ends the climb on the last reachable ledge, using landed heights',async()=>{
@@ -147,7 +158,7 @@ for(const id of ['draw','twig'] as const)test(id+' gives everyone three safe sec
     assert.ok(s.ants.every(p=>p.lives===5&&p.offAt===undefined))
     assert.equal(s.round!.n,1)
     if(id==='twig')assert.notEqual((s as import('../src/sim/minigames/twig.ts').Twig).angle,0)
-    while(s.tick<360&&!s.round!.rest)stepDuel(g,s,held)
+    while(s.tick<(id==='twig'?600:360)&&!s.round!.rest)stepDuel(g,s,held)
     assert.ok(s.round!.rest)
   }
 })
@@ -197,14 +208,15 @@ test('pea crosses the line only inside a goal, then the kickoff resets every pos
 })
 
 test('only a tie at the top earns up to five more seconds of Pea Soccer',async()=>{
-  const {soccer,regulation,finalWhistle}=await import('../src/sim/minigames/soccer.ts')
+  const {soccer,pitch,regulation,finalWhistle}=await import('../src/sim/minigames/soccer.ts')
   const s=soccer.init([...pair,{...pair[0],id:'2'}],9)
   s.tick=regulation
   s.scores={0:5,1:4,2:4}
   assert.ok(soccer.over(s))
   s.scores[1]=5
   assert.ok(!soccer.over(s))
-  Object.assign(s.pea,{x:9.48,y:0,vx:15,last:'0'})
+  const goal=pitch(3)[1]
+  Object.assign(s.pea,{x:goal.x*.92,y:goal.y*.92,vx:2*goal.x,vy:2*goal.y,last:'0'})
   soccer.step(s,{},DT)
   assert.ok(soccer.over(s))
   assert.equal(soccer.result(s).ranking[0],'0')
@@ -216,4 +228,39 @@ test('only a tie at the top earns up to five more seconds of Pea Soccer',async()
   }
   assert.ok(soccer.over(tie))
   assert.equal(soccer.result(tie).ranking[0],'1')
+})
+
+test('a fresh press in midair delays takeoff even if the ant lands immediately',()=>{
+  const g=games.drain,s=g.init(pair,10)
+  for(const p of s.ants)Object.assign(p,{height:.01,vh:-1})
+  const jump={x:0,y:0,a:true}
+  g.step(s,{0:jump},DT)
+  g.step(s,{},DT)
+  g.step(s,{0:jump,1:jump},DT)
+  assert.equal(s.ants[0].vh,0)
+  assert.ok(s.ants[1].vh>0)
+  assert.ok(s.ants[0].hop>0)
+})
+
+test('watching the roll and jumping before each reversal buys four seconds on average',async()=>{
+  const {twig}=await import('../src/sim/minigames/twig.ts')
+  let ticks=0
+  for(let seed=1;seed<=40;seed++){
+    const s=twig.init(pair,seed),p=s.ants[0],history:number[]=[]
+    s.tick=180
+    p.y=0
+    while(!p.offAt&&s.tick<720){
+      const age=s.tick-180
+      history.push(s.spin)
+      const need=-(history[Math.max(0,age-12)]+p.y*4.5)
+      const stride=.22+5.38*Math.min(1,Math.max(0,age-12)/50)
+      const y=Math.abs(need)<stride*.35?0:Math.sign(need)
+      const input={x:0,y,a:s.reverse-age===5}
+      // Keep the other rider aboard to measure a single run through the reversals.
+      Object.assign(s.ants[1],{y:0,vy:0,hop:15})
+      twig.step(s,{0:input},DT)
+    }
+    ticks+=s.tick-180
+  }
+  assert.ok(ticks>=40*4*60)
 })

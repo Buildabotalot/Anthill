@@ -133,7 +133,7 @@ Under the goal, a line gives the round and your points. If a rival already holds
 1. **Pick a game.** A random one from the categories that are on, shown before anyone piles on or picks a power-up. Every game comes up once before any comes back, and never the same one twice in a row unless only one is on.
 2. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are. Stay out ends your part of the wait, and the clock stops once nobody is left to ask.
 3. **Lives.** Between rivals, the biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
-4. **Losses.** Half of a beaten attack, rounded down, runs home, and the rest fall. A losing defender loses the spot and every troop on it. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end, and never loses more troops than the other side had.
+4. **Losses.** Half of a beaten attack, rounded down, runs home, and the rest fall. A losing defender loses the spot and every troop on it. The winner keeps 4 to 7 of every 10 troops, more for a clearer win and the same range in every mini game, and never loses more troops than the other side had.
 5. **The defender has a slight edge,** as in Risk, because defenders often have fewer troops. Three things give it: ties go to the defender, the defender goes first in games with turns, and in games where ants push each other the defender is dug in and gets shoved a little less. With equal lives the defender should win 53 to 58% of duels. A much bigger army should still usually win.
 6. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
 
@@ -153,7 +153,7 @@ Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per du
 Nobody has to sit through a clock. A press from everyone in the fight starts a mini game early, and another moves the result along after a second.
 
 ### Bots
-**Smart** bots each get one of five ways to play. **Easy** ones have no plan, and a beginner's first rival is always easy. The setup screen and the room both have the choice.
+**Smart** bots each get one of five ways to play. **Easy** ones have no plan and never bring more than 3 lives to a fight, and a beginner's first rival is always easy. The setup screen and the room both have the choice.
 
 Each bot colony plays one of five styles, dealt fresh each match, so rivals want different things: the crown hunter goes for crowns, the wanderer spreads out, the hill keeper wants whole hills, the giant killer goes after the leader and the raider picks fights. They weigh every attack they can make by its odds and by what they could lose next turn. `node docs/audit/matches.ts` checks that each style wins about its fair share. The first rival a beginner meets has no style and plays gently.
 

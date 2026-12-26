@@ -1,4 +1,4 @@
-import { arena,lead,speed,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
 export interface Sprint extends Arena { taps:Record<string,number>; pulse:number; cue:number }
@@ -11,7 +11,7 @@ export const sprint:MiniGame<Sprint>={
   id:'sprint',name:'Leaf Sprint',category:'race',seconds:length/60,
   howTo:'Step once when the rings meet. Watch for the beat to change.',
   init(fs,seed){
-    const s=arena(fs,seed,11,f=>f.lives-1+Number(lead(fs,f)>=2))
+    const s=arena(fs,seed,11,f=>Math.ceil(f.lives*.75))
     s.ants.forEach((p,i)=>{
       p.x=track(s.scores![p.id]);p.y=(i-(fs.length-1)/2)*2.5;p.facing=Math.PI/2;p.start=[p.x,p.y]
     })
@@ -27,9 +27,11 @@ export const sprint:MiniGame<Sprint>={
       const at=s.tick-(s.delay?.[p.id]??0),k=s.pulse
       const a=!!inputs[p.id]?.a
       if(a&&!p.pressed&&k&&at>=s.cue&&s.taps[p.id]!==k){
-        const miss=Math.abs(offset(at,s.cue))-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
+        const error=offset(at,s.cue)
+        recordTiming(p,error)
+        const miss=Math.abs(error)-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
         const stride=at-s.cue<8?0:miss<=5?3:miss<=11?2:miss<=16?1:0
-        const extra=stride<2&&p.shield?1:0
+        const extra=p.shield&&(stride<2||stride===2&&k%5===0)?1:0
         p.shield-=extra
         s.taps[p.id]=k
         p.buffer=stride+extra
@@ -42,11 +44,12 @@ export const sprint:MiniGame<Sprint>={
       p.vx+=(dx*12-p.vx)*.4;p.x+=p.vx/60
       p.height=.003*p.hop*(15-p.hop)
     }
+    if(sprint.over(s))timingPoint(s)
   },
   over:s=>s.tick>=length||s.pulse===beats&&s.tick>=s.cue+44,result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    const jitter=Math.round((noise(s,p,1e6,s.pulse+709)-.5)*(11+8*noise(s,p,1e6,31)))
+    const jitter=Math.round(noise(s,p,1e6,s.pulse+709)*13)-5
     return {x:0,y:0,a:!!s.pulse&&offset(s.tick+1,s.cue)===jitter}
   }
 }

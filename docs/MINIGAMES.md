@@ -8,7 +8,7 @@ Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games.
 2. A new player gets it in 3 seconds from the name, one line on what to do, and what the button does.
 3. The camera holds still for the whole game and shows the whole arena, from the side you start on. It never turns, follows or zooms. Every game has to be readable from there, so mark edges, landing spots and danger on the ground. Nothing on screen can be a secret, because friends may be sitting together.
 4. The biggest army has an edge the others can overcome. Tune each game so the bigger army wins 60% to 75% of the time with equal bots.
-5. In lives games, health is `lives left / lives at the start`. In score games, health is `clamp(winner's margin / winner's score, 0.2, 1)`.
+5. The winner's health is `0.35 * (1 + margin)`. In lives games the margin is `lives left / lives at the start`. In score games it is `(winner's score - runner-up's) / winner's score`.
 6. Ties go to the defender, then to the smaller army. In games with turns, the defender goes first.
 
 ## The list
@@ -91,7 +91,7 @@ Numbers are starting points to tune by playing.
 ### Three Tunnels
 - Seven rounds of 4 seconds. Three tunnels show their prize: 3, 2 and 1 crumbs, shuffled each round.
 - Hold left, up or right as the timer hits zero. Ants stay still until then, so nobody sees your pick.
-- Pick a tunnel alone and you get the prize. Pick the same one as someone else and neither of you gets anything.
+- Shared picks cancel. If two solo picks remain, 3 beats 2, 2 beats 1, and 1 steals 3. The winner takes the larger prize. Otherwise each solo pick earns its prize.
 - Start with 1 point for every 2 lives, rounded down. Most points wins.
 
 ## Where ideas came from

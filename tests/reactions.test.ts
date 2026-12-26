@@ -10,7 +10,7 @@ import {Rooms,peer} from '../src/server/rooms.ts'
 const pair=['0','1'].map(id=>({id,speed:1,power:1,lives:5,shield:0}))
 
 test('delayed bots wait to steer, retain short taps and yield immediately to a player',()=>{
-  const g={...games.bubble,bot:(s:ReturnType<typeof games.bubble.init>)=>stick(1,0,s.tick===0)}
+  const g={...games.bubble,delayedControls:true,bot:(s:ReturnType<typeof games.bubble.init>)=>stick(1,0,s.tick===0)}
   const s=g.init(pair,251),p=s.ants[0]
   const delay=12+p.brain%4
   for(let i=0;i<delay;i++)stepDuel(g,s,{1:idle})
@@ -90,4 +90,16 @@ test('a lob gives the bot a delayed sidestep, with occasional missed reads',asyn
     if(p.vy!==quiet.ants[1].vy)moved++
   }
   assert.ok(moved>=24&&moved<48)
+})
+
+test('collectors wait to spot new food and bubbles before chasing them',async()=>{
+  const {bubble}=await import('../src/sim/minigames/bubble.ts')
+  const {crumb}=await import('../src/sim/minigames/crumb.ts')
+  for(const game of [bubble,crumb] as const){
+    const s=game.init(pair,41)
+    for(let i=0;i<12;i++)stepDuel(game,s,{1:idle})
+    assert.equal(Math.hypot(s.ants[0].vx,s.ants[0].vy),0)
+    stepDuel(game,s,{1:idle})
+    assert.ok(Math.hypot(s.ants[0].vx,s.ants[0].vy)>0)
+  }
 })

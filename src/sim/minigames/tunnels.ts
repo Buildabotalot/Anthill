@@ -1,7 +1,7 @@
 // Shuffle once so players can watch each other instead of relearning the keys.
 import { atan2 } from '../trig.ts'
 import { HZ, random } from '../random.ts'
-import { arena, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
+import { arena, lead, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
 
 export const rounds=5
 const cycle=4*HZ,rematch=2.5*HZ,hold=18
@@ -78,7 +78,7 @@ export const tunnels:MiniGame<Tunnels>={
   id:'tunnels',name:'Three Tunnels',category:'outsmart',seconds:cycle*rounds/HZ,
   howTo:'Hold through zero. 3 beats 2, 2 beats 1, 1 steals 3. Same pick scores 0.',
   init(fighters,seed){
-    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1),began:0,prizes:[1,2,3],picks:[],history:[],banked:[]}
+    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1+Number(lead(fighters,f)>=3)),began:0,prizes:[1,2,3],picks:[],history:[],banked:[]}
     shuffle(s)
     s.ants.forEach((p,i)=>{
       p.x=(i-(s.ants.length-1)/2)*2.4;p.y=3.1
@@ -106,8 +106,8 @@ export const tunnels:MiniGame<Tunnels>={
     const rival=rivals[Math.floor(noise(s,p,1e6,s.history.length*101+42)*rivals.length)]
     const n=last?.[rival]
     // Read only revealed choices. Repeats invite a counter, which can itself be baited.
-    const predict=n&&noise(s,p,1e6,s.history.length*101+71)<(prev?.[rival]===n ? .45 : .25)
-    const prize=predict?counter(n):1+Math.floor(noise(s,p,1e6,s.history.length*101+93)*3)
+    const predict=n&&noise(s,p,1e6,s.history.length*101+71)<(prev?.[rival]===n ? .62 : .15)
+    const prize=predict?counter(n):[1,1,1,2,2,2,3,3][Math.floor(noise(s,p,1e6,s.history.length*101+93)*8)]
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },

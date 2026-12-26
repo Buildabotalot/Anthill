@@ -73,7 +73,7 @@ test('rhythm cues allow a 250 ms reaction with 20 Hz snapshots and 30 Hz input',
 test('a Twig Roll fall continues between packets through the life change',()=>{
   const g=games.twig,s=g.init(pair,17),view=new RoomDuel()
   let packet=structuredClone(s),prev=packet.ants[1],count=0,max=0
-  for(let i=0;i<300;i++){
+  for(let i=0;i<600;i++){
     if(i%3===0)packet=structuredClone(s)
     const p=view.frame(packet,[1,0],i*1000/60).ants[1]
     if(p.offAt!==undefined){

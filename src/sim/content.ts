@@ -10,8 +10,8 @@ import type { World, Army, Action, Grant } from './world.ts'
 const [leaves,sugar,grit,sap]=[0,1,2,3]
 export const kinds=[
   {resource:'Leaves',troop:'Harvester',gear:'leaf',mass:1,perk:'Free item',bonus:{randomItem:true}},
-  {resource:'Sugar',troop:'Scout',gear:'runner',mass:.85,perk:'12% faster',bonus:{speed:1.12}},
-  {resource:'Grit',troop:'Soldier',gear:'helmet',mass:1.3,perk:'25% stronger',bonus:{power:1.25}},
+  {resource:'Sugar',troop:'Scout',gear:'runner',mass:1,perk:'12% faster',bonus:{speed:1.12}},
+  {resource:'Grit',troop:'Soldier',gear:'helmet',mass:1.1,perk:'25% stronger',bonus:{power:1.25}},
   {resource:'Sap',troop:'Engineer',gear:'bark',mass:1,perk:'Blocks first hit',bonus:{shield:1}}
 ] as const
 export const kindIds=kinds.map((_,i)=>i)

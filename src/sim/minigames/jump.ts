@@ -55,7 +55,7 @@ export const jump:MiniGame<Jump>={
         const from=approach(r.takeoff,r.edge)
         // An early jump must not reveal the upcoming flash through its speed.
         const run=1-Math.min(warning,r.edge-r.takeoff)/66
-        const lift=(power(s,p)-1)*.45*Number(r.takeoff<r.edge)
+        const lift=(power(s,p)-1)*.3*Number(r.takeoff<r.edge)
         p.x=from+u*(6+6*run+lift+.1*Number(lead(s.ants,p)>=2))
         p.height=10*u*(1-u);p.vx=0
         if(u===1){
@@ -71,7 +71,7 @@ export const jump:MiniGame<Jump>={
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],r=s.runs[i]
     if(!r.left||!s.flash)return idle
-    const early=Math.round((noise(s,p,cycle,71)-.5)*34+4)
+    const early=Math.round(2.5+noise(s,p,cycle,71)*6.5)
     return {x:0,y:0,a:s.tick%cycle===r.edge-early-1}
   }
 }

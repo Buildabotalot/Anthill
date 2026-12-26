@@ -6,7 +6,7 @@ import type { Point } from './field.ts'
 
 interface Stone extends Point {vx:number;vy:number;id:string}
 export interface Curl extends Arena {
-  sliders:{angle:number;held:number;left:number}[]
+  sliders:{angle:number;held:number;left:number;mark:number}[]
   stones:Stone[];wind:number
 }
 const limit=20*60
@@ -68,8 +68,8 @@ export const curl:MiniGame<Curl>={
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0)
     const sliders=s.ants.map((p,i)=>{
-      p.x=(i-(fs.length-1)/2)*2.6;p.y=5;p.start=[p.x,p.y];p.facing=Math.PI
-      return {angle:0,held:0,left:3+p.initial}
+      p.x=(i-(fs.length-1)/2)*2.6;p.y=fs.length===2?5:Math.sqrt(6.8**2-p.x*p.x)-1.8;p.start=[p.x,p.y];p.facing=Math.PI
+      return {angle:0,held:0,left:3+p.initial,mark:i}
     })
     return {...s,sliders,stones:[],wind:random(s)*6.28}
   },
@@ -77,12 +77,20 @@ export const curl:MiniGame<Curl>={
     startTick(s)
     s.sliders.forEach((n,i)=>{
       const p=s.ants[i],v=inputs[p.id]??idle
+      if(p.cooldown&&s.ants.length>2){
+        const [x,y]=s.ants[n.mark].start
+        const [fromX,fromY]=s.ants[(n.mark+s.ants.length-1)%s.ants.length].start
+        const t=(48-p.cooldown)/47
+        p.x=fromX+(x-fromX)*t
+        p.y=fromY+(y-fromY)*t+(n.mark===0?2.6*sin(t*Math.PI):0)
+      }
       if(!n.left||p.cooldown||s.tick>limit-72)return
       charge(n,v,64,-.8,.8);p.facing=Math.PI-n.angle
       if(n.held&&(!v.a||s.tick===limit-72)){
         const end=landing(s,i),x=p.x+sin(n.angle),y=p.y-cos(n.angle)
         s.stones.push({id:p.id,x,y,vx:.08*(end.x-x),vy:.08*(end.y-y)})
         n.left--;n.held=0;p.cooldown=48
+        if(s.ants.length>2)n.mark=(n.mark+1)%s.ants.length
       }
     })
     slide(s)
@@ -93,9 +101,9 @@ export const curl:MiniGame<Curl>={
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.sliders[i]
     if(!n.left||p.cooldown)return idle
     const x=-p.x-drift(s,p)+(noise(s,p,limit,n.left*71)-.5)*3.65
-    const r=Math.hypot(x,6.8)
+    const y=p.y+1.8,r=Math.hypot(x,y)
     const delay=(noise(s,p,limit,n.left*91)-.5)*23
     const aim=(r-2)*6.4+delay
-    return {x:x/r,y:-6.8/r,a:s.tick%119<aim}
+    return {x:x/r,y:-y/r,a:s.tick%119<aim}
   }
 }

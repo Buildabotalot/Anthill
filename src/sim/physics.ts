@@ -73,7 +73,7 @@ function turn(s:Arena,p:Ant,raw:Input,course:Course) {
         p.vx=course.dashSpeed*sin(p.facing);p.vy=course.dashSpeed*cos(p.facing)
       }else{
         p.dash=8;p.cooldown=60
-        const thrust=course.dashSpeed*(1+.125*(power(s,p)-1))
+        const thrust=course.dashSpeed*(1+.025*(power(s,p)-1))
         p.vx=thrust*sin(p.facing);p.vy=thrust*cos(p.facing)
       }
       p.buffer=0
@@ -255,7 +255,7 @@ export function physics(s:Arena,inputs:Record<string,Input>,course:Course) {
           const planted=!p.dash&&!p.stun&&!p.edge&&!p.falling&&
             p.height<=floor(p)+.045&&Math.hypot(vx,vy)<=course.speed*.5
           const grip=(planted&&p.defender?.96:1)*(p.defender&&s.tick>3*HZ?.965:1)*
-            (1-Math.min(.4,gap*.012))/(1+.26*(speed(s,p)-1))
+            (1-Math.min(.4,gap*.012))/(1+.165*(speed(s,p)-1)+.12*(power(s,p)-1))
           p.vx*=grip;p.vy*=grip
         }else{
           const grip=Math.min(.4,gap*.06)

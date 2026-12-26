@@ -306,18 +306,20 @@ function defense(s:World,from:string,to:string){
   return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)+Number(spots[to].level!=='foot'&&is(s,s.posts[to].owner,'bullet'))
 }
 // Forecast the initial two armies before a third colony or an item intervenes.
+// Easy bots also fight with fewer lives, because their timing is as good as anyone's.
+const eased=(s:World,id:string,n:number)=>s.brains[+id]<0&&!s.people.includes(id)?Math.min(3,n):n
 export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
   const approach=from==='exile'?from:routes(s,from).get(to)??from
-  return {attack:post.owner?lifeCount(count,biggest):Math.min(5,count),fall:from==='exile'?count:count-runHome(s,s.active,count),
-    cost:Math.min(count-1,n),defend:post.owner?lifeCount(n,biggest,defense(s,approach,to)):Math.min(5,n)}
+  return {attack:eased(s,s.active,post.owner?lifeCount(count,biggest):Math.min(5,count)),fall:from==='exile'?count:count-runHome(s,s.active,count),
+    cost:Math.min(count-1,n),defend:post.owner?eased(s,post.owner,lifeCount(n,biggest,defense(s,approach,to))):Math.min(5,n)}
 }
 export function lives(s:World,army:Army) {
   const {armies,to}=s.battle!
   // Against wild ants everyone has one life per ant, up to 5.
   if(armies[1].id===wild)return Math.min(5,army.troops.length)
-  return lifeCount(army.troops.length,Math.max(...armies.map(a=>a.troops.length)),
-    army.from===to?defense(s,armies[0].approach??armies[0].from,to):0)
+  return eased(s,army.id,lifeCount(army.troops.length,Math.max(...armies.map(a=>a.troops.length)),
+    army.from===to?defense(s,armies[0].approach??armies[0].from,to):0))
 }
 // Without a pile-on, players with a power-up can choose it during the existing dive.
 export const choosingItems=(s:World)=>!!s.battle&&!s.battle.arena&&(s.phase==='pile'||s.phase==='dive')

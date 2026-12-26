@@ -35,7 +35,7 @@ test('march, chain wild captures, leave one behind, connected regroup',()=>{
     s.battle!.arena!.ants.find(p=>p.id==='wild')!.lives=0
     until(s,()=>!s.battle)
   }
-  assert.equal(s.posts.c5.troops.length,6);assert.equal(s.attacks,1)
+  assert.equal(s.posts.c5.troops.length,4);assert.equal(s.attacks,1)
   assert.equal(s.fights,1)
   apply(s,'0',{type:'next'})
   assert.ok(apply(s,'0',{type:'regroup',from:'c5',to:'g6',count:2}))
@@ -348,4 +348,19 @@ test('everyone is warned about a rival who holds enough crowns',()=>{
   for(const i of ids.filter(i=>spots[i].level==='crown').slice(0,3))set(s,i,'2',2)
   assert.equal(threat(s,'0'),'2')
   assert.equal(threat(s,'2'),'')
+})
+test('an Easy rival brings at most 3 lives, and a person on Easy still brings 5',()=>{
+  const at=(easy:boolean)=>{
+    const s=newWorld(2)
+    if(easy)s.brains=[-1,-1]
+    s.turn=5;s.phase='march';s.people=['0'];s.duels=['sumo'];s.attacks=1;s.fights=1
+    set(s,'p4','0',6);set(s,'p6','1',5)
+    const seen=forecast(s,'p4','p6',5)
+    assert.ok(march(s,'p4','p6',5))
+    until(s,()=>s.phase==='duel')
+    assert.deepEqual(s.battle!.arena!.ants.map(p=>[p.id,p.initial]).sort(),[['0',seen.attack],['1',seen.defend]])
+    return [seen.attack,seen.defend]
+  }
+  assert.deepEqual(at(true),[5,3])
+  assert.deepEqual(at(false),[5,6])
 })

@@ -96,6 +96,7 @@ In 1,000 duels against a bot, picking 3 every time won four.
 ## Duel review
 
 1. Quick Draw ends at 20 seconds even if everyone keeps striking early. Hose and Twig stop at 35 seconds, Sumo and Cookie at 60. The usual ranking breaks ties.
+   The deadline tests cover idle, held, mashed and alternating inputs. Use `FULL_DEADLINES=1 node --test tests/deadlines.test.ts` to check every roster, shield and seed combination from the review.
 2. Rooms keep upcoming cues and pending strikes private. The server measures round trips with WebSocket pings and allows up to 150 ms for a response to travel.
 3. The draw appears before you pick an item. You keep anything that can’t help. Harvesters draw from the useful items, and the intro explains each active perk. Run `PERKS=1 node tests/balance.ts 640` to compare wins.
 4. Berry bots circle while waiting and sometimes sidestep a visible lob after 12–15 ticks. The longer flight gives either player time to dodge.
@@ -104,3 +105,17 @@ In 1,000 duels against a bot, picking 3 every time won four.
 7. Rapier resolves the dash once. The center slows a sliding ant less, and the hit effect follows the final change in velocity.
 8. Curling checks the whole path of each stone and separates overlaps. Soccer resolves wall and player contact together, even when a heavier ant presses against the edge.
 9. A two-life lead can buy extra attempts or a longer head start. The balance check runs five against three both ways and compares each perk with the same unboosted attacker.
+
+## Second duel review
+
+1. Bots vary their timing and aim around each cue. Collectors need a fifth of a second to spot a target and can head home as soon as their bags fill.
+2. The winner brings home 35–70% of the army. The share rises with the score margin or the fraction of lives left, and the board rounds up.
+3. Drain Climb delays the next jump by 40 ticks after a midair tap. Bots time takeoffs from landings, and each extra life buys a three-tick head start.
+4. Scouts weigh the same as Harvesters. Soldiers weigh 10% more, with most of their Sumo advantage coming from grip. Central ledges, jumps and timed bonus windows limit how often perks help.
+5. Equal leaders in Sprint, Tug and Snail earn a deciding point for better timing. Quick Draw replays a simultaneous strike once before the defender takes a second tie.
+6. A berry takes 32 ticks to land. The ring and the hit both use a radius of 1.75 for everyone. A smaller team can move faster while aiming and throw again sooner.
+7. Berry and Crumb bots vary tied choices. Carriers have equal runs and smaller speed bonuses. Hose and Curling rotate marks. Three or four Soccer goals share a circle.
+8. The twig accelerates more slowly. Jumping near a reversal clears it, and landing too early leaves less time to brace.
+9. Pulling sets the target power in Hoops and Toss. A quick flick launches a short shot, and holding the pull builds power up to the target.
+10. The default bag keeps Cap Toss. Hoops stays in Practice and filtered draws. Sprint follows a changing beat, while Tug asks players to answer each other, so both stay.
+11. The Three Tunnels guide now explains how shared picks cancel and how 1 steals 3.

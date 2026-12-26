@@ -1,4 +1,4 @@
-import { arena,lead,power,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,speed,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,run,wall,type Point } from './field.ts'
@@ -12,10 +12,9 @@ function spawn(s:Foam){
 export const altitude=(s:Foam,b:Bubble)=>1.98+.32*sin((s.tick-b.born)/22)
 export const bubble:MiniGame<Foam>={
   id:'bubble',name:'Bubble Pop',category:'grab',seconds:16,
-  delayedControls:true,
   howTo:'Chase the floating bubbles. Jump over their shadows to pop them.',
   init(fs,seed){
-    const s:Foam={...arena(fs,seed,8,p=>p.lives-1+Number(lead(fs,p)>=2)),bubbles:[]}
+    const s:Foam={...arena(fs,seed,8,p=>p.lives-1),bubbles:[]}
     for(let i=0;i<7;i++)spawn(s)
     return s
   },
@@ -27,7 +26,7 @@ export const bubble:MiniGame<Foam>={
       if(v.a&&!p.pressed&&!p.cooldown){p.hop=34;p.cooldown=40}
       p.pressed=v.a
       p.height=p.hop*(34-p.hop)*.006
-      run(s,p,v,7)
+      run(s,p,v,7/Math.sqrt(speed(s,p)))
     }
     bump(s)
     for(const p of s.ants)wall(p,7.35)
@@ -52,17 +51,16 @@ export const bubble:MiniGame<Foam>={
   result,over:s=>s.tick>=960,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
-    let best=Infinity,x=0,y=0
-    const bias=noise(s,p,85)*2
-    // Its controls lag, so it steers from where it will be by then.
-    const mx=p.x+p.vx*.21,my=p.y+p.vy*.21
+    let d=Infinity,x=0,y=0
+    const bias=noise(s,p,85)*.8
     for(const b of s.bubbles){
-      const dx=b.x+b.vx*26-mx,dy=b.y+b.vy*26-my
-      const cost=Math.hypot(dx,dy)+(b.vx<0?bias:0)
-      if(cost<best){best=cost;x=dx;y=dy}
+      if(s.tick-b.born<12)continue
+      const dx=b.x+b.vx*14-p.x,dy=b.y+b.vy*14-p.y
+      const cost=dx*dx+dy*dy+(b.vx<0?bias:0)
+      if(cost<d){d=cost;x=dx;y=dy}
     }
-    const pace=.5+.5*noise(s,p,600,3)
-    const u=stick(x/.6,y/.6)
-    return {x:u.x*pace,y:u.y*pace,a:Math.hypot(x,y)<2.4&&s.tick%5<2}
+    const pace=.42+.3*noise(s,p,600,3)
+    const u=stick(x/.55,y/.55)
+    return {x:u.x*pace,y:u.y*pace,a:!p.cooldown&&x*x+y*y<2.6&&d<Infinity&&s.tick%5<3}
   }
 }

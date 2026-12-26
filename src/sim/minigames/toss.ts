@@ -46,7 +46,7 @@ export function pose(s:Toss,i:number){
 export const toss:MiniGame<Toss>={
   id:'toss',name:'Cap Toss',category:'shoot',seconds:duration/HZ,
   delayedControls:true,
-  howTo:'Hold and release or flick toward the gold. Only your closest throw counts.',
+  howTo:'Hold or pull back to charge. Release toward the gold. Closest throw counts.',
   init(fighters,seed){
     const base=arena(fighters,seed,9,()=>0)
     const target={x:(random(base)-.5)*3,y:-3-random(base)}
@@ -78,7 +78,7 @@ export const toss:MiniGame<Toss>={
       // Leave room for the gust even at maximum power.
       const low=Math.asin(Math.max(-.9,(-6.8-p.x)/12))
       const high=Math.asin(Math.min(.9,(6.8-p.x)/12))
-      charge(d,v,chargeTicks,low,high)
+      charge(d,v,chargeTicks,low,high,2.45)
       p.facing=Math.PI-d.angle
       if(d.held&&(!v.a||s.tick===duration-settle)){
         Object.assign(d,landing(s,i))
@@ -92,7 +92,7 @@ export const toss:MiniGame<Toss>={
     if(!d.left||d.age>=0)return idle
     // Misread the breeze and release a few ticks early or late. Keep each
     // estimate stable during a throw and independent of opponents' controls.
-    const precision=p.defender?.9:1
+    const precision=p.defender?1:1.1
     const miss=(noise(s,p,duration,d.left*79)-.5)*precision
     const dx=s.target.x-p.x-drift(s)/(1+1.6*(speed(s,p)-1))+miss*1.5,dy=p.y-s.target.y
     const r=Math.hypot(dx,dy)

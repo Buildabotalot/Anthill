@@ -1,6 +1,7 @@
-// Measured over 10,000 bot duels: lives to the power of 1.16, with the defender 1.33 times as strong.
-const might=[0,1,2.23,3.58,4.99,6.47,7.99,9.56,11.16,12.8,14.45]
+// Measured over about 18,000 bot duels across the default draw. How strong an army fights by its lives, with 5 lives as 1.
+// The defender is 1.24 times as strong.
+const might=[0,.107,.23,.44,.67,1,1.5,2.27,3.2,4.3,5.6]
 const strength=(lives:number)=>might[Math.min(lives,might.length-1)]
-export const chance=(attack:number,defend:number)=>strength(attack)/(strength(attack)+1.33*strength(defend))
-// The share of its lives a winner has left.
-export const spared=(mine:number,theirs:number)=>Math.min(.56,.36+Math.max(0,mine/theirs-1)*.05)
+export const chance=(attack:number,defend:number)=>strength(attack)/(strength(attack)+1.24*strength(defend))
+// The share of its ants a winner keeps.
+export const spared=(mine:number,theirs:number)=>Math.min(.52,.46+Math.max(0,mine/theirs-1)*.015)
