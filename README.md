@@ -44,7 +44,7 @@ The rules live in `src/sim`, the screens and graphics in `src/client`, and the m
   A single local player can take as long as they like.
   Select the colony count, choose a species by selecting its name, then
   select the control name under each ant to cycle devices. Pick a length
-  and select **Start**. Use **Practice** to skip the map. Every practice game
+  and select **Start**. Use **Practice a mini game** to skip the map. Every practice game
   can appear in battles. Choose categories under **Fights** on this screen
   or in the host's room before starting.
 - **Play with friends** creates a room. Enter names, assign controls on this

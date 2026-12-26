@@ -142,6 +142,9 @@ Your points show under your goal, and everyone's show next to their crowns.
 
 Nobody is knocked out. A colony with no spots becomes exiles: each turn it gets 4 random troops and can attack any foot.
 
+### The end
+The board holds for two seconds so everyone sees the last move. Then the view cuts to the winning ant, close up, with the others behind it and petals coming down. The final table shows points, spots, crowns and ants. **Play again** starts a new match with the same colonies. Online, only the host can press it.
+
 ### Length
 Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 45 seconds of walking and planning, that's roughly 45 minutes. Quick mode is about 30.
 
@@ -220,7 +223,7 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 - Troop types are built differently, like real castes. Soldiers have a huge head and jaws. Scouts are slim with long legs. Harvesters carry a cut leaf. Engineers wear bark armor. Champions are 1.5 times bigger, with battle scars and a colony mark.
 - The signature shot is the sweep from the spot you attacked into the duel arena. It takes about 1.8 seconds and hides the scene change.
 - Build models from code first, with instancing for crowds. A downloaded model is fine if its license allows commercial use and the license file is in the repo. No generated images.
-- Every hit, fall and capture gets a sound, a small screen shake and particles.
+- Every hit, fall and capture gets a sound and particles. The screen never shakes.
 
 ### What each hill is made of
 
@@ -268,6 +271,15 @@ Sizes are real: 1 map unit is about 4 cm, so a hill is half a meter wide, a stra
 6. Mini games stay instant. Your ant reacts to a press right away, as in Duel physics and feel.
 
 One small helper, `src/client/motion.ts`, does all of it, so times live in one place. Text has to change in place: replacing the whole screen's HTML restarts every fade.
+
+## Sound
+
+All of it is made in code (`src/client/sound.ts`), so there are no files to load or license.
+
+1. **`cues.ts` decides what to play** by comparing each frame with the last, so an order, a hit or a point is heard once, online too. `sound.ts` plays it.
+2. **You hear what matters to you.** Your captures, losses, points and jumps are louder than everyone else's. The harder a hit, the heavier it sounds.
+3. **Two tunes.** A slow thumb piano with birds on the board, and drums with a bass line in a mini game. Each makes up a new melody about every minute. The music dips for a win, a loss and the start of a game.
+4. **Sound and Music have their own levels,** 0 to 9, in the Escape menu. Browsers stay silent until the first key or click.
 
 ## Controls
 
