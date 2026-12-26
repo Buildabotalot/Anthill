@@ -10,6 +10,7 @@ import { software } from './arena.ts'
 import { Batch, color, lineup, speciesOf } from './art.ts'
 import { contactShadows } from './contact.ts'
 import { height as floor, mix, nearby, seen, sight, smooth, top } from './grip.ts'
+import { lines, point, styleOf } from './lines.ts'
 import { settled } from './row.ts'
 import { painted } from './territory.ts'
 import { watch } from './watch.ts'
@@ -77,19 +78,29 @@ function arrange(s:World,dt:number){
   }
   return moving&&out>0
 }
-// A ring in the colony's color, lying on the ground around its own ant.
+// A ring in the colony's color, lying on the ground around its own ant. It's drawn the same way as the rings on its spots.
 function hoop(scene:T.Scene){
   const parts=72,shape=new T.RingGeometry(1,2,parts,1),p=shape.getAttribute('position')
   const mesh=new T.Mesh(shape,new T.MeshBasicMaterial({...painted,side:T.DoubleSide,polygonOffsetFactor:-6}))
+  // round is how long the ring is, and band how wide the strip it's drawn on.
+  const look={style:{value:0},round:{value:1},band:{value:1}}
+  mesh.material.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,look,{point})
+    s.vertexShader='varying vec2 across;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nacross=uv*2.-1.;')
+    s.fragmentShader='varying vec2 across;uniform float style,round,band;\n'+lines+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float off=(length(across)*2.-1.5)*band;
+      vec2 ink=inked(style,off,atan(across.y,across.x)/6.2832+.5,round,length(vec2(dFdx(off),dFdy(off)))*point);
+      float all=ink.x+.68*ink.y*(1.-ink.x);diffuseColor=vec4(diffuse*ink.x/max(all,.001),all);`)
+  }
   mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=1
   scene.add(mesh)
   let was=''
   return (id:string,x:number,z:number,r:number,w:number)=>{
-    const key=[x,z,r,w].map(v=>v.toFixed(3)).join(),level=floor(x,z),out=away()
+    const key=[x,z,r,w].map(v=>v.toFixed(3)).join()+color(id),level=floor(x,z),out=away()
     mesh.visible=r>0
     if(key===was||!r)return
     was=key
-    mesh.material.color.set(color(id))
+    mesh.material.color.set(color(id));look.style.value=styleOf(id);look.round.value=6.2832*r;look.band.value=w
     for(let i=0;i<p.count;i++){
       const a=(i%(parts+1))/parts*Math.PI*2,q=r+(i>parts?w/2:-w/2),px=x+Math.cos(a)*q,pz=z+Math.sin(a)*q
       p.setXYZ(i,px,mix(floor(px,pz),level,out)+.05,pz)
@@ -169,7 +180,7 @@ export function crowd(scene:T.Scene){
       const p=s.players[i]
       if(!p||follow){show('0',0,0,0,0);return}
       const {x,z}=stands[p.id]
-      show(p.id,x,z,Math.max(.43,1.7*far()),Math.min(.14,2.6/pixels()))
+      show(p.id,x,z,Math.max(.43,1.7*far()),Math.min(.28,12/pixels()))
     })
     return alive.length>0||moving||!ready
   }
