@@ -2,7 +2,7 @@ const newWorld=(seed:number,count=4,rounds=8)=>setupWorld(seed,count,rounds,0)
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, neighbors, newWorld as setupWorld, tick } from '../src/sim/world.ts'
-import { dominant, equip, items } from '../src/sim/content.ts'
+import { dominant, equip, items, useful } from '../src/sim/content.ts'
 import { arena, speed, size, power, type Fighter } from '../src/sim/mini.ts'
 
 function setup(){
@@ -150,6 +150,7 @@ test('overrunning a captured crown costs half the defenders and leaves third-par
   s.posts.p6={owner:'2',troops:[1,1,1],wall:false}
   s.players[1].stock=[7,4,9,2]
   s.players[2].stock=[2,4,6,8]
+  s.duels=['sumo']
   s.players[0].items=['Bark shield']
   assert.ok(apply(s,'0',{type:'march',from:'p4',to:'p6',count:9}))
   assert.ok(apply(s,'0',{type:'item',index:0}))
@@ -166,4 +167,39 @@ test('round three unlocks only Recruit and Wall, including for direct room order
   assert.ok(buy('recruit','g1')&&buy('wall','g2'))
   s.turn=13
   assert.ok(buy('dig','c5','g1')&&buy('rush')&&buy('power'))
+})
+
+test('each draw saves incompatible items and rolls only useful free items',()=>{
+  const s=newWorld(42)
+  for(const game of s.duels)for(const item of items){
+    const a={id:'0',from:'g2',troops:[0],item:-1}
+    s.battle={armies:[a],game,arena:null,to:'w2'}
+    s.phase='pile'
+    s.players[0].items=[item]
+    const works=useful(game,item)
+    assert.equal(apply(s,'0',{type:'item',index:0}),works)
+    const f:Fighter={id:'0',speed:1,power:1,shield:0,lives:5}
+    equip(s,a,f)
+    const uses=f.item!.split(' + ')
+    assert.equal(uses.length,1+Number(works))
+    assert.ok(uses.every(i=>useful(game,i)))
+    assert.ok(uses[0]!==uses[1]||uses[0]==='Honeydew')
+    assert.deepEqual(s.players[0].items,works?[]:[item])
+  }
+})
+
+test('a direct draw names the game before choosing and preserves the original slot numbers',()=>{
+  const s=newWorld(7,2,5)
+  s.turn=5;s.phase='march';s.people=['0','1'];s.duels=['draw']
+  s.posts.w2={owner:'1',troops:[1,1],wall:false}
+  s.players[1].items=['Growth spurt','Honeydew']
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+  assert.equal(s.battle!.game,'draw')
+  assert.ok(!apply(s,'1',{type:'item',index:0}))
+  assert.ok(apply(s,'1',{type:'item',index:1}))
+  while(String(s.phase)==='dive')tick(s)
+  assert.deepEqual(s.players[1].items,['Growth spurt'])
+  const p=s.battle!.arena!.ants.find(p=>p.id==='1')!
+  assert.equal(p.perk,undefined)
+  assert.equal(p.item,'Honeydew')
 })

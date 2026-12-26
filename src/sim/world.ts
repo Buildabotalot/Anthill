@@ -1,6 +1,6 @@
 // Authoritative turn rules, movement orders and duel resolution.
 import { defaults, type Species } from './species.ts'
-import { affordable, builds, targets, buy, equip, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
+import { affordable, builds, targets, buy, equip, useful, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, scale, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { games, rotation, type GameId } from './games.ts'
@@ -283,6 +283,10 @@ export function lives(s:World,army:Army) {
 }
 // Without a pile-on, players with a power-up can choose it during the existing dive.
 export const choosingItems=(s:World)=>!!s.battle&&!s.battle.arena&&(s.phase==='pile'||s.phase==='dive')
+function drawGame(s:World){
+  const choices=s.duels.length===1?s.duels:s.duels.filter(k=>k!==s.previous)
+  return pick(s,choices)
+}
 function fight(s:World,direct=false){
   const b=s.battle!, [a,d]=b.armies
   if(b.armies.length===2&&!b.armies.some(v=>s.people.includes(v.id))&&overrun(a.troops.length,d.troops.length)){
@@ -291,15 +295,14 @@ function fight(s:World,direct=false){
     return
   }
   if(d.id!==wild)s.fights--
-  const choices=s.duels.length===1?s.duels:s.duels.filter(k=>k!==s.previous)
-  b.game=s.previous=pick(s,choices)
+  b.game=s.previous=b.game??drawGame(s)
   s.phase='dive';s.timer=diveTicks;s.revision++
   if(direct){
     let choosing=false
     for(const army of b.armies){
       if(!s.players[+army.id]?.items.length)continue
       if(s.people.includes(army.id))choosing=true
-      else army.item=0 // Bots normally choose on the pile-on clock.
+      else army.item=s.players[+army.id].items.findIndex(item=>useful(b.game!,item))
     }
     if(choosing)return
   }
@@ -329,9 +332,10 @@ export function apply(s:World,id:string,a:Action):boolean {
     p.ant.crumbs-=3;p.ant.trades++;p.stock[a.kind]++;s.revision++;return true
   }
   if(a.type==='item'){
-    if(!choosingItems(s))return false
+    if(!choosingItems(s)||!s.battle!.game||!Number.isInteger(a.index))return false
+    if(a.index>=0&&!useful(s.battle!.game,s.players[+id].items[a.index]))return false
     const army=s.battle!.armies.find(b=>b.id===id)
-    if(!army||!Number.isInteger(a.index)||a.index< -1||a.index>=s.players[+id].items.length)return false
+    if(!army||a.index< -1||a.index>=s.players[+id].items.length)return false
     army.item=a.index;s.revision++
     return true
   }
@@ -356,6 +360,8 @@ export function apply(s:World,id:string,a:Action):boolean {
   }
   else if((a.type==='march'||a.type==='regroup')&&s.phase===a.type || a.type==='join'&&s.phase==='pile')ok=move(s,id,a)
   if(ok){
+    // Announce the draw before anyone can join or spend an item.
+    if(s.phase==='pile'&&s.battle&&!s.battle.game)s.battle.game=drawGame(s)
     s.revision++
     if(s.phase==='march'&&before!=='march'&&s.people.includes(id))rally(s)
     if(turn===s.turn&&s.phase!=='pile'){

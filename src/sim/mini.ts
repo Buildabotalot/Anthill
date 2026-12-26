@@ -14,6 +14,7 @@ export interface Fighter {
   power: number
   shield: number
   item?: string
+  perk?: string
   defender?: boolean
   troops?: number
   gear?: string

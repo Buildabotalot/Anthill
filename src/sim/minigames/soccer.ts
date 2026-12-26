@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
 import { atan2 } from '../trig.ts'
 import { random } from '../random.ts'
 import { bump,distance,run,type Point } from './field.ts'
@@ -30,7 +30,7 @@ function play(s:Soccer,p:Ant,x:number,y:number){
   if(p.dash){
     const goal=rival(s,p)
     const aim=x||y?stick(x,y):stick(goal.x-b.x,goal.y-b.y)
-    const k=(21+Math.max(0,approach)*.24)*p.power/(Math.hypot(aim.x,aim.y)||1)
+    const k=(21+Math.max(0,approach)*.24)*power(s,p)/(Math.hypot(aim.x,aim.y)||1)
     b.vx=aim.x*k;b.vy=aim.y*k;p.dash=0
     impact(s,p,-aim.x,-aim.y,.84)
   }else if(d<1.17&&approach>0){

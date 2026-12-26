@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { impact } from './contest.ts'
 
@@ -33,8 +33,11 @@ export const tug:MiniGame<Tug>={
       if(a&&!p.pressed&&s.tick<end&&s.pulls[p.id]!==pulse){
         s.pulls[p.id]=pulse
         const miss=Math.abs(offset)
-        const amount=miss<=4?3:miss<=11?2:miss<=17?1:0
-        s.scores![p.id]+=amount
+        const pull=miss<=4?3:miss<=11?2:miss<=17?1:0
+        const rescue=pull<2&&p.shield?1:0
+        p.shield-=rescue
+        const amount=pull+rescue
+        s.scores![p.id]+=amount+(pull===3?(power(s,p)-1)*.5:0)
         p.buffer=amount
         if(amount)p.hop=12
         else p.stun=12

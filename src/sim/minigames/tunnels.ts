@@ -44,6 +44,11 @@ function score(s:Tunnels){
   // Shared tunnels cancel first. Two remaining picks face off, with 1 stealing 3.
   const solo=prizes.filter(n=>n&&prizes.indexOf(n)===prizes.lastIndexOf(n))
   s.banked=prizes.map((n,i)=>{
+    const p=s.ants[i]
+    if(n&&p.shield&&!solo.includes(n)){
+      p.shield--;s.scores![p.id]++
+      return 1
+    }
     if(!solo.includes(n)||solo.length===2&&solo.includes(counter(n)))return 0
     const won=solo.length===2?Math.max(...solo):n
     s.scores![s.ants[i].id]+=won

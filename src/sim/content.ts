@@ -1,6 +1,7 @@
 // Resource, caste, building and power-up rules shared by the map and duels.
 import { around, base, cap, hills, ids, links, spots } from './board.ts'
 import { HZ, pick } from './random.ts'
+import type { GameId } from './games.ts'
 import type { Fighter } from './mini.ts'
 import type { World, Army, Action, Grant } from './world.ts'
 
@@ -111,15 +112,52 @@ export function buy(s:World,a:Extract<Action,{type:'buy'}>){
   for(const k of cost(build,kind))p.stock[k]--
   return true
 }
+// Each column describes an actual rule the caste can use in that arena.
+const perks:Record<GameId,[string,string,string]>={
+  sumo:['Faster footwork','Heavier dash','Blocks a hit'],
+  cookie:['Faster footwork','Heavier lunge','Blocks a hit'],
+  tunnels:['','','Saves a point on a clash'],
+  toss:['Less wind drift','',''],
+  hose:['','','Saves a low jump'],
+  berry:['Faster footwork','','Blocks a splash'],
+  crumb:['Faster footwork','Longer tackle','Protects a load'],
+  drain:['Faster footwork','Stronger grip','Blocks a hit'],
+  hoops:['','Tips in near misses',''],
+  draw:['','',''],
+  twig:['','','Catches one slip'],
+  soccer:['Faster footwork','Stronger kicks',''],
+  curl:['Less wind drift','',''],
+  jump:['','Longer jump',''],
+  sprint:['More time to step','','Saves a short step'],
+  snail:['Longer glow bonus','',''],
+  bubble:['Faster footwork','Wider reach',''],
+  tug:['','Stronger pull','Saves a weak pull']
+}
+export function useful(game:GameId,item:string){
+  const i=items.indexOf(item)
+  return i===0||i>0&&!!perks[game][i-1]
+}
 export function equip(s:World,a:Army,f:Fighter){
-  const {gear,mass,bonus}=kinds[dominant(a.troops)]
+  const game=s.battle?.game??'sumo',kind=dominant(a.troops)
+  const {gear,mass,bonus,troop}=kinds[kind]
   f.gear=gear
-  f.mass=mass
-  if('speed' in bonus)f.speed*=bonus.speed
-  if('power' in bonus)f.power*=bonus.power
-  if('shield' in bonus)f.shield+=bonus.shield
-  const uses:string[]='randomItem' in bonus?[pick(s,items)]:[]
-  if(a.item>=0)uses.push(...s.players[+a.id].items.splice(a.item,1))
+  const effect=perks[game][kind-1]
+  if(effect){
+    f.perk=troop+' – '+effect
+    f.mass=mass
+    if('speed' in bonus)f.speed*=bonus.speed
+    if('power' in bonus)f.power*=bonus.power
+    if('shield' in bonus)f.shield+=bonus.shield
+  }else f.mass=1
+  const held=s.players[+a.id]?.items
+  const saved=held?.[a.item]
+  const uses:string[]=[]
+  if('randomItem' in bonus){
+    f.perk='Harvester – Free item'
+    // Honeydew stacks. Two identical timed boosts would overwrite each other.
+    uses.push(pick(s,items.filter(item=>useful(game,item)&&(item!==saved||item==='Honeydew'))))
+  }
+  if(saved&&useful(game,saved))uses.push(...held.splice(a.item,1))
   for(const item of uses)powerUps[item](f)
   if(uses.length)f.item=uses.join(' + ')
 }

@@ -6,7 +6,7 @@ import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
 import { decision } from '../sim/bots.ts'
 import { shop, explain, spotLocation } from './shop.ts'
-import { hillKind, kinds, resourceName, targets, dominant } from '../sim/content.ts'
+import { hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
 import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, truce, turnTicks,
   type World, type Action } from '../sim/world.ts'
@@ -86,8 +86,9 @@ function pile(s:World,seats:number[]){
   })
   const armies=b.armies.map((a,j)=>{
     const n=lives(s,a)
-    const items=seats[+a.id]?s.players[+a.id].items.map((item,k)=>
-      button('item-'+a.id+'-'+k,(a.item===k?'✓ ':'')+item)).join(''):''
+    const held=seats[+a.id]?s.players[+a.id].items:[]
+    const items=held.map((item,k)=>useful(b.game!,item)?
+      button('item-'+a.id+'-'+k,(a.item===k?'✓ ':'')+item):'<span>'+item+' saved for another game</span>').join('')
     const role=['Attacker','Defender'][j]??'Reinforcement'
     return `<div class="army">
       ${items?'<div class="powers">'+items+'</div>':''}
@@ -95,7 +96,8 @@ function pile(s:World,seats:number[]){
       <span>${role} ${kinds[dominant(a.troops)].troop} ${n} ${n===1?'life':'lives'}</span>
     </div>`
   })
-  return `<section class="tc battle"><h2 id="rolling">Battle</h2><span class="big">${spotName(b.to)} ${s.phase==='pile'?'Pile on':'Choose a power-up'} <span id="pileTime"></span> s</span></section>
+  const canUse=b.armies.some(a=>seats[+a.id]&&s.players[+a.id].items.some(item=>useful(b.game!,item)))
+  return `<section class="tc battle"><h2>${games[b.game!].name}</h2><span class="big">${spotName(b.to)} ${s.phase==='pile'?'Pile on':canUse?'Choose a power-up':'Get ready'} <span id="pileTime"></span> s</span></section>
     <section class="bc armies">${armies.join('')}${invites.length?'<div class="invitations">'+invites.join('')+'</div>':''}</section>`
 }
 function scoreboard(s:World,seats:number[]){
@@ -534,7 +536,6 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(choosingItems(s)){
     row.hideRow();soften();faceoff(s.battle!.armies,now);show(s.phase,pile(s,seats))
     if(b?.game)prepare(b.game)
-    document.getElementById('rolling')!.textContent=games[s.duels[Math.floor(s.timer/9)%s.duels.length]].name
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return
   }

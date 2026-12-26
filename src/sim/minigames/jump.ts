@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
 interface Attempt {left:number;edge:number;takeoff:number;mark:number}
@@ -42,7 +42,7 @@ export const jump:MiniGame<Jump>={
       }else if(r.takeoff>0){
         const u=(t-r.takeoff)/air
         const speed=r.takeoff/r.edge
-        p.x=-10+8*speed+u*(6+6*speed)
+        p.x=-10+8*speed+u*(6+6*speed+(power(s,p)-1)*.27)
         p.height=10*u*(1-u);p.vx=0
         if(u===1){
           r.mark=Math.max(r.mark,p.x)

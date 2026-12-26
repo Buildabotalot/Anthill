@@ -1,4 +1,4 @@
-import { arena, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
+import { arena, power, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,distance,run,type Point } from './field.ts'
@@ -14,7 +14,8 @@ function spawn(s:Rush){
 function spill(s:Rush,a:Ant,b:Ant){
   if(!a.dash||b.safe)return
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1
-  const force=12*a.power/(b.mass??1)
+  if(b.shield&&s.bags[b.id].length){b.shield--;b.safe=25;return}
+  const force=12*power(s,a)/(b.mass??1)
   b.vx=force*dx/d;b.vy=force*dy/d;b.stun=8;b.safe=25
   impact(s,b,dx,dy)
   for(const value of s.bags[b.id]){
@@ -46,7 +47,7 @@ export const crumb:MiniGame<Rush>={
       run(s,p,v,p.dash?16:9*(1-.12*s.bags[p.id].length))
     }
     bump(s)
-    for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&distance(a,b)<2.6)spill(s,a,b)
+    for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&distance(a,b)<2.6+1.65*(power(s,a)-1))spill(s,a,b)
     for(const p of s.ants){
       p.x=edge(p.x);p.y=edge(p.y)
       const bag=s.bags[p.id]

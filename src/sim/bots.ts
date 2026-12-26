@@ -1,5 +1,5 @@
 // Choose legal colony orders and automate unoccupied seats between battles.
-import { affordable,targets } from './content.ts'
+import { affordable,targets,useful } from './content.ts'
 import { cap, spots } from './board.ts'
 import { active, apply, available, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,
   type Action, type World } from './world.ts'
@@ -118,9 +118,10 @@ export function update(s:World,humans:string[],input:Record<string,Input>={}){
   if(s.phase==='pile'&&s.timer===260){
     for(const {id} of s.players){
       if(humans.includes(id))continue
-      if(s.players[+id].items.length&&s.battle!.armies.some(a=>a.id===id))apply(s,id,{type:'item',index:0})
       const from=choose(s,joinOptions(s,id).filter(i=>mobile(s,i)>0),i=>mobile(s,i))
       if(from && random(s)<.56)apply(s,id,{type:'join',from,to:s.battle!.to,count:mobile(s,from)})
+      const index=s.players[+id].items.findIndex(item=>useful(s.battle!.game!,item))
+      if(index>=0&&s.battle!.armies.some(a=>a.id===id))apply(s,id,{type:'item',index})
     }
   } else if(['harvest','build','march','regroup'].includes(s.phase)&&!humans.includes(s.active)&&--s.botDelay<=0) {
     const a=decision(s)

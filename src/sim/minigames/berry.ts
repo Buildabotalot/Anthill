@@ -72,7 +72,7 @@ export const berry:MiniGame<Berry>={
       if(b.age<flight)return true
       s.effects.push({kind:'crumb',tick:s.tick,x:b.x,y:b.y,layer:0})
       for(const p of s.ants)if(alive(p)&&b.id!==p.id&&distance(p,b)<splash-Math.max(0,5-p.initial)*.235){
-        if(p.safe||p.shield){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
+        if(p.safe||p.shield&&distance(p,b)>1.47){if(!p.safe)p.shield--;impact(s,p,b.x-b.from.x,b.y-b.from.y);continue}
         out(s,p,b.x-b.from.x,b.y-b.from.y)
       }
       return false

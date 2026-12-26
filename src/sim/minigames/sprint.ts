@@ -1,4 +1,4 @@
-import { arena,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 export interface Sprint extends Arena { taps:Record<string,number> }
 export const beats=13,period=46
@@ -23,12 +23,14 @@ export const sprint:MiniGame<Sprint>={
       const at=s.tick-(s.delay?.[p.id]??0),k=beat(at)
       const a=!!inputs[p.id]?.a
       if(a&&!p.pressed&&k>=0&&k<beats&&s.taps[p.id]!==k){
-        const miss=Math.abs(offset(at))
+        const miss=Math.abs(offset(at))-Number(k%2===0)*Math.round((speed(s,p)-1)*7)
         const stride=miss<=5?3:miss<=11?2:miss<=16?1:0
+        const extra=stride<2&&p.shield?1:0
+        p.shield-=extra
         s.taps[p.id]=k
-        p.buffer=stride
-        s.scores![p.id]+=stride
-        if(stride)p.hop=15
+        p.buffer=stride+extra
+        s.scores![p.id]+=p.buffer
+        if(p.buffer)p.hop=15
         else p.stun=12
       }
       p.pressed=a

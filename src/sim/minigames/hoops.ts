@@ -1,7 +1,7 @@
 import { charge } from './throw.ts'
 // The shot crosses the moving hoop on the way down. Preview and scoring
 // both use the same crossing point, including a pull with the mouse.
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { distance,type Point } from './field.ts'
@@ -41,7 +41,7 @@ export const hoops:MiniGame<Hoops>={
         n.age++
         if(n.age===cross){
           const basket=hoop(s),miss=distance(n,basket)
-          n.made=miss<.52?3:miss<1.22?2:0
+          n.made=miss<.52?3:miss<1.22+(power(s,p)-1)*.46?2:0
           const dx=n.x-basket.x,dy=n.y-basket.y
           n.miss=n.made?'':Math.abs(dy)>Math.abs(dx)?(dy>0?'short':'long'):(dx<0?'left':'right')
           s.scores![p.id]+=n.made

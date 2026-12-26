@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 const length=14*60
 interface Derby extends Arena {next:Record<string,number>}
@@ -24,7 +24,7 @@ export const snail:MiniGame<Derby>={
           p.stun=58;p.cooldown=78
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
-          s.scores![p.id]+=at-s.next[p.id]<=15?5:4
+          s.scores![p.id]+=at-s.next[p.id]<=15+Number(p.buffer%2===1)*Math.round((speed(s,p)-1)*7)?5:4
           p.cooldown=38-(s.tick-at);p.hop=12
         }
       }

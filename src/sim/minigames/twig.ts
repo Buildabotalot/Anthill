@@ -53,6 +53,9 @@ export const twig:MiniGame<Twig>={
         p.y+=(target-p.y)*.16
       }else p.y+=(p.vy+(p.hop?0:s.spin+p.y*1.3))/60
       // Leave the log at the lip instead of snapping down its far side.
+      if(Math.abs(p.y)>edge&&p.shield){
+        p.shield--;p.vy=-Math.sign(p.y)*5;p.y=Math.sign(p.y)*edge;p.hop=14
+      }
       const slipped=Math.abs(p.y)>edge
       if(slipped)p.y=Math.sign(p.y)*edge
       p.height=surface(p.y)+p.hop*(24-p.hop)*.009

@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,speed,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { charge } from './throw.ts'
@@ -13,7 +13,7 @@ const limit=18.5*60
 const drift=(s:Curl)=>1.44*sin(s.wind+s.tick/14)
 export function landing(s:Curl,i:number){
   const p=s.ants[i],n=s.sliders[i],r=2+10*(1-Math.abs(n.held/64%2-1))
-  return {x:p.x+sin(n.angle)*r+drift(s),y:p.y-cos(n.angle)*r}
+  return {x:p.x+sin(n.angle)*r+drift(s)/(1+2*(speed(s,p)-1)),y:p.y-cos(n.angle)*r}
 }
 // Constant drag per tick. For the unobstructed shot the displacement is
 // a geometric sum, so the aim ring stays accurate at any power.

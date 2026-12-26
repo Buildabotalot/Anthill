@@ -1,4 +1,4 @@
-import { arena,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
+import { arena,power,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
 import { bump,run,wall,type Point } from './field.ts'
@@ -39,7 +39,7 @@ export const bubble:MiniGame<Foam>={
       const h=altitude(s,b)
       for(const p of s.ants){
         if(p.height<.58)continue
-        const d=(b.x-p.x)**2+(b.y-p.y)**2+(h-p.height-.62)**2-(p.defender?.05:0)
+        const d=(b.x-p.x)**2+(b.y-p.y)**2+(h-p.height-.62)**2-(p.defender?.05:0)-(power(s,p)-1)*.43
         if(d<best){winner=p;best=d}
       }
       if(winner){
