@@ -86,7 +86,7 @@ function fallingBody(scene:T.Scene){
     }
   }
 }
-function create(spec:Visuals,id:GameId) {
+function create(spec:Visuals,id:GameId){
   const {scene,sun}=sceneBase(),from=sun.position.clone()
   light(scene,.039)
   const backdrop=new T.Group()
@@ -119,7 +119,7 @@ function create(spec:Visuals,id:GameId) {
   const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
   const slope=new T.Quaternion(),normal=new T.Vector3(),footing=new T.Matrix4()
-  return (s:Arena,seats:number[])=>{
+  const render=(s:Arena,seats:number[])=>{
     if(s.rock)slope.setFromUnitVectors(up,normal.set(s.rock.x,1,s.rock.z).normalize())
     else slope.identity()
     moving.clear();shade.clear()
@@ -225,14 +225,18 @@ function create(spec:Visuals,id:GameId) {
     board(s,camera)
     renderer.render(scene,camera)
   }
+  return {scene,render}
 }
-const cache:Partial<Record<GameId,{render:ReturnType<typeof create>;spec:Visuals}>>={}
+const cache:Partial<Record<GameId,ReturnType<typeof create>&{spec:Visuals}>>={}
 const loading=new Set<GameId>()
 export function prepare(id:GameId) {
   if(loading.has(id))return
   loading.add(id)
-  void loaders['./minigames/'+id+'.ts']().then(({default:spec})=>{
-    cache[id]={render:create(spec,id),spec}
+  void loaders['./minigames/'+id+'.ts']().then(async({default:spec})=>{
+    const view=create(spec,id)
+    // Make the shaders side by side while the last picture stays up, not one by one in the first frame. Don't wait forever.
+    await Promise.race([renderer.compileAsync(view.scene,camera),new Promise(done=>setTimeout(done,1500))])
+    cache[id]={...view,spec}
   })
 }
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[],post='') {
@@ -259,6 +263,5 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const outcome=post?'<div class="bc big">'+post+'</div>':''
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
     intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b>${Math.ceil(intro/60)}</b></div>`:
-    view.spec.side?`<div class="pipe-info"><h2>${title}</h2><div class="big">${hint}</div></div>`:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }
