@@ -46,7 +46,7 @@ There are 6 hills and 38 spots. Every spot is on one of three levels:
 The most common troop type in a group sets its perk. A spot holds 12 troops at most.
 
 ### Setup
-1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game. With 4 colonies, going later is an advantage, so the first and second to play start with 5 extra troops on their crown and the third with 2.
+1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game. With 4 colonies, going first is an advantage, so the second to play starts with 1 extra troop on their crown, the third with 3 and the last with 4.
 2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
@@ -64,9 +64,9 @@ The game opens up as it goes. Rounds 1 and 2 have three steps: Place, Attack and
    - Power-up: 1 leaf and 1 sugar. Draw a random one-use duel item. Hold 2 at most.
 3. **Attack.** Send troops from one spot along connected spots, leaving at least 1 behind. After you take a spot, leave at least 1 there and keep going with the rest if you like. Every enemy spot on the way has to be beaten:
    - **Every fight with a person in it is a mini game** (the owner asked for this), wild ants included. Winning is the only way to take a spot.
-   - Wild ants have 1 life each, up to 5, so the easy fights are quick. Fight as many as you like.
-   - You get 1 fight with a rival per turn, or 2 with a rush.
-   - Bots fighting bots or wild ants skip the mini game, so nobody waits for them. A bot that sends more ants than a wild spot has takes it and loses 1 troop for every 2 of theirs, rounded down.
+   - You get 1 attack in round 1, 2 in round 2 and 3 from round 3. One of them can be on a rival. A rush adds one more, on anyone. Without a limit, whoever plays first can take three crowns before anyone may attack them, and wins 93% of games.
+   - Against wild ants, one ant is one life on both sides, up to 5. Wild ants have no perk.
+   - Bots fight wild ants without the mini game, so nobody waits for them. They win as often as the mini game would let them, and lose ants by the same rules.
 4. **Move.** Move troops once between two spots you hold that connect through your own spots.
 
 ### How a turn looks
@@ -83,7 +83,7 @@ Someone who has never played should get through a whole turn without asking what
    - Keyboard and controller do the same: arrows pick the spot, Enter drops one ant, holding Enter drops the rest. Touch works like the mouse.
    - When the row is empty: "All placed", and "Enter Start attacking".
 4. **With keys, you pick the target and the game picks who goes.** On Attack, every spot you can reach glows and the arrows move between those only. The strongest spot next to the target sends its ants. One arrow on the ground runs from it to the target. Up and down change how many go, and Tab is still for details.
-5. **You see the result before you press.** Next to the target: "Easy win. Send 6, lose none", or "Duel, you're ahead. 5 lives to 3. Lose and all 8 die". Say ahead, even or behind.
+5. **You see the result before you press.** Next to the target: "Mini game, you're ahead. 5 lives to 3. Win and 3 at most fall, lose and 4 fall". Say ahead, even or behind.
 6. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for a second: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
 7. **A press or two for each thing.** Place is one drag per ant or one long Enter, each attack is one drag or 1 Enter, and so is Move. A first turn is about 6 actions.
 8. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line: "Wall needs 1 more sap".
@@ -129,20 +129,24 @@ Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), yo
 
 ### A duel
 1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are.
-2. **Overrun,** only between bots. If nobody piles on, 3 to 1 odds or better skips the mini game. The attacker wins and loses 1 troop for every 2 the defender had, rounded down.
-3. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
-4. **Lives.** The biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
-5. **Losses.** Losing armies lose every troop they sent, and a losing defender loses the spot. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end.
-6. **The defender has a slight edge,** as in Risk, because defenders often have fewer troops. Three things give it: ties go to the defender, the defender goes first in games with turns, and in games where ants push each other the defender is dug in and gets shoved a little less. With equal lives the defender should win 53 to 58% of duels. A much bigger army should still usually win.
-7. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
+2. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
+3. **Lives.** Between rivals, the biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
+4. **Losses.** Half of a beaten attack, rounded down, runs home, and the rest fall. A losing defender loses the spot and every troop on it. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end, and never loses more troops than the other side had.
+5. **The defender has a slight edge,** as in Risk, because defenders often have fewer troops. Three things give it: ties go to the defender, the defender goes first in games with turns, and in games where ants push each other the defender is dug in and gets shoved a little less. With equal lives the defender should win 53 to 58% of duels. A much bigger army should still usually win.
+6. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
 
 ### Winning
 Hold 3 crowns at the start of your turn (4 crowns in a two player game). If the rounds run out first, the most points wins: 1 for each spot and 3 more for each crown. Ties go to total troops.
+
+Your points show under your goal, and everyone's show next to their crowns.
 
 Nobody is knocked out. A colony with no spots becomes exiles: each turn it gets 4 random troops and can attack any foot.
 
 ### Length
 Full game with 4 players: 32 turns. At about 1.2 duels a turn, 35 seconds per duel and 45 seconds of walking and planning, that's roughly 45 minutes. Quick mode is about 30.
+
+### Bots
+Each bot colony plays one of five styles, dealt fresh each match, so rivals want different things: the crown hunter goes for crowns, the wanderer spreads out, the hill keeper wants whole hills, the giant killer goes after the leader and the raider picks fights. They weigh every attack they can make by its odds and by what they could lose next turn. `node docs/audit/matches.ts` checks that each style wins about its fair share. The first rival a beginner meets has no style and plays gently.
 
 ### Power-ups
 You choose whether to use one while the pile on timer runs. It works by itself once the duel starts.
@@ -371,7 +375,7 @@ Still open: how to get three or four armies into more duels. Today that only hap
 
 ## Checks
 
-1. `npm test` covers the rules: harvest, placing troops, each build, marching through several spots, uphill lives, pile on, overrun, losses, raids, winning and exiles.
+1. `npm test` covers the rules: harvest, placing troops, each build, marching through several spots, uphill lives, pile on, losses, raids, winning and exiles.
 2. `npm run sim -- --games 200` plays full bot games with no browser and prints: finished games, average turns, how often each seat wins, and how often the bigger army wins a duel. Targets: every game finishes, no seat wins more than 35% with four equal bots, the bigger army wins 60% to 75% of duels, and there are 1 to 1.5 duels a turn.
 3. A browser smoke test starts a game, plays a duel and saves screenshots with no console errors.
 4. An online test puts two browsers in one room, plays a duel, drops one, and brings it back to the same seat.

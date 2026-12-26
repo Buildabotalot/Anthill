@@ -103,12 +103,12 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
     const j=i+Math.floor(random(draw)*(count-i))
     const saved=order[i];order[i]=order[j];order[j]=saved
   }
-  // Give the first lesson a playable opening without changing seats or homes.
+  // Give the first lesson a playable opening without changing seats or homes. Its bots have no plan, so they go easy.
   if(first&&order.includes(first))order.unshift(...order.splice(order.indexOf(first),1))
   const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
-    timer:0,people:[],brains:brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
+    timer:0,people:[],brains:first?Array(count).fill(-1):brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner&&count===4?headStart[order.indexOf(owner)]:0

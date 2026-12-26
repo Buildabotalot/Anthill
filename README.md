@@ -103,8 +103,13 @@ While walking, use Start on the controller to open that menu.
 An online game keeps running while that menu is open.
 
 Win by holding three crowns at the start of your turn, or four in a
-two-player game. In a four-player game, the first two colonies in turn
-order start with five extra ants on their crowns and the third gets two.
+two-player game. If the rounds run out first, the most points wins: one for
+each spot and three more for each crown. In a four-player game, the second,
+third and fourth to play start with one, three and four extra ants.
+
+You get one attack in round one, two in round two and three from then on. One
+of them can be on a rival. When a fight is lost, half the attackers run home.
+The [rulebook](docs/RULEBOOK.md) has all of it on one page.
 
 Place troops on a highlighted spot. Enter follows the suggested move and
 Tab shows the full board while held. Save resources for the first two rounds.

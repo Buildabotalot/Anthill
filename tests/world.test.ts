@@ -302,3 +302,14 @@ test('a win costs no more ants than you beat, and wild fights give one life per 
   until(s,()=>s.phase==='result')
   assert.equal(s.posts.c1.troops.length,9)
 })
+test('each bot colony gets its own style, the same ones for the same seed',()=>{
+  const deals=new Set<string>()
+  for(let seed=0;seed<40;seed++){
+    const {brains}=newWorld(seed,4)
+    assert.equal(new Set(brains).size,4)
+    assert.ok(brains.every(b=>b>=0&&b<5))
+    assert.deepEqual(brains,newWorld(seed,4).brains)
+    deals.add(brains.join())
+  }
+  assert.ok(deals.size>20)
+})

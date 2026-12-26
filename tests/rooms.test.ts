@@ -104,6 +104,7 @@ test('a first-time host opens on their own seat and gets time for the tour',()=>
   hub.receive(host,JSON.stringify({type:'start',tutorial:true}))
   const s=hub.rooms.get(host.code)!.game!
   assert.equal(s.active,'3')
+  assert.ok(s.brains.every(b=>b<0))
   assert.equal(s.posts[s.players[3].home+'6'].troops.length,3)
   for(let i=0;i<600;i++)hub.step()
   assert.equal(s.remaining,turnTicks)

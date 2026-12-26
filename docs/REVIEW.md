@@ -10,8 +10,6 @@ What still needs fixing, most important first. Claude adds a note after checking
 
 **The bird's-eye zoom is done** and on the branch `march`, along with the bigger ants. Merge `march` before you change `map.ts`, `yard.ts` or `targeting.ts`, and keep its `zoom.ts` and `follow.ts` as they are.
 
-**The rulebook is a proposal.** [RULEBOOK.md](RULEBOOK.md) and [RULES-REVIEW.md](RULES-REVIEW.md) wait for the owner's yes. Build none of it before that. SPEC still holds the rules.
-
 ## 0. Physics and graphics come first (owner, newest ask)
 
 The owner: "I want to focus on the physics and graphics". This goes before everything below, new mini games included. Checked at ee06380: the only physical objects in the game are the ants, and each is one ball with a drawn ant on top. Cookie pieces fall on a formula, the cap can't move, and nothing in the yard reacts.
