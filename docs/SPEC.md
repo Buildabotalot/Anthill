@@ -130,8 +130,8 @@ Under the goal, a line gives the round and your points. If a rival already holds
 6. **Things you can't afford say what's missing.** Costs are resource icons, and the ones you're short of are red.
 
 ### A duel
-1. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are. Stay out ends your part of the wait, and the clock stops once nobody is left to ask.
-2. **Pick a game.** The two ants face off while game names flick past and stop on a random one from the categories that are on. Never the same game twice in a row, unless only one is on.
+1. **Pick a game.** A random one from the categories that are on, shown before anyone piles on or picks a power-up. Every game comes up once before any comes back, and never the same one twice in a row unless only one is on.
+2. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are. Stay out ends your part of the wait, and the clock stops once nobody is left to ask.
 3. **Lives.** Between rivals, the biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
 4. **Losses.** Half of a beaten attack, rounded down, runs home, and the rest fall. A losing defender loses the spot and every troop on it. The winner keeps `max(1, ceil(troops * health))`, where health is the share of lives (or lead) left at the end, and never loses more troops than the other side had.
 5. **The defender has a slight edge,** as in Risk, because defenders often have fewer troops. Three things give it: ties go to the defender, the defender goes first in games with turns, and in games where ants push each other the defender is dug in and gets shoved a little less. With equal lives the defender should win 53 to 58% of duels. A much bigger army should still usually win.
@@ -158,7 +158,7 @@ Nobody has to sit through a clock. A press from everyone in the fight starts a m
 Each bot colony plays one of five styles, dealt fresh each match, so rivals want different things: the crown hunter goes for crowns, the wanderer spreads out, the hill keeper wants whole hills, the giant killer goes after the leader and the raider picks fights. They weigh every attack they can make by its odds and by what they could lose next turn. `node docs/audit/matches.ts` checks that each style wins about its fair share. The first rival a beginner meets has no style and plays gently.
 
 ### Power-ups
-You choose whether to use one while the pile on timer runs. It works by itself once the duel starts.
+You choose whether to use one while the pile on timer runs. It works by itself once the duel starts. You're only offered the ones that help in the game that's coming, and you keep the rest.
 
 | Item | What it does |
 |---|---|
