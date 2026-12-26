@@ -96,6 +96,7 @@ In 1,000 duels against a bot, picking 3 every time won four.
 ## Duel review
 
 1. Quick Draw ends at 20 seconds even if everyone keeps striking early. Hose and Twig stop at 35 seconds, Sumo and Cookie at 60. The usual ranking breaks ties.
+   The deadline tests cover idle, held, mashed and alternating inputs. Use `FULL_DEADLINES=1 node --test tests/deadlines.test.ts` to check every roster, shield and seed combination from the review.
 2. Rooms keep upcoming cues and pending strikes private. The server measures round trips with WebSocket pings and allows up to 150 ms for a response to travel.
 3. The draw appears before you pick an item. You keep anything that can’t help. Harvesters draw from the useful items, and the intro explains each active perk. Run `PERKS=1 node tests/balance.ts 640` to compare wins.
 4. Berry bots circle while waiting and sometimes sidestep a visible lob after 12–15 ticks. The longer flight gives either player time to dodge.

@@ -5,7 +5,7 @@ import { Delay, visibleArena } from '../src/server/reactions.ts'
 import { games, type GameId } from '../src/sim/games.ts'
 import type { Draw } from '../src/sim/minigames/draw.ts'
 
-function match(id:GameId,delays:number[]){
+function match(id:GameId,delays:number[],seed=91){
   const hub=new Rooms()
   let wire=''
   const players=[peer(m=>wire=m),peer(()=>{})]
@@ -19,7 +19,7 @@ function match(id:GameId,delays:number[]){
     players[i].delay.measure(d*1000/60)
     return {id:String(i),speed:1,power:1,shield:0,lives:5,defender:i===1}
   })
-  const arena=games[id].init(fs,91)
+  const arena=games[id].init(fs,seed)
   s.battle={game:id,to:'p6',arena,armies:fs.map(p=>({id:p.id,from:p.defender?'p6':'p4',troops:[1,1,1,1,1],item:-1}))}
   hub.publish(room)
   return {hub,s,arena,read:()=>JSON.parse(wire).world.battle.arena,
@@ -92,5 +92,22 @@ test('a false start cannot reveal the runway signal through the flight path',asy
   for(let t=1;t<30;t++){
     for(const s of trials)jump.step(s,{0:{x:0,y:0,a:t===6}},DT)
     assert.deepEqual(visibleArena('jump',trials[0]),visibleArena('jump',trials[1]))
+  }
+})
+
+test('two idle Sumo players and two early Quick Draw players reach the room result',()=>{
+  // Both idle ants used to leave the cap together on every round of seed 10.
+  for(const id of ['sumo','draw'] as const){
+    const {hub,s,press}=match(id,[0,0],10)
+    const deadline=id==='sumo'?3600:1200
+    for(let t=1;t<=deadline&&s.phase==='duel';t++){
+      if(id==='draw'){
+        press(0,t%6===0)
+        press(1,t%6===0)
+      }
+      hub.step()
+    }
+    assert.equal(s.phase,'result',id)
+    assert.ok(s.last,id)
   }
 })
