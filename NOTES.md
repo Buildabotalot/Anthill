@@ -100,3 +100,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 3. The draw appears before you pick an item. You keep anything that can’t help. Harvesters draw from the useful items, and the intro explains each active perk. Run `PERKS=1 node tests/balance.ts 640` to compare wins.
 4. Berry bots circle while waiting and sometimes sidestep a visible lob after 12–15 ticks. The longer flight gives either player time to dodge.
 5. Snail, Sprint and Jump vary their cues. The hose changes speed, and the twig kicks back on red. In Tug, your rival’s pull starts your chance to answer.
+6. Each enabled game comes up once per bag. A fresh bag avoids the previous game when there’s a choice. An overrun leaves the game in the bag.

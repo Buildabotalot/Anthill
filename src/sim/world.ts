@@ -17,7 +17,7 @@ export interface Grant { hill:string; count:number; kind:number; resources:numbe
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
-  people:string[]; grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]
+  people:string[]; grants:Grant[]; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number
@@ -283,9 +283,11 @@ export function lives(s:World,army:Army) {
 }
 // Without a pile-on, players with a power-up can choose it during the existing dive.
 export const choosingItems=(s:World)=>!!s.battle&&!s.battle.arena&&(s.phase==='pile'||s.phase==='dive')
+// Draw without replacement. A pile-on can still become an overrun, so
+// reserve the choice now and remove it only once the fight is confirmed.
 function drawGame(s:World){
-  const choices=s.duels.length===1?s.duels:s.duels.filter(k=>k!==s.previous)
-  return pick(s,choices)
+  if(!s.bag?.length)s.bag=[...s.duels]
+  return pick(s,s.bag.length===1?s.bag:s.bag.filter(k=>k!==s.previous))
 }
 function fight(s:World,direct=false){
   const b=s.battle!, [a,d]=b.armies
@@ -296,6 +298,7 @@ function fight(s:World,direct=false){
   }
   if(d.id!==wild)s.fights--
   b.game=s.previous=b.game??drawGame(s)
+  s.bag=(s.bag??s.duels).filter(id=>id!==b.game)
   s.phase='dive';s.timer=diveTicks;s.revision++
   if(direct){
     let choosing=false
