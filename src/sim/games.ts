@@ -22,10 +22,11 @@ import { tug } from './minigames/tug.ts'
 const registry={sumo,cookie,tunnels,toss,hose,berry,crumb,drain,hoops,draw,twig,soccer,curl,jump,sprint,snail,bubble,tug}
 export type GameId=keyof typeof registry
 export const games:Record<GameId,MiniGame<Arena>>=registry
-// Registration also puts the game in local and authoritative room draws.
-const waiting:GameId[]=[]
-export const rotation=(Object.keys(registry) as GameId[]).filter(id=>!waiting.includes(id))
+// Keep one hold-and-release throw in the default bag. Practice and
+// explicit category selections still include every registered game.
+const all=Object.keys(registry) as GameId[]
+export const rotation=all.filter((id):boolean=>id!=='hoops')
 export function enabledGames(categories?:unknown){
-  const matches=rotation.filter(id=>Array.isArray(categories)&&categories.includes(games[id].category))
-  return matches.length?matches:[...rotation]
+  const matches=all.filter(id=>Array.isArray(categories)&&categories.includes(games[id].category))
+  return matches.length&&matches.length<all.length?matches:[...rotation]
 }

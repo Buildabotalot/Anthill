@@ -117,3 +117,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 7. Berry and Crumb bots vary tied choices. Carriers have equal runs and smaller speed bonuses. Hose and Curling rotate marks. Three or four Soccer goals share a circle.
 8. The twig accelerates more slowly. Jumping near a reversal clears it, and landing too early leaves less time to brace.
 9. Pulling sets the target power in Hoops and Toss. A quick flick launches a short shot, and holding the pull builds power up to the target.
+10. The default bag keeps Cap Toss. Hoops stays in Practice and filtered draws. Sprint follows a changing beat, while Tug asks players to answer each other, so both stay.
