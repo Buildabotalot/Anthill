@@ -307,8 +307,9 @@ function defense(s:World,from:string,to:string){
   return Number(spots[from]?.y<spots[to].y)+Number(s.posts[to].wall)+Number(spots[to].level==='crown'&&is(s,s.posts[to].owner,'bullet'))
 }
 // Forecast the initial two armies before a third colony or an item intervenes.
-// Easy bots also fight with fewer lives, because their timing is as good as anyone's.
-const eased=(s:World,id:string,n:number)=>s.brains[+id]<0&&!s.people.includes(id)?Math.min(3,n):n
+// Easy bots bring fewer lives to a fight, and their timing slips (see fumble in mini.ts). So does a wild ant's when every bot is easy.
+const novice=(s:World,id:string)=>id===wild?s.brains.every(n=>n<0):s.brains[+id]<0&&!s.people.includes(id)
+const eased=(s:World,id:string,n:number)=>novice(s,id)?Math.min(3,n):n
 export function forecast(s:World,from:string,to:string,count:number){
   const post=s.posts[to],n=post.troops.length,biggest=Math.max(count,n)
   const approach=from==='exile'?from:routes(s,from).get(to)??from
@@ -353,6 +354,7 @@ function startArena(s:World){
     const f:Fighter={id:army.id,lives:lives(s,army),speed:1,power:1,shield:0,defender:army.from===b.to,troops:army.troops.length}
     // Wild ants are plain ants. Only a colony's troops bring a perk.
     if(army.id!==wild)equip(s,army,f)
+    if(novice(s,army.id))f.easy=true
     return f
   })
   b.arena=initDuel(games[b.game!],fighters,Math.floor(random(s)*4294967296))

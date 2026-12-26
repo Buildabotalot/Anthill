@@ -19,6 +19,7 @@ export function reset(s:Jump){
   }
 }
 export const jump:MiniGame<Jump>={
+  slip:0,
   id:'jump',name:'Long Jump',category:'race',seconds:19.8,
   howTo:'Jump as the line turns gold. The closer to the line, the better.',
   init(fs,seed){

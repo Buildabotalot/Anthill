@@ -16,6 +16,7 @@ export interface Fighter {
   item?: string
   perk?: string
   defender?: boolean
+  easy?: boolean
   troops?: number
   gear?: string
   mass?: number
@@ -30,6 +31,7 @@ export interface MiniGame<S> {
   overtime?: number // Maximum extra seconds after the displayed clock expires.
   turnBased?: boolean
   delayedControls?: boolean
+  slip?: number // how late an Easy bot can be, in ticks
   init(fighters: Fighter[], seed: number): S
   step(state: S, inputs: Record<string, Input>, dt: number): void
   over(state: S): boolean
@@ -70,6 +72,7 @@ export interface Hit extends Effect {
 export interface Arena extends Stream {
   tick: number
   delay?: Record<string,number> // Measured by the room, in ticks.
+  hands?: Record<string,{want:boolean;down:boolean;due:number[]}>
   pending?: Record<string,Input[]>
   ants: Ant[]
   // Score games use lives for their starting advantage, then rank by score.
@@ -212,6 +215,17 @@ export function noise(s: Arena, p: Ant, period: number, salt = 0) {
   const stream = { seed: p.brain ^ Math.imul(Math.floor(s.tick / period), 2654435761) ^ salt }
   return random(stream)
 }
+// Half the time, an Easy bot presses or lets go up to `most` ticks late, like someone new to the game.
+function fumble(s:Arena,p:Ant,v:Input,most:number):Input{
+  const hand=(s.hands??={})[p.id]??={want:false,down:false,due:[]}
+  if(v.a!==hand.want){
+    hand.want=v.a
+    const late=Math.max(0,Math.round((noise(s,p,1e6,s.tick*2+5)*2-1)*most))
+    hand.due.push(Math.max((hand.due.at(-1)??0)+1,s.tick+late))
+  }
+  if(hand.due[0]<=s.tick){hand.due.shift();hand.down=!hand.down}
+  return {...v,a:hand.down}
+}
 export function stepDuel<S extends Arena>(game: MiniGame<S>, s: S, human: Record<string, Input>) {
   if (game.over(s)) return
   const inputs: Record<string, Input> = {}
@@ -231,6 +245,7 @@ export function stepDuel<S extends Arena>(game: MiniGame<S>, s: S, human: Record
       queue.push(decision)
       inputs[p.id]=queue.length>12+p.brain%4?queue.shift()!:idle
     }else inputs[p.id]=decision
+    if(p.easy)inputs[p.id]=fumble(s,p,inputs[p.id],game.slip??8)
   }
   game.step(s, inputs, DT)
   if(game.over(s))release(s)

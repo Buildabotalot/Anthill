@@ -62,6 +62,7 @@ function slide(s:Curl){
   }
 }
 export const curl:MiniGame<Curl>={
+  slip:24,
   id:'curl',name:'Crumb Curling',category:'shoot',seconds:limit/60,
   delayedControls:true,
   howTo:'Hold to charge, release to slide. Aim for the center or knock rivals out.',

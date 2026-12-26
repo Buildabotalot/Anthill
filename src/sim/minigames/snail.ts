@@ -8,6 +8,7 @@ export function wake(s:Derby){
   for(const p of s.ants)p.cooldown=s.next[p.id]=first
 }
 export const snail:MiniGame<Derby>={
+  slip:24,
   id:'snail',name:'Snail Derby',category:'race',seconds:14,
   howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
   init(fs,seed){

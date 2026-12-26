@@ -44,6 +44,7 @@ export function pose(s:Toss,i:number){
 }
 
 export const toss:MiniGame<Toss>={
+  slip:24,
   id:'toss',name:'Cap Toss',category:'shoot',seconds:duration/HZ,
   delayedControls:true,
   howTo:'Hold or pull back to charge. Release toward the gold. Closest throw counts.',

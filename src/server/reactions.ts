@@ -78,7 +78,7 @@ export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,dela
 }
 
 export function visibleArena(game:GameId,s:Arena){
-  const {pending,delay,...arena}=s
+  const {pending,hands,delay,...arena}=s
   const view:Record<string,unknown>=arena
   for(const key of ['privatePicks','sightings','strikes'])delete view[key]
   if(reactionGames.has(game)){

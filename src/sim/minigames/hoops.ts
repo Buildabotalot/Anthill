@@ -22,6 +22,7 @@ export function path(s:Hoops,i:number){
   return {x:startX+(n.x-startX)*u,y:startY+(n.y-startY)*u,h:Math.max(.32,.8+1.7*u+10*u*(1-u))}
 }
 export const hoops:MiniGame<Hoops>={
+  slip:24,
   id:'hoops',name:'Acorn Hoops',category:'shoot',seconds:18,
   delayedControls:true,
   howTo:'Aim ahead of the hoop. Hold or pull back to charge, release to shoot.',
