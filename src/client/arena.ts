@@ -108,10 +108,10 @@ function create(spec:Visuals,id:GameId){
   const board=spec.create(scene), moving=new Batch(scene,768)
   moving.group.renderOrder=2
   const falling=new Map<string,ReturnType<typeof fallingBody>>()
-  // The brown floor and piles of bread can hide the red shell. A light
+  // The brown floor, the cap's red rim and piles of bread can hide the red shell. A light
   // pointer with a dark edge follows the player above the clutter.
   const pointers=new Map<string,T.Group>()
-  const markLocal=id==='cookie'||id==='twig'||id==='crumb'
+  const markLocal=id==='sumo'||id==='cookie'||id==='twig'||id==='crumb'
   function pointer(key:string){
     let mark=pointers.get(key)
     if(mark)return mark
@@ -128,7 +128,8 @@ function create(spec:Visuals,id:GameId){
     return mark
   }
   // A ring in the colony's color, and the same soft shade under every ant as in the yard.
-  const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
+  // The cream edge is for a red ant on the red rim of the cap, or on brown toast.
+  const ring=new T.RingGeometry(.88,1,48).rotateX(-Math.PI/2),edge=new T.RingGeometry(.99,1.08,48).rotateX(-Math.PI/2),shade=contactShadows(scene,4)
   const look=new T.Vector3(),offset=new T.Vector3(),rotation=new T.Quaternion(),up=new T.Vector3(0,1,0),tilt=new T.Quaternion()
   const slope=new T.Quaternion(),normal=new T.Vector3(),footing=new T.Matrix4()
   const render=(s:Arena,seats:number[])=>{
@@ -154,6 +155,7 @@ function create(spec:Visuals,id:GameId){
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.floor?.(p.y)??spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
+        moving.add(edge,'#fffbee',0,.038,0,.72*k,1,.72*k)
         moving.transform=null
         shade.add(p.x,p.y,p.facing,k,s.rock?(x,z)=>surface(s.rock!,x,z):(_,z)=>spec.floor?.(z)??spec.levels[p.layer])
       }else if(p.landed)shade.add(p.x,p.y,p.facing,k,()=>-3.94)
