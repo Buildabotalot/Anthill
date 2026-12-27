@@ -17,7 +17,7 @@ import type { WalkInput } from '../sim/walk.ts'
 export const invite=new URL(location.href).searchParams.get('room')?.toUpperCase()??''
 const escape=(v:string)=>v.replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 let socket:WebSocket|null=null
-let code='',host=false,ids:string[]=[],setup=false,playing=false
+let code='',host=false,ids:string[]=[],setup=false,playing=false,asking=false
 let assignments=[0,0,0,0],rounds=8,max=4,easy=false
 let applyWorld:(s:World,seats:number[])=>void
 let target:World|null=null,model:World|null=null
@@ -45,6 +45,31 @@ function inspect(){
     form(open<0?'All seats are taken.':'')
   }
   ws.onclose=()=>form('Room server unavailable.')
+}
+// Join by typing the code. The right one opens the same page as the room's link.
+function ask(note='',typed=''){
+  setup=asking=true
+  lobby(max)
+  show('online',`<div class="tl"><h2>Join a room</h2><a class="big" href="/">Back</a></div>
+    <div class="bl room-code"><h2><input id="code" maxlength="4" autocomplete="off" spellcheck="false" placeholder="Room code" aria-label="Room code" value="${escape(typed)}"></h2>
+      <div class="big">${note||'Type the 4 letters at the top of your friend’s screen.'}</div></div>
+    <h2 class="br">${button('find','Join room','primary')}</h2>`)
+  const field=document.querySelector<HTMLInputElement>('#code')!
+  field.onkeydown=e=>{if(e.code==='Enter'){e.preventDefault();e.stopPropagation();find()}}
+  field.focus();field.select()
+}
+function find(){
+  const typed=document.querySelector<HTMLInputElement>('#code')!.value.trim().toUpperCase(),open=()=>location.assign('/?room='+encodeURIComponent(typed))
+  // Your own seat is still yours in a match that has started.
+  if(typed&&localStorage.getItem('ant-room-'+typed)){open();return}
+  const ws=new WebSocket(address())
+  ws.onopen=()=>ws.send(JSON.stringify({type:'inspect',code:typed}))
+  ws.onmessage=e=>{
+    ws.onclose=null;ws.close()
+    if(JSON.parse(e.data).error)ask('No open room has that code. Check it and try again.',typed)
+    else open()
+  }
+  ws.onclose=()=>ask('Room server unavailable.',typed)
 }
 const pending:Record<string,WalkInput>={}
 function send(data:unknown){
@@ -100,7 +125,8 @@ function waiting(){
 }
 addEventListener('resize',()=>{
   if(!setup||picking())return
-  if(document.body.dataset.screen==='room')waiting()
+  if(asking)ask('',document.querySelector<HTMLInputElement>('#code')?.value)
+  else if(document.body.dataset.screen==='room')waiting()
   else form()
 })
 function connect(token=''){
@@ -177,6 +203,8 @@ export function roomCommand(cmd:string){
     form()
   }else if(cmd==='length'){rounds=rounds===fullRounds?quickRounds:fullRounds;form()}
   else if(cmd==='bots'){easy=!easy;form()}
+  else if(cmd==='join')ask()
+  else if(cmd==='find')find()
   else if(cmd==='capacity'){
     resizeRoom(1)
   }else if(cmd==='copy'){

@@ -64,6 +64,7 @@ try{
       catch{throw new Error('Expected '+cmd+', saw '+await page.locator('.picked').first().getAttribute('data-cmd',{timeout:2000}))}
     }
     await expectPick('host')
+    await press('ArrowDown');await expectPick('join')
     await press('ArrowDown');await expectPick('local')
     await press('ArrowDown');await expectPick('walk')
     await press('ArrowUp');await expectPick('local');await press('Enter')

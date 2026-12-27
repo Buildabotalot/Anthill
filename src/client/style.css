@@ -71,6 +71,8 @@ select option{color:#211c13}
 .room-seat input{display:block;text-align:center;cursor:text}
 .room-seat input:focus{outline:none;text-decoration:underline}
 .room-help{max-width:54vw}
+.room-code h2 input{width:7em;padding:0;margin-bottom:.12em;text-transform:uppercase;cursor:text;outline:none;transform-origin:left}
+.room-code input::placeholder{text-transform:none} .room-code input::selection{background:none;color:var(--gold)}
 input.room-link{width:45vw;padding:0;cursor:text}
 /* The yard draws its own shade at the bottom, behind the row of ants. */
 body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,transparent 23%,transparent 77%,#100601aa),linear-gradient(180deg,#10060166,transparent 15%)}
