@@ -246,6 +246,7 @@ function buildPreview(s:World){
 let you='',turn=0,holders:Record<string,string>={},taken={to:'',from:'',turn:0}
 function watch(s:World,seats:number[]){
   you=several(seats)?'':String(seats.findIndex(Boolean))
+  watchClock(s)
   if(s.turn<turn)holders={}
   turn=s.turn
   for(const i of ids){
@@ -254,6 +255,13 @@ function watch(s:World,seats:number[]){
     holders[i]=now
   }
 }
+// A turn that ends with nothing left on the clock ran out of time. Rooms report every snapshot, so it's caught behind a pause too.
+let clock={turn:0,left:0,id:''},late=''
+export function watchClock(s:World){
+  if(s.turn!==clock.turn)late=s.turn===clock.turn+1&&clock.left<30?clock.id:''
+  clock={turn:s.turn,left:s.remaining,id:s.active}
+}
+const ranOut=()=>late&&'Time ran out, so '+(late===you?'your':name(late)+'’s')+' turn ended.'
 const whose=(id:string)=>!id||id===wild?'a wild spot':id===you?'your spot':name(id)+'’s spot'
 // The last spot taken by the colony whose turn it is.
 const raid=(s:World)=>s.steps&&s.last?.id===s.active&&taken.to===s.last.to&&taken.turn===s.turn?{...s.last,from:taken.from}:null
@@ -267,7 +275,7 @@ function prompt(s:World,mine:boolean):Prompt{
   if(!mine){
     const r=raid(s)
     return {say:r?name(r.id)+' took '+whose(r.from)+' and lost '+(r.lost?ants(r.lost):'no ants'):name(s.active)+' is planning',
-      why:you&&s.players[+you]?guard(s,you):'',keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
+      why:ranOut()||(you&&s.players[+you]?guard(s,you):''),keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
   }
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
@@ -454,7 +462,7 @@ function announcement(s:World,seats:number[]){
     round===s.rounds?'Final round. Most points wins. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(device&&!several(seats)?'Your turn':name(s.active)+'’s turn')+'</h1>'+
-    (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+
+    (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+(late?'<p class="big">'+ranOut()+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+(report.taken||'no')+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){

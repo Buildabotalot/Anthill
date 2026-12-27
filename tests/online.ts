@@ -149,6 +149,11 @@ try{
     const r=[...hub.rooms.values()][0],s=r.game!
     assert.equal(r.peers.size,2)
     assert.equal(s.players[0].species,'silver')
+    // The clock runs out on the host's turn, and the host reads why it ended.
+    assert.equal(s.active,'0')
+    await a.mouse.move(2,2)
+    s.remaining=20
+    await a.getByText('Time ran out, so your turn ended.',{exact:true}).waitFor()
     fast=true
     for(let t=0;t<500000&&!s.winner;t++){
       const p=r.peers.get(r.seats[s.active]?.token)
