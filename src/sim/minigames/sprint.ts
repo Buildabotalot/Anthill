@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { ahead,arena,speed,noise,beatPoints,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
@@ -48,7 +49,15 @@ export const sprint:MiniGame<Sprint>={
     }
     if(sprint.over(s))timingPoint(s)
   },
-  over:s=>s.tick>=length||s.pulse===beats&&s.tick>=s.cue+44,result,
+  over:s=>s.tick>=length||s.pulse===beats&&s.tick>=s.cue+44||
+    clinched(s,(p,_i,n)=>{
+      const remaining=n+3*(beats-s.pulse)
+      if(!s.pulse||s.taps[p.id]===s.pulse)return remaining
+      const allowance=s.pulse%4===0?Math.round((speed(s,p)-1)*7):0
+      const next=offset(s.tick+1-(s.delay?.[p.id]??0),s.cue)
+      // A shield can still rescue a late step until the next signal.
+      return remaining+(next<=12+allowance?3:Number(p.shield>0))
+    }),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const jitter=Math.round(noise(s,p,1e6,s.pulse+709)*13)-5

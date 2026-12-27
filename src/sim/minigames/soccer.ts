@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { deficit, arena,power,speed,idle,noise,result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { random } from '../random.ts'
@@ -69,7 +70,10 @@ function play(s:Soccer,p:Ant){
 }
 export const regulation=20*60,finalWhistle=regulation+5*60
 function finished(s:Soccer){
-  if(s.tick<regulation)return false
+  // A goal on the very next live tick, then one every 30 pause ticks
+  // plus one live tick. A reachable tie can still force overtime.
+  if(s.tick<regulation)return clinched(s,(_p,_i,n)=>
+    n+Math.ceil(Math.max(0,regulation-s.tick-s.pause)/31))
   if(s.tick>=finalWhistle)return true
   const scores=Object.values(s.scores!),top=Math.max(...scores)
   return scores.filter(n=>n===top).length===1

@@ -1,3 +1,4 @@
+import { lifeLead } from './clinch.ts'
 import { alive,arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { firstRound,paused,resetRound } from './rounds.ts'
@@ -48,7 +49,7 @@ export const draw:MiniGame<Draw>={
     }
     resolve(s,s.replay?12:20)
   },
-  over:s=>s.tick>=20*60||decided(s),result,
+  over:s=>s.tick>=20*60||lifeLead(s,20*60,26)||decided(s),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle

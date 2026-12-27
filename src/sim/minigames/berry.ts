@@ -1,3 +1,4 @@
+import { lifeLead } from './clinch.ts'
 import { deficit, alive, arena, speed, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 import { atan2, cos, sin } from '../trig.ts'
 import { firstRound, paused, resetRound } from './rounds.ts'
@@ -87,7 +88,7 @@ export const berry:MiniGame<Berry>={
     })
     resolve(s)
   },
-  over:s=>decided(s)||s.tick>=duration,result,
+  over:s=>decided(s)||s.tick>=duration||lifeLead(s,duration,40),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>{

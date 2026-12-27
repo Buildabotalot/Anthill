@@ -96,7 +96,7 @@ export const curl:MiniGame<Curl>={
     })
     slide(s)
   },
-  over:s=>s.tick>=limit||s.tick>=480&&s.sliders.every(n=>!n.left)&&s.stones.every(c=>!c.vx&&!c.vy),
+  over:s=>s.tick>=limit||s.sliders.every((n,i)=>!n.left||s.tick+Math.max(1,s.ants[i].cooldown)>limit-72)&&s.stones.every(c=>!c.vx&&!c.vy),
   result,
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.sliders[i]

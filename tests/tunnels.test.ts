@@ -66,5 +66,7 @@ test('the full four seconds return after a scoring pick',()=>{
   while(s.tick<390)stepDuel(tunnels,s,{0:left,1:right})
   assert.equal(tunnelClock(s).remaining,240)
   while(!tunnels.over(s))stepDuel(tunnels,s,{0:left,1:right})
-  assert.equal(s.tick,18.5*60)
+  assert.equal(s.tick,14.5*60)
+  assert.equal(s.history.length,4)
+  assert.ok(Math.abs(s.scores![0]-s.scores![1])>3)
 })

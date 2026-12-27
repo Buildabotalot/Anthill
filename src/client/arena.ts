@@ -306,11 +306,22 @@ function load(id:GameId,hill?:string){
 export const ready=(id:GameId)=>!!cache[id]
 export const decides=(id:GameId)=>cache[id]?.spec.wins??(games[id].category==='survive'||!cache[id]?'Last one with lives left wins':'Best score wins')
 const steer=(d:number)=>d===1?'WASD':d===2?'Arrows':'Stick'
+// Tug's splash plays under the result while the official clock and score
+// stay frozen. Never advance a server snapshot or delay the next turn.
+let splash:{start:number;frame:Arena}|undefined
+function finishPose(id:GameId,s:Arena,ended:boolean){
+  if(id!=='tug'||!ended){splash=undefined;return s}
+  const now=performance.now()
+  splash??={start:now,frame:structuredClone(s)}
+  const elapsed=Math.min(42,Math.floor((now-splash.start)*.06))
+  while(splash.frame.tick<s.tick+elapsed)games.tug.step(splash.frame,{},1/60)
+  return splash.frame
+}
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[],post='') {
   load(id,field);field=''
   const view=cache[id]
   if(!view)return
-  view.render(s,seats)
+  view.render(finishPose(id,s,ended),seats)
   const local=s.ants.filter(p=>seats[+p.id]).sort((a,b)=>+a.id- +b.id)
   const steering=(id==='sumo'||id==='cookie')&&local.length>0
   const active=steering&&overlay&&!intro&&!ended&&!s.round?.rest&&!s.round?.ready

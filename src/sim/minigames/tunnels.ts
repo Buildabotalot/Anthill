@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 // Shuffle once so players can watch each other instead of relearning the keys.
 import { atan2 } from '../trig.ts'
 import { HZ, random } from '../random.ts'
@@ -111,5 +112,6 @@ export const tunnels:MiniGame<Tunnels>={
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },
-  over:s=>s.history.length===rounds||s.tick>=rounds*cycle,result
+  over:s=>s.history.length===rounds||s.tick>=rounds*cycle||
+    clinched(s,(_p,_i,n)=>n+3*(rounds-s.history.length)),result
 }

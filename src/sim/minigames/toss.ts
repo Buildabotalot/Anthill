@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { charge } from './throw.ts'
 // Throw a metal lid toward the chalk bullseye. Keep the closest resting spot.
 import { arena,lead, speed, idle, noise, startTick, result, type Arena, type Input, type MiniGame } from '../mini.ts'
@@ -33,6 +34,11 @@ export function landing(s:Toss,i:number):Point{
 
 // Use the same trajectory for the preview, flying disc and final resting spot.
 // The first bounce loses most of the upward speed. Friction stops the slide.
+function points(s:Toss,d:Disc){
+  const miss=Math.hypot(d.x-s.target.x,d.y-s.target.y)
+  return Math.round(10000/(1+miss))/100
+}
+
 export function pose(s:Toss,i:number){
   const p=s.ants[i],d=s.discs[i],t=d.age
   const x=p.x+sin(d.angle)*1.13,y=p.y-cos(d.angle)*1.13
@@ -66,8 +72,7 @@ export const toss:MiniGame<Toss>={
       if(d.age>=0){
         d.age++
         if(d.age===settle){
-          const miss=Math.hypot(d.x-s.target.x,d.y-s.target.y)
-          const score=Math.round(10000/(1+miss))/100
+          const score=points(s,d)
           if(score>s.scores![p.id]){s.scores![p.id]=score;d.best={x:d.x,y:d.y}}
           d.age=-1
         }
@@ -87,7 +92,13 @@ export const toss:MiniGame<Toss>={
       }
     })
   },
-  over:s=>s.tick>=duration||s.tick>=8*HZ&&s.discs.every(d=>!d.left&&d.age<0),result,
+  over:s=>s.tick>=duration||clinched(s,(_p,i,bank)=>{
+    const d=s.discs[i]
+    if(d.left&&s.tick<duration-settle)return 100
+    if(d.age<0)return bank
+    // Wind only acts at release. The landing point is already fixed.
+    return Math.max(bank,points(s,d))
+  })||s.discs.every(d=>(!d.left||s.tick>=duration-settle)&&d.age<0),result,
   bot(s,id):Input{
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],d=s.discs[i]
     if(!d.left||d.age>=0)return idle

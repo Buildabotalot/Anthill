@@ -99,7 +99,14 @@ export const drain:MiniGame<Drain>={
       }
     }
   },
-  over:s=>flooded(s)||s.ants.some(p=>p.layer===rim),result,
+  over(s){
+    if(flooded(s)||s.ants.some(p=>p.layer===rim))return true
+    // Only the last climber can improve. Flooding restores everyone's
+    // best landing, so the climber must beat those marks as well.
+    const free=s.ants.filter(p=>!stranded(s,p))
+    return free.length===1&&s.ants.every(p=>p===free[0]||
+      Math.max(s.best[p.id],s.scores![p.id])<s.scores![free[0].id]&&s.best[p.id]<s.best[free[0].id])
+  },result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(p.cooldown)return idle

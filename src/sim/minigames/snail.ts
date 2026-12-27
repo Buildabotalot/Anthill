@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { ahead,arena,speed,idle,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 import { random } from '../random.ts'
@@ -44,7 +45,13 @@ export const snail:MiniGame<Derby>={
     }
     if(s.tick===length)timingPoint(s)
   },
-  over:s=>s.tick>=length,result,
+  over:s=>s.tick>=length||clinched(s,(p,_i,n)=>{
+    // The measured delay stays fixed for the race. Each successful
+    // poke needs at least 14 ticks before another can earn points.
+    const lag=s.delay?.[p.id]??0
+    const first=Math.max(s.tick+1-lag,s.next?.[p.id]??0)
+    return n+5*Math.ceil(Math.max(0,length-20-first)/(14-lag))
+  }),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const caution=noise(s,p,1e6,9)

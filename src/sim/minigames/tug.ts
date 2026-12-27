@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { ahead,arena,idle,noise,beatPoints,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { random } from '../random.ts'
@@ -61,6 +62,9 @@ export const tug:MiniGame<Tug>={
         }
       }
     }
+    if(!s.winner&&tug.over(s)){
+      s.winner=result(s).ranking[0];s.finished=s.tick
+    }
     const high=Math.max(...Object.values(s.scores!))
     for(const p of s.ants){
       const gap=high-s.scores![p.id]
@@ -76,7 +80,10 @@ export const tug:MiniGame<Tug>={
       }
     }
   },
-  over:s=>s.tick>=end+42||!!s.finished&&s.tick>=s.finished+42,result,
+  over:s=>!!s.winner||s.tick>=end+42||clinched(s,(p,_i,n)=>{
+    const left=exchanges-s.exchange-Number(s.pulls[p.id]===s.exchange)
+    return n+left*(p.power>1||p.boostPower?4:3)
+  }),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,cue=cueFor(s,id)
     if(!cue||s.winner)return idle

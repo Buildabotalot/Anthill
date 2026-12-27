@@ -104,7 +104,8 @@ test('a strong tug draws the rival into the puddle, and final inputs cannot chan
   }
   assert.equal(s.winner,'1')
   const before={...s.scores}
-  while(!tug.over(s))tug.step(s,{0:tap},DT)
+  assert.ok(tug.over(s))
+  for(let i=0;i<42;i++)tug.step(s,{0:tap},DT)
   assert.deepEqual(s.scores,before)
   assert.ok(Math.abs(s.ants[0].x)<2)
   assert.ok(Math.abs(s.ants[1].x)>6)

@@ -19,7 +19,9 @@ for(const id of ['sprint','tug'] as const)test(id+' gives a quarter-second react
     last=visible
     const press=t+1===tap
     const score=s.scores![0]
-    g.step(s,{0:{x:0,y:0,a:press}},DT)
+    // Match the player so all signals remain necessary.
+    const other=id==='sprint'?(s as Sprint).cue:cueFor(s as Tug,'1')
+    g.step(s,{0:{x:0,y:0,a:press},1:{x:0,y:0,a:!!other&&s.tick===other+15}},DT)
     if(press){
       count++
       assert.equal(s.scores![0]-score,3,'cue '+count)

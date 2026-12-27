@@ -107,7 +107,7 @@ test('drain ledges are shared, smaller armies wait at the bottom and water washe
   assert.equal(b.cooldown,0)
 })
 
-test('flooding ends the climb on the last reachable ledge, using landed heights',async()=>{
+test('flooding ends the climb when the only free climber holds the best landing',async()=>{
   const {drain,flooded,rim}=await import('../src/sim/minigames/drain.ts')
   const s=drain.init(pair,34)
   const p=s.ants[0]
@@ -115,7 +115,7 @@ test('flooding ends the climb on the last reachable ledge, using landed heights'
   stepDuel(drain,s,{0:{x:0,y:0,a:false},1:{x:0,y:0,a:false}})
   assert.equal(s.best[0],4)
   while(!drain.over(s)&&s.tick<1500)drain.step(s,{},DT)
-  assert.ok(flooded(s))
+  assert.ok(drain.over(s)&&!flooded(s))
   assert.ok(s.water<2*rim)
   assert.deepEqual(s.scores,{0:4,1:0})
   assert.equal(drain.result(s).ranking[0],'0')
@@ -130,6 +130,7 @@ test('a climber can still reach the rim until the water covers it',async()=>{
   s.tick=Math.round(drain.seconds*60)-2
   const [a,b]=s.ants
   Object.assign(a,{height:14,layer:7,x:s.ledges[7],safe:10})
+  s.best[b.id]=14 // The remaining climber must escape to win outright.
   b.safe=10
   drain.step(s,{},DT)
   assert.ok(!drain.over(s)&&stranded(s,b))

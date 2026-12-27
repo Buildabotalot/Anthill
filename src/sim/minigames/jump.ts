@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { arena,lead,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
@@ -68,7 +69,13 @@ export const jump:MiniGame<Jump>={
       }
     })
   },
-  over:s=>s.tick>=cycle*9||s.tick>=cycle*4&&s.tick%cycle===0&&s.runs.every(r=>!r.left),result,
+  over:s=>s.tick>=cycle*9||s.runs.every(r=>!r.left)||clinched(s,(p,i,bank)=>{
+    if(!s.runs[i].left)return bank
+    // The maximum run is twelve lengths from the line, plus any lead.
+    // Include the full possible lift even for jumps that miss the line.
+    const lift=.3*Math.max(0,p.power*(p.boostPower??1)-1)
+    return Math.max(bank,Math.round(10*(12+lift+.1*Number(lead(s.ants,p)>=2))))
+  }),result,
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],r=s.runs[i]
     if(!r.left||!s.flash)return idle

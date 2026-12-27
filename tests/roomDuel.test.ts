@@ -60,7 +60,9 @@ test('rhythm cues allow a 250 ms reaction with 20 Hz snapshots and 30 Hz input',
       last=cue
       const before=s.scores![0]
       const press=s.tick===send
-      stepDuel(g,s,{0:{x:0,y:0,a:press}})
+      // Match the player so all signals remain necessary.
+      const other=id==='sprint'?(s as import('../src/sim/minigames/sprint.ts').Sprint).cue:cueFor(s as import('../src/sim/minigames/tug.ts').Tug,'1')
+      stepDuel(g,s,{0:{x:0,y:0,a:press},1:{x:0,y:0,a:!!other&&s.tick===other+15}})
       if(press){
         count++
         assert.equal(s.scores![0]-before,3,id+' beat '+count)

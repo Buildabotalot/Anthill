@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { arena,lead, power, size, speed, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
@@ -94,7 +95,15 @@ export const crumb:MiniGame<Rush>={
       if(winner){s.bags[winner.id].push(c.value);s.food.splice(i,1)}
     }
   },
-  over:s=>s.tick>=1800,result,
+  over(s){
+    if(s.tick>=1800)return true
+    // Every bag could spill. A crumb spawned on the last tick cannot
+    // be banked, since deposits run before pickups. Gold is worth three.
+    let stock=29-Math.floor(s.tick/60)+(s.tick<900?2:0)
+    for(const c of s.food)if(c.ready<1800)stock+=c.value
+    for(const p of s.ants)for(const v of s.bags[p.id])stock+=v
+    return clinched(s,(_p,_i,n)=>n+Math.min(stock,3*(1800-s.tick)+2))
+  },result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,bag=s.bags[id]
     const home={x:p.start[0],y:p.start[1]}

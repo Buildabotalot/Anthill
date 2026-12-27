@@ -1,3 +1,4 @@
+import { clinched } from './clinch.ts'
 import { arena,power,speed,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { HZ,random } from '../random.ts'
 import { cos,sin } from '../trig.ts'
@@ -49,7 +50,8 @@ export const bubble:MiniGame<Foam>={
       }
     }
   },
-  result,over:s=>s.tick>=seconds*HZ,
+  result,over:s=>s.tick>=seconds*HZ||clinched(s,(_p,_i,n)=>
+    n+s.bubbles.length+seconds-1-Math.floor(s.tick/HZ)),
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     let d=Infinity,x=0,y=0
