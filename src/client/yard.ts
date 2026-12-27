@@ -7,6 +7,7 @@ import { mix, sight, top } from './grip.ts'
 import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
 import { crowd, laid, stands, traveling } from './crowd.ts'
 import { joinFields,mapLayer } from './mapLayer.ts'
+import { warmRow } from './row.ts'
 import { sharpen } from './sharp.ts'
 import { clearPress, pressGrass, type Foot } from './press.ts'
 import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
@@ -82,7 +83,14 @@ const level=new T.Matrix4()
 const paint=territory(scene),gather=crowd(scene)
 const rim=rims(scene)
 const shade=contactShadows(scene,52),kickedUp=dust(scene,sun.position),fly=flags(scene)
+if(!software){
+  // Submit the materials behind the title without shading an entire
+  // high-DPI image that the player will never see.
+  renderer.setScissor(0,0,1,1);renderer.setScissorTest(true)
+  warmRow()
+}
 warmUp(scene,camera,renderer)
+renderer.setScissorTest(false)
 function walker(id:string,x:number,y:number,z:number,heading:number,walk:number,time:number,hero:boolean,gear='',mine=false,big=1,lean=0){
   const jump=y-floor(x,z),up=jump>.04
   mobile.transform=up?level.makeTranslation(x,y+.004,z):laid(x,z,heading,.065*big)
@@ -227,7 +235,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
   // Only the still overhead shot can reuse the terrain. Rebuild it when
   // casters move or exposure changes, including the dimming during a drag.
-  const reuse=!moving&&!planting&&!airborne&&!alive.shifting&&sight.reach>=15
+  const reuse=!moving&&!planting&&!airborne&&!alive.active&&sight.reach>=15
   drawLayers(camera,reuse?key+'|'+alive.generation:'')
   renderer.toneMappingExposure=bright
   return true

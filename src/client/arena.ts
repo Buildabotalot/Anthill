@@ -45,9 +45,10 @@ const info=gl.getExtension('WEBGL_debug_renderer_info')
 export const software=!!info&&/swiftshader|llvmpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
 renderer.shadowMap.enabled=!software
 renderer.shadowMap.type=T.PCFShadowMap
+// Allocate the full yard buffer at load. A resize keeps the current
+// budget instead of forcing a second reallocation on the next frame.
+renderer.setPixelRatio(software?.7:Math.min(2,devicePixelRatio))
 function resize(){
-  // The yard goes sharper than this when it can. See sharp.ts.
-  renderer.setPixelRatio(software?.7:Math.min(1.4,devicePixelRatio))
   renderer.setSize(innerWidth,innerHeight)
   camera.aspect=innerWidth/innerHeight
   camera.updateProjectionMatrix()
@@ -243,6 +244,35 @@ function create(spec:Visuals,id:GameId){
 }
 const cache:Partial<Record<GameId,ReturnType<typeof create>&{spec:Visuals}>>={}
 const loading=new Set<GameId>()
+const requested:Partial<Record<GameId,string>>={}
+// Compile starts the programs, but the first draw would otherwise still
+// have to upload maps, including the canvas textures on the hill props.
+function warmFight(scene:T.Scene){
+  const compiling=renderer.compileAsync(scene,camera)
+  const maps=new Set<T.Texture>()
+  scene.traverse(o=>{
+    if(!(o instanceof T.Mesh||o instanceof T.Sprite))return
+    for(const material of Array.isArray(o.material)?o.material:[o.material]){
+      for(const value of Object.values(material)){
+        if(value instanceof T.Texture&&!value.isRenderTargetTexture&&value.image)maps.add(value)
+      }
+    }
+  })
+  for(const texture of maps)renderer.initTexture(texture)
+  return compiling
+}
+// The two baked surfaces are expensive to make on the first visible frame.
+// Start them one at a time on a still menu, leaving other arenas lazy.
+export function warmMenus(){
+  if(software||!window.requestIdleCallback)return
+  const queue:GameId[]=['sumo','cookie']
+  function next(){
+    if(!queue.length||!['menu','setup','practice','room'].includes(document.body.dataset.screen??''))return
+    load(queue.shift()!,'')
+    if(queue.length)setTimeout(()=>requestIdleCallback(next),400)
+  }
+  requestIdleCallback(next)
+}
 // Where the next picture is set. The board says so every frame. Practice never does, so it gets the meadow.
 let field=''
 export function prepare(id:GameId,to=''){
@@ -251,14 +281,17 @@ export function prepare(id:GameId,to=''){
 }
 function load(id:GameId,hill?:string){
   const view=cache[id]
-  if(view&&hill!==undefined&&view.place(hill))void renderer.compileAsync(view.scene,camera)
+  if(hill!==undefined)requested[id]=hill
+  if(view&&hill!==undefined&&view.place(hill))void warmFight(view.scene)
   if(loading.has(id))return
   loading.add(id)
   void loaders['./minigames/'+id+'.ts']().then(async({default:spec})=>{
     const view=create(spec,id)
-    if(hill!==undefined)view.place(hill)
+    const where=requested[id]
+    if(where!==undefined)view.place(where)
     // Make the shaders side by side while the last picture stays up, not one by one in the first frame. Don't wait forever.
-    await Promise.race([renderer.compileAsync(view.scene,camera),new Promise(done=>setTimeout(done,1500))])
+    await Promise.race([warmFight(view.scene),new Promise(done=>setTimeout(done,1500))])
+    if(requested[id]!==where&&view.place(requested[id]??''))void warmFight(view.scene)
     cache[id]={...view,spec}
   })
 }

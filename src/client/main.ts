@@ -11,7 +11,7 @@ import { around, fullRounds, quickRounds, spots } from '../sim/board.ts'
 import { apply, goal, newWorld, turnTicks, type Action, type World } from '../sim/world.ts'
 import { update } from '../sim/bots.ts'
 import { stepDuel, type Arena } from '../sim/mini.ts'
-import { drawDuel, show, ui } from './arena.ts'
+import { drawDuel, show, ui, warmMenus } from './arena.ts'
 import { blend, remember } from './blend.ts'
 import { resetView } from './follow.ts'
 import { listen } from './grip.ts'
@@ -398,5 +398,5 @@ function frame(time:number){
 }
 if(invite)hostRoom()
 else if(new URL(location.href).searchParams.has('walk'))explore()
-else menu()
+else {menu();warmMenus()}
 requestAnimationFrame(frame)

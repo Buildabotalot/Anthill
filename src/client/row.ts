@@ -332,6 +332,13 @@ function carryGroup({x,y,owner,troops}:GroupInHand,now:number){
     dot(x+dx,y-dy+up*Math.cos(slant),0,k*.9,k*1.3,[.03,.014,.003,.45],.9)
   }
 }
+// Only called during startup, before the first visible scene.
+export function warmRow(){
+  for(let i=0;i<4;i++)ant(batch,speciesOf(String(i)),0,-60,0,0,.45,0,kinds[i].gear,false,1)
+  batch.flush()
+  renderer.render(scene,lens)
+  batch.clear()
+}
 export function drawRow(now:number,carried?:GroupInHand|null){
   const w=px*innerWidth,h=px*innerHeight
   lens.left=-w/2;lens.right=w/2;lens.top=h/2;lens.bottom=-h/2;lens.near=.1;lens.far=far*2

@@ -1,13 +1,14 @@
 // The ants on every spot. From high up each spot has one big ant, like a piece on a board. As you zoom in it shrinks to
 // its true size, the rest of the troop steps in, and the ones near you come alive.
 import * as T from 'three'
+import { speciesKeys } from '../sim/species.ts'
 import { ids, spots } from '../sim/board.ts'
 import { dominant, kinds } from '../sim/content.ts'
 import { scale, type Champion } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 import { ant } from './ant.ts'
 import { software } from './arena.ts'
-import { Batch, color, lineup, speciesOf } from './art.ts'
+import { Batch, color, speciesOf } from './art.ts'
 import { contactShadows } from './contact.ts'
 import { height as floor, mix, nearby, seen, sight, smooth, top } from './grip.ts'
 import { lines, point, styleOf } from './lines.ts'
@@ -111,7 +112,7 @@ function hoop(scene:T.Scene){
 }
 export function crowd(scene:T.Scene){
   const cast=new Batch(scene,3000),live=new Batch(scene,3000),shade=contactShadows(scene,140),hoops=[0,1,2,3].map(()=>hoop(scene))
-  let key='',shaded='',then=0,primed=0,generation=0
+  let key='',shaded='',then=0,generation=0
   // Far ants are about 50 pixels long, too small to show hairs. In full detail they'd double the work.
   cast.fine=false
   // The ants stand on their rings, and the rings lie on the ground.
@@ -147,6 +148,18 @@ export function crowd(scene:T.Scene){
       }
     }
   }
+  // Populate the real instancing bins before the loading draw. The first
+  // walk needs nearby ants and gear even if nobody has zoomed in yet.
+  if(!software){
+    for(const who of [...speciesKeys,'wild']){
+      ant(cast,who,0,-60,0,0,.1,0,'',false,1)
+      for(const fine of [true,false]){
+        live.fine=fine
+        for(const gear of ['',...kinds.map(k=>k.gear)])ant(live,who,0,-60,0,0,.1,0,gear,false,1)
+      }
+    }
+    live.flush();cast.flush()
+  }
   // Says whether anything here moves by itself, so the yard has to keep drawing.
   return (s:World,time:number,follow:string)=>{
     const dt=Math.min(.1,Math.max(0,time-then)),moving=arrange(s,dt)
@@ -169,15 +182,6 @@ export function crowd(scene:T.Scene){
     }
     nearby.length=0;live.clear()
     for(const i of alive){live.fine=(me?apart(i)<3:sight.reach<5)||undefined;troop(s,i,live,time,me&&s.posts[i].owner!==follow?{x:me.x/scale,z:me.z/scale}:null,dt)}
-    // Get every shape you'll see up close ready while you're far out, one ant a frame, so zooming in never waits for one.
-    const variants=2*(kinds.length+1)
-    const ready=software||primed>=(s.players.length+1)*variants||sight.reach<15
-    if(!ready){
-      const index=Math.floor(primed/variants),gear=kinds[Math.floor(primed%variants/2)-1]?.gear??''
-      const who=index===s.players.length?'wild':lineup[index]
-      live.fine=!!(primed++%2)
-      ant(live,who,0,-60,0,0,.01,0,gear,false,time)
-    }
     live.flush()
     const under=nearby.map(a=>a.x.toFixed(2)+a.z.toFixed(2)+a.way.toFixed(1)).join()
     if(under!==shaded){
@@ -190,6 +194,6 @@ export function crowd(scene:T.Scene){
       const {x,z}=stands[p.id]
       show(p.id,x,z,Math.max(.43,1.7*far()),Math.min(.28,12/pixels()))
     })
-    return {active:alive.length>0||moving||!ready,shifting:moving||alive.length>0,generation}
+    return {active:alive.length>0||moving,generation}
   }
 }

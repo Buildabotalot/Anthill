@@ -48,6 +48,9 @@ export function mapLayer(scene:T.Scene,sun:T.DirectionalLight,renderer:T.WebGLRe
   const depth=new T.DepthTexture(1,1,T.UnsignedInt248Type)
   depth.format=T.DepthStencilFormat
   const target=new T.WebGLRenderTarget(1,1,{depthTexture:depth,stencilBuffer:true})
+  // Allocate behind the title, before the first map frame.
+  target.setSize(renderer.domElement.width,renderer.domElement.height)
+  renderer.initRenderTarget(target)
   const copy=new T.ShaderMaterial({
     depthFunc:T.AlwaysDepth,blending:T.NoBlending,toneMapped:false,
     uniforms:{image:{value:target.texture},distanceMap:{value:depth}},
@@ -60,7 +63,7 @@ export function mapLayer(scene:T.Scene,sun:T.DirectionalLight,renderer:T.WebGLRe
       }`
   })
   const marker=new T.MeshBasicMaterial({depthWrite:false,colorWrite:false})
-  const layer=new T.Mesh<T.PlaneGeometry,T.Material>(new T.PlaneGeometry(2,2),marker)
+  const layer=new T.Mesh<T.PlaneGeometry,T.Material>(new T.PlaneGeometry(2,2),copy)
   layer.visible=false;layer.frustumCulled=false
   layer.renderOrder=.5 // after opaque scenery (0), before territory (1) and ants (2)
   scene.add(layer)
