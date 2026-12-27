@@ -39,24 +39,27 @@ function rival(s:Soccer,p:Ant){
   const i=s.ants.indexOf(p)
   return pitch(s.ants.length).filter((_,j)=>j!==i).sort((a,b)=>distance(a,p)-distance(b,p))[0]
 }
-function play(s:Soccer,p:Ant,x:number,y:number){
+// What one ant's kick would do to the pea. Everyone who kicks on the same step counts, so two equal kicks from opposite
+// sides cancel out and whoever is steering up or down sends it that way.
+function kick(s:Soccer,p:Ant,x:number,y:number){
   const b=s.pea,d=distance(p,b)
-  const reach=2.25+(p.defender?.1:0)+.1*(power(s,p)-1)
-  if(d>reach)return
+  if(!p.dash||d>2.25+(p.defender?.1:0)+.1*(power(s,p)-1))return
+  const approach=((p.vx-b.vx)*(b.x-p.x)+(p.vy-b.vy)*(b.y-p.y))/(d||1)
+  const goal=rival(s,p)
+  // With one rival, steer across the goal mouth. Up and down reach
+  // the posts even when the player is approaching from the side.
+  const direction=stick(x,y)
+  const aim=s.ants.length===2
+    ?stick(goal.x-b.x,2*direction.y-b.y)
+    :x||y?direction:stick(goal.x-b.x,goal.y-b.y)
+  const k=(20+Math.max(0,approach)*.24)*(1+.2*(power(s,p)-1))/(Math.hypot(aim.x,aim.y)||1)
+  return {p,vx:aim.x*k,vy:aim.y*k}
+}
+function play(s:Soccer,p:Ant){
+  const b=s.pea,d=distance(p,b)
   const dx=(b.x-p.x)/(d||1),dy=(b.y-p.y)/(d||1)
   const approach=(p.vx-b.vx)*dx+(p.vy-b.vy)*dy
-  if(p.dash){
-    const goal=rival(s,p)
-    // With one rival, steer across the goal mouth. Up and down reach
-    // the posts even when the player is approaching from the side.
-    const direction=stick(x,y)
-    const aim=s.ants.length===2
-      ?stick(goal.x-b.x,2*direction.y-b.y)
-      :x||y?direction:stick(goal.x-b.x,goal.y-b.y)
-    const k=(20+Math.max(0,approach)*.24)*(1+.2*(power(s,p)-1))/(Math.hypot(aim.x,aim.y)||1)
-    b.vx=aim.x*k;b.vy=aim.y*k;p.dash=0
-    impact(s,p,-aim.x,-aim.y,.84)
-  }else if(d<1.17+.65*(speed(s,p)-1)&&approach>0){
+  if(d<1.17+.65*(speed(s,p)-1)&&approach>0){
     b.vx+=dx*approach*1.22;b.vy+=dy*approach*1.22
     if(approach>5)impact(s,p,-dx,-dy,.42)
   }else return
@@ -89,14 +92,23 @@ export const soccer:MiniGame<Soccer>={
     const round=s.ants.length>2
     bump(s,round?p=>wall(p,6.42):sideline)
     const b=s.pea
+    const kicks=s.ants.flatMap(p=>kick(s,p,inputs[p.id]?.x??0,inputs[p.id]?.y??0)??[])
+    if(kicks.length){
+      b.vx=kicks.reduce((v,k)=>v+k.vx,0);b.vy=kicks.reduce((v,k)=>v+k.vy,0)
+      for(const {p,vx,vy} of kicks){const n=Math.hypot(vx,vy);p.dash=0;impact(s,p,-vx/n,-vy/n,.84)}
+      // The kick that did the most to send it this way gets the touch, then the closer ant.
+      const share=(k:typeof kicks[number])=>k.vx*b.vx+k.vy*b.vy
+      if(s.tick%2)kicks.reverse()
+      kicks.sort((j,k)=>distance(j.p,b)-distance(k.p,b))
+      b.last=kicks.reduce((best,k)=>share(k)>share(best)+1e-6?k:best).p.id
+    }
     // Resolve the closer touch first. Alternate exact ties so a contested
     // kick at midfield doesn't always give the same goal the last touch.
     const gap=distance(b,s.ants[0])-distance(b,s.ants[1])
     const first=round?Math.floor(random(s)*s.ants.length):gap===0?s.tick%2:Number(gap>0)
     for(let i=0;i<s.ants.length;i++){
       const p=s.ants[(i+first)%s.ants.length]
-      const v=inputs[p.id]??idle
-      play(s,p,v.x,v.y)
+      play(s,p)
     }
     b.x+=b.vx/60;b.y+=b.vy/60;b.vx*=.988;b.vy*=.988
     b.angle+=Math.hypot(b.vx,b.vy)/32

@@ -45,4 +45,4 @@ function status(state:Arena,id:string){
   if(s.taps[id]!==s.pulse)return ''
   return ['Miss','Good','Great','Perfect'][s.ants.find(p=>p.id===id)!.buffer]
 }
-export default {create,title,status,verb:'Step',fixed:true,distance:23,at:0,levels:[0],elevation:.7,backdropZ:-4}
+export default {create,title,status,wins:'Furthest ant wins',verb:'Step',fixed:true,distance:23,at:0,levels:[0],elevation:.7,backdropZ:-4}

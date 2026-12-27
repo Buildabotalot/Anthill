@@ -1,4 +1,4 @@
-import { deficit, alive, arena, speed, idle, noise, result, startTick, stick, type Arena, type MiniGame } from '../mini.ts'
+import { deficit, alive, arena, speed, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 import { atan2, cos, sin } from '../trig.ts'
 import { firstRound, paused, resetRound } from './rounds.ts'
 import { decided, impact, out, reactions, resolve } from './contest.ts'
@@ -7,6 +7,13 @@ import { bump, distance, run, wall, type Point } from './field.ts'
 interface Shot extends Point {from:Point;age:number;id:string}
 export interface Berry extends Arena {shots:Shot[];cubes:(Point&{hp:number})[]}
 const sugar=()=>[-3.9,3.9].flatMap(x=>[-3.9,3.9].map(y=>({x,y,hp:3})))
+function keepIn(s:Berry,p:Ant){
+  wall(p,7.35)
+  for(const c of s.cubes)if(c.hp&&distance(p,c)<1.57){
+    const d=distance(p,c)||1
+    p.x=c.x+(p.x-c.x)*1.57/d;p.y=c.y+(p.y-c.y)*1.57/d
+  }
+}
 export const flight=32,splash=1.75
 const duration=22*60
 export function aim(p:Point&{facing:number;buffer:number}){
@@ -39,7 +46,7 @@ export const berry:MiniGame<Berry>={
       if(v.a&&!p.cooldown)p.buffer=Math.min(48,p.buffer+1)
       run(s,p,p.buffer&&!v.a?idle:v,(p.buffer?3.6+.85*deficit(s,p):8.5)/Math.sqrt(speed(s,p)))
     }
-    bump(s)
+    bump(s,p=>keepIn(s,p))
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       // Strafing shouldn't turn the throw away from the other ant. With
@@ -60,11 +67,6 @@ export const berry:MiniGame<Berry>={
       if(!v.a&&p.buffer){
         s.shots.push({...aim(p),from:{x:p.x,y:p.y},age:0,id:p.id})
         p.buffer=0;p.cooldown=22-3*deficit(s,p)
-      }
-      wall(p,7.35)
-      for(const c of s.cubes)if(c.hp&&distance(p,c)<1.57){
-        const d=distance(p,c)||1
-        p.x=c.x+(p.x-c.x)*1.57/d;p.y=c.y+(p.y-c.y)*1.57/d
       }
     }
     s.shots=s.shots.filter(b=>{

@@ -41,4 +41,4 @@ function create(scene:T.Scene){
     })
   }
 }
-export default {create,verb:'Jump',fixed:true,distance:21,at:.7,elevation:.7,levels:[0],backdropZ:-5}
+export default {create,wins:'Most bubbles wins',verb:'Jump',move:'Run',fixed:true,distance:21,at:.7,elevation:.7,levels:[0],backdropZ:-5}

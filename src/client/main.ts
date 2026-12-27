@@ -18,7 +18,7 @@ import { listen } from './grip.ts'
 import { attend, flyHome, flyToHill, flyToSpot, resetZoom, zoomAt } from './zoom.ts'
 import { beginDuel, held, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { buildKey, button, applyWalkingButton, useSpot, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { buildKey, button, applyWalkingButton, useSpot, recount, gatherFirst, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as target from './targeting.ts'
@@ -95,9 +95,9 @@ function advanceLesson(){
 function tour(s:World,time:number){
   const id=connectedSeats()[0]??s.active
   const home=s.players[+id].home
-  const lines=['Every hill has a crown on top. Hold '+goal(s)+' to win.',
-    'This hill is yours. It makes new ants every turn.',
-    'Each turn, place ants, attack, then move.']
+  const lines=['Hold '+goal(s)+' crowns to win',
+    'This hill is yours. It makes new ants every turn',
+    'Each turn, place ants, attack, then move']
   if(shownLesson!==lesson){
     shownLesson=lesson
     if(lesson===0)flyToSpot(around[home].find(i=>spots[i].level==='crown')!,8,true)
@@ -106,8 +106,10 @@ function tour(s:World,time:number){
   }
   drawYard(s,time/1000)
   const {name,power}=species[s.players[+id].species]
-  const mine=lesson===1?'<p class="big">'+name+'s have their own power: '+power[0].toLowerCase()+power.slice(1)+'.</p>':''
-  show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2>'+mine+button('continue','Enter Continue','primary big')+'</div>')
+  const more=lesson===0?'Every hill has one. Take the spot at the very top and its crown is yours.':
+    lesson===1?name+'s have their own power: '+power[0].toLowerCase()+power.slice(1)+'.':
+    'Every attack is a mini game. Bring more ants and you start with more lives.'
+  show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2><p class="big">'+more+'</p>'+button('continue','Enter Continue','primary big')+'</div>')
   // Everyone else in a room is waiting on this.
   if(inRoom()&&time-lessonAt>=3000)advanceLesson()
 }
@@ -264,6 +266,7 @@ function back(){
   if(view.confirm){view.confirm='';return}
   if(world&&seats[+world.active]&&row.takeBack())return
   if(view.gather&&world){countAnts(world,0,send);return}
+  if(world&&seats[+world.active]&&recount(world,send))return
   if(view.to){view.to='';return}
   if(view.from&&view.from!=='exile'){view.from='';return}
   if(view.build){reset();return}
@@ -382,6 +385,7 @@ function frame(time:number){
   if(!paused&&world&&world!==preview&&seats[+world.active]){
     if(world.turn!==view.round)changeView(world,3)
     skipEmpty(world,send)
+    gatherFirst(world,send)
   }
   if(document.body.dataset.hand==='full'&&!carrying())document.body.dataset.hand=''
   const settle=blend(bank,world,practice?.s)

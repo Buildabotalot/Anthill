@@ -35,12 +35,15 @@ function create(scene:T.Scene){
     })
   }
 }
-function status(state:Arena,id:string){
+function status(state:Arena,id:string,ended:boolean){
+  if(ended)return 'Longest jump counts'
   const s=state as Jump,r=s.runs[s.ants.findIndex(a=>a.id===id)]
-  return r.takeoff<0&&s.ants.find(a=>a.id===id)!.x===-2?'Missed the line':r.left+' left'
+  return r.takeoff<0&&s.ants.find(a=>a.id===id)!.x===-2?'Missed the line':r.left+(r.left===1?' jump':' jumps')+' left'
 }
 function title(state:Arena){
   const s=state as Jump
   return s.flash&&s.tick-s.flash<=20?'Jump!':'Run up'
 }
-export default {create,title,status,fixed:true,verb:'Jump',distance:22,at:0,elevation:.7,levels:[0],backdropZ:-4}
+export default {create,title,status,wins:'Longest jump wins',best:true,
+  tries:(s:Arena,id:string)=>[(s as Jump).runs[s.ants.findIndex(a=>a.id===id)].left,'jumps'],
+  fixed:true,verb:'Jump',distance:22,at:0,elevation:.7,levels:[0],backdropZ:-4}

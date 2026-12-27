@@ -102,6 +102,9 @@ export function deficit(s:Arena,p:Ant){
 export function lead(fighters:Fighter[],f:Fighter){
   return Math.max(0,f.lives-Math.max(...fighters.filter(other=>other!==f).map(other=>other.lives)))
 }
+// How many more lives an ant has than the smallest army in the fight. Timing games turn it into a head start that grows
+// faster than the gap, so a much bigger army still wins when its player is the weaker one.
+export const ahead=(fighters:{lives:number}[],f:{lives:number})=>f.lives-Math.min(...fighters.map(q=>q.lives))
 export function arena(fighters: Fighter[], seed: number, radius: number, startScore?: (fighter:Fighter)=>number): Arena {
   if (fighters.length < 2 || fighters.length > 4 || new Set(fighters.map(f => f.id)).size !== fighters.length)
     throw new Error('Need 2–4 distinct fighters')

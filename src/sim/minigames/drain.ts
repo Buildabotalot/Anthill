@@ -14,10 +14,11 @@ export function flooded(s:Drain){
   return s.ants.every(p=>stranded(s,p))
 }
 const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
-const stagger=(gap:number)=>gap*3
+// How long a smaller army waits at the bottom, in ticks.
+const stagger=(gap:number)=>gap*3+4*Math.max(0,gap-1)
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
-  howTo:'Jump when you land. Tapping in midair delays your next jump. Highest ledge wins.',
+  howTo:'Jump each time you land and steer onto the next ledge. Don’t tap in midair.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
     const ledges=[0]

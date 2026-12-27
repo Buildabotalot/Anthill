@@ -148,6 +148,6 @@ export function sumoView(scene:T.Scene) {
   }
 }
 
-export default {create:sumoView,verb:'Dash',
+export default {create:sumoView,verb:'Dash',move:'Run',
   title:(s:Arena)=>s.round?.rest&&!s.round.winner?'All fell together, go again':undefined,
   elevation:.55,distance:20,at:.12,levels:[0]}

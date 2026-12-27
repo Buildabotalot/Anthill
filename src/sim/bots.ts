@@ -2,7 +2,7 @@
 import { affordable,targets,useful } from './content.ts'
 import { cap, spots } from './board.ts'
 import { active, apply, available, returnTicks, victoryTicks, connected, destinations, joinOptions, neighbors, placements, sources, tick, travel,
-  type Action, type World } from './world.ts'
+  diveTicks, type Action, type World } from './world.ts'
 import { HZ, random } from './random.ts'
 import type { Input } from './mini.ts'
 import { planned, plans } from './plan.ts'
@@ -120,12 +120,16 @@ function hurry(s:World,humans:string[],input:Record<string,Input>){
     return
   }
   // A new press from each of them starts the game, or moves the result along once it has been up for a second.
-  const brief=s.phase==='brief'
+  // The title is up from a second into the dive.
+  const brief=s.phase==='brief'||s.phase==='dive'&&!!b.arena&&s.timer<=diveTicks-HZ
   if(!brief&&(s.phase!=='result'||s.timer<=returnTicks||s.timer>returnTicks+victoryTicks-HZ)){delete b.ready;return}
   const ready=b.ready??={}
   for(const {id} of inside)if(!input[id]?.a)ready[id]||=1
   else if(ready[id]===1)ready[id]=2
-  if(inside.length&&inside.every(a=>ready[a.id]===2)){s.timer=brief?1:returnTicks;delete b.ready}
+  if(inside.length&&inside.every(a=>ready[a.id]===2)){
+    if(brief)s.phase='brief'
+    s.timer=brief?1:returnTicks;delete b.ready
+  }
 }
 export function update(s:World,humans:string[],input:Record<string,Input>={}){
   s.people=humans

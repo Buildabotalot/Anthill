@@ -1,7 +1,7 @@
 import { charge } from './throw.ts'
 // The shot crosses the moving hoop on the way down. Preview and scoring
 // both use the same crossing point, including a pull with the mouse.
-import { arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { ahead,arena,power,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { distance,type Point } from './field.ts'
@@ -27,7 +27,7 @@ export const hoops:MiniGame<Hoops>={
   delayedControls:true,
   howTo:'Aim ahead of the hoop. Hold or pull back to charge, release to shoot.',
   init(fs,seed){
-    const s=arena(fs,seed,9,()=>0)
+    const s=arena(fs,seed,9,f=>Math.max(0,ahead(fs,f)-2))
     const nuts:Nut[]=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.55;p.y=4.6;p.start=[p.x,p.y];p.facing=Math.PI
       return {x:0,y:0,left:3+p.lives,age:-1,angle:0,held:0,made:0,miss:''}

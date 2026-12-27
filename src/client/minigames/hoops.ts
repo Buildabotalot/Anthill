@@ -58,6 +58,8 @@ function status(s:Arena,id:string,ended:boolean){
   const n=(s as Hoops).nuts[s.ants.findIndex(p=>p.id===id)]
   const feedback=n.made?'+'+n.made:n.miss?misses[n.miss]+(!ended&&n.left?'. '+tips[n.miss]:''):''
   if(ended)return feedback
-  return (feedback?feedback+' ':'')+n.left+' left'
+  return (feedback?feedback+' ':'')+n.left+(n.left===1?' shot':' shots')+' left'
 }
-export default {create,status,verb:'Hold, then release',fixed:true,flick:true,distance:21,at:1,levels:[0],elevation:.7,backdropZ:-6}
+export default {create,status,wins:'Most points wins',
+  tries:(s:Arena,id:string)=>[(s as Hoops).nuts[s.ants.findIndex(p=>p.id===id)].left,'shots'],
+  verb:'Hold, then release',move:'Aim',fixed:true,flick:true,distance:21,at:1,levels:[0],elevation:.7,backdropZ:-6}

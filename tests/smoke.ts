@@ -87,7 +87,7 @@ try {
   assert.equal(lines.length,4)
   assert.ok(lines.every((y,i)=>y>500&&(!i||y>lines[i-1])))
   await shot('yard')
-  await page.locator('.post.valid:has(em)').hover()
+  await page.locator('.post.valid[aria-label*=" crown"]').hover()
   await cue.locator('p').filter({hasText:/crown.*Makes 1 new ant/}).waitFor({timeout:wait||3000})
   await page.mouse.move(1,1)
   await page.keyboard.press('v')
@@ -117,9 +117,10 @@ try {
   await shot('attack-walk')
   // Both ways of choosing Back must return the followers, just like Escape.
   for(const control of ['click','pad']){
-    await page.keyboard.press('Enter')
+    // The first choice opens by itself.
+    if(control==='pad')await page.keyboard.press('Enter')
     await page.locator('.cue [data-cmd=cancel]').waitFor({timeout:wait||3000})
-    assert.doesNotMatch(await page.locator('.party').innerText(),/\b0 following/)
+    assert.match(await page.locator('.party').innerText(),/\d ants? with you/)
     if(control==='click')await click('cancel')
     else await page.evaluate(async()=>{
       const buttons=Array.from({length:16},(_,i)=>({pressed:i===1}))
@@ -129,14 +130,14 @@ try {
       await new Promise(requestAnimationFrame)
       Reflect.deleteProperty(navigator,'getGamepads')
     })
-    await page.locator('.party:has-text("0 following")').waitFor({timeout:wait||3000})
+    await page.locator('.party:not(:has-text("with you"))').waitFor({timeout:wait||3000})
     assert.equal(await page.locator('.cue [data-cmd=cancel]').count(),0)
   }
   await page.keyboard.press('v')
   await phase('1/march')
   await page.waitForSelector('.route .path')
   await page.waitForSelector('.forecast')
-  assert.match(await page.locator('.forecast').textContent()??'',/Mini game.*li(fe|ves) to/)
+  assert.match(await page.locator('.forecast').textContent()??'',/fight|ahead|behind.*Your lives.*Win.*Lose/)
   await shot('attack')
   assert.ok(await page.locator('[data-cmd=spot-'+across+'2]').isDisabled())
   await click('next')
@@ -154,7 +155,7 @@ try {
   await page.waitForSelector('.route .path')
   await page.waitForSelector('[data-cmd=spot-'+across+'2].picked')
   for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown')
-  await page.locator('.forecast').filter({hasText:'Mini game'}).waitFor()
+  await page.locator('.forecast').filter({hasText:'Your lives'}).waitFor()
   await shot('forecast')
   await page.keyboard.press('Enter')
   // Only attacks with a possible reinforcement show the pile-on screen.

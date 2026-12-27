@@ -23,6 +23,7 @@ Run these from the main folder. The ones marked browser need Chrome and the game
 | `node docs/audit/camera.ts` | Whether the camera turns, tilts and flies gently enough, with a pass or a fail for each limit |
 | `node docs/audit/walk.ts` | What the walking camera shows over every hill, and how fast an ant starts, stops and turns |
 | `node docs/audit/duels.ts` | Whether a mini game is fair, lively and long enough |
+| `node docs/audit/physics.ts` | Whether running, jumping, hits, edges and rolling things feel right in every mini game, with a pass or a fail for each limit |
 | `node docs/audit/probe-plans.ts` | Whether one boring plan always wins a mini game |
 | `node docs/audit/probe-physics.ts` | How hits, falls and stops behave, frame by frame |
 | `node docs/audit/probe-memory.ts` | Whether duels leak memory |

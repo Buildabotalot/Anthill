@@ -1,4 +1,4 @@
-import { arena,speed,noise,beatPoints,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { ahead,arena,speed,noise,beatPoints,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 
 export interface Sprint extends Arena { taps:Record<string,number>; pulse:number; cue:number }
@@ -11,7 +11,7 @@ export const sprint:MiniGame<Sprint>={
   id:'sprint',name:'Leaf Sprint',category:'race',seconds:length/60,
   howTo:'Step once when the rings meet. Watch for the beat to change.',
   init(fs,seed){
-    const s=arena(fs,seed,11,f=>Math.ceil(f.lives*.75))
+    const s=arena(fs,seed,11,f=>{const n=ahead(fs,f);return n+Math.max(0,n-2)})
     s.ants.forEach((p,i)=>{
       p.x=track(s.scores![p.id]);p.y=(i-(fs.length-1)/2)*2.5;p.facing=Math.PI/2;p.start=[p.x,p.y]
     })

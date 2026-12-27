@@ -75,8 +75,8 @@ test('equal taps on the same visible pulse score equally across connections',()=
       delays.forEach((delay,i)=>press(i,arena.tick===first+delay-1))
       hub.step()
     }
-    assert.equal(read().scores[0],7)
-    assert.equal(arena.scores![1],7)
+    assert.equal(read().scores[0],3)
+    assert.equal(arena.scores![1],3)
   }
 })
 

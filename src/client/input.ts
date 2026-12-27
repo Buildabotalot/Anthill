@@ -222,8 +222,12 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string,
       // Spots count even off the screen. The view slides over to them.
       if(!other.matches('.post')&&(r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth))continue
       const x=r.x-box.x+(r.width-box.width)/2,y=r.y-box.y+(r.height-box.height)/2
-      const along=x*dx+y*dy,cross=Math.abs(x*dy-y*dx)
-      if(along<4)continue
+      const along=x*dx+y*dy
+      // Left and right on the board stay on the board. The words around it are up or down.
+      if(along<4||dx&&el.matches('.post')&&!other.matches('.post'))continue
+      // Words of different lengths in a column line up on one side, not in the middle. If they overlap, they're in line.
+      const off=Math.abs(x*dy-y*dx),apart=dy?Math.max(r.left-box.right,box.left-r.right):Math.max(r.top-box.bottom,box.top-r.bottom)
+      const cross=el.matches('.post')||other.matches('.post')?off:Math.max(0,apart)+Math.min(off,20)*.1
       const score=along+cross*2+cross*cross/along
       if(score<best){best=score;target=other}
     }

@@ -30,6 +30,14 @@ interface Visuals {
   hint?:(s:Arena)=>string
   status?:(s:Arena,id:string,ended:boolean)=>string
   verb:string
+  // What the stick or the direction keys do, in games where you move.
+  move?:string
+  // What decides it, in games that count points: "Longest jump wins".
+  wins?:string
+  // Set when only your best try counts, not the total.
+  best?:boolean
+  // How many tries you get, in games where bringing more ants gives you more of them.
+  tries?:(s:Arena,id:string)=>[number,string]
   elevation:number
   distance:number
   at:number
@@ -262,6 +270,9 @@ function load(id:GameId,hill?:string){
     cache[id]={...view,spec}
   })
 }
+export const ready=(id:GameId)=>!!cache[id]
+export const decides=(id:GameId)=>cache[id]?.spec.wins??(games[id].category==='survive'||!cache[id]?'Last one with lives left wins':'Best score wins')
+const steer=(d:number)=>d===1?'WASD':d===2?'Arrows':'Stick'
 export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,overlay=true,names:string[]=[],post='') {
   load(id,field);field=''
   const view=cache[id]
@@ -272,16 +283,28 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const active=steering&&overlay&&!intro&&!ended&&!s.round?.rest&&!s.round?.ready
   trackCap(camera,active?local[0]:undefined,s.rock)
   if(!overlay)return
-  const game=games[id], verb=view.spec.verb
+  const game=games[id], {verb,move}=view.spec
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
   const result=ended?duelResult(s,game.result(s).ranking,label):undefined
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
-  const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!names.length&&seats[+p.id]?devices[seats[+p.id]]:''}</b>
+  const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!seats[+p.id]?'':local.length===1?'(you)':names.length?'':devices[seats[+p.id]]}</b>
     ${intro?[p.perk,p.item].filter(Boolean).map(line=>'<div>'+line+'</div>').join(''):''}
-    ${s.scores ? '<div class="big">'+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id,ended)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}
-    ${local.length>1&&verb&&seats[+p.id]&&!ended?'<div class="big">'+buttons[seats[+p.id]]+' '+verb+'</div>':''}</div>`).join('')
+    ${s.scores ? '<div class="big">'+(intro&&s.scores[p.id]?'Starts with ':view.spec.best&&s.scores[p.id]?'Best ':'')+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id,ended)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}
+    ${local.length>1&&verb&&seats[+p.id]&&!ended?'<div class="big">'+buttons[seats[+p.id]]+' '+verb+'</div>'+(intro&&move?'<div>'+steer(seats[+p.id])+' '+move+'</div>':''):''}</div>`).join('')
   // Two people here each find their own button under their name.
   const keys=verb&&local.length===1?buttons[seats[+local[0].id]]:''
+  const list=keys?'<div class="keys">'+(move?'<span><b>'+steer(seats[+local[0].id])+'</b> '+move+'</span>':'')+'<span><b>'+keys+'</b> '+verb+'</span></div>':''
+  // What bringing more ants, or fewer, got you.
+  const me=local[0],them=me&&s.ants.filter(p=>p!==me).reduce((a,b)=>b.lives>a.lives?b:a),more=local.length===1?me.lives-them.lives:0
+  const what=()=>{
+    const [big,small]=more>0?[me,them]:[them,me],other=more>0?' to their ':' to your '
+    if(!s.scores)return 'have '+big.lives+' lives'+other+small.lives
+    const tries=view.spec.tries,ahead=s.scores[big.id]-s.scores[small.id]
+    const start=ahead?'start '+ahead+(ahead===1?' point':' points')+' ahead':''
+    if(tries){const [n,name]=tries(s,big.id);return 'get '+n+' '+name+other+tries(s,small.id)[0]+(start&&' and '+start)}
+    return start||'set off first'
+  }
+  const edge=more?'<p class="edge">'+(more>0?'You brought more ants, so you ':'They have more ants, so they ')+what()+'</p>':''
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s,label)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
@@ -289,6 +312,6 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const hint=view.spec.hint?.(s)??(keys?keys+(steering?' or click':'')+' '+verb:'')
   const outcome=post?'<div class="bc big">'+post+'</div>':''
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
-    intro?`<div class="tc"><h2>${game.name}</h2><p class="big">${game.howTo} ${keys}</p>${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
+    intro?`<div class="tc intro"><h2>${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
     `<h2 class="tc">${title}</h2><div class="bc big">${hint}</div>`))
 }

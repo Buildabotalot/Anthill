@@ -87,4 +87,4 @@ function status(state:Arena,id:string){
   const picks=s.history.map(round=>round[i]||'–')
   return 'Picks '+picks.join(' ')+' +'+s.banked[i]
 }
-export default {create,title,hint,status,fixed:true,verb:'',distance:16,at:0,elevation:.7,levels:[0]}
+export default {create,title,hint,status,wins:'Most points wins',fixed:true,verb:'',distance:16,at:0,elevation:.7,levels:[0]}

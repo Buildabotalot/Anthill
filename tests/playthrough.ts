@@ -105,8 +105,8 @@ try{
           return {turns:turns.size,duels,actions,reported}
         }
         if(screen()==='duel'&&last!=='duel')duels++
-        if(screen()==='result'&&!/(foot|slope|crown), \d+ ants?/.test(document.querySelector('main')!.textContent!))
-          throw Error('Duel result should name the spot and surviving ants')
+        if(screen()==='result'&&!/(took|kept) the spot, with \d+ ants? left/.test(document.querySelector('main')!.textContent!))
+          throw Error('Duel result should say who has the spot and how many ants are left')
         last=screen()!
         if(state.intro||!['walk','yard'].includes(last))continue
         if(document.querySelector('.views .picked'))throw Error('A camera control took the turn selection')
@@ -141,7 +141,8 @@ try{
             if(!cmd)continue
             if(state.phase==='march'&&cmd.startsWith('spot-')&&!duels){
               const cue=document.querySelector('.cue')!.textContent!
-              if(!cue.includes('Send 6 ants')||!cue.includes('one ant is one life'))throw Error('Unexplained life count: '+cue)
+              const lives=document.querySelector('.versus span')
+              if(!cue.includes('Send 6 ants')||lives?.querySelectorAll('i').length!==5||!lives.textContent!.includes('max'))throw Error('Unexplained life count: '+cue+' '+lives?.textContent)
             }
             actions.push(cmd.split('-')[0]);press('Enter')
           }
@@ -191,10 +192,8 @@ try{
             // Attack starts at the troops, facing a legal target. Only the player moves.
             window.advanceFrame();window.advanceFrame()
             const still=window.matchStatus()!
-            if(still.x!==state.x||still.z!==state.z||!cue().startsWith('Choose who'))
+            if(still.x!==state.x||still.z!==state.z||!cue().startsWith('Attack with'))
               throw Error('Expected to start still at the troops: '+cue())
-            press('Enter');window.advanceFrame()
-            if(!cue().startsWith('Bring'))throw Error('Expected to choose attackers')
             press('Enter');window.advanceFrame()
             if(!cue().startsWith('Lead your'))throw Error('Expected to lead the attackers')
             document.body.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,code:'KeyW'}))

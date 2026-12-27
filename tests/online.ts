@@ -95,13 +95,12 @@ try{
     await p.waitForSelector('body[data-screen=walk] .cue')
     if(p===a){
       // A room snapshot from before the gather must not dismiss the count picker.
-      await p.keyboard.press('Enter')
-      await p.waitForSelector('.party:has-text("6 following")')
-      assert.match(await p.locator('.cue h2').innerText(),/Bring/)
+      await p.waitForSelector('.party:has-text("6 ants with you")')
+      assert.match(await p.locator('.cue h2').innerText(),/Attack with 6 ants/)
       await p.keyboard.press('ArrowLeft')
-      await p.waitForSelector('.party:has-text("5 following")')
+      await p.waitForSelector('.party:has-text("5 ants with you")')
       await p.keyboard.press('Escape')
-      await p.waitForSelector('.party:has-text("0 following")')
+      await p.waitForSelector('.party:not(:has-text("with you"))')
     }
     await p.keyboard.press('v')
     await order(p,turn+'/march','next')
@@ -113,7 +112,7 @@ try{
   await a.locator('main[data-step^="5/march/"] [data-cmd="'+enemy+'"]').hover()
   await a.waitForSelector('[data-cmd="'+enemy+'"].picked')
   await a.keyboard.press('ArrowDown')
-  await a.locator('.forecast').filter({hasText:'Mini game'}).waitFor()
+  await a.locator('.forecast').filter({hasText:'Your lives'}).waitFor()
   await a.keyboard.press('Enter')
   await Promise.all([screen(a,'duel'),screen(b,'duel')])
   if(!server){

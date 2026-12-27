@@ -83,10 +83,10 @@ Someone who has never played should get through a whole turn without asking what
    - Keyboard and controller do the same: arrows pick the spot, Enter drops one ant, holding Enter drops the rest. Touch works like the mouse.
    - When the row is empty: "All placed", and "Enter Start attacking".
 4. **With keys, you pick the target and the game picks who goes.** On Attack, every spot you can reach glows and the arrows move between those only. The strongest spot next to the target sends its ants. One arrow on the ground runs from it to the target. Up and down change how many go, and Tab is still for details.
-5. **You see the result before you press.** Next to the target: "Mini game, you're ahead. 5 lives to 3. Win and 3 at most fall, lose and 4 fall". Say ahead, even or behind.
-6. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for a second: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
+5. **You see the result before you press.** Next to the target: whether it's a mini game, whether you're ahead, even or behind, both sides' lives as dots, and what you keep if you win and lose if you don't. The spot you're sending from shows how many stay.
+6. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for 2.6 seconds or until you press a key: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
 7. **A press or two for each thing.** Place is one drag per ant or one long Enter, each attack is one drag or 1 Enter, and so is Move. A first turn is about 6 actions.
-8. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line: "Wall needs 1 more sap".
+8. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line that says where to get it: "Wall needs 1 more sap, from the Woodpile". On this step every hill shows its name and what it makes.
    - Recruit: 1 more ant.
    - Wall: 1 extra life on this spot.
    - Tunnel: a shortcut into the hill next door.
@@ -110,7 +110,7 @@ Someone who has never played should get through a whole turn without asking what
 
 Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), your rivals and their crowns at the top right, your spots, and the instruction. The view switch joins the keys line. Everything else waits until you ask.
 
-Under the goal, a line gives the round and your points. If a rival already holds enough crowns, the goal line says so on every turn until they lose one: "Bullet ant holds 3 crowns and wins next turn. Take one back."
+Under the goal: "Or have the most points after round 8", what a spot and a crown are worth, and the round. A crown stands over every hill in its holder's color. Your spots that a rival could take next turn say so: "4 can attack". If a rival already holds enough crowns, the goal line says so on every turn until they lose one: "Bullet ant holds 3 crowns and wins next turn. Take one back."
 
 1. **Numbers only where you can act.** Place: your spots. Attack: your spots that can attack, then the ones the picked spot can reach. Move: your spots. Every other spot keeps its owner's color and has no number.
 2. **Color, not lines.** Each owned spot is a soft patch of its owner's color. Paths aren't painted. Only the picked spot shows where it leads.
@@ -122,7 +122,7 @@ Under the goal, a line gives the round and your points. If a rival already holds
 
 ### Learning the game
 
-1. **The opening shot explains it,** in your first game. The camera flies up to a crown: "Every hill has a crown on top. Hold 3 to win." It comes down on your hill: "This hill is yours. It makes new ants every turn." Then: "Each turn, place ants, attack, then move." Each waits for Enter. Online, where others are waiting, it moves on after 3 seconds.
+1. **Three short screens explain it,** in your first game, each a title and one line: hold 4 crowns to win, what your species does, and that every attack is a mini game where more ants means more lives. Each waits for Enter. Online, where others are waiting, it moves on after 3 seconds.
 2. **Your first game has one rival,** and you go first, so there's wild land to grab. Going last, the wild spots next to you can be gone before your first turn, and Attack gets skipped.
 3. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
 4. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
@@ -132,7 +132,7 @@ Under the goal, a line gives the round and your points. If a rival already holds
 ### A duel
 1. **Pick a game.** A random one from the categories that are on, shown before anyone piles on or picks a power-up. Every game comes up once before any comes back, and never the same one twice in a row unless only one is on.
 2. **Pile on.** For 6 seconds, any other colony with a spot connected to the target can send troops in too. So a duel has 2 to 4 armies, and the winner takes the spot whoever they are. Stay out ends your part of the wait, and the clock stops once nobody is left to ask.
-3. **Lives.** Between rivals, the biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md).
+3. **Lives.** Between rivals, the biggest army gets 5 lives. The others get `max(1, round(5 * troops / biggest))`. Then add 1 for the defender if the attack comes from below, and 1 for a wall. Games without lives use the same number as a head start (see MINIGAMES.md), which grows faster than the gap: with 5 lives to 1, the bigger army still wins most of the time when its player is the weaker one. The title screen says what your ants got you ("You brought more ants, so you get 6 jumps to their 1") and what decides the game.
 4. **Losses.** Half of a beaten attack, rounded down, runs home, and the rest fall. A losing defender loses the spot and every troop on it. The winner keeps 4 to 7 of every 10 troops, more for a clearer win and the same range in every mini game, and never loses more troops than the other side had.
 5. **The defender has a slight edge,** as in Risk, because defenders often have fewer troops. Three things give it: ties go to the defender, the defender goes first in games with turns, and in games where ants push each other the defender is dug in and gets shoved a little less. With equal lives the defender should win 53 to 58% of duels. A much bigger army should still usually win.
 6. **Raids.** Taking the crown of a rival's starting hill from that rival steals half of each resource they hold, rounded down.
@@ -263,13 +263,13 @@ Sizes are real: 1 map unit is about 4 cm, so a hill is half a meter wide, a stra
 | Flipping species | The whole line of ants walks along on its own legs until the next one stands in front. The name cross-fades | 0.7 s |
 | Flipping troop type | The ant walks off as the next one walks in | 0.7 s |
 | Changing view or hill | The camera flies there in one curve | 0.9 s |
-| Going to another screen | The camera moves if it's the same place. Otherwise a soft cross-fade | 0.6 s |
+| Going to another screen | The camera moves if it's the same place. Otherwise a soft cross-fade. The shade behind the words fades too | 0.6 s |
 | Opening the Escape menu | The world dims and the words fade in | 0.25 s |
 | Next step, new instruction, any text | Old words fade out as new ones fade in, in the same spot | 0.25 s |
 | Resources and troop counts | Count up or down | 0.3 s |
 | A spot changing hands | The new color spreads out from the spot and along its paths | 0.6 s |
-| Into a duel | The dive | 1.8 s |
-| End of a duel | The camera swings in close on the winner, holds, then climbs back out to the same spot on the map | 2 s, then 1.2 s |
+| Into a duel | The camera moves in on the spot, then the picture fades to the mini game with its title already up | 1 s, then 0.45 s |
+| End of a duel | The result holds, the picture fades back to the spot, and the camera pulls out from it | 2 s, then 1.2 s |
 
 1. Start and stop gently. No bounce and no constant speed.
 2. **Never make anyone wait.** A new press takes over from wherever things are, at the speed they're moving. Holding an arrow keeps the line walking. Presses never pile up.

@@ -29,12 +29,25 @@ export function marches(s:World,origin=''){
   }
   return moves
 }
-export function expected(s:World,move:March,count:number){
-  const {from,to}=move
-  if(s.phase==='regroup')return ['Move '+count+' here','']
+const some=(n:number)=>n+(n===1?' ant':' ants')
+// What an attack is worth before you send it: lives on each side, and what a win and a loss cost.
+export function expected(s:World,{from,to}:March,count:number){
   const {attack,defend,fall,cost}=forecast(s,from,to,count)
-  return ['Mini game, you’re '+(attack===defend?'even':attack!>defend!?'ahead':'behind'),
-    attack+(attack===1?' life to ':' lives to ')+defend+'. Win and '+(cost?cost+' at most fall':'none fall')+', lose and '+fall+(fall===1?' falls':' fall')+'.']
+  return {attack,defend,say:attack===defend?'Even fight':attack>defend?'You’re ahead':'You’re behind',
+    win:'The spot is yours'+(cost?', '+some(cost)+' lost at most':', no ants lost'),
+    lose:some(fall)+' lost'+(count>fall?', the other'+(count-fall===1?' comes':' '+(count-fall)+' come')+' home':'')}
+}
+// The most ants one rival could send at a spot right now, marching through any spots it already holds. Below 0, none can reach it.
+export function danger(s:World,to:string){
+  let most={count:-1,id:''}
+  for(const {id} of s.players){
+    if(id===s.posts[to].owner)continue
+    const reach=new Set([to])
+    for(const i of reach)for(const n of neighbors(s,i))if(s.posts[n].owner===id)reach.add(n)
+    reach.delete(to)
+    for(const i of reach)if(s.posts[i].troops.length-1>most.count)most={count:s.posts[i].troops.length-1,id}
+  }
+  return most
 }
 export function rankTarget(s:World,moves:Map<string,March>){
   let best='',score=-Infinity

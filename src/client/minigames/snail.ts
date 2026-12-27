@@ -199,4 +199,4 @@ function status(s:Arena,id:string,ended:boolean){
   const p=s.ants.find(a=>a.id===id)!
   return p.stun?'Hiding':p.cooldown?'Wait':'Poke!'
 }
-export default {create,status,verb:'Poke',fixed:true,distance:23,at:0,elevation:.7,levels:[0],backdropZ:-5}
+export default {create,status,wins:'Furthest snail wins',verb:'Poke',fixed:true,distance:23,at:0,elevation:.7,levels:[0],backdropZ:-5}

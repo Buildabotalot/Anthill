@@ -2,23 +2,25 @@
 import { canRestart } from './online.ts'
 import { Vector3 } from 'three'
 import * as target from './targeting.ts'
+import { danger } from './marches.ts'
 import { lookToward, view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
 import { decision } from '../sim/bots.ts'
-import { shop, explain, spotLocation } from './shop.ts'
-import { hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
+import { shop, explain, effect, spotLocation } from './shop.ts'
+import { cost, hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
+import { briefTicks, diveTicks, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
 import { RoomDuel } from './roomDuel.ts'
-import { camera, drawDuel, prepare, show, ui } from './arena.ts'
+import { dissolve } from './motion.ts'
+import { camera, decides, drawDuel, prepare, ready, show, ui } from './arena.ts'
 import { aimYard, drawYard, project } from './yard.ts'
 import { soften } from './sharp.ts'
 import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInView, isHome, pixels, resetZoom, slideTo, tucked, zoomKey } from './zoom.ts'
-import { beside, side } from './crowd.ts'
+import { beside, side, stands } from './crowd.ts'
 import { faceoff, podium } from './stage.ts'
 import { games } from '../sim/games.ts'
 import { species } from '../sim/species.ts'
@@ -33,8 +35,8 @@ const icon: Record<string, string> = {
 function stock(s:World,id:string){
   const p=s.players[+id]
   const trade=p.ant.crumbs>=3&&p.ant.trades<2
-  return '<div class="bl stock">'+p.stock.map((n,k)=>{
-    const html=Object.values(icon)[k]+n
+  return '<div class="bl stock'+(s.phase==='build'?' stores':'')+'">'+(s.phase==='build'?'<b>From your hills</b>':'')+p.stock.map((n,k)=>{
+    const html=Object.values(icon)[k]+n+(s.phase==='build'?' <small>'+resourceName(k).toLowerCase()+'</small>':'')
     return trade?button('trade-'+p.id+'-'+k,html):'<span title="'+resourceName(k)+'">'+html+'</span>'
   }).join('')+(trade?'<small>Trade 3 crumbs</small>':'')+'</div>'
 }
@@ -106,7 +108,7 @@ function scoreboard(s:World,seats:number[]){
   if(!held('Tab'))return '<div class="tr leaders">'+s.order.map(id=>{
     const {crowns,points}=score(s,id)
     return '<div class="'+(seats[+id]?'mine':'')+'" style="--c:'+color(id)+'"><i></i>'+name(id)+
-      '<span aria-label="'+crowns+' crowns"><b>'+'♛'.repeat(crowns)+'</b>'+'♛'.repeat(Math.max(0,goal(s)-crowns))+'</span><em aria-label="'+points+' points">'+points+'</em></div>'
+      '<span aria-label="'+crowns+' crowns"><b>'+'♛'.repeat(crowns)+'</b>'+'♛'.repeat(Math.max(0,goal(s)-crowns))+'</span><em aria-label="'+points+' points">'+points+' <small>'+(points===1?'point':'points')+'</small></em></div>'
   }).join('')+'</div>'
   return `<table class="tr who"><tr><td>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</td><td>Points</td><td>Spots</td><td>Crowns</td><td>Ants</td>${Object.values(icon).map(v=>'<td>'+v+'</td>').join('')}</tr>
   ${s.order.map(id=>{
@@ -119,6 +121,10 @@ function production(hill:string){
   const kind=hillKind(hill),icons=Object.values(icon)
   const count=around[hill].filter(i=>spots[i].level==='foot').length
   return '<b>'+hills[hill].name+'</b> '+(kind>=0?icons[kind]:'<span class="any">'+icons.join('')+'</span>')+count
+}
+function crowned(s:World,hill:string){
+  const {owner}=s.posts[Object.keys(spots).find(i=>spots[i].hill===hill&&spots[i].level==='crown')!]
+  return '<b style="color:'+(owner?color(owner):'#fff')+'">♛</b> '
 }
 // One line about a spot or a hill you point at.
 function describe(s:World,id:string){
@@ -140,6 +146,8 @@ export function changeView(s:World,mode:number){
   row.cancel();target.cancelDrag()
   if(mode===2)flyToHill(spots[chosen()]?.hill??active(s).home)
   view.mode=mode===1?1:3
+  // From above, the arrows pick a target again.
+  if(!view.walk)view.gather=null
 }
 // Fly in to the spot you've picked, or back out.
 export function flyIn(s:World){
@@ -212,24 +220,51 @@ export function buildKey(dir:string){
 }
 function buildLine(s:World):Prompt{
   if(!purchase)return {say:'Done building',why:'',keys:[endStep(s)]}
-  const words=shelf.offers.map(o=>button('buy-'+o.id,o.name)).join('')
-  const missing=shelf.missing?' <small>'+shelf.missing+'</small>':''
-  const keys:Key[]=[['← →','Compare']]
+  // Everything you can build, with what it does and its price, or what you still need for it.
+  const pictures=Object.values(icon),item=(name:string,does:string,price:string)=>'<b>'+name+'</b><span>'+does+'</span><small>'+price+'</small>'
+  const bill=({build,kind}:Extract<Action,{type:'buy'}>)=>{
+    const price=cost(build,kind)
+    return [...new Set(price)].map(k=>pictures[k]+price.filter(i=>i===k).length).join(' ')
+  }
+  const words=shelf.offers.map(o=>button('buy-'+o.id,item(o.name,effect[o.id],bill(o.id===purchase!.build?purchase!:o.orders[0])))).join('')+
+    shelf.short.map(o=>'<span class="short">'+item(o.name,effect[o.id],o.needs)+'</span>').join('')
+  const keys:Key[]=[['← →','Choose']]
   if(purchase.to)keys.push(['↑ ↓','Pick a spot'])
   keys.push(['Enter','Buy'],endStep(s))
-  return {say:'<span class="builds">'+words+'</span>',why:explain(s,purchase,view.walk)+missing,keys}
+  return {say:'<span class="builds">'+words+'</span>',why:explain(s,purchase,view.walk),keys}
 }
 function buildPreview(s:World){
   if(!purchase?.to||s.phase!=='build'||view.build||view.confirm)return ''
   const {from,to,build}=purchase,{x,y,z}=spots[to]
   const mark=build==='recruit'?'+1':build==='wall'?'▥':'Tunnel'
-  return orderArrow(from,to,camera)+'<b class="proposed" style="'+project(x,y+.18,z)+'">'+mark+'</b>'
+  return orderArrow(from,to,camera)+'<b class="proposed" style="'+project(x,y+.18,z)+';--out:'+side(to)+'">'+mark+'</b>'
+}
+// Who held each spot before it was taken, because a rival's move matters most when the spot was yours.
+let you='',turn=0,holders:Record<string,string>={},taken={to:'',from:'',turn:0}
+function watch(s:World,seats:number[]){
+  you=several(seats)?'':String(seats.findIndex(Boolean))
+  if(s.turn<turn)holders={}
+  turn=s.turn
+  for(const i of ids){
+    const now=s.posts[i].owner,was=holders[i]
+    if(was!==undefined&&was!==now&&now===s.active)taken={to:i,from:was,turn}
+    holders[i]=now
+  }
+}
+const whose=(id:string)=>!id||id===wild?'a wild spot':id===you?'your spot':name(id)+'’s spot'
+// The last spot taken by the colony whose turn it is.
+const raid=(s:World)=>s.steps&&s.last?.id===s.active&&taken.to===s.last.to&&taken.turn===s.turn?{...s.last,from:taken.from}:null
+// Which of your spots need ants, said the same way in every step.
+function guard(s:World,id:string){
+  const near=ids.filter(i=>s.posts[i].owner===id).map(i=>danger(s,i).count-s.posts[i].troops.length+1)
+  const reach=ids.some(i=>s.posts[i].owner===id&&danger(s,i).count>=0)
+  return truce(s)?'Rivals can’t attack yet.':!reach?'No rival can reach your spots yet.':near.some(n=>n>0)?'A rival has enough ants to take the marked spots.':'You have more ants than the rivals next door.'
 }
 function prompt(s:World,mine:boolean):Prompt{
   if(!mine){
-    const r=s.steps&&s.last?.id===s.active?s.last:null
-    return {say:r?name(r.id)+' took the '+spotName(r.to)+' and lost '+(r.lost||'none'):name(s.active)+' is planning',
-      why:'',keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
+    const r=raid(s)
+    return {say:r?name(r.id)+' took '+whose(r.from)+' and lost '+(r.lost?ants(r.lost):'no ants'):name(s.active)+' is planning',
+      why:you&&s.players[+you]?guard(s,you):'',keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
   }
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
@@ -258,7 +293,7 @@ function prompt(s:World,mine:boolean):Prompt{
     why:attack?'You fight it out in a mini game. One ant always stays behind.':'You move once, then your turn ends.',keys:[['← →','How many'],['Enter','Send '+ants(view.n),'go'],['Esc','Back','cancel']]}
   const rival=view.from&&options(s).some(i=>s.posts[i].owner)
   return {say:view.from==='exile'?'Attack any foot with your 4 exiles':attack?view.from?'Pick a glowing spot to attack':'Pick a spot to attack from':view.from?'Pick where they go':'Move ants once, or end your turn',
-    why:!attack?'Guard the spots a rival can reach.':attacksLeft(s)+'. '+(rival?'Only '+(s.fights===1?'one':s.fights)+' can be against a rival.':'Every fight is a mini game. One ant is one life, up to 5.'),
+    why:!attack?guard(s,s.active):attacksLeft(s)+'. '+(rival?'Only '+(s.fights===1?'one':s.fights)+' can be against a rival.':'Every fight is a mini game. One ant is one life, up to 5.'),
     keys:[['Arrows','Pick a spot'],['Enter','Choose'],...(view.from&&view.from!=='exile'?[['Esc','Back','cancel'] as Key]:[]),done,...tab]}
 }
 function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
@@ -271,12 +306,12 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
   if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(t.carried)return {say:'Release to '+(attack?'attack with ':'move ')+ants(t.amount),why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
-  if(!t.amount)return {say:attack?'Pick a glowing spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
-  if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Guard the spots a rival can reach.',keys:[keys[0],done]}
-  return {say:attack?(s.taken?'Attack again?':'Attack a glowing spot'):'Move ants once, or end your turn',
-    why:!attack?'Guard the spots a rival can reach.':
-      attacksLeft(s)+'. '+(rival?'The bigger army gets 5 lives, and the other gets its share.':'Against wild ants, one ant is one life, up to 5.'),keys}
+  if(!t.amount)return {say:attack?'Pick a spot to attack':'Move ants once, or end your turn',why:'',keys:[done]}
+  if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'You can move ants once. '+guard(s,s.active),keys}
+  return {say:attack?(s.taken?'Attack again?':'Attack a spot with a gold ring'):'Move ants once, or end your turn',
+    why:!attack?guard(s,s.active):attacksLeft(s)+'. Each fight is a mini game, and more ants give you more lives.',keys}
 }
+const lead=(n:number,attack:boolean)=>'Lead your '+ants(n)+(attack?' into a gold ring to attack':' to a gold ring')
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
 function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:string,legal:string[]):Prompt{
   const p=prompt(s,mine),keys:Key[]=[['WASD','Walk']],here=legal.includes(at)
@@ -298,7 +333,7 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
   }
   if(view.gather){
     const {count}=view.gather,stay=s.posts[at].troops.length-count
-    return {say:'Bring <i class="n">'+count+'</i> '+(count===1?'ant':'ants')+' with you?',why:(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
+    return {say:(attack?'Attack with ':'Bring ')+'<i class="n">'+count+'</i> '+(count===1?'ant':'ants')+(attack?'?':' with you?'),why:(attack?'More ants, more lives in the fight. ':'')+(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
       keys:[['← →','How many'],['Enter','Go','use'],['Esc','Back','cancel']]}
   }
   if(a.route.length)return {say:'Your ant is on its way',why:'Steer any time to take over.',keys:[...keys,end]}
@@ -313,8 +348,16 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
     const count=Math.min(a.count,cap-s.posts[at].troops.length)
     return {say:'Leave your '+ants(count)+' here?',why:p.why,keys:[...act('Leave them'),end]}
   }
-  if(at===a.from)return {say:'Lead your '+ants(a.count)+' to a glowing spot',why:'Follow the scent trail to another spot.',keys:[...act('Change count'),end]}
-  return {say:'Lead your '+ants(a.count)+' to a glowing spot',why:attack?'That’s where you attack.':'That’s where they stay.',keys:[...keys,end]}
+  if(at===a.from)return {say:lead(a.count,attack),why:'Follow the gold trail.',keys:[...keys,['Esc','Change count','cancel'],end]}
+  return {say:lead(a.count,attack),why:attack?'Step inside it, then press Enter to fight.':'That’s where they stay.',keys:[...keys,end]}
+}
+// When an attack puts you on the ground beside your ants, go straight to how many come along.
+let muster=false
+export function gatherFirst(s:World,send:(id:string,a:Action)=>void){
+  if(!muster||!view.walk||s.battle||s.intro||view.confirm)return
+  const a=active(s).ant,at=standing(a)
+  if(s.phase!=='march'||a.count||view.gather||active(s).reserve.length)muster=false
+  else if(at&&camps(s).includes(at)){muster=false;useSpot(s,send)}
 }
 let skipped:World|null=null,skippedAt=-1
 export function skipEmpty(s:World,send:(id:string,a:Action)=>void){
@@ -332,19 +375,24 @@ function canFight(s:World){
   return s.fights>0&&(active(s).reserve.length?['exile']:sources(s,s.active))
     .some(i=>destinations(s,i).some(j=>s.posts[j].owner))
 }
+// Which picture is up around a fight, how long the camera takes to move in, and how close it gets to the spot.
+let stage:'yard'|'faces'|'duel'='yard'
+const approach=60,close=.8
+const pointsRule='A spot is 1 point, a crown is 4.'
 const winning=(s:World,id:string)=>name(id)+' holds '+score(s,id).crowns+' crowns and wins next turn. Take one back.'
 // Top left: how to win, and how far along you are.
 function goalLine(s:World,me:string){
   if(!s.players[+me])return ''
-  const need=goal(s),{crowns:have,points}=score(s,me),danger=threat(s,me)
+  const need=goal(s),{crowns:have}=score(s,me),danger=threat(s,me)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
     (danger?winning(s,danger):have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
-    '<br><small>Round '+roundOf(s)+' of '+s.rounds+', '+points+(points===1?' point':' points')+'<br>The most points at the end also wins'+
+    '<br><small>Or have the most points after round '+s.rounds+'.<br>'+pointsRule+'<br>Round '+roundOf(s)+' of '+s.rounds+
     (held('Tab')?'<em>'+name(me)+': '+species[s.players[+me].species].power+'</em>':'')+'</small></div>'
 }
 function steps(s:World,seats:number[]){
   const sec=Math.ceil(s.remaining/60)
   const phases=[['harvest','Place'],['build','Build'],['march','Attack'],['regroup','Move']]
+  if(!seats[+s.active])return '<div class="steps"><strong style="color:'+color(s.active)+'">'+name(s.active)+'’s turn</strong></div>'
   return '<div class="steps">'+(several(seats)?'<strong style="color:'+color(s.active)+'">'+name(s.active)+'</strong>':'')+
     phases.filter(([id])=>id!=='build'||storesOpen(s)).map(([id,title])=>id===s.phase?'<b>'+title+'</b>':'<span>'+title+'</span>').join('')+
     (sec<=20?'<em>0:'+String(sec).padStart(2,'0')+'</em>':'')+'</div>'
@@ -361,7 +409,7 @@ function cue(s:World,mine:boolean,seats:number[],p:Prompt,about=''){
     // Arrows can reach the way out of a step. On foot, Enter uses the spot, so nothing here is ever picked.
     return cmd&&choosing&&/^(next|pass|confirm|keep|go)$/.test(cmd)?button(cmd,text):'<span'+(cmd?' data-cmd="'+cmd+'"':'')+'>'+text+'</span>'
   }).join('')
-  return '<div class="bc cue">'+(mine?steps(s,seats):'')+'<h2>'+p.say+'</h2><p>'+(row.remark()||about||p.why)+'</p><div class="keys">'+keys+'</div></div>'
+  return '<div class="bc cue">'+steps(s,seats)+'<h2>'+p.say+'</h2><p>'+(row.remark()||about||p.why)+'</p><div class="keys">'+keys+'</div></div>'
 }
 // Enter did nothing here, so point back at what will.
 function nudge(){
@@ -388,7 +436,6 @@ function ending(s:World,now:number){
 }
 const several=(seats:number[])=>seats.filter(Boolean).length>1
 const controls=(d:number)=>devices[d]+(d<3?' and '+buttons[d]:'')
-const pointsRule='1 point per spot, plus 3 more per crown.'
 function announcement(s:World,seats:number[]){
   const round=roundOf(s),report=s.report,danger=threat(s,s.active),device=seats[+s.active],behind=catchUp(s)
   const leader=s.players.find(p=>score(s,p.id).crowns===goal(s)-1)
@@ -400,12 +447,12 @@ function announcement(s:World,seats:number[]){
   const news=danger?winning(s,danger):truce(s)?'One attack each, on wild ants. Rivals can’t attack yet.':
     round===1?'One attack each this round.':
     round===2?(s.players.length>2?'The truce is over. Two attacks each, one of them on a rival.':'Two attacks each this round.'):
-    round===3?'Three attacks a turn from now on, and your stores are open.':
-    round===s.rounds?'Final round. '+pointsRule:
+    round===3?'New this round: Build. Spend what your hills make. You also get three attacks a turn.':
+    round===s.rounds?'Final round. Most points wins. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(device&&!several(seats)?'Your turn':name(s.active)+'’s turn')+'</h1>'+
     (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+
-    (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+report.taken+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
+    (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+(report.taken||'no')+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){
   const contents=orders(s).trim()
@@ -428,7 +475,14 @@ export function applyWalkingButton(s:World,values:Record<string,WalkInput>){
   if(value&&view.walk&&(s.phase==='march'||s.phase==='regroup'))value.a=value.a||held('Enter')||tap
   tap=false
 }
-export function useSpot(s:World,send:(id:string,a:Action)=>void){
+// Back at the spot your ants came from, you can still change how many come along.
+export function recount(s:World,send:(id:string,a:Action)=>void){
+  const {ant}=active(s)
+  if(!view.walk||view.gather||s.battle||s.phase!=='march'&&s.phase!=='regroup'||!ant.count||standing(ant)!==ant.from)return false
+  useSpot(s,send,true)
+  return true
+}
+export function useSpot(s:World,send:(id:string,a:Action)=>void,again=false){
   if(view.confirm||s.battle||s.winner||s.intro)return
   const a=active(s).ant,at=standing(a)
   if(s.phase==='harvest'){
@@ -443,6 +497,7 @@ export function useSpot(s:World,send:(id:string,a:Action)=>void){
     view.to=at;view.n=maxSend(s)
     mapCommand(s,'go',send)
   }else if(view.gather)view.gather=null
+  else if(a.count&&a.from===at&&!again)nudge()
   else if(s.phase==='march'||s.phase==='regroup'){
     if(options(s).includes(at)&&!(s.phase==='regroup'&&a.count&&a.from!==at)){
       // Keep the pick local while room snapshots still show the previous party.
@@ -496,6 +551,7 @@ function wayTo(id:string,a:World['players'][number]['ant']){
 const roomDuel=new RoomDuel()
 export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
   const mine=!!seats[+s.active]
+  watch(s,seats)
   if(s.turn!==view.round||s.phase!==view.phase){
     const before=view.phase
     // The attack took you down there, so the next turn starts from above, where you place ants.
@@ -508,7 +564,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       const from=camps(s)[0]
       if(from){
         const to=near(from)>1?from:destinations(s,from).sort((i,j)=>near(i)-near(j))[0]
-        view.walk=view.dropped=true;lookToward(spots[to].x-a.x/6,spots[to].z-a.z/6)
+        view.walk=view.dropped=muster=true;lookToward(spots[to].x-a.x/6,spots[to].z-a.z/6)
       }
     }
   }
@@ -552,15 +608,15 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     drawYard(s,now)
     const [attacker,defender]=b.armies
     const result=s.phase==='result'?s.last:null
-    const say=result?name(result.id)+' won the '+spotName(b.to):name(attacker.id)+' is attacking '+spotName(b.to)
-    const why=result?ants(result.kept)+' held the spot':name(attacker.id)+' against '+name(defender.id)
+    const say=result?name(result.id)+(result.id===attacker.id?' took ':' kept ')+'the spot':name(attacker.id)+' is attacking '+whose(defender.id)
+    const why=result?ants(result.kept)+(result.kept===1?' is':' are')+' left there':ants(attacker.troops.length)+' against '+defender.troops.length
     const arrow=orderArrow(attacker.from,b.to,camera)
     show('yard',goalLine(s,String(seats.findIndex(Boolean)))+scoreboard(s,seats)+'<div class="route">'+arrow+'</div>'+
       cue(s,false,seats,{say,why,keys:[['Hold Space','Go faster']]}))
     return
   }
   if(choosingItems(s)){
-    row.hideRow();soften();faceoff(s.battle!.armies,now);show(s.phase,pile(s,seats))
+    stage='faces';row.hideRow();soften();faceoff(s.battle!.armies,now);show(s.phase,pile(s,seats))
     if(b?.game)prepare(b.game)
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return
@@ -568,18 +624,30 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(b?.arena&&b.game){
     const id=b.game
     prepare(id,b.to)
-    // Keep the same framing from the first arena frame through the result.
-    if(s.phase==='dive'||s.phase==='result'&&s.timer<=returnTicks){
-      drawDuel(id,b.arena,seats,0,false,false)
-      show(s.phase==='dive'?'dive':'return','')
+    // The camera moves in on the spot, the picture fades to the mini game, and afterwards the view pulls back out from there.
+    const back=s.phase==='result'&&s.timer<=returnTicks
+    if(back||s.phase==='dive'&&s.timer>diveTicks-approach||s.phase!=='result'&&!ready(id)){
+      row.hideRow()
+      if(stage==='duel'){
+        drawDuel(id,b.arena,seats,0,false,false);dissolve()
+        drawYard(s,now,'',close)
+      }else drawYard(s,now,back&&view.walk?follow:'',back?0:close)
+      stage='yard'
+      show(back?'return':'dive','')
     }else{
+      if(stage!=='duel'){
+        if(stage==='faces')faceoff(b.armies,now)
+        else drawYard(s,now,'',close)
+        dissolve();stage='duel'
+      }
       const arena=(s.phase==='duel'||s.phase==='result')&&view.names.length?roomDuel.frame(b.arena,seats,now*1000,s.phase==='result'):b.arena
-      const post=s.phase==='brief'?b.armies.flatMap(a=>seats[+a.id]?[buttons[seats[+a.id]]]:[]).join(' and ').replace(/$/,' to start now'):
-        s.phase==='result'&&s.last?spotLocation(s.last.to)+', '+ants(s.last.kept):''
-      drawDuel(id,arena,seats,s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
+      const post=s.phase==='brief'||s.phase==='dive'?decides(b.game!)+' the spot. '+b.armies.flatMap(a=>seats[+a.id]?[buttons[seats[+a.id]]]:[]).join(' and ').replace(/$/,' to start now'):
+        s.phase==='result'&&s.last?name(s.last.id)+(s.last.id===b.armies[0].id?' took':' kept')+' the spot, with '+ants(s.last.kept)+' left':''
+      drawDuel(id,arena,seats,s.phase==='dive'?briefTicks:s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }
     return
   }
+  stage='yard'
   // Let the last move sink in on the board, then cut to the winner.
   if(s.phase!=='finished')wonAt=0
   else if(!wonAt)wonAt=now
@@ -611,10 +679,10 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const order=exploring?undefined:walkPrompt(s,mine,a,at,glowing)
     if(order&&report&&!view.confirm&&!view.gather){
       order.say=report
-      order.why=s.phase==='march'?'Attack again, or press N to move on.':'Guard the spots a rival can reach.'
+      order.why=s.phase==='march'?'Attack again, or press N to move on.':'You can move ants once. '+guard(s,s.active)
     }
     const controls=order?cue(s,mine,seats,order):'<div class="tc keys">WASD Run F Jump Shift Dash '+footKeys().map(k=>k[0]+' '+k[1]+' ').join('')+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>'
-    show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+(view.gather?'':wayTo(next,a))+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+(a.crumbs===1?' crumb':' crumbs')+'</div>')
+    show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+(view.gather?'':wayTo(next,a))+ordersHtml+'<div class="br party">'+[at&&hills[spots[at].hill].name,a.count&&ants(a.count)+' with you',a.crumbs&&a.crumbs+(a.crumbs===1?' crumb':' crumbs')].filter(Boolean).join('\u2003')+'</div>')
     if(comparing&&purchase)highlight(s,'buy-'+purchase.build)
     return
   }
@@ -623,22 +691,47 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   // From far out the number stands beside the ant.
   const step=beside()*pixels()
   const labels=ids.map(i=>{
-    const {x,y,z,level}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
+    const {x,y,z}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
     // As you get close, the number steps back behind the ants.
     const at=project(x,y+.13-.09*near,z-1.3*near,true),shown=isHome()||onScreen(at)
-    const visible=shown&&(held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||mine&&s.phase==='harvest'&&p.owner===s.active)
+    const visible=shown&&(held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||(mine?(s.phase==='harvest'||s.phase==='regroup')&&p.owner===s.active:!!p.owner))
+    const yours=mine?p.owner===s.active&&(s.phase==='harvest'||s.phase==='regroup'):!!p.owner&&p.owner===you
+    const risk=visible&&yours&&!truce(s)?danger(s,i):null
+    const warning=risk&&risk.count>=n?'<small style="--c:'+color(risk.id)+'">'+risk.count+' can attack</small>':''
+    // One ant always stays, so say how many when you're sending the rest.
+    const left=plan&&!plan.landed&&s.phase==='march'&&plan.from===i?n-(plan.carried?0:plan.amount):0
+    const stays=left?'<small>'+left+(left===1?' stays':' stay')+'</small>':''
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
     if(visible&&!isHome())numbers.push((at.match(/-?[\d.]+/g)??[]).map(Number) as [number,number])
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
       class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
-      ${choices.includes(i)?'':'disabled'}>${visible?(level==='crown'?'<em>♛</em>':'')+(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more:''}</button>`
+      ${choices.includes(i)?'':'disabled'}>${visible?(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more+(warning||stays):''}</button>`
   }).join('')
+  const above=(i:string,up:number)=>{
+    const at=project(spots[i].x,spots[i].y+up,spots[i].z,true)
+    return isHome()||onScreen(at)?at:''
+  }
+  // Crowns are what you play for, so each one shows over its hill, in its holder's color and clear of the number.
+  // With the details up it stands by the hill's name instead, clear of the table.
+  const crowns=held('Tab')?'':ids.filter(i=>spots[i].level==='crown').map(i=>{
+    const at=above(i,1.35),{owner}=s.posts[i]
+    return at&&'<i class="crown" style="'+at+';--out:'+side(i)+';--c:'+(owner?color(owner):'#fff')+'">♛</i>'
+  }).join('')
+  const ring=(i:string,cls='',tint='')=>{
+    const at=above(i,.05)
+    return at&&'<i class="target '+cls+'" style="'+at+';--ring:'+((cls?4.4:3)*pixels()).toFixed(0)+'px'+tint+'"></i>'
+  }
+  const rings=plan&&!plan.carried&&s.phase==='march'?choices.filter(i=>i!==plan.aim).map(i=>ring(i)).join(''):''
+  const last=mine?null:raid(s),struck=last?ring(last.to,'struck',';--c:'+color(last.id)):''
+  // Your own ant walks the yard too, so say which one it is.
+  const own=s.players.filter(p=>seats[+p.id]&&stands[p.id]).map(({id})=>
+    '<b class="you" style="'+project(stands[id].x,0,stands[id].z)+'">'+(several(seats)?name(id):'You')+'</b>').join('')
   const beyond=isHome()?'':edges(choices).map(e=>{
     // Not on top of a number.
     while(numbers.some(([x,y])=>Math.abs(x-e.left)<2.6&&Math.abs(y-e.top)<5))e.left-=1
     return `<button class="edge" data-cmd="see-${e.id}" aria-label="${spotName(e.id)}" style="left:${e.left.toFixed(1)}%;top:${e.top.toFixed(1)}%;--turn:${e.turn.toFixed(2)}rad">➤</button>`}).join('')
   const areas=hill?`<div class="hill hill-name">${button('prevHill','←')} ${production(hill)} ${button('nextHill','→')}</div>`:
-    Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?7.7:4.85))}">${held('Tab')?production(id):''}</span>`).join('')
+    Object.entries(hills).map(([id,h])=>`<span class="area hill" data-hill="${id}" style="${project(h.x,.3,h.z+(h.z<0?7.7:4.85))}">${held('Tab')?crowned(s,id):''}${held('Tab')||s.phase==='build'&&mine?production(id):''}</span>`).join('')
   const pointed=ui.querySelector<HTMLElement>('.post:hover')?.dataset.cmd?.slice(5)??'',region=ui.querySelector<HTMLElement>('.area:hover')?.dataset.hill
   // A legal drop target still has details. Keep resource choices and confirmations visible.
   const details=mine&&s.phase==='harvest'?!row.gifts().length:!choices.includes(pointed)
@@ -646,7 +739,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
-  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+labels+beyond+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
+  show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+rings+struck+own+crowns+labels+beyond+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
   if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.hint?'spot-'+plan.hint:undefined)
   // The number jumps a little as each ant lands on it.
   for(const i of row.landings.splice(0))ui.querySelector('[data-cmd=spot-'+i+'] span')?.animate([{scale:1.7},{scale:1}],{duration:260,easing:'ease-out'})
@@ -660,6 +753,7 @@ export function mapCommand(s:World,cmd:string,send:(id:string,a:Action)=>void){
   if(key==='zoom'){flyIn(s);return}
   if(key==='keep'){view.confirm='';return}
   if(key==='cancel'&&view.gather){countAnts(s,0,send);return}
+  if(key==='cancel'&&recount(s,send))return
   if(key==='use'){useSpot(s,send);return}
   if(key==='all'){pouring=true;repeat=0;return}
   if(key==='undo'){row.takeBack();return}

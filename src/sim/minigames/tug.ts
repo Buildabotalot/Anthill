@@ -1,4 +1,4 @@
-import { arena,idle,noise,beatPoints,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { ahead,arena,idle,noise,beatPoints,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
 import { random } from '../random.ts'
 import { impact } from './contest.ts'
@@ -15,7 +15,7 @@ export const tug:MiniGame<Tug>={
   id:'tug',name:'Tug of Worm',category:'grab',seconds:(end+42)/60,
   howTo:'Take turns leading. Pull on your signal or answer when your rival pulls.',
   init(fs,seed){
-    const s=arena(fs,seed,9,p=>Math.ceil(p.lives*.75))
+    const s=arena(fs,seed,9,p=>{const n=ahead(fs,p);return n+Math.max(0,n-2)})
     s.ants.forEach((p,i)=>{
       const angle=i*Math.PI*2/fs.length
       p.x=5*cos(angle);p.y=5*sin(angle);p.start=[p.x,p.y]

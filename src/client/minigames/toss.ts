@@ -107,8 +107,11 @@ function create(scene:T.Scene){
     kits.forEach((draw,i)=>{draw(s,i)})
   }
 }
-function status(s:Arena,id:string){
+function status(s:Arena,id:string,ended:boolean){
+  if(ended)return 'Closest throw counts'
   const {left,age}=(s as Toss).discs[s.ants.findIndex(p=>p.id===id)]
   return age>=0?'In flight':left===1?'Last cap':left?left+' caps':'Done'
 }
-export default {create,status,fixed:true,flick:true,backdropZ:-4.5,verb:'Hold, then release',distance:18,at:0,elevation:.7,levels:[0]}
+export default {create,status,wins:'Closest throw wins',best:true,
+  tries:(s:Arena,id:string)=>[(s as Toss).discs[s.ants.findIndex(p=>p.id===id)].left,'throws'],
+  move:'Aim',fixed:true,flick:true,backdropZ:-4.5,verb:'Hold, then release',distance:18,at:0,elevation:.7,levels:[0]}

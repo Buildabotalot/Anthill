@@ -140,6 +140,9 @@ function create(scene:T.Scene){
 }
 function status(state:Arena,id:string){
   const s=state as Curl
-  return s.sliders[s.ants.findIndex(a=>a.id===id)].left+' left'+(closest(s)?.id===id?', closest':'')
+  const {left}=s.sliders[s.ants.findIndex(a=>a.id===id)]
+  return left+(left===1?' crumb':' crumbs')+' left'+(closest(s)?.id===id?', closest':'')
 }
-export default {create,status,fixed:true,flick:true,verb:'Hold and release',distance:21,at:0,elevation:.7,levels:[0],backdropZ:-5}
+export default {create,status,wins:'Most points when the crumbs stop wins',
+  tries:(s:Arena,id:string)=>[(s as Curl).sliders[s.ants.findIndex(a=>a.id===id)].left,'crumbs'],
+  move:'Aim',fixed:true,flick:true,verb:'Hold and release',distance:21,at:0,elevation:.7,levels:[0],backdropZ:-5}

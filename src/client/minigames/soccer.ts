@@ -55,5 +55,5 @@ function create(scene:T.Scene){
     halo.position.set(b.x,.03,b.y)
   }
 }
-export default {create,verb:'Kick',fixed:true,distance:21,at:.2,elevation:.7,levels:[0],backdropZ:-6,
+export default {create,wins:'Most goals wins',verb:'Kick',move:'Run',fixed:true,distance:21,at:.2,elevation:.7,levels:[0],backdropZ:-6,
   title:(s:Arena)=>(s as Soccer).pause?'Goal!':s.tick>=regulation?'Overtime, '+Math.ceil((finalWhistle-s.tick)/60):undefined}

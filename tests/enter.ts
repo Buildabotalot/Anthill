@@ -79,7 +79,7 @@ try{
     if(state.step.startsWith('1/march/')){
       // Attack opens behind your ant. From above, a target is already picked, and N moves on.
       assert.equal(await page.getAttribute('body','data-screen'),'walk')
-      assert.match(await page.locator('.cue h2').textContent()??'',/Running|Choose who/)
+      assert.match(await page.locator('.cue h2').textContent()??'',/Running|Attack with/)
       await page.keyboard.press('v')
       await page.waitForSelector('body[data-screen=yard] .forecast')
       picks.push(await page.locator('.picked').first().getAttribute('data-cmd')??'')

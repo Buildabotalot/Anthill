@@ -30,8 +30,7 @@ export const bubble:MiniGame<Foam>={
       // A quarter-second key press travels at most one length. Full speed at 80% tilt.
       run(s,p,stick(v.x*1.25,v.y*1.25),4/Math.sqrt(speed(s,p)))
     }
-    bump(s)
-    for(const p of s.ants)wall(p,7.35)
+    bump(s,p=>wall(p,7.35))
     for(let i=s.bubbles.length-1;i>=0;i--){
       const b=s.bubbles[i]
       b.x+=b.vx;b.y+=b.vy

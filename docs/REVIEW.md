@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players and how much a new player has to read. Whether it's fun is for people to say. This merges four reviews from December 26, 2026: a first-time player's session, a check of all 18 mini games with scripts that play at human speed, and two code and balance reviews. The first three scored the game 5 out of 10. The last came after most of the fixes below and scored it 6.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players and how much a new player has to read. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Rows 17 to 21 were built after the last score.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -25,6 +25,10 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 15 | Three arenas looked unfinished, and all of them had the same background | New arenas, and the hill you're fighting over behind every fight | Built |
 | 16 | Taking a crown felt like taking any other spot | A flag on every crown, and a moment when it changes hands | Built |
 | 17 | The walking view swung round at 115 degrees a second, tipped sharply down hills and bumped after landing on a hill | It turns itself at 46 degrees a second for a side and 60 for a full turn, tips a third as fast, and a new move starts at the speed of the last one. On foot the words are at the top, clear of your ant | Built |
+| 18 | New players couldn't say what an attack would cost them, what the crowns were for or why a mini game ended as it did | Lives, wins and losses shown before you press, a crown over every hill, warnings on spots a rival can take, and each mini game says what decides it | Built, tested on 9 fresh readers (below) |
+| 19 | Every fight started and ended with a freeze and a hard cut | The camera moves in on the spot, fades to the mini game and pulls back out from it | Built |
+| 20 | In timing games a much bigger army lost most fights if its player was weaker | Head starts grow with the gap. At 5 lives to 1 the weaker player now wins 61 to 97% in every game | Built |
+| 21 | Ants shrank into each other at the edge of two arenas, and two kicks at once depended on player order | Both fixed, and checked in every game by script | Built |
 
 ## How whole matches come out
 
@@ -52,7 +56,17 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 7. With four people playing, each one spends about 15 of a match's 26 minutes waiting (an estimate that allows 15 seconds of thinking a turn).
 8. Someone who stays connected but stops playing holds everyone up for two minutes every turn.
 9. Quick Draw, Leaf Sprint and Long Jump are unfair on a connection whose delay keeps changing.
-10. A new player hasn't been tested on whether the screens explain themselves.
+10. Leaf Sprint and Tug of Worm test nearly the same skill, and a few perks do nothing in them.
+11. A fight goes on after it can't be caught, and mini games take about two thirds of a match.
+12. On a phone-sized window some words touch. There's no place to type a room code.
+
+## How clarity is checked
+
+Three fresh readers see screens from the first three rounds, with nothing explained, and answer 11 questions worth 20 points: how you win, what to do now, what an attack costs. The pass mark is an average of 16. Three rounds of fixes took the average from 14 to 16 to 18.5. The readers are AI, and they read more of the screen than people do, so real players still have to confirm it.
+
+## How the physics is checked
+
+`node docs/audit/physics.ts` plays every mini game and prints a pass or a fail for 74 checks: how fast an ant gets going, stops and turns, how forgiving a jump is, whether a hit keeps its momentum, whether anyone gains from being listed first, whether ants keep their size at an edge, and whether thrown and rolling things slow down naturally. All 74 pass.
 
 ## How the camera is checked
 
@@ -60,7 +74,7 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 
 ## Rules that don't change
 
-1. **Only the player moves the camera.** Nothing may turn, chase, shake or zoom the view by itself. On foot it comes round behind you only while you walk, and never faster than 60 degrees a second. A duel holds one still view of the whole arena.
+1. **Only the player moves the camera.** Nothing may turn, chase, shake or zoom the view by itself, except to move in on a fight and back out. On foot it comes round behind you only while you walk, and never faster than 60 degrees a second. A duel holds one still view of the whole arena.
 2. **Every fight with a person in it is a mini game,** wild ants included.
 3. **The defender has a slight edge.** With equal lives the defender wins 53 to 55% across all the games.
 4. No middle dots or slashes between items, and no two pieces of text may touch.

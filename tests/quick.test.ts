@@ -32,10 +32,10 @@ test('sprint counts one step per beat and holding does not take another step',as
   while(!s.cue||s.tick<s.cue+15)sprint.step(s,{},DT)
   const held={0:{x:0,y:0,a:true}}
   sprint.step(s,held,DT)
-  assert.equal(s.scores![0],7)
+  assert.equal(s.scores![0],4)
   sprint.step(s,{},DT)
   for(let i=0;i<period;i++)sprint.step(s,held,DT)
-  assert.equal(s.scores![0],7)
+  assert.equal(s.scores![0],4)
 })
 
 test('an early poke makes a snail hide, a timed poke gives a burst, holding cannot repeat',async()=>{
@@ -45,7 +45,7 @@ test('an early poke makes a snail hide, a timed poke gives a burst, holding cann
   assert.ok(s.ants[0].stun)
   while(s.tick<s.next[1]-1)snail.step(s,{},DT)
   for(let i=0;i<65;i++)snail.step(s,{1:tap},DT)
-  assert.deepEqual(s.scores,{0:8,1:11})
+  assert.deepEqual(s.scores,{0:2,1:5})
 })
 
 test('the bubble above an ant only pops when it jumps and scores exactly once',async()=>{

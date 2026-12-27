@@ -52,5 +52,5 @@ function status(s:Arena,id:string){
   if(n&&s.tick>=1800)return n+' unbanked'
   return n+' of 3 carried'+(returnHome(s as Rush,id)?'. Return home!':'')
 }
-export default {create,status,verb:'Bump',fixed:true,distance:27,at:0,elevation:.7,levels:[0],backdropZ:-6,
+export default {create,status,wins:'Most crumbs brought home wins',verb:'Bump',move:'Run',fixed:true,distance:27,at:0,elevation:.7,levels:[0],backdropZ:-6,
   title:(s:Arena)=>s.tick>=720&&s.tick<900?'Gold in '+Math.ceil(15-s.tick/60):undefined}

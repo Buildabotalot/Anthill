@@ -282,4 +282,4 @@ function status(s:Arena,id:string){
   if(stranded(s as Drain,p))return 'Underwater'
   return p.cooldown?'Start in '+(p.cooldown/60).toFixed(1):'of '+rim*2
 }
-export default {create,status,verb:'Jump',fixed:true,side:true,distance:31,at:rim+1.2,elevation:0,levels:Array.from({length:rim+1},(_,i)=>i*2)}
+export default {create,status,wins:'Highest ledge wins',verb:'Jump',move:'Run left and right',fixed:true,side:true,distance:31,at:rim+1.2,elevation:0,levels:Array.from({length:rim+1},(_,i)=>i*2)}

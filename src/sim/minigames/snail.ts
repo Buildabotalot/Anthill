@@ -1,4 +1,4 @@
-import { arena,speed,idle,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { ahead,arena,speed,idle,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 import { random } from '../random.ts'
 const length=14*60
@@ -12,7 +12,7 @@ export const snail:MiniGame<Derby>={
   id:'snail',name:'Snail Derby',category:'race',seconds:14,
   howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
   init(fs,seed){
-    const s=arena(fs,seed,12,f=>2*(f.lives-1))
+    const s=arena(fs,seed,12,f=>{const n=ahead(fs,f);return 2*n+Math.max(0,n-1)})
     s.ants.forEach((p,i)=>{
       p.x=-10+s.scores![p.id]*.175;p.y=(i-(fs.length-1)/2)*2.65
       p.facing=Math.PI/2;p.start=[p.x,p.y]

@@ -79,7 +79,7 @@ function glide(key:string,time:number){
   if(key!==lastView){
     // A static menu frame dissolves over the next scene. Only fly between
     // cameras in the same yard, never from the coordinates of the lobby.
-    const cut=!lastView||[key,lastView].some(v=>v==='menu'||v==='dive')
+    const cut=!lastView||key==='menu'||lastView==='menu'
     // Count from the last picture, so the move is already under way in this one.
     changed=cut?-1:time-drawnAt<.1?drawnAt:time
     glideHaze=haze?.density??0

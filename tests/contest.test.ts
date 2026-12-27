@@ -94,10 +94,10 @@ test('the whole short climb fits eight ledges and ends on the rim',async()=>{
   assert.ok(drain.over(s))
 })
 
-test('drain ledges are shared, starters wait three ticks per life and water washes back two ledges',()=>{
+test('drain ledges are shared, smaller armies wait at the bottom and water washes back two ledges',()=>{
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
-  assert.equal(b.cooldown,9)
+  assert.equal(b.cooldown,17)
   Object.assign(a,{height:8,layer:4,x:0})
   s.tick=1080
   g.step(s,{},DT)

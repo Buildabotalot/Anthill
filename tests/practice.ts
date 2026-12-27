@@ -202,7 +202,7 @@ try{
   assert.ok(score.scores[0]>0&&score.scores[1]>0)
   const displayed=await page.locator('main > div > b + div.big').allTextContents()
   // A fraction of a point can decide the spot even if both totals round to 44.
-  assert.deepEqual(displayed,[0,1].map(i=>String(score.scores[i])))
+  assert.deepEqual(displayed,[0,1].map(i=>'Best '+score.scores[i]))
   await page.mouse.move(530,380)
   await page.mouse.down()
   await page.mouse.move(495,510)

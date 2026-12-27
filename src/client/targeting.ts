@@ -80,7 +80,7 @@ export function attackResult(s:World,now:number){
       const {id,lost,home=0}=s.last,fell=sent.count-home
       const text=id===s.active?'You took it, and lost '+(lost?lost+(lost===1?' ant':' ants'):'no ants'):
         'You lost the attack and '+fell+(fell===1?' ant':' ants')+(home?'. '+home+' ran home':'')
-      receipt={text,until:now+1,from:sent.from,to:sent.to,phase:s.phase}
+      receipt={text,until:now+2.6,from:sent.from,to:sent.to,phase:s.phase}
     }
     sent=undefined
   }
@@ -109,8 +109,13 @@ export function targetBoard(s:World,picked:string){
     arrow=orderArrow(active.from,active.to,camera,!!receipt&&!reduced())
     if(m&&!receipt){
       const {x,y,z}=spots[m.to]
-      const [title,detail]=expected(s,m,amount)
-      preview='<div class="forecast" style="'+project(x,y+.13,z)+'"><b>'+title+'</b>'+detail+'</div>'
+      const at='<div class="forecast" style="'+project(x,y+.13,z)+'">'
+      if(s.phase==='regroup')preview=at+'<b>Move '+amount+' here</b></div>'
+      else{
+        const {attack,defend,say,win,lose}=expected(s,m,amount),dots=(n:number)=>'<span class="lives">'+'<i></i>'.repeat(n)+'</span>'
+        preview=at+'<b>'+say+'</b><div class="versus"><span>Your lives '+dots(attack)+(attack===5&&amount>5?' max':'')+'</span><span>Their lives '+dots(defend)+'</span></div>'+
+          '<div><em>Win</em> '+win+'</div><div><em>Lose</em> '+lose+'</div></div>'
+      }
     }
   }
   if(hand&&!m)arrow=orderArrow(hand.from,hand,camera)

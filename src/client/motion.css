@@ -1,3 +1,5 @@
+#ui { isolation: isolate; }
+#ui::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; background: var(--last-shade); pointer-events: none; }
 /* Keep the edge shading in place while pause darkens the world underneath it. */
 body[data-screen=pause] main#ui::before { background: var(--under-pause); }
 body[data-screen=pause] #ui { background-color: #150b05a6; }

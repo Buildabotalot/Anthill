@@ -2,7 +2,7 @@
 import './motion.css'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 export const reduced=()=>reduce.matches
-export const duration={pick:.15,ant:.7,view:1.3,screen:.6,pause:.25,text:.25,count:.3,land:.6}
+export const duration={pick:.15,ant:.7,view:1.3,screen:.6,fight:.45,pause:.25,text:.25,count:.3,land:.6}
 export function ease(u:number){
   u=Math.max(0,Math.min(1,u))
   return u*u*(3-2*u)
@@ -72,28 +72,43 @@ function sync(node:Element,source:Element){
 // delaying input or copying pixels during walking and duels.
 const stills=new Set(['menu','setup','online','room'])
 let still:HTMLCanvasElement|undefined,leaving:HTMLCanvasElement|undefined
+function copy(world:HTMLCanvasElement,to=document.createElement('canvas')){
+  to.style.pointerEvents='none'
+  to.setAttribute('aria-hidden','true')
+  to.width=world.width;to.height=world.height
+  to.getContext('2d')?.drawImage(world,0,0)
+  return to
+}
+function melt(root:Element,layer:HTMLCanvasElement,seconds:number){
+  leaving?.remove()
+  leaving=layer
+  root.before(layer)
+  const fade=layer.animate([{opacity:1},{opacity:0}],{
+    duration:reduced()?90:seconds*1000,easing:'ease-in-out',fill:'forwards'
+  })
+  fade.onfinish=()=>{layer.remove();if(leaving===layer)leaving=undefined}
+}
+// Fades from what was just drawn to whatever is drawn next. Call it right after drawing, before the browser clears the picture.
+export function dissolve(){
+  const world=document.querySelector<HTMLCanvasElement>('#world'),root=document.querySelector('#ui')
+  if(world&&root)melt(root,copy(world),duration.fight)
+}
 function crossfade(root:HTMLElement,last:string|undefined,screen:string){
   if(last!==screen){
-    leaving?.remove()
-    if(still){
-      const layer=still
-      leaving=layer
-      root.before(layer)
-      const fade=layer.animate([{opacity:1},{opacity:0}],{
-        duration:reduced()?90:duration.screen*1000,easing:'ease-in-out',fill:'forwards'
-      })
-      fade.onfinish=()=>{layer.remove();if(leaving===layer)leaving=undefined}
-      still=undefined
-    }
+    if(still){melt(root,still,duration.screen);still=undefined}
   }
   if(!stills.has(screen))return
   const world=document.querySelector<HTMLCanvasElement>('#world')
   if(!world)return
-  still??=document.createElement('canvas')
-  still.style.pointerEvents='none'
-  still.setAttribute('aria-hidden','true')
-  still.width=world.width;still.height=world.height
-  still.getContext('2d')?.drawImage(world,0,0)
+  still=copy(world,still)
+}
+// Each screen shades the picture differently behind its words. One shade fades out as the next fades in.
+function reshade(root:HTMLElement,shade:string,strength:string){
+  if(getComputedStyle(root,'::before').background===shade)return
+  const time={duration:reduced()?90:duration.screen*1000,easing:'ease-in-out'}
+  root.style.setProperty('--last-shade',shade)
+  root.animate([{opacity:strength},{opacity:0}],{...time,pseudoElement:'::after'})
+  root.animate([{opacity:0},{}],{...time,pseudoElement:'::before'})
 }
 const staging=document.createElement('main')
 let prev=''
@@ -115,10 +130,13 @@ export function present(root:HTMLElement,screen:string,html:string){
     root.style.setProperty('--under-pause',getComputedStyle(root,'::before').background)
     root.style.setProperty('--pause-time',reduced()?'90ms':duration.pause+'s')
   }
+  const old=getComputedStyle(root,'::before'),shade=old.background,strength=old.opacity
   document.body.dataset.screen=screen
   root.innerHTML=html
+  if(last!==screen&&!pause)reshade(root,shade,strength)
   if(pause){
-    // The screen itself carries the shade. Only fade the new words.
     for(const child of root.children)fade(child,'pause')
-  }else if(last&&last!==screen&&!['duel','dive','brief','result'].includes(screen))fade(root,'screen')
+  }else if(last&&last!==screen&&!['duel','dive','brief','result','return'].includes(screen))
+    // The shade behind the words stays, so the picture doesn't flash.
+    for(const child of root.children)fade(child,'screen')
 }

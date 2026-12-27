@@ -59,4 +59,4 @@ function status(state:Arena,id:string){
   if(s.winner||s.pulls[id]===s.exchange)return ''
   return leader(s)===id?s.call?'Pull!':'Your lead':s.answer?'Answer!':'Watch'
 }
-export default {create,title,status,verb:'Pull',fixed:true,distance:22,at:0,levels:[0],elevation:.7,backdropZ:-5}
+export default {create,title,status,wins:'Most points wins',verb:'Pull',fixed:true,distance:22,at:0,levels:[0],elevation:.7,backdropZ:-5}

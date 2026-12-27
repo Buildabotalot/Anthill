@@ -9,7 +9,7 @@ import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
 // Synchronized camera windows are part of the shared match clock.
-export const diveTicks=Math.round(HZ*1.8),victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
+export const diveTicks=Math.round(HZ*1.8),briefTicks=3*HZ,victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
@@ -36,7 +36,7 @@ export type Action =
   | { type:'item'; index:number }
   | { type:'next'|'pass'|'autoPlace'|'stay' }
 // The army on a spot nobody owns. A fight with a person in it is always a mini game. Bots settle theirs without one.
-const wild='wild'
+export const wild='wild'
 export const turnTicks=120*HZ
 export const own=(s:World,id:string)=>ids.filter(i=>s.posts[i].owner===id)
 export const active=(s:World)=>s.players[+s.active]
@@ -433,7 +433,7 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     case 'dive':
       if(!--s.timer){
         if(!s.battle!.arena)startArena(s)
-        s.phase='brief';s.timer=180
+        s.phase='brief';s.timer=briefTicks
       }
       return
     case 'brief':if(!--s.timer)s.phase='duel';return
