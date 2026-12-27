@@ -474,6 +474,8 @@ function orderMenu(s:World){
   }
   return '<aside class="orders stack">'+contents+'</aside>'
 }
+// The size of plain text in pixels, the same as --s in style.css.
+const em=()=>Math.max(12,Math.min(20,innerWidth*.0112))
 // Clear of the edges and of the words along the bottom.
 const onScreen=(at:string)=>{
   const [x,y]=at.match(/-?[\d.]+/g)?.map(Number)??[-1,-1]
@@ -543,14 +545,14 @@ let lastPick='',pickStep:string|undefined=''
 const projected=new Vector3()
 function spotLabel(id:string,n:number){
   const {x,y,z}=spots[id]
-  // Numbers don't show through a hill.
+  // Numbers don't show through a hill, or behind the goal and the instruction at the top.
   const eye=camera.position
   for(let i=1;i<14;i++){
     const t=i/14
     if(y+.4+(eye.y-y-.4)*t<ground((x+(eye.x-x)*t)*6,(z+(eye.z-z)*t)*6)/6)return ''
   }
-  const point=projected.set(x,y+.56,z).project(camera)
-  if(Math.abs(point.x)>.95||point.y>.93||point.y<-.53||point.x<-.48&&point.y>.66)return ''
+  const point=projected.set(x,y+.56,z).project(camera),top=(1-point.y)*innerHeight/2/em()
+  if(Math.abs(point.x)>.95||point.y>.93||point.y<-.53||top<(point.x<-.48?12:Math.abs(point.x)<.5?8:0))return ''
   return '<span class="at big" style="'+project(x,y+.56,z)+'">'+n+'</span>'
 }
 // Behind your ant you can't see everything, so an arrow at the edge says which way to turn for the nearest spot.
@@ -715,7 +717,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const left=plan&&!plan.landed&&s.phase==='march'&&plan.from===i?n-(plan.carried?0:plan.amount):0
     const stays=left?'<small>'+left+(left===1?' stays':' stay')+'</small>':''
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
-    if(visible&&!isHome())numbers.push((at.match(/-?[\d.]+/g)??[]).map(Number) as [number,number])
+    if(visible){const [x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number);numbers.push([x+step*side(i)/innerWidth*100,y])}
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
       class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${visible?(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more+(warning||stays):''}</button>`
@@ -737,8 +739,12 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const rings=plan&&!plan.carried&&s.phase==='march'?choices.filter(i=>i!==plan.aim).map(i=>ring(i)).join(''):''
   const last=mine?null:raid(s),struck=last?ring(last.to,'struck',';--c:'+color(last.id)):''
   // Your own ant walks the yard too, so say which one it is.
-  const own=s.players.filter(p=>seats[+p.id]&&stands[p.id]).map(({id})=>
-    '<b class="you" style="'+project(stands[id].x,0,stands[id].z)+'">'+(several(seats)?name(id):'You')+'</b>').join('')
+  const own=s.players.filter(p=>seats[+p.id]&&stands[p.id]).map(({id})=>{
+    const at=project(stands[id].x,0,stands[id].z),[x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number),word=several(seats)?name(id):'You'
+    // Under the ant, over it if a number is in the way, or nowhere if both sides have one.
+    const hits=(down:number)=>numbers.some(n=>Math.abs(n[0]-x)*innerWidth<(word.length*24+60)*em()&&Math.abs((n[1]-y)*innerHeight-down*100*em())<150*em())
+    return hits(2)&&hits(-2)?'':'<b class="you'+(hits(2)?' over':'')+'" style="'+at+'">'+word+'</b>'
+  }).join('')
   const beyond=isHome()?'':edges(choices).map(e=>{
     // Not on top of a number.
     while(numbers.some(([x,y])=>Math.abs(x-e.left)<2.6&&Math.abs(y-e.top)<5))e.left-=1

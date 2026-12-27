@@ -14,7 +14,7 @@ try{
  await p.goto('http://ant.test/')
  async function check(screen:string){
   await p.waitForSelector('body[data-screen='+screen+']',{timeout:60000})
-  for(const [width,height] of [[1280,720],[1440,900],[1920,1080]]){
+  for(const [width,height] of [[844,390],[1280,720],[1440,900],[1920,1080]]){
     await p.setViewportSize({width,height})
     await p.evaluate(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);await document.fonts.ready})
     const collisions=await p.evaluate(()=>{
@@ -50,5 +50,5 @@ try{
  await p.keyboard.press('n');await p.waitForSelector('[data-cmd=confirm]');await check('yard');await p.keyboard.press('Escape')
  await p.keyboard.press('v');await check('walk');await p.keyboard.press('v');await p.waitForTimeout(900)
  await p.keyboard.press('2');await p.waitForSelector('.hill-name');await p.waitForTimeout(900);await check('yard')
- console.log('No text collisions in menu, setup, species, tour, yard, details, walking and hill views at three sizes')
+ console.log('No text collisions in menu, setup, species, tour, yard, details, walking and hill views at four sizes')
 }finally{await browser.close()}
