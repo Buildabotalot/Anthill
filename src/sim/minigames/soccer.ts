@@ -20,6 +20,8 @@ function sideline(p:Ant){
   p.x=x;p.y=y
 }
 function kickoff(s:Soccer){
+  // The celebration also pauses play, outside the survival round clock.
+  delete s.hands;delete s.pending
   const offset=random(s)*4-2
   const many=s.ants.length>2
   const angle=many?random(s)*Math.PI*2:0

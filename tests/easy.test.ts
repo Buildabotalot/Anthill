@@ -34,3 +34,34 @@ test('only Easy bots and the wild ants in an Easy match slip',()=>{
     assert.deepEqual(slips,{0:false,wild:easy})
   }
 })
+
+test('Easy Quick Draw bots never strike before the cue after a restart',()=>{
+  for(let seed=1;seed<=12;seed++){
+    const s=games.draw.init(['0','1'].map(id=>({id,easy:true,lives:5,speed:1,power:1,shield:0})),seed)
+    while(!games.draw.over(s)){
+      stepDuel(games.draw,s,{})
+      assert.deepEqual((s as import('../src/sim/minigames/draw.ts').Draw).early,[])
+    }
+    assert.ok(s.round!.n>=2)
+  }
+})
+test('round pauses clear held and queued bot presses in every survival game',()=>{
+  for(const game of Object.values(games)){
+    const s=game.init(['0','1'].map(id=>({id,easy:true,lives:3,speed:1,power:1,shield:0})),2)
+    if(!s.round)continue
+    s.round.rest=2
+    s.hands={0:{want:true,down:true,due:[8]}}
+    s.pending={0:[{...still,a:true}]}
+    stepDuel(game,s,{})
+    assert.equal(s.hands?.[0],undefined,game.id)
+    assert.equal(s.pending?.[0],undefined,game.id)
+  }
+})
+test('the next soccer kickoff discards presses queued during the celebration',()=>{
+  const game=games.soccer
+  const s=game.init(['0','1'].map(id=>({id,easy:true,lives:3,speed:1,power:1,shield:0})),2)
+  Object.assign(s,{pause:1,hands:{0:{want:true,down:true,due:[]}},pending:{0:[still]}})
+  stepDuel(game,s,{})
+  assert.equal(s.hands,undefined)
+  assert.equal(s.pending,undefined)
+})

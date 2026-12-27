@@ -235,6 +235,8 @@ export function stepDuel<S extends Arena>(game: MiniGame<S>, s: S, human: Record
   for (const p of s.ants) {
     const direct=human[p.id]
     if(direct||!alive(p)||s.round?.rest||s.round?.ready){
+      // Held buttons and delayed presses belong to the previous round or controller.
+      if(s.hands)delete s.hands[p.id]
       if(s.pending)delete s.pending[p.id]
       inputs[p.id]=direct??idle
       continue
