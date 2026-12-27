@@ -19,6 +19,7 @@ import { attend, flyHome, flyToHill, flyToSpot, resetZoom, zoomAt } from './zoom
 import { beginDuel, held, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
 import { buildKey, button, applyWalkingButton, useSpot, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { picture } from './sharp.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as target from './targeting.ts'
@@ -377,6 +378,8 @@ function frame(time:number){
       if(briefing&&world.phase==='duel')beginDuel(seats)
     }
   }
+  // Keep input, networking and the fixed simulation above at their normal cadence.
+  if(!picture.due(time/1000)){requestAnimationFrame(frame);return}
   if(lesson>=0&&world&&!world.battle&&!world.winner){tour(world,time);requestAnimationFrame(frame);return}
   lesson=-1
   if(!paused&&world&&world!==preview&&seats[+world.active]){

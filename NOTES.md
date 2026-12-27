@@ -129,3 +129,7 @@ In 1,000 duels against a bot, picking 3 every time won four.
 - In Crumb Rush a steady direction builds speed over 12 ticks. Small corrections keep the speed. Ants can collect crumbs and bank them from a little farther away.
 - Hose Whip needs at most 1.40 units of clearance on a jump that peaks at 1.52. Defenders get 0.006 units of leeway.
 - Bubble Pop lasts 12 seconds. Ants run up to one length per quarter second and can pop bubbles within 1.5 lengths. Full speed takes 80% stick tilt.
+
+## Frame pacing
+
+- The yard counts late frames against the display cadence. Two bad samples lock 120 Hz to 60. Continued misses reduce resolution in steps down to 1.25 once the camera stops.
