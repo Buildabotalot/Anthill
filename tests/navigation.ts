@@ -85,13 +85,22 @@ try{
       await expectPick('spot-')
     }
     // Five ants on this board. The pad already placed one before switching views.
-    for(let i=pad?1:0;i<5;i++)await press('Enter')
-    // Queue the extra tap now, deliver it when Next appears. Its timestamp
-    // stays in the same burst even if Chrome takes a while to paint.
-    const extra=await page.evaluateHandle(()=>new KeyboardEvent('keydown',{code:'Enter',bubbles:true}))
+    for(let i=pad?1:0;i<4;i++)await press('Enter')
+    // Timestamp the extra key during the final placement itself. A round
+    // trip through Playwright can take longer than the whole input burst.
+    const burst=pad?null:await page.evaluateHandle(()=>{
+      const taps:KeyboardEvent[]=[]
+      addEventListener('keydown',()=>{
+        taps.push(new KeyboardEvent('keydown',{code:'Enter',bubbles:true}))
+      },{once:true})
+      return taps
+    })
+    await press('Enter')
     await expectPick('next')
-    if(!pad)await page.evaluate(e=>document.body.dispatchEvent(e),extra)
-    await extra.dispose()
+    if(burst){
+      await burst.evaluate(([tap])=>document.body.dispatchEvent(tap))
+      await burst.dispose()
+    }
     await page.waitForTimeout(250)
     assert.equal(await page.locator('.picked[data-cmd=next]').count(),1)
     await press('Enter')
