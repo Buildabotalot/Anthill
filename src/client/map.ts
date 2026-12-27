@@ -240,7 +240,9 @@ function buildPreview(s:World){
   if(!purchase?.to||s.phase!=='build'||view.build||view.confirm)return ''
   const {from,to,build}=purchase,{x,y,z}=spots[to]
   const mark=build==='recruit'?'+1':build==='wall'?'▥':'Tunnel'
-  return orderArrow(from,to,camera)+'<b class="proposed" style="'+project(x,y+.18,z)+';--out:'+side(to)+'">'+mark+'</b>'
+  // On foot the mark is left out where the list of builds would cover it.
+  const at=projected.set(x,y+.18,z).project(camera),clear=!view.walk||Math.abs(at.x)<.95&&(1-at.y)*innerHeight/2/em()>11
+  return orderArrow(from,to,camera)+(clear?'<b class="proposed" style="'+project(x,y+.18,z)+';--out:'+side(to)+'">'+mark+'</b>':'')
 }
 // Who held each spot before it was taken, because a rival's move matters most when the spot was yours.
 let you='',turn=0,holders:Record<string,string>={},taken={to:'',from:'',turn:0}
@@ -543,16 +545,18 @@ function pour(aim:string){
 let lastPick='',pickStep:string|undefined=''
 // Keep walking counts clear of the goal, the instruction and the edge of the screen.
 const projected=new Vector3()
-function spotLabel(id:string,n:number){
+function spotLabel(id:string,n:number,kept:number[][],below:number){
   const {x,y,z}=spots[id]
-  // Numbers don't show through a hill, or behind the goal and the instruction at the top.
+  // Numbers don't show through a hill, behind the words at the top or the arrow at the side, or on top of a nearer number.
   const eye=camera.position
   for(let i=1;i<14;i++){
     const t=i/14
     if(y+.4+(eye.y-y-.4)*t<ground((x+(eye.x-x)*t)*6,(z+(eye.z-z)*t)*6)/6)return ''
   }
-  const point=projected.set(x,y+.56,z).project(camera),top=(1-point.y)*innerHeight/2/em()
-  if(Math.abs(point.x)>.95||point.y>.93||point.y<-.53||top<(point.x<-.48?12:Math.abs(point.x)<.5?8:0))return ''
+  const point=projected.set(x,y+.56,z).project(camera),left=point.x*innerWidth/2/em(),top=(1-point.y)*innerHeight/2/em()
+  if(Math.abs(left)>innerWidth/2/em()-4.5||point.y>.93||point.y<-.53||top<(point.x<-.48?12:Math.abs(point.x)<(below>8?.9:.5)?below:0))return ''
+  if(kept.some(k=>Math.abs(k[0]-left)<1.8&&Math.abs(k[1]-top)<2))return ''
+  kept.push([left,top])
   return '<span class="at big" style="'+project(x,y+.56,z)+'">'+n+'</span>'
 }
 // Behind your ant you can't see everything, so an arrow at the edge says which way to turn for the nearest spot.
@@ -689,8 +693,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const ordersHtml=comparing?'<div class="route">'+buildPreview(s)+'</div>':mine&&!exploring&&!plan&&(walking||!held('Tab'))?orderMenu(s):''
   if(walking||exploring){
     const a=s.players[+follow].ant,at=standing(a)
-    const close=exploring?'':ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9)
-      .map(i=>i===at&&s.posts[i].owner===follow?'':spotLabel(i,row.count(s,i)-(i===a.from?a.count:0))).join('')
+    const far=(i:string)=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z),kept:number[][]=[]
+    const close=exploring?'':ids.filter(i=>far(i)<9).sort((i,j)=>far(i)-far(j))
+      .map(i=>i===at&&s.posts[i].owner===follow?'':spotLabel(i,row.count(s,i)-(i===a.from?a.count:0),kept,comparing?10:8)).join('')
     const order=exploring?undefined:walkPrompt(s,mine,a,at,glowing)
     if(order&&report&&!view.confirm&&!view.gather){
       order.say=report
