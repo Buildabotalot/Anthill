@@ -108,6 +108,8 @@ try{
   const comparisons={}
   async function capture(name){
     const shot=await page.screenshot({path:out+'/'+name+'.png'})
+    // Taking the picture holds up the page. Don't count that against the next sample.
+    await page.waitForTimeout(500)
     if(!baseline)return
     const before=await readFile(baseline+'/'+name+'.png')
     const delta=await page.evaluate(async images=>{
@@ -168,6 +170,8 @@ try{
     console.log(JSON.stringify(row));rows.push(row)
     await writeFile(out+'/'+name.replaceAll(' ','-')+'.json',JSON.stringify(frames))
   }
+  // The first real press starts the sound, which stalls a frame or two. Players make it on the title, so make it there too.
+  await sample('first press',()=>key('ArrowDown'),700)
   await click('local');await screen('setup')
   await sample('setup to map',async()=>{await click('start');await page.waitForSelector('body[data-screen=yard] .steps')},1300)
   await page.waitForTimeout(2500)
@@ -194,8 +198,7 @@ try{
   await sample('close to map',()=>key('3'),1500)
   await sample('map to walking',async()=>{await key('1');await screen('walk')},1200)
   await capture('walk')
-  await page.keyboard.down('w')
-  try{await sample('walking')}finally{await page.keyboard.up('w')}
+  try{await sample('walking',()=>page.keyboard.down('w'))}finally{await page.keyboard.up('w')}
   await sample('walking to map',async()=>{await key('3');await screen('yard')},1200)
   await key('Escape');await click('exit');await click('local');await click('practice')
   await sample('first fight',async()=>{await page.locator('[data-game=sumo]').evaluate(b=>b.click());await screen('brief')},700)
