@@ -851,11 +851,8 @@ export function ant(b:AntBatch,id:string,x:number,y:number,z:number,angle:number
     place(at,none,px,py,pz,-.86,.0,.1*sin(beat)*run,2.25).multiply(limb.makeRotationY(.75))
     draw('leaf',()=>leaf(q),at)
   }
-  if(gear==='bark'){ // thick plates that overlap like shingles, back edges lifted
-    const wide=sp.tail[0]*c.tail
-    for(const [y,z,w,h,d,rx] of [[.5,.27,.24,.22,.15,.42],[.5,.03,.225,.21,.16,.46],[.45,-.23,.2,.2,.15,.42]])draw('bark',()=>bark(q),place(at,trunk,0,y,z,rx,.05*sin(z*30),0,w,h,d))
-    for(const [z,w,rx] of [[-.17,1.0,.42],[-.4,1.09,.3],[-.63,.98,.12]])draw('bark',()=>bark(q),place(at,tail,0,.02,z*sp.tail[1]*c.tail/.8,rx,.06*sin(z*40),0,wide*w*1.06,wide*w*1.04,.17*sp.tail[1]/.8))
-  }
+  // Two plates on the back that overlap like shingles, back edges lifted. The head, the sides and the abdomen stay clear, so you can tell the species.
+  if(gear==='bark')for(const [y,z,w,h,d,rx] of [[.52,.12,.17,.2,.13,.42],[.5,-.09,.16,.19,.13,.44]])draw('bark',()=>bark(q),place(at,trunk,0,y,z,rx,.05*sin(z*30),0,w,h,d))
 }
 // Height of the antenna sockets on a head.
 const sockets=new Map<number,number>()

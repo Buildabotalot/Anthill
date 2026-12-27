@@ -18,7 +18,7 @@ import { listen } from './grip.ts'
 import { attend, flyHome, flyToHill, flyToSpot, resetZoom, zoomAt } from './zoom.ts'
 import { beginDuel, held, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
-import { buildKey, button, applyWalkingButton, useSpot, recount, gatherFirst, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view } from './map.ts'
+import { buildKey, button, applyWalkingButton, useSpot, recount, gatherFirst, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view, watchClock } from './map.ts'
 import { picture } from './sharp.ts'
 import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
@@ -52,7 +52,7 @@ function menu(){
   if(title){
     drawYard(opening,.4,'0',0,true)
     show('menu',`<h1 class="tl">Ant Hill</h1><nav class="bl menu">
-      ${button('host','Play with friends')}${button('local','Play on this screen')}
+      ${button('host','Play with friends')}${button('join','Join a room')}${button('local','Play on this screen')}
       ${button('walk','Walk the yard')}<a href="/ants.html">Meet the ants</a></nav>`)
     return
   }
@@ -118,7 +118,7 @@ function hostRoom(){
   enterRoom(seats,count,rounds,(s,devices)=>{
     if(!world&&s.turn===1&&!s.battle)startLesson()
     if(world&&s.turn<world.turn)clearBoard() // The host started a rematch.
-    world=s;count=s.players.length
+    world=s;count=s.players.length;watchClock(s)
     for(let i=0;i<4;i++)seats[i]=devices[i]??0
   })
 }

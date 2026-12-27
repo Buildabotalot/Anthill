@@ -50,7 +50,7 @@ try{
   for(const pad of [false,true]){
     await page.goto('http://ant.test/')
     async function press(key:string){
-      if(!pad)await page.keyboard.press(key)
+      if(!pad)await page.keyboard.press(key==='View'?'v':key)
       else await page.evaluate(async i=>{
         const frame=()=>new Promise(requestAnimationFrame)
         document.body.dataset.pad=String(i)
@@ -64,7 +64,10 @@ try{
       catch{throw new Error('Expected '+cmd+', saw '+await page.locator('.picked').first().getAttribute('data-cmd',{timeout:2000}))}
     }
     await expectPick('host')
-    await press('ArrowDown');await expectPick('local');await press('Enter')
+    await press('ArrowDown');await expectPick('join')
+    await press('ArrowDown');await expectPick('local')
+    await press('ArrowDown');await expectPick('walk')
+    await press('ArrowUp');await expectPick('local');await press('Enter')
     await expectPick('start');await press('Enter')
     await expectPick('spot-')
     if(pad){
@@ -93,6 +96,12 @@ try{
     assert.equal(await page.locator('.picked[data-cmd=next]').count(),1)
     await press('Enter')
     await page.waitForFunction(()=>document.querySelector('main')?.dataset.step?.includes('/march/'))
+    // From above, Down goes past the fewest ants to the way out of the step, and Up comes back.
+    await press('View')
+    await expectPick('spot-')
+    for(let i=0;i<12;i++)await press('ArrowDown')
+    await expectPick('next')
+    await press('ArrowUp');await expectPick('spot-')
     await page.keyboard.press('n')
     await page.waitForSelector('[data-cmd=pass]')
     await page.keyboard.press('n')
