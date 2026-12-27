@@ -11,6 +11,16 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
   transform(source,id){
     if(id.endsWith('/client/arena.ts'))return source+'\nrenderer.render=(_,camera)=>camera.updateMatrixWorld()'
     if(id.endsWith('/client/main.ts'))return source+`
+      window.spectate=()=>{
+        world=newWorld(1,3,8,0)
+        world.intro=0
+        world.phase='duel'
+        seats.splice(0,4,0,1,0,0)
+        count=3
+        const ants=['0','2'].map(id=>({id,lives:4,speed:1,power:1,shield:0}))
+        const armies=ants.map(({id})=>({id,from:id==='0'?'g2':'w2',troops:[1,1,1,1],item:-1}))
+        world.battle={arena:games.tunnels.init(ants,7),game:'tunnels',armies,to:'w2'}
+      }
       window.matchStatus=()=>world&&({
         turn:world.turn,phase:world.phase,revision:world.revision,
         mine:!!seats[+world.active],intro:world.intro,
@@ -21,6 +31,7 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
 declare global {
   interface Window {
     advanceFrame:(ms?:number)=>void
+    spectate:()=>void
     matchStatus:()=>{turn:number;phase:string;revision:number;mine:boolean;intro:number;x:number;z:number}|null
   }
 }
@@ -51,6 +62,31 @@ try{
       queue.clear()
       for(const callback of callbacks)callback(time)
     }
+  })
+  // The keyboard may inspect a remote fight but cannot place or attack.
+  await page.goto('http://ant.test/')
+  await page.waitForFunction(()=>!!window.spectate,undefined,{polling:100})
+  await page.evaluate(async()=>{
+    const screen=()=>document.body.dataset.screen
+    const key=(type:string,code:string)=>document.body.dispatchEvent(new KeyboardEvent(type,{bubbles:true,code}))
+    const tap=(code:string)=>{key('keydown',code);key('keyup',code);window.advanceFrame(40)}
+    window.spectate()
+    for(let n=0;n<200&&screen()!=='duel';n++){
+      window.advanceFrame(0)
+      await new Promise(r=>setTimeout(r,20))
+    }
+    if(!document.querySelector('[data-cmd=spectate]'))throw Error('No spectator control')
+    key('keydown','Tab');window.advanceFrame(40)
+    if(!document.querySelector('.who')||document.querySelectorAll('.post:not(:empty)').length!==38)
+      throw Error('Missing spectator details')
+    key('keyup','Tab');window.advanceFrame(40)
+    if(screen()!=='duel')throw Error('Tab did not return to the fight')
+    tap('KeyV');tap('ArrowRight')
+    for(let i=0;i<10;i++)window.advanceFrame()
+    if(screen()!=='yard'||!document.querySelector('.hill-name')||document.querySelector('.post:enabled'))
+      throw Error('Spectators need read-only hill navigation')
+    for(let n=0;n<100&&screen()==='yard';n++)window.advanceFrame()
+    if(screen()!=='result')throw Error('The running fight must bring spectators back for the result')
   })
   for(const plan of ['opening','overhead','interrupt','walking'] as const){
     await page.goto('http://ant.test/')

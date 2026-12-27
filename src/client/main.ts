@@ -24,6 +24,7 @@ import { lobby } from './stage.ts'
 import { project, drawYard } from './yard.ts'
 import * as target from './targeting.ts'
 import * as row from './row.ts'
+import { spectator, visit } from './spectate.ts'
 import { listener } from './cues.ts'
 import { hear, pickSound, setVolume, stepSound, volume } from './sound.ts'
 
@@ -146,6 +147,7 @@ ui.onclick=e=>{
   if(!el)return
   const id=el.dataset.game as GameId,cmd=el.dataset.cmd??''
   if(picking()){pickerCommand(cmd);return}
+  if(cmd==='spectate'&&world&&spectator(world,seats)){visit.toggle();return}
   if(cmd==='continue'){advanceLesson();return}
   if(!cmd.startsWith('spot-'))pickSound()
   if(cmd.startsWith('ant-')){
@@ -252,7 +254,7 @@ for(const type of ['pointercancel','blur'])addEventListener(type,()=>{target.can
 // The click after a release must never spend another ant. Keyboard/controller clicks have detail zero.
 addEventListener('click',e=>{if(skipClick&&e.detail){skipClick=false;e.stopPropagation();e.preventDefault()}},true)
 // From above, scroll or pinch to zoom, and drag empty ground to slide.
-listen(()=>!world||view.walk||paused||practice||lesson>=0||world.battle&&!world.battle.automatic||world.winner||picking()?null:{
+listen(()=>!world||view.walk||paused||practice||lesson>=0||world.battle&&!world.battle.automatic&&!visit.open||world.winner||picking()?null:{
   zoom:zoomAt,
   slide:e=>!(e.target as HTMLElement).closest('button:not(.post),a,input,.keys')&&!row.holding()&&!target.lifted(),
   tap:({x,z})=>tapGround(x,z)
@@ -289,7 +291,7 @@ function pauseScreen(){
   }
 }
 let lastPlace=-Infinity
-const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.arena,(dir,cmd,at)=>{
+const nav=onNavigate(()=>paused||!practice&&world!==preview&&(!world?.battle?.arena||!!world&&spectator(world,seats)),(dir,cmd,at)=>{
   attend()
   if(/^(left|right|up|down)$/.test(dir))stepSound()
   if(picking())return pickerKey(dir)
@@ -297,6 +299,13 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&!world?.battle?.are
   if(dir==='pause'){
     if(world||practice){paused=!paused;help=false}
     return true
+  }
+  if(!paused&&world&&spectator(world,seats)){
+    if(dir==='view'){visit.toggle();return true}
+    if(visit.open&&(dir==='left'||dir==='right')){
+      mapCommand(world,dir==='left'?'prevHill':'nextHill',send)
+      return true
+    }
   }
   if(dir==='back'){back();return true}
   if(paused||practice||world?.battle?.arena)return false

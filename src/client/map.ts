@@ -23,6 +23,7 @@ import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInVi
 import { beside, side, stands } from './crowd.ts'
 import { faceoff, podium } from './stage.ts'
 import { games } from '../sim/games.ts'
+import { visit } from './spectate.ts'
 import { species } from '../sim/species.ts'
 import { buttons, device, devices, held, zoomKeys } from './input.ts'
 
@@ -550,7 +551,9 @@ function wayTo(id:string,a:World['players'][number]['ant']){
 }
 const roomDuel=new RoomDuel()
 export function renderMap(s:World,seats:number[],now:number,follow:string,exploring=false){
-  const mine=!!seats[+s.active]
+  const was=visit.open,looking=visit.frame(s,seats,held('Tab'),view)
+  if(was!==looking)resetZoom()
+  const mine=!looking&&!!seats[+s.active]
   watch(s,seats)
   if(s.turn!==view.round||s.phase!==view.phase){
     const before=view.phase
@@ -578,7 +581,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(comparing)compare(s)
   const picked=ui.querySelector<HTMLElement>('.post.picked')?.dataset.cmd?.slice(5)??''
   const report=mine&&!exploring?target.attackResult(s,now):undefined
-  const front=!view.walk&&s.phase!=='finished'&&!s.battle
+  const front=!view.walk&&s.phase!=='finished'&&(!s.battle||looking)
   // The build step shows its spot without picking it.
   const eyed=comparing?purchase?.to??'':view.to||picked
   zoomKey(front?zoomKeys():0,eyed)
@@ -603,7 +606,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const next=guideTrail(a,view.walk&&mine&&!exploring&&!s.battle&&!s.winner&&!view.confirm?glowing:[],now,
     s.phase==='march'&&!a.count?camps(s)[0]:'')
   const b=s.battle
-  if(b?.automatic){
+  if(b?.automatic&&!looking){
     row.hideRow()
     drawYard(s,now)
     const [attacker,defender]=b.armies
@@ -621,7 +624,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return
   }
-  if(b?.arena&&b.game){
+  if(b?.arena&&b.game&&!looking){
     const id=b.game
     prepare(id,b.to)
     // From above, the camera moves in on the spot, the picture fades to the mini game, and afterwards the view pulls back out
@@ -740,6 +743,13 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const about=row.hand.ant||comparing||view.confirm?'':pointed&&details?describe(s,pointed):region?describeHill(region):''
   const trade=storesOpen(s)||s.players[+follow].ant.crumbs>=3?stock(s,follow):''
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
+  if(looking&&b?.game){
+    const help='<div class="bc cue"><h2>'+games[b.game].name+' at '+spotName(b.to)+'</h2><p>'+
+      (about||'Drag to look around, scroll to zoom')+'</p><div class="keys">Hold Tab Details ← → Hills '+
+      button('spectate','V Watch fight')+'</div></div>'
+    show('yard',top+areas+own+crowns+labels+scoreboard(s,seats)+help)
+    return
+  }
   const words=plan?targetPrompt(s,plan):prompt(s,mine)
   show('yard',top+trade+areas+'<div class="route">'+arrow+'</div>'+rings+struck+own+crowns+labels+beyond+scoreboard(s,seats)+ordersHtml+(plan?.preview??'')+cue(s,mine,seats,words,plan?'':about))
   if(mine)highlight(s,comparing&&purchase?'buy-'+purchase.build:plan?.hint?'spot-'+plan.hint:undefined)
