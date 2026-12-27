@@ -28,6 +28,31 @@ let orders:Record<string,WalkInput>={}
 const pressed:Record<string,{jump:boolean;dash:boolean}>={}
 let previous=0
 let occupied:string[]=[]
+let away:boolean[]=[]
+const status=document.createElement('output')
+status.className='away'
+document.body.append(status)
+const padHeld=new Set<number>()
+// Board navigation is local, so its presses need a separate signal. An idle
+// network packet or a pointer moving across a spot is not a press.
+function signal(device:number){
+  if(!playing||!model)return
+  const local=ids.filter(id=>assignments[+id]===device)
+  if(!local.length&&device>2)return
+  const id=local[0]??(ids.includes(model.active)?model.active:ids.find(i=>away[+i])??ids[0])
+  if(id&&(away[+id]||model.active===id))send({type:'press',id})
+}
+addEventListener('keydown',e=>{
+  if(!e.repeat)signal(e.code.startsWith('Arrow')||e.code==='Enter'?2:1)
+})
+addEventListener('pointerdown',()=>signal(0))
+function padPresses(){
+  for(const pad of navigator.getGamepads?.()??[])if(pad){
+    const down=pad.buttons.some(b=>b.pressed)||pad.axes.some(v=>Math.abs(v)>.25)
+    if(!down)padHeld.delete(pad.index)
+    else if(!padHeld.has(pad.index)){signal(pad.index+3);padHeld.add(pad.index)}
+  }
+}
 const draft:string[]=[]
 const address=()=>(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/rooms'
 function inspect(){
@@ -121,8 +146,13 @@ function connect(token=''){
       history.replaceState(null,'','/?room='+code)
       return
     }
+    host=ids.includes(String(data.host))
+    away=data.away
     setLineup(data.species)
-    view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]?'':' Bot'):'')
+    const absent=colony.filter((_,i)=>away[i]||data.names[i]&&!data.online[i])
+    const notice=data.world&&absent.length?(absent.join(', ')+(absent.length===1?' is away, a bot is playing':' are away, bots are playing')):''
+    if(status.textContent!==notice)status.textContent=notice
+    view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]&&!away[i]?'':' Bot'):'')
     if(data.world){
       const incoming:World=data.world
       if(incoming.phase==='duel'&&model?.phase!=='duel'){
@@ -134,16 +164,16 @@ function connect(token=''){
       })
       // Your own ant carries on from where you see it. RoomDuel moves the others.
       for(const p of incoming.battle?.arena?.ants??[]){
-        const old=ids.includes(p.id)&&model?.battle?.arena?.ants.find(a=>a.id===p.id&&a.brain===p.brain)
+        const old=!away[+p.id]&&ids.includes(p.id)&&model?.battle?.arena?.ants.find(a=>a.id===p.id&&a.brain===p.brain)
         if(old){p.x=old.x;p.y=old.y;p.height=old.height;p.tilt=old.tilt}
       }
       target=JSON.parse(e.data).world;model=incoming
       const duel=target!.battle
-      if(incoming.phase==='duel'&&duel?.arena&&duel.game&&duel.arena.ants.some(p=>ids.includes(p.id))){
+      if(incoming.phase==='duel'&&duel?.arena&&duel.game&&duel.arena.ants.some(p=>!away[+p.id]&&ids.includes(p.id))){
         prediction.reconcile(duel.game,duel.arena,Math.min(...ids.map(id=>data.ack[+id]+data.used[+id])))
       }else prediction.reset()
       playing=true;setup=false
-      applyWorld(incoming,assignments)
+      applyWorld(incoming,assignments.map((d,i)=>away[i]?0:d))
       return
     }
     waiting()
@@ -216,10 +246,12 @@ export function roomStep(){
 // While you're in the menu the match goes on, but the keys belong to the menu.
 export function networkFrame(now:number,menu:boolean){
   if(!model||!target)return
+  padPresses()
   const values:Record<string,WalkInput>=model.battle?.arena?menu?Object.fromEntries(ids.map(id=>[id,idle])):inputs(assignments):
     walking.on?walkInputs(assignments,localFocus(),!view.walk):{}
   if(view.walk)applyWalkingButton(model,values)
   for(const id of ids){
+    if(away[+id])delete values[id]
     const v=values[id]??{x:0,y:0,a:false}
     const was=pending[id]
     pending[id]={...v,a:v.a||!!was?.a,jump:!!v.jump||!!was?.jump,dash:!!v.dash||!!was?.dash}
@@ -232,7 +264,7 @@ export function networkFrame(now:number,menu:boolean){
     for(const id of ids){send({type:'input',id,value:pending[id],fast:!view.walk&&held('Space'),sequence:prediction.sequence});delete pending[id]}
   }
   for(const p of model.battle?.arena?.ants??[]){
-    if(!ids.includes(p.id))continue
+    if(!ids.includes(p.id)||away[+p.id])continue
     const goal=target.battle!.arena!.ants.find(a=>a.id===p.id)!
     if(prediction.place(p,goal,model.battle!.arena!.round))continue
     p.x+=(goal.x-p.x)*.5;p.y+=(goal.y-p.y)*.5

@@ -157,11 +157,19 @@ try {
   for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown')
   await page.locator('.forecast').filter({hasText:'Your lives'}).waitFor()
   await shot('forecast')
+  // The dive can finish between two Playwright calls. Observe it from
+  // before the order, even if the renderer is blocked taking a picture.
+  await page.evaluate(()=>{
+    const seen=new MutationObserver(()=>{
+      if(document.body.dataset.screen==='dive'){
+        document.body.dataset.sawDive='yes'
+        seen.disconnect()
+      }
+    })
+    seen.observe(document.body,{attributes:true,attributeFilter:['data-screen']})
+  })
   await page.keyboard.press('Enter')
-  // Only attacks with a possible reinforcement show the pile-on screen.
-  await page.waitForSelector('body[data-screen=pile],body[data-screen=dive]')
-  if(await page.locator('body[data-screen=pile]').count())await shot('pile')
-  await page.waitForSelector('body[data-screen=dive]')
+  await page.waitForSelector('body[data-saw-dive=yes]')
   await shot('dive')
   await page.waitForSelector('body[data-screen=duel]')
   await page.keyboard.press('Space')

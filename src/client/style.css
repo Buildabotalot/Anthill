@@ -196,3 +196,5 @@ body[data-close] .cue>:not(h2) *{pointer-events:none!important}
 .edge{position:absolute;transform:translate(-50%,-50%) rotate(var(--turn));color:var(--gold);font-size:1.5em;line-height:1}
 
 .who.final{font-size:1.35em} .final td{padding-bottom:.2em}
+
+.away{position:fixed;left:50%;bottom:.2em;transform:translateX(-50%);z-index:50;white-space:nowrap;color:white;font-size:clamp(10px,1.55vw,21px);text-shadow:0 1px 3px black,0 0 8px black;pointer-events:none}

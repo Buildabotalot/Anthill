@@ -10,7 +10,7 @@ import { idle, stick } from '../sim/mini.ts'
 import { Delay, secureCues, timedInputs, visibleArena } from './reactions.ts'
 import type { WalkInput } from '../sim/walk.ts'
 
-interface Seat { fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
+interface Seat { away?:boolean; touched?:number; fast?:boolean; species:Species; token:string; name:string; input:WalkInput; frame:number; sequence:number }
 interface Room {
   code:string; host:string; seats:Record<string,Seat>; peers:Map<string,Peer>
   max:number; rounds:number; easy:boolean; duels?:GameId[]; game:World|null; frame:number; empty:number
@@ -24,6 +24,17 @@ export function peer(send:Peer['send']):Peer{return {...empty(),send,delay:new D
 const name=(value:unknown)=>String(value??'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,12)||'Player'
 const error=(p:Peer,msg:string)=>p.send(JSON.stringify({error:msg}))
 const secret=()=>randomBytes(24).toString('hex')
+// Keep authority on the server. Only the seat index is public, never a token.
+function handOff(r:Room){
+  const seats=Object.values(r.seats)
+  const here=(s:Seat)=>r.peers.has(s.token)&&!s.away
+  if(seats.some(s=>s.token===r.host&&here(s)))return
+  const start=seats.findIndex(s=>s.token===r.host)
+  for(let step=1;step<=seats.length;step++){
+    const next=seats[(start+step)%seats.length]
+    if(here(next)){r.host=next.token;return}
+  }
+}
 export class Rooms {
   rooms=new Map<string,Room>()
   seed=()=>randomInt(0x100000000)
@@ -71,6 +82,7 @@ export class Rooms {
       }
       if(creating)this.rooms.set(r.code,r)
       p.code=r.code;p.token=token;r.peers.set(token,p)
+      handOff(r)
       p.send(JSON.stringify({welcome:r.code,token,host:token===r.host,ids:Object.keys(r.seats).filter(id=>r!.seats[id].token===token)}))
       this.publish(r)
       return
@@ -85,6 +97,7 @@ export class Rooms {
     if(m.type==='start'&&(!r.game||r.game.winner)&&p.token===r.host){
       const first=m.tutorial===true?Object.keys(r.seats).find(id=>r.seats[id].token===p.token):undefined
       r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first,r.easy||!!first)
+      for(const seat of Object.values(r.seats))seat.touched=0
       r.game.duels=r.duels??enabledGames(m.categories)
       if(first)r.game.intro+=9*60
       this.publish(r)
@@ -93,13 +106,22 @@ export class Rooms {
     if(!r.game||typeof m.id!=='string'||!Object.hasOwn(r.seats,m.id))return
     const seat=r.seats[m.id]
     if(seat.token!==p.token)return
-    if(m.type==='action'&&m.turn===r.game.turn&&m.phase===r.game.phase){
-      if(apply(r.game,m.id,m.action))this.publish(r)
+    const active=()=>{
+      seat.touched=r.game!.turn
+      if(seat.away){seat.away=false;handOff(r);this.publish(r)}
+    }
+    if(m.type==='press')active()
+    else if(m.type==='action'&&m.turn===r.game.turn&&m.phase===r.game.phase){
+      const turn=r.game.turn
+      if(apply(r.game,m.id,m.action)){
+        seat.touched=turn;seat.away=false;handOff(r);this.publish(r)
+      }
     }else if(m.type==='input'){
       const v=m.value
       if(v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&Math.max(Math.abs(v.x),Math.abs(v.y))<=1){
         seat.input={...stick(v.x,v.y,!!v.a),jump:!!v.jump,dash:!!v.dash}
         seat.fast=m.fast===true
+        if(v.x||v.y||v.a||v.jump||v.dash||seat.fast)active()
         seat.frame=r.frame
         if(Number.isSafeInteger(m.sequence)&&m.sequence>=0)seat.sequence=m.sequence
       }
@@ -109,6 +131,7 @@ export class Rooms {
     const r=this.rooms.get(p.code)
     if(r?.peers.get(p.token)!==p)return
     r.peers.delete(p.token)
+    handOff(r)
     this.publish(r)
   }
   publicSeats(r:Room){
@@ -119,6 +142,8 @@ export class Rooms {
   publish(r:Room){
     const {names,species}=this.publicSeats(r)
     const online=names.map((_,i)=>r.peers.has(r.seats[i]?.token))
+    const away=names.map((_,i)=>!!r.seats[i]?.away)
+    const host=names.findIndex((_,i)=>r.seats[i]?.token===r.host)
     const ack=names.map((_,i)=>r.seats[i]?.sequence??0)
     // How many steps each input has been in use for.
     const used=names.map((_,i)=>r.frame-(r.seats[i]?.frame??r.frame))
@@ -129,7 +154,7 @@ export class Rooms {
       secureCues(battle.game,battle.arena)
       world={...world,battle:{...battle,arena:visibleArena(battle.game,battle.arena)}}
     }
-    const message=JSON.stringify({names,species,online,ack,used,world,rounds:r.rounds,frame:r.frame})
+    const message=JSON.stringify({names,species,online,away,host,ack,used,world,rounds:r.rounds,frame:r.frame})
     for(const p of r.peers.values())p.send(message)
   }
   step(){
@@ -145,7 +170,7 @@ export class Rooms {
       for(const p of r.peers.values())p.credit=Math.min(90,p.credit+3)
       if(!r.game||r.game.winner)continue
       const humans:string[]=[],inputs:Record<string,WalkInput>={}
-      for(const [id,seat] of Object.entries(r.seats))if(r.peers.has(seat.token)){
+      for(const [id,seat] of Object.entries(r.seats))if(!seat.away&&r.peers.has(seat.token)){
         humans.push(id)
         inputs[id]=r.frame-seat.frame<12?seat.input:idle
       }
@@ -157,7 +182,16 @@ export class Rooms {
           .map(a=>[a.id,r.peers.get(r.seats[a.id].token)!.delay.ticks]))
         controls=timedInputs(b.game,b.arena,inputs,delays)
       }
+      const {active,turn,remaining,intro}=r.game
+      const timedOut=remaining===1&&!intro&&!b&&humans.length>1&&humans.includes(active)
       update(r.game,humans,controls)
+      const seat=r.seats[active]
+      if(timedOut&&seat.touched!==turn){
+        seat.away=true;seat.input=idle;seat.fast=false
+        humans.splice(humans.indexOf(active),1)
+        handOff(r)
+        this.publish(r)
+      }
       const fast=humans.some(id=>r.seats[id].fast&&r.frame-r.seats[id].frame<12)
       for(let i=0;i<6&&fast&&!humans.includes(r.game.active)&&(!r.game.battle||r.game.battle.automatic)&&!r.game.winner;i++)
         update(r.game,humans)
