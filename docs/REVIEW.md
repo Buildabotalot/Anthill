@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players and how much a new player has to read. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Rows 17 to 21 were built after the last score.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players and how much a new player has to read. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Rows 17 to 22 were built after the last score.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -26,9 +26,10 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 16 | Taking a crown felt like taking any other spot | A flag on every crown, and a moment when it changes hands | Built |
 | 17 | The walking view swung round at 115 degrees a second, tipped sharply down hills and bumped after landing on a hill | It turns itself at 46 degrees a second for a side and 60 for a full turn, tips a third as fast, and a new move starts at the speed of the last one. On foot the words are at the top, clear of your ant | Built |
 | 18 | New players couldn't say what an attack would cost them, what the crowns were for or why a mini game ended as it did | Lives, wins and losses shown before you press, a crown over every hill, warnings on spots a rival can take, and each mini game says what decides it | Built, tested on 9 fresh readers (below) |
-| 19 | Every fight started and ended with a freeze and a hard cut | The camera moves in on the spot, fades to the mini game and pulls back out from it | Built |
+| 19 | Every fight started and ended with a freeze and a hard cut | From above, the camera moves in on the spot, fades to the mini game and pulls back out. On foot it stays still and only the picture fades | Built |
 | 20 | In timing games a much bigger army lost most fights if its player was weaker | Head starts grow with the gap. At 5 lives to 1 the weaker player now wins 61 to 97% in every game | Built |
 | 21 | Ants shrank into each other at the edge of two arenas, and two kicks at once depended on player order | Both fixed, and checked in every game by script | Built |
+| 22 | The first picture of a fight came late, and the map redrew everything when nothing had changed | On an Apple M5 the first picture of a fight now takes 17 milliseconds, down from 60, and a still map draws nothing. One 100 millisecond hitch is left, on the first zoom to a spot | Built, hitch open |
 
 ## How whole matches come out
 
@@ -37,10 +38,10 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Matches | 480 | 480 | 480 |
-| Wins by turn order | 48, 52% | 33, 34, 33% | 28, 25, 22, 24% |
-| Wins by species, lowest to highest | 42 to 56% | 28 to 39% | 21 to 31% |
-| Wins by bot style, lowest to highest | 35 to 62% | 29 to 37% | 20 to 29% |
-| Leader at half time wins | 69% | 61% | 59% |
+| Wins by turn order | 46, 54% | 34, 36, 30% | 28, 23, 23, 26% |
+| Wins by species, lowest to highest | 42 to 61% | 28 to 40% | 21 to 35% |
+| Wins by bot style, lowest to highest | 35 to 62% | 28 to 38% | 18 to 32% |
+| Leader at half time wins | 68% | 68% | 59% |
 | Mini games in a match, and different ones | 14 and 13 | 22 and 16 | 36 and 17 |
 
 An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points either way. Species and styles are looser, because each one only plays in some of the matches.

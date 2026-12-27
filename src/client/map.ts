@@ -624,20 +624,22 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   if(b?.arena&&b.game){
     const id=b.game
     prepare(id,b.to)
-    // The camera moves in on the spot, the picture fades to the mini game, and afterwards the view pulls back out from there.
+    // From above, the camera moves in on the spot, the picture fades to the mini game, and afterwards the view pulls back out
+    // from there. On foot you're already there, so the camera stays put behind your ant and the picture only fades.
+    const foot=view.walk?follow:'',near=foot?0:close
     const back=s.phase==='result'&&s.timer<=returnTicks
-    if(back||s.phase==='dive'&&s.timer>diveTicks-approach||s.phase!=='result'&&!ready(id)){
+    if(back||s.phase==='dive'&&s.timer>diveTicks-(foot?24:approach)||s.phase!=='result'&&!ready(id)){
       row.hideRow()
       if(stage==='duel'){
         drawDuel(id,b.arena,seats,0,false,false);dissolve()
-        drawYard(s,now,'',close)
-      }else drawYard(s,now,back&&view.walk?follow:'',back?0:close)
+        drawYard(s,now,foot,near)
+      }else drawYard(s,now,foot,back?0:near)
       stage='yard'
       show(back?'return':'dive','')
     }else{
       if(stage!=='duel'){
         if(stage==='faces')faceoff(b.armies,now)
-        else drawYard(s,now,'',close)
+        else drawYard(s,now,foot,near)
         dissolve();stage='duel'
       }
       const arena=(s.phase==='duel'||s.phase==='result')&&view.names.length?roomDuel.frame(b.arena,seats,now*1000,s.phase==='result'):b.arena

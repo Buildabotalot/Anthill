@@ -268,8 +268,8 @@ Sizes are real: 1 map unit is about 4 cm, so a hill is half a meter wide, a stra
 | Next step, new instruction, any text | Old words fade out as new ones fade in, in the same spot | 0.25 s |
 | Resources and troop counts | Count up or down | 0.3 s |
 | A spot changing hands | The new color spreads out from the spot and along its paths | 0.6 s |
-| Into a duel | The camera moves in on the spot, then the picture fades to the mini game with its title already up | 1 s, then 0.45 s |
-| End of a duel | The result holds, the picture fades back to the spot, and the camera pulls out from it | 2 s, then 1.2 s |
+| Into a duel | From above, the camera moves in on the spot, then the picture fades to the mini game with its title already up. On foot the camera stays put and the picture fades | 1 s, then 0.45 s. On foot 0.4 s, then 0.45 s |
+| End of a duel | The result holds and the picture fades back to the spot. From above, the camera pulls out from it | 2 s, then 1.2 s |
 
 1. Start and stop gently. No bounce and no constant speed.
 2. **Never make anyone wait.** A new press takes over from wherever things are, at the speed they're moving. Holding an arrow keeps the line walking. Presses never pile up.
