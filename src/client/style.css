@@ -197,4 +197,6 @@ body[data-close] .cue>:not(h2) *{pointer-events:none!important}
 /* Points to a spot you can use that's off the screen. */
 .edge{position:absolute;transform:translate(-50%,-50%) rotate(var(--turn));color:var(--gold);font-size:1.5em;line-height:1}
 
+/* The details table is as big as fits above the top spots on the board. */
+.who.tr{top:1.6vh;font-size:min(2.05vh,1.32vw);line-height:1.2;text-shadow:0 1px 3px #140a02,0 0 .4em #140a02,0 0 .9em #140a02} .who.tr td{padding-bottom:0}
 .who.final{font-size:1.35em} .final td{padding-bottom:.2em}
