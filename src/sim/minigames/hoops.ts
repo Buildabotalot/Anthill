@@ -59,12 +59,9 @@ export const hoops:MiniGame<Hoops>={
       }
     })
   },
-  over:s=>s.tick>=duration||clinched(s,(_p,i,bank)=>{
-    const n=s.nuts[i],pending=Number(n.age>=0&&n.age<cross)
-    const available=duration-cross-s.tick-(n.age<0?0:52-n.age)
+  over:s=>s.tick>=duration||s.nuts.every(n=>n.age<0)&&clinched(s,(_p,i,bank)=>
     // A shot occupies the hand until age 52. Allow instant charging.
-    return bank+3*(pending+Math.min(n.left,Math.ceil(Math.max(0,available)/53)))
-  })||s.nuts.every(n=>(!n.left||s.tick>=duration-cross)&&n.age<0),result,
+    bank+3*Math.min(s.nuts[i].left,Math.ceil(Math.max(0,duration-cross-s.tick)/53)))||s.nuts.every(n=>(!n.left||s.tick>=duration-cross)&&n.age<0),result,
   bot(s,id){
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],n=s.nuts[i]
     if(n.age>=0||!n.left)return idle

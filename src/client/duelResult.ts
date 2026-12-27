@@ -7,6 +7,7 @@ export function duelResult(s:Arena,ranking:string[],name:(id:string)=>string){
   const a=s.ants.find(p=>p.id===first)!,b=s.ants.find(p=>p.id===second)!
   const win=name(first)+(first==='wild'?' win':' wins')
   if(s.timingWinner===first)return {title:win,detail:'Better timing broke the tie, +1 point'}
+  if(s.clinched)return {title:win,detail:'Too far ahead to catch'}
   const value=s.scores?.[first]??a.lives
   if(value!==(s.scores?.[second]??b.lives))return {title:win,detail:''}
   const unit=s.scores?value===1?'point':'points':value===1?'life':'lives'

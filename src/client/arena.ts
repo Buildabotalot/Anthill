@@ -304,6 +304,8 @@ function load(id:GameId,hill?:string){
   })
 }
 export const ready=(id:GameId)=>!!cache[id]
+// The key in gold, then what it does.
+export const keyHints=(list:string[][],more='')=>'<span class="keys">'+list.map(([key,does])=>'<span><b>'+key+'</b> '+does+'</span>').join('')+more+'</span>'
 export const decides=(id:GameId)=>cache[id]?.spec.wins??(games[id].category==='survive'||!cache[id]?'Last one with lives left wins':'Best score wins')
 const steer=(d:number)=>d===1?'WASD':d===2?'Arrows':'Stick'
 // Tug's splash plays under the result while the official clock and score
@@ -354,7 +356,7 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
   const mouse=steering?(local.length>1?label(local[0].id)+' can use':'Or use')+' the mouse: hold to move, click to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??(keys?keys+(steering?' or click':'')+' '+verb:'')
-  const board=!local.length&&!ended?'<button data-cmd="spectate" class="bc big">V Board Hold Tab Details</button>':''
+  const board=!local.length&&!ended?'<button data-cmd="spectate" class="bc big">'+keyHints([['V','See the board'],['Hold Tab','Details']])+'</button>':''
   const outcome=board|| (post?'<div class="bc big">'+post+'</div>':'')
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
     intro?`<div class="tc intro"><h2>${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:

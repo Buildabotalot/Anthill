@@ -16,7 +16,7 @@ import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
 import { RoomDuel } from './roomDuel.ts'
 import { dissolve } from './motion.ts'
-import { camera, decides, drawDuel, prepare, ready, show, ui } from './arena.ts'
+import { camera, decides, drawDuel, keyHints, prepare, ready, show, ui } from './arena.ts'
 import { aimYard, drawYard, project } from './yard.ts'
 import { soften } from './sharp.ts'
 import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInView, isHome, pixels, resetZoom, slideTo, tucked, zoomKey } from './zoom.ts'
@@ -767,8 +767,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const arrow=plan?.arrow??(s.phase==='harvest'?'':orderArrow(view.from,view.to||(choices.includes(picked)?picked:''),camera))
   if(looking&&b?.game){
     const help='<div class="bc cue"><h2>'+games[b.game].name+' at '+spotName(b.to)+'</h2><p>'+
-      (about||'Drag to look around, scroll to zoom')+'</p><div class="keys">Hold Tab Details ← → Hills '+
-      button('spectate','V Watch fight')+'</div></div>'
+      (about||'Drag to look around, scroll to zoom')+'</p>'+keyHints([['Arrows','Next hill'],['Hold Tab','Details']],button('spectate','<b>V</b> Watch the fight'))+'</div>'
     show('yard',top+areas+own+crowns+labels+scoreboard(s,seats)+help)
     return
   }

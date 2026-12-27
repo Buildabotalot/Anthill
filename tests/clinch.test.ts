@@ -20,16 +20,22 @@ function edge<S extends Arena>(g:MiniGame<S>,s:S,amount:number){
   s.scores![0]++
   assert.ok(g.over(s),g.id+' cannot be caught')
 }
-test('attempt ceilings include the final nut, the cap in the air and the last run',()=>{
+test('attempt ceilings include the last nut, cap and run, and nothing is cut off in the air',()=>{
   const h=hoops.init(pair,3)
-  Object.assign(h.nuts[1],{left:0,age:cross-1})
+  Object.assign(h.nuts[1],{left:1})
   edge(hoops,h,3)
+  h.nuts[1].age=1
+  assert.equal(hoops.over(h),false)
   const t=toss.init(pair,4)
-  Object.assign(t.discs[1],{left:0,age:1,x:t.target.x+1,y:t.target.y})
-  edge(toss,t,50)
+  t.scores={0:101,1:0}
+  assert.equal(toss.over(t),true)
+  t.discs[1].age=1
+  assert.equal(toss.over(t),false)
   const j=jump.init(pair,5)
   j.runs[1].left=1
   edge(jump,j,120)
+  j.ants[0].height=1
+  assert.equal(jump.over(j),false)
 })
 test('timing games count unplayed signals, including late packets',()=>{
   const s=sprint.init(pair,7)
@@ -76,10 +82,13 @@ test('survival leaders must survive every possible remaining round',()=>{
   for(const id of ['draw','cookie','hose','berry','twig','sumo'] as const){
     const game=games[id],s=game.init(pair,8)
     s.tick=Math.round((game.seconds+(game.overtime??0))*60)-1
-    s.round!.ready=0
+    s.round!.ready=0;s.round!.rest=1
     s.ants[1].lives=3
     assert.ok(!game.over(s),id)
     s.ants[1].lives=2
+    s.round!.rest=0
+    assert.ok(!game.over(s),id+' plays out the round')
+    s.round!.rest=1
     assert.ok(game.over(s),id)
   }
 })

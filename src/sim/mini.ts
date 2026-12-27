@@ -79,6 +79,7 @@ export interface Arena extends Stream {
   // Score games use lives for their starting advantage, then rank by score.
   scores?: Record<string, number>
   timingWinner?: string
+  clinched?: boolean // nobody could catch up, so the fight stopped with tries left
   radius: number
   // Games played in rounds: which one, the tick it began, and the ticks left before the next one.
   round?: { n: number; began: number; rest: number; winner: string; ready?: number }

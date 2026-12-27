@@ -69,7 +69,7 @@ export const jump:MiniGame<Jump>={
       }
     })
   },
-  over:s=>s.tick>=cycle*9||s.runs.every(r=>!r.left)||clinched(s,(p,i,bank)=>{
+  over:s=>s.tick>=cycle*9||s.runs.every(r=>!r.left)||s.ants.every(p=>!p.height)&&clinched(s,(p,i,bank)=>{
     if(!s.runs[i].left)return bank
     // The maximum run is twelve lengths from the line, plus any lead.
     // Include the full possible lift even for jumps that miss the line.
