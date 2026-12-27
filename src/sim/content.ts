@@ -27,7 +27,7 @@ export const builds=[
 const maxTunnels=4, maxItems=2
 export const boostTicks=8*HZ
 export const powerUps:Record<string,(f:Fighter)=>void>={
-  'Honeydew':f=>{f.lives++},
+  'Honeydew':f=>{f.lives++;f.honey=(f.honey??0)+1},
   'Sugar rush':f=>{f.boostSpeed=1.3},
   'Growth spurt':f=>{f.boostSize=1.3;f.boostPower=1.5},
   'Bark shield':f=>{f.shield++}

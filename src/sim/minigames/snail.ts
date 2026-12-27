@@ -34,7 +34,8 @@ export const snail:MiniGame<Derby>={
         }else{
           // A well-timed poke as the feelers first light gives a longer glide.
           recordTiming(p,at-s.next[p.id])
-          s.scores![p.id]+=at-s.next[p.id]<=15+Number(p.buffer%5===1&&speed(s,p)>1)*3?5:4
+          const extra=p.buffer%5===1?3*(Number(p.speed>1)+Number(speed(s,p)>p.speed)):0
+          s.scores![p.id]+=at-s.next[p.id]<=15+extra?5:4
           p.cooldown=14+Math.floor(random(s)*52)-(s.tick-at);p.hop=12
         }
       }

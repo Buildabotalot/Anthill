@@ -1,10 +1,12 @@
 import { clinched } from './clinch.ts'
-import { ahead,arena,idle,noise,beatPoints,timingPoint,power,result,startTick,type Arena,type MiniGame } from '../mini.ts'
+import { rhythmStart,arena,idle,noise,beatPoints,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { atan2,cos,sin } from '../trig.ts'
+import { boostTicks } from '../content.ts'
 import { random } from '../random.ts'
 import { impact } from './contest.ts'
 
 export interface Tug extends Arena {
+  strong:Record<string,boolean>; boosted:Record<string,boolean>
   winner:string; pulls:Record<string,number>
   exchange:number; began:number; call:number; answer:number; finished:number
 }
@@ -16,13 +18,13 @@ export const tug:MiniGame<Tug>={
   id:'tug',name:'Tug of Worm',category:'grab',seconds:(end+42)/60,
   howTo:'Take turns leading. Pull on your signal or answer when your rival pulls.',
   init(fs,seed){
-    const s=arena(fs,seed,9,p=>{const n=ahead(fs,p);return n+Math.max(0,n-2)})
+    const s=arena(fs,seed,9,p=>rhythmStart(fs,p))
     s.ants.forEach((p,i)=>{
       const angle=i*Math.PI*2/fs.length
       p.x=5*cos(angle);p.y=5*sin(angle);p.start=[p.x,p.y]
       p.facing=atan2(-p.x,-p.y)
     })
-    return {...s,winner:'',pulls:{},exchange:0,began:0,call:0,answer:0,finished:0}
+    return {...s,strong:{},boosted:{},winner:'',pulls:{},exchange:0,began:0,call:0,answer:0,finished:0}
   },
   step(s,inputs){
     startTick(s)
@@ -44,8 +46,15 @@ export const tug:MiniGame<Tug>={
           // A shield saves a miss or a counter pulled at least eight ticks off the beat.
           const rescue=p.shield&&(pull===0||p.id!==lead&&miss>=8)?1:0
           p.shield-=rescue
-          const strong=power(s,p)
-          const bonus=strong>1&&p.id===lead&&miss===1&&s.exchange%3===0?1:0
+          // Every seat gets both roles. A Soldier earns one strong lead,
+          // and Growth spurt gives one strong reply while it lasts.
+          let bonus=0
+          if(p.power>1&&p.id===lead&&miss===0&&!s.strong[p.id]){
+            s.strong[p.id]=true;bonus=1
+          }
+          if(p.boostPower&&s.tick<=boostTicks&&p.id!==lead&&miss<=1&&!s.boosted[p.id]){
+            s.boosted[p.id]=true;bonus=1
+          }
           p.buffer=pull+rescue+bonus
           s.scores![p.id]+=p.buffer
           p.hop=12
@@ -82,7 +91,9 @@ export const tug:MiniGame<Tug>={
   },
   over:s=>!!s.winner||s.tick>=end+42||clinched(s,(p,_i,n)=>{
     const left=exchanges-s.exchange-Number(s.pulls[p.id]===s.exchange)
-    return n+left*(p.power>1||p.boostPower?4:3)
+    const strong=Number(p.power>1&&!s.strong[p.id])
+    const boost=Number(!!p.boostPower&&s.tick<boostTicks&&!s.boosted[p.id])
+    return n+left*3+Math.min(left,strong+boost)
   }),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,cue=cueFor(s,id)

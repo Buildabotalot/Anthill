@@ -9,6 +9,7 @@ import { DT, HZ, random, type Stream } from './random.ts'
 export type Category = 'survive' | 'shoot' | 'race' | 'grab' | 'outsmart'
 export interface Fighter {
   id: string
+  honey?: number
   lives: number
   speed: number
   power: number
@@ -105,6 +106,13 @@ export function lead(fighters:Fighter[],f:Fighter){
 // How many more lives an ant has than the smallest army in the fight. Timing games turn it into a head start that grows
 // faster than the gap, so a much bigger army still wins when its player is the weaker one.
 export const ahead=(fighters:{lives:number}[],f:{lives:number})=>f.lives-Math.min(...fighters.map(q=>q.lives))
+// Price the army lead before adding items. Each Honeydew then puts a
+// point on its own scoreboard, even for the smallest of four armies.
+export function rhythmStart(fs:Fighter[],p:Fighter){
+  const count=(f:Fighter)=>f.lives-(f.honey??0)
+  const n=count(p)-Math.min(...fs.map(count))
+  return n+Math.max(0,n-2)+(p.honey??0)
+}
 export function arena(fighters: Fighter[], seed: number, radius: number, startScore?: (fighter:Fighter)=>number): Arena {
   if (fighters.length < 2 || fighters.length > 4 || new Set(fighters.map(f => f.id)).size !== fighters.length)
     throw new Error('Need 2–4 distinct fighters')
