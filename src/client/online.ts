@@ -29,6 +29,7 @@ const pressed:Record<string,{jump:boolean;dash:boolean}>={}
 let previous=0
 let occupied:string[]=[]
 let away:boolean[]=[]
+let told='',quiet=0
 const status=document.createElement('output')
 status.className='away'
 document.body.append(status)
@@ -178,9 +179,15 @@ function connect(token=''){
     host=ids.includes(String(data.host))
     away=data.away
     setLineup(data.species)
-    const absent=colony.filter((_,i)=>away[i]||data.names[i]&&!data.online[i])
-    const notice=data.world&&absent.length?(absent.join(', ')+(absent.length===1?' is away, a bot is playing':' are away, bots are playing')):''
-    if(status.textContent!==notice)status.textContent=notice
+    // The scoreboard marks bots for good, so say who left once. Your own line stays until you're back.
+    const absent=data.names.filter((n:string,i:number)=>n&&(away[i]||!data.online[i])),mine=ids.some(id=>away[+id])
+    const notice=!data.world||!absent.length?'':mine?'You were away, so a bot is playing. Press any key to take over.':
+      absent.join(' and ')+(absent.length===1?' is away, so a bot is playing.':' are away, so bots are playing.')
+    if(told!==notice){
+      told=status.textContent=notice
+      clearTimeout(quiet)
+      if(!mine)quiet=window.setTimeout(()=>{status.textContent=''},7000)
+    }
     view.names=data.names.map((n:string,i:number)=>n?escape(n)+(data.online[i]&&!away[i]?'':' Bot'):'')
     if(data.world){
       const incoming:World=data.world

@@ -42,7 +42,9 @@ function stock(s:World,id:string){
   }).join('')+(trade?'<small>Trade 3 crumbs</small>':'')+'</div>'
 }
 export const view={mode:3,get walk(){return this.mode===1},set walk(on:boolean){this.mode=on?1:3},confirm:'',from:'',to:'',kind:0,n:1,build:'',gather:null as {from:string;count:number}|null,lead:true,dropped:false,round:0,phase:'',names:[] as string[]}
-export const name=(id:string)=>view.names[+id]||colony[+id]||'Wild ants'
+const marked=(id:string)=>view.names[+id]||colony[+id]||'Wild ants'
+// Only the scoreboard says who's a bot now. In a sentence it's just the name.
+export const name=(id:string)=>marked(id).replace('\u2003Bot','')
 export const button=(cmd:string,label:string,cls='',disabled=false)=>
   `<button data-cmd="${cmd}" class="${cls}" ${disabled?'disabled':''}>${label}</button>`
 export function reset(){
@@ -108,13 +110,13 @@ function pile(s:World,seats:number[]){
 function scoreboard(s:World,seats:number[]){
   if(!held('Tab'))return '<div class="tr leaders">'+s.order.map(id=>{
     const {crowns,points}=score(s,id)
-    return '<div class="'+(seats[+id]?'mine':'')+'" style="--c:'+color(id)+'"><i></i>'+name(id)+
+    return '<div class="'+(seats[+id]?'mine':'')+'" style="--c:'+color(id)+'"><i></i>'+marked(id)+
       '<span aria-label="'+crowns+' crowns"><b>'+'♛'.repeat(crowns)+'</b>'+'♛'.repeat(Math.max(0,goal(s)-crowns))+'</span><em aria-label="'+points+' points">'+points+' <small>'+(points===1?'point':'points')+'</small></em></div>'
   }).join('')+'</div>'
   return `<table class="tr who"><tr><td>Round ${Math.ceil(s.turn/s.players.length)} of ${s.rounds}</td><td>Points</td><td>Spots</td><td>Crowns</td><td>Ants</td>${Object.values(icon).map(v=>'<td>'+v+'</td>').join('')}</tr>
   ${s.order.map(id=>{
     const n=score(s,id)
-    return `<tr class="${s.active===id?'on':''}" style="--c:${color(id)}"><td><u></u>${name(id)}${!seats[+id]&&!view.names[+id]?' Bot':''}</td>
+    return `<tr class="${s.active===id?'on':''}" style="--c:${color(id)}"><td><u></u>${marked(id)}${!seats[+id]&&!view.names[+id]?' Bot':''}</td>
       <td>${n.points}</td><td>${n.spots}</td><td>${n.crowns}</td><td>${n.troops}</td>${s.players[+id].stock.map(v=>'<td>'+v+'</td>').join('')}</tr>`
   }).join('')}</table>`
 }
@@ -713,27 +715,41 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const origins=plan&&!plan.carried?sources(s,s.active):[]
   // From far out the number stands beside the ant.
   const step=beside()*pixels()
-  const labels=ids.map(i=>{
-    const {x,y,z}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from,n=row.count(s,i)
+  const places=ids.map(i=>{
+    const {x,y,z}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from
     // As you get close, the number steps back behind the ants.
     const at=project(x,y+.13-.09*near,z-1.3*near,true),shown=isHome()||onScreen(at)
     const visible=shown&&(held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||(mine?(s.phase==='harvest'||s.phase==='regroup')&&p.owner===s.active:!!p.owner))
-    const yours=mine?p.owner===s.active&&(s.phase==='harvest'||s.phase==='regroup'):!!p.owner&&p.owner===you
-    const risk=visible&&yours&&!truce(s)?danger(s,i):null
-    const warning=risk&&risk.count>=n?'<small style="--c:'+color(risk.id)+'">'+risk.count+' can attack</small>':''
-    // One ant always stays, so say how many when you're sending the rest.
-    const left=plan&&!plan.landed&&s.phase==='march'&&plan.from===i?n-(plan.carried?0:plan.amount):0
-    const stays=left?'<small>'+left+(left===1?' stays':' stay')+'</small>':''
-    const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
     if(visible){const [x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number);numbers.push([x+step*side(i)/innerWidth*100,y])}
-    return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
-      class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
-      ${choices.includes(i)?'':'disabled'}>${visible?(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more+(warning||stays):''}</button>`
-  }).join('')
+    return {i,p,focus,at,visible,n:row.count(s,i)}
+  })
   const above=(i:string,up:number)=>{
     const at=project(spots[i].x,spots[i].y+up,spots[i].z,true)
     return isHome()||onScreen(at)?at:''
   }
+  const inEms=(at:string)=>{const [x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number);return [x*innerWidth/100/em(),y*innerHeight/100/em()]}
+  const notes:number[][]=[],tops=held('Tab')?[]:ids.filter(i=>spots[i].level==='crown').map(i=>({at:above(i,1.35),out:side(i)})).filter(c=>c.at)
+    .map(c=>{const [x,y]=inEms(c.at);return [x-1.5*c.out,y-1.1]})
+  // Words go under a spot when they touch no number, crown or other note. If they don't fit, a line in the rival's color does the job.
+  const fits=(at:string,wall:boolean)=>{
+    const [left,y]=inEms(at),top=y+(wall?2.2:1.5)
+    if(numbers.some(n=>Math.abs(n[0]*innerWidth/100/em()-left)<3&&Math.abs(n[1]*innerHeight/100/em()-top)<1.1)||
+      tops.some(n=>Math.abs(n[0]-left)<3.3&&Math.abs(n[1]-top)<1.6)||
+      notes.some(n=>Math.abs(n[0]-left)<4.9&&Math.abs(n[1]-top)<1.1))return false
+    notes.push([left,top]);return true
+  }
+  const labels=places.map(({i,p,focus,at,visible,n})=>{
+    const yours=mine?p.owner===s.active&&(s.phase==='harvest'||s.phase==='regroup'):!!p.owner&&p.owner===you
+    const risk=visible&&yours&&!truce(s)?danger(s,i):null
+    const warning=risk&&risk.count>=n?'<small'+(fits(at,p.wall)?'':' class="bare"')+' style="--c:'+color(risk.id)+'">'+risk.count+' can attack</small>':''
+    // One ant always stays, so say how many when you're sending the rest.
+    const left=plan&&!plan.landed&&s.phase==='march'&&plan.from===i?n-(plan.carried?0:plan.amount):0
+    const stays=left?'<small>'+left+(left===1?' stays':' stay')+'</small>':''
+    const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
+    return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
+      class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
+      ${choices.includes(i)?'':'disabled'}>${visible?(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more+(warning||stays):''}</button>`
+  }).join('')
   // Crowns are what you play for, so each one shows over its hill, in its holder's color and clear of the number.
   // With the details up it stands by the hill's name instead, clear of the table.
   const crowns=held('Tab')?'':ids.filter(i=>spots[i].level==='crown').map(i=>{
