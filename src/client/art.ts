@@ -74,7 +74,12 @@ export class Batch {
   flush() {
     for(const {mesh,n} of this.bins.values()){
       if(n>this.capacity) throw new Error('Exceeded instance capacity')
-      mesh.count=n; mesh.instanceMatrix.needsUpdate=true
+      mesh.visible=n>0
+      mesh.count=n
+      if(!n)continue
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0,n*16)
+      mesh.instanceMatrix.needsUpdate=true
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
     }
   }

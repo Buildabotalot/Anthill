@@ -6,6 +6,7 @@ import { ease, progress } from './motion.ts'
 import { mix, sight, top } from './grip.ts'
 import { between, bird, birdsEye, lens as overhead } from './zoom.ts'
 import { crowd, laid, stands, traveling } from './crowd.ts'
+import { joinFields,mapLayer } from './mapLayer.ts'
 import { sharpen } from './sharp.ts'
 import { clearPress, pressGrass, type Foot } from './press.ts'
 import { gatherLoose, load, pushLoose, tidyLoose } from './loose.ts'
@@ -15,7 +16,7 @@ import { dust } from './dust.ts'
 import { flags } from './flags.ts'
 import { styleOf } from './lines.ts'
 import { clearScuff, scuff } from './scuff.ts'
-import { speciesOf } from './art.ts'
+import { lineup,speciesOf } from './art.ts'
 import { lights, territory } from './territory.ts'
 import { rims } from './rim.ts'
 import * as T from 'three'
@@ -48,6 +49,8 @@ function build(){
   furnish(scene)
 }
 build()
+joinFields(scene)
+const drawLayers=mapLayer(scene,sun,renderer)
 gatherLoose(scene,(x,z)=>bridges.some(([p,q])=>{
   const dx=q.x-p.x,dz=q.y-p.y,u=Math.min(1,Math.max(0,((x-p.x)*dx+(z-p.y)*dz)/(dx*dx+dz*dz)))
   return Math.hypot(x-p.x-dx*u,z-p.y-dz*u)<.9
@@ -171,12 +174,17 @@ export function aimYard(s:World,time:number,follow='',dive=0,menu=false){
 let rendered='',airborne=false
 export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=false){
   const u=aimYard(s,time,follow,dive,menu)
-  const key=s.turn+'-'+s.revision+'-'+innerWidth+'-'+innerHeight+'-'+s.players.map(p=>Math.round(p.ant.x)+','+Math.round(p.ant.z)).join('|')
+  const fixed=!follow&&!dive&&u===1&&!sight.moving
+  const key=fixed?[s.seed,s.turn,s.revision,innerWidth,innerHeight,lineup,
+    s.players.map(({ant:a})=>[a.x,a.y,a.z,a.facing,a.from,a.count]),camera.matrixWorld.elements,
+    camera.projectionMatrix.elements].join('|'):''
+  const moving=!fixed||marching()||s.players.some(p=>traveling(p.ant))
+  const idle=key+'|'+lights.aim+'|'+lights.on+'|'+lights.carrying
+  if(!moving&&!busy&&rendered===idle&&!sharpen(false,false,time))return false
   const planting=fly(s,time),painting=paint(s,!follow&&!dive,time),alive=gather(s,time,follow)
-  const moving=busy||planting||airborne||painting||u<1||!!follow||!!dive||alive||marching()||sight.moving||s.players.some(p=>traveling(p.ant))
-  const sharper=!dive&&!menu&&sharpen(u<1||sight.moving,moving,time)
-  if(!moving&&!sharper&&rendered===key)return false
-  rendered=moving?'':key
+  const drawing=moving||busy||planting||painting||airborne||alive.active
+  if(!dive&&!menu)sharpen(u<1||sight.moving,drawing,time)
+  rendered=drawing?'':idle
 
   updatePosts(s,follow)
   mobile.clear();shade.clear();feet.length=0
@@ -217,7 +225,10 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
   // The yard steps back while you carry an ant. Spots it can go to keep their light.
   const bright=renderer.toneMappingExposure
   if(!follow)renderer.toneMappingExposure*=1-.34*ease(lights.dim)
-  renderer.render(scene,camera)
+  // Only the still overhead shot can reuse the terrain. Rebuild it when
+  // casters move or exposure changes, including the dimming during a drag.
+  const reuse=!moving&&!planting&&!airborne&&!alive.shifting&&sight.reach>=15
+  drawLayers(camera,reuse?key+'|'+alive.generation:'')
   renderer.toneMappingExposure=bright
   return true
 }

@@ -133,3 +133,4 @@ In 1,000 duels against a bot, picking 3 every time won four.
 ## Frame pacing
 
 - The yard counts late frames against the display cadence. Two bad samples lock 120 Hz to 60. Continued misses reduce resolution in steps down to 1.25 once the camera stops.
+- The map reuses scenery color, depth and shadows while the camera and casters stay put. Selection highlights pulse once, then the yard stops drawing until something changes.
