@@ -400,6 +400,24 @@ export function furnish(scene:T.Object3D){
 export function warmUp(scene:T.Scene,camera:T.Camera,renderer:T.WebGLRenderer){
   const hidden:T.Object3D[]=[]
   scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;hidden.push(o)}})
+  // The default shadow material takes its settings from the last caster.
+  // Culling that caster on zoom can pick a different program for the next
+  // mesh. Give the yard a stable depth pass for each layout before warm-up.
+  if(renderer.shadowMap.enabled){
+    const variants=new Map<string,T.MeshDepthMaterial>()
+    scene.traverse(o=>{
+      if(!(o instanceof T.Mesh)||!o.castShadow||o.customDepthMaterial||Array.isArray(o.material))return
+      const m=o.material
+      if(m.alphaTest||m.alphaToCoverage||m.alphaMap||m.displacementMap||m.clippingPlanes)return
+      const key=[m.shadowSide??m.side,!!m.map,o instanceof T.InstancedMesh,o instanceof T.InstancedMesh&&!!o.instanceColor].join()
+      let depth=variants.get(key)
+      if(!depth){
+        depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+        variants.set(key,depth)
+      }
+      o.customDepthMaterial=depth
+    })
+  }
   // Hand over every shader before waiting for the first, so they're made side by side.
   const check=renderer.debug.checkShaderErrors
   renderer.debug.checkShaderErrors=false

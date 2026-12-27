@@ -115,14 +115,14 @@ export function crowd(scene:T.Scene){
       }
     }
   }
-  // Populate the real instancing bins before the loading draw. The first
-  // walk needs nearby ants and gear even if nobody has zoomed in yet.
+  // Reserve the gear in both batches and a full group of 12 in each
+  // live detail level before the loading draw, so zoom needs no new buffers.
   if(!software){
     for(const who of [...speciesKeys,'wild']){
-      ant(cast,who,0,-60,0,0,.1,0,'',false,1)
+      for(const gear of ['',...kinds.map(k=>k.gear)])ant(cast,who,0,-60,0,0,.1,0,gear,false,1)
       for(const fine of [true,false]){
         live.fine=fine
-        for(const gear of ['',...kinds.map(k=>k.gear)])ant(live,who,0,-60,0,0,.1,0,gear,false,1)
+        for(let i=0;i<12;i++)ant(live,who,0,-60,0,0,.1,0,kinds[i]?.gear??'',false,1)
       }
     }
     live.flush();cast.flush()
