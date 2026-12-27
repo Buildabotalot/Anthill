@@ -7,7 +7,7 @@ import { camera, ui } from './arena.ts'
 import { reduced } from './motion.ts'
 import { project } from './yard.ts'
 
-let list=new Map<string,March>(),key='',aim='',amount=0,choice='',turn=0,hint=''
+let list=new Map<string,March>(),key='',aim='',amount=0,choice='',turn=0,hint='',left=''
 let drag:{from:string;x:number;y:number;startX:number;startY:number;moving:boolean;step:string}|undefined
 let receipt:{text:string;until:number;from:string;to:string;phase:World['phase']}|undefined
 let sent:{to:string;from:string;count:number}|undefined
@@ -16,7 +16,7 @@ export const pulling=()=>!!drag?.moving
 const step=(s:World)=>[s.turn,s.phase,s.revision].join('/')
 export const lifted=()=>!!drag
 export function resetTargets(){
-  list.clear();key=aim=choice=hint='';turn=0;sent=receipt=drag=undefined
+  list.clear();key=aim=choice=hint=left='';turn=0;sent=receipt=drag=undefined
 }
 const post=(x:number,y:number)=>document.elementFromPoint(x,y)?.closest<HTMLElement>('.post')?.dataset.cmd?.slice(5)??''
 export function lift(s:World,x:number,y:number){
@@ -57,13 +57,17 @@ export function aimKey(dir:string,cmd:string){
   const ids=[...list.keys()]
   if(!ids.length)return false
   const selected=cmd.startsWith('spot-')?cmd.slice(5):''
+  const focus=(find:string)=>ui.querySelector<HTMLButtonElement>(find)?.focus({preventScroll:true})
   if(dir==='left'||dir==='right'){
-    const i=ids.indexOf(selected)
+    const i=ids.indexOf(selected||aim)
     const next=ids[(i<0?0:i+(dir==='left'?-1:1)+ids.length)%ids.length]
-    ui.querySelector<HTMLButtonElement>('[data-cmd="spot-'+next+'"]')?.focus({preventScroll:true})
+    focus('[data-cmd="spot-'+next+'"]')
   }else{
     const m=list.get(selected)
-    if(m)amount=Math.max(m.min,Math.min(m.max,amount+(dir==='up'?1:-1)))
+    // Down past the fewest ants goes on to the way out of the step. Up comes back to the spot you left.
+    if(!m){if(dir==='up')focus('[data-cmd="spot-'+aim+'"]')}
+    else if(dir==='down'&&amount===m.min){left=selected;focus('.keys button')}
+    else amount=Math.max(m.min,Math.min(m.max,amount+(dir==='up'?1:-1)))
   }
   receipt=undefined
   return true
@@ -95,9 +99,10 @@ export function targetBoard(s:World,picked:string){
     key=next
     list=new Map([...marches(s,hand?.from)].sort(([a],[b])=>spots[a].x-spots[b].x||spots[a].z-spots[b].z))
     hint=rankTarget(s,list)
-    choice=''
+    choice=left=''
   }
-  aim=hand?post(hand.x,hand.y):list.has(picked)?picked:hint
+  if(picked)left=''
+  aim=hand?post(hand.x,hand.y):list.has(picked)?picked:left||hint
   const m=list.get(aim)
   if(hand){
     aim=m?.to??''

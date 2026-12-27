@@ -60,7 +60,8 @@ function create(scene:T.Scene){
     piles.clear()
     tunnelX.forEach((x,i)=>{
       const count=s.prizes[i]
-      signs[i].forEach((sign,n)=>sign.visible=n===count-1)
+      // The signs wait for the title and its countdown to go.
+      signs[i].forEach((sign,n)=>sign.visible=n===count-1&&s.tick>0)
       for(let n=0;n<count;n++){
         const u=n-(count-1)/2
         piles.add(crumb,'#ffbd39',x+u*.53,.45,z+.09,.29,.27,.3,n*.7,i)

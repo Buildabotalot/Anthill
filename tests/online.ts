@@ -55,7 +55,18 @@ try{
   await screen(a,'room')
   const link=a.url()
   await a.screenshot({path:'test-results/host-room.png'})
-  await b.goto(link)
+  // Join by typing the code, with the keyboard alone. A wrong one says so and lets you type again.
+  const type=async(code:string)=>{await b.keyboard.type(code.toLowerCase());await b.keyboard.press('Enter')}
+  await b.goto(origin)
+  await b.waitForSelector('[data-cmd=host].picked')
+  await b.keyboard.press('ArrowDown')
+  await b.keyboard.press('Enter')
+  await b.waitForSelector('#code:focus')
+  await type('zzz')
+  await b.getByText('No open room has that code. Check it and try again.',{exact:true}).waitFor()
+  assert.equal(await b.inputValue('#code'),'ZZZ')
+  await type(new URL(link).searchParams.get('room')!)
+  await b.waitForURL(link)
   await b.fill('#name1','Fern')
   assert.ok(await b.locator('[data-cmd=speciesSeat-0]').isDisabled())
   assert.equal(await b.locator('[data-cmd=speciesSeat-0]').textContent(),'Silver ant')
@@ -138,6 +149,11 @@ try{
     const r=[...hub.rooms.values()][0],s=r.game!
     assert.equal(r.peers.size,2)
     assert.equal(s.players[0].species,'silver')
+    // The clock runs out on the host's turn, and the host reads why it ended.
+    assert.equal(s.active,'0')
+    await a.mouse.move(2,2)
+    s.remaining=20
+    await a.getByText('Time ran out, so your turn ended.',{exact:true}).waitFor()
     fast=true
     for(let t=0;t<500000&&!s.winner;t++){
       const p=r.peers.get(r.seats[s.active]?.token)

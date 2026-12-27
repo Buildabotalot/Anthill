@@ -71,6 +71,8 @@ select option{color:#211c13}
 .room-seat input{display:block;text-align:center;cursor:text}
 .room-seat input:focus{outline:none;text-decoration:underline}
 .room-help{max-width:54vw}
+.room-code h2 input{width:7em;padding:0;margin-bottom:.12em;text-transform:uppercase;cursor:text;outline:none;transform-origin:left}
+.room-code input::placeholder{text-transform:none} .room-code input::selection{background:none;color:var(--gold)}
 input.room-link{width:45vw;padding:0;cursor:text}
 /* The yard draws its own shade at the bottom, behind the row of ants. */
 body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,transparent 23%,transparent 77%,#100601aa),linear-gradient(180deg,#10060166,transparent 15%)}
@@ -172,6 +174,7 @@ body[data-screen=walk] #ui::before{background:linear-gradient(0deg,rgb(20 12 4 /
 .target{position:absolute;width:var(--ring);height:calc(var(--ring)*.62);transform:translate(-50%,-50%);border:3px solid var(--gold);border-radius:50%;pointer-events:none;box-shadow:0 0 12px #ffcf5c99;animation:beckon 1.6s ease-in-out infinite}
 .target.struck{border-color:var(--c);border-width:6px;box-shadow:0 0 0 2px #fff,0 0 18px var(--c)}
 .you{position:absolute;transform:translate(-50%,1.3em);font-size:1.05em;font-weight:600;pointer-events:none;text-shadow:0 1px 3px #1c1006,0 0 6px #1c1006}
+.you.over{transform:translate(-50%,-2.6em)}
 .post small{position:absolute;top:98%;left:50%;translate:-50% 0;font-size:.56em;white-space:nowrap;color:#fff;text-decoration:underline 2px var(--c);text-underline-offset:.2em}
 .intro{text-shadow:0 1px 4px #170902,0 0 9px #170902} .intro .edge{color:var(--gold);font-size:1.25em;font-weight:600;position:static;transform:none} .intro .keys{font-size:1.3em} .intro .keys b{color:var(--gold)}
 @keyframes beckon{50%{opacity:.5;scale:1.07}}
@@ -195,6 +198,27 @@ body[data-close] .cue>:not(h2) *{pointer-events:none!important}
 /* Points to a spot you can use that's off the screen. */
 .edge{position:absolute;transform:translate(-50%,-50%) rotate(var(--turn));color:var(--gold);font-size:1.5em;line-height:1}
 
+/* The details table is as big as fits above the top spots on the board. */
+.who.tr{top:1.6vh;font-size:min(2.05vh,1.32vw);line-height:1.2;text-shadow:0 1px 3px #140a02,0 0 .4em #140a02,0 0 .9em #140a02} .who.tr td{padding-bottom:0}
 .who.final{font-size:1.35em} .final td{padding-bottom:.2em}
 
 .away{position:fixed;left:50%;bottom:.2em;transform:translateX(-50%);z-index:50;white-space:nowrap;color:white;font-size:clamp(10px,1.55vw,21px);text-shadow:0 1px 3px black,0 0 8px black;pointer-events:none}
+/* A phone on its side. Words take less room, and the side columns hold what doesn't fit around the board. */
+@media(max-height:500px){
+.tl,.tr,.tc{top:var(--s)} .bl,.br,.bc{bottom:var(--s)}
+h1{font-size:4.2em} h2{font-size:2.4em}
+.cue{bottom:.4em} .cue h2{font-size:1.9em;margin:.15em 0 .03em} .steps{font-size:1.1em;line-height:1.1} .goal,.leaders{font-size:1em} .goal{max-width:17em}
+.settings{display:flex;flex-wrap:wrap;gap:0 2.4em;font-size:1.15em} .settings .row:first-child{width:100%} .settings .row .label{width:auto}
+.room-fights{bottom:calc(var(--s)*3.4);font-size:1.15em} .room-seat{font-size:1em} .room-help{font-size:1.15em}
+.post,.post:disabled,.post:hover:enabled,.post.chosen,.post.wild{font-size:1.2em} .post .plus,.post small:not([style]){display:none}
+.post small{font-size:0;width:calc(var(--s)*1.3);height:3px;top:82%;background:var(--c)}
+.post u{top:26%;left:78%;right:auto}
+.crown{font-size:1.25em} .you{font-size:1em} .proposed{font-size:1.2em}
+body[data-screen=yard] .area{font-size:.94em} main:has(.area:not(:empty)) .you,main:has(.who) .proposed{display:none}
+body .stock:not(.stores){bottom:calc(var(--s)*6)!important;font-size:1em!important} body .stores{bottom:calc(var(--s)*10)!important;font-size:1em!important}
+.forecast{left:auto!important;right:var(--s);top:calc(var(--s)*11.4)!important;max-width:none;transform:none;font-size:1em} .versus{gap:.8em} .forecast:has(b:only-child){display:none}
+.builds{gap:1.2em;font-size:.5em;white-space:normal;line-height:1.2} .builds button,.short{max-width:14em;align-content:start;gap:0} .short span{display:none}
+main .invitations{font-size:1.1em} .intro .huge{display:block;margin-top:.15em;font-size:4em}
+[data-screen=walk] .cue p{max-width:29em;margin:0 auto;white-space:normal} [data-screen=walk] main:has(.builds) .goal{display:none} [data-screen=walk] .builds{font-size:.6em} body[data-screen=walk] .stock{display:flex;gap:1em;bottom:calc(var(--s)*4.6)!important} .party{bottom:calc(var(--s)*3)}
+.who.tr{top:.5em;right:.6em;font-size:10px} .who.tr td{padding-left:.5em} .who.tr tr:first-child td{font-size:.85em}
+}

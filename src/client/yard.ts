@@ -221,7 +221,7 @@ export function drawYard(s:World,time:number,follow='',dive=0,menu=false,busy=fa
     const a=p.ant
     const {way,size,...at}=stands[p.id],big=size*scale,{x:px,z:pz,strain}=afoot?heave(p.id,at.x,at.z,load(p.id),dt):{...at,strain:0}
     if(follow&&Math.hypot(px-s.players[+follow].ant.x/scale,pz-s.players[+follow].ant.z/scale)>30)continue
-    walker(p.id,px,big>1.05?0:Math.max(a.y/scale,floor(px,pz)),pz,way,a.walk,time,true,'',p.id===follow&&!view3.behind,big,.13*strain)
+    walker(p.id,px,big>1.05?0:Math.max(a.y/scale,floor(px,pz)),pz,way,a.walk,time,true,'',p.id===follow&&!view3.behind&&!menu,big,.13*strain)
     if(big>1.05)continue
     if(afoot)tread(p.id,px,Math.max(a.y/scale,floor(px,pz)),pz,way,.2,dt)
     const army=s.posts[a.from]?.troops

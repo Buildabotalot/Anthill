@@ -200,7 +200,8 @@ const endStep=(s:World):Key=>s.phase==='regroup'?['N','End turn','pass']:['N',s.
 let shelf:ReturnType<typeof shop>,slot=0,selected='',purchase:Extract<Action,{type:'buy'}>|undefined
 function compare(s:World){
   shelf=shop(s)
-  const cmd=ui.querySelector<HTMLElement>('.builds .picked')?.dataset.cmd
+  // With the way out of the step picked, keep showing what you left.
+  const cmd=ui.querySelector<HTMLElement>('.builds .picked')?.dataset.cmd??(ui.querySelector('.keys .picked')&&'buy-'+purchase?.build)
   const offer=shelf.offers.find(o=>'buy-'+o.id===cmd)??shelf.offers[0]
   if(!offer){purchase=undefined;return}
   const key=[s.turn,s.revision,offer.id].join('/')
@@ -208,15 +209,17 @@ function compare(s:World){
   purchase=offer.orders[slot%offer.orders.length]
 }
 export function buildKey(dir:string){
-  if(!purchase)return false
-  if(dir==='left'||dir==='right'){
-    const list=[...ui.querySelectorAll<HTMLButtonElement>('.builds button')]
-    const i=list.findIndex(el=>el.classList.contains('picked'))
+  if(!purchase||!['left','right','up','down'].includes(dir))return false
+  const list=[...ui.querySelectorAll<HTMLButtonElement>('.builds button')],i=list.findIndex(el=>el.classList.contains('picked'))
+  if(i<0){if(dir!=='down')list.find(el=>el.dataset.cmd==='buy-'+purchase!.build)?.focus({preventScroll:true})}
+  else if(dir==='left'||dir==='right'){
     list[(i+(dir==='left'?-1:1)+list.length)%list.length]?.focus({preventScroll:true})
-  }else if(dir==='up'||dir==='down'){
+  }else{
     const count=shelf.offers.find(o=>o.id===purchase?.build)!.orders.length
-    slot=(slot+count+(dir==='up'?1:-1))%count
-  }else return false
+    // Down past the last spot goes on to the way out of the step.
+    if(dir==='down'&&slot===count-1)ui.querySelector<HTMLButtonElement>('.keys button')?.focus({preventScroll:true})
+    else slot=(slot+count+(dir==='down'?1:-1))%count
+  }
   return true
 }
 function buildLine(s:World):Prompt{
@@ -238,12 +241,15 @@ function buildPreview(s:World){
   if(!purchase?.to||s.phase!=='build'||view.build||view.confirm)return ''
   const {from,to,build}=purchase,{x,y,z}=spots[to]
   const mark=build==='recruit'?'+1':build==='wall'?'▥':'Tunnel'
-  return orderArrow(from,to,camera)+'<b class="proposed" style="'+project(x,y+.18,z)+';--out:'+side(to)+'">'+mark+'</b>'
+  // On foot the mark is left out where the list of builds would cover it.
+  const at=projected.set(x,y+.18,z).project(camera),clear=!view.walk||Math.abs(at.x)<.95&&(1-at.y)*innerHeight/2/em()>11
+  return orderArrow(from,to,camera)+(clear?'<b class="proposed" style="'+project(x,y+.18,z)+';--out:'+side(to)+'">'+mark+'</b>':'')
 }
 // Who held each spot before it was taken, because a rival's move matters most when the spot was yours.
 let you='',turn=0,holders:Record<string,string>={},taken={to:'',from:'',turn:0}
 function watch(s:World,seats:number[]){
   you=several(seats)?'':String(seats.findIndex(Boolean))
+  watchClock(s)
   if(s.turn<turn)holders={}
   turn=s.turn
   for(const i of ids){
@@ -252,6 +258,13 @@ function watch(s:World,seats:number[]){
     holders[i]=now
   }
 }
+// A turn that ends with nothing left on the clock ran out of time. Rooms report every snapshot, so it's caught behind a pause too.
+let clock={turn:0,left:0,id:''},late=''
+export function watchClock(s:World){
+  if(s.turn!==clock.turn)late=s.turn===clock.turn+1&&clock.left<30?clock.id:''
+  clock={turn:s.turn,left:s.remaining,id:s.active}
+}
+const ranOut=()=>late&&'Time ran out, so '+(late===you?'your':name(late)+'’s')+' turn ended.'
 const whose=(id:string)=>!id||id===wild?'a wild spot':id===you?'your spot':name(id)+'’s spot'
 // The last spot taken by the colony whose turn it is.
 const raid=(s:World)=>s.steps&&s.last?.id===s.active&&taken.to===s.last.to&&taken.turn===s.turn?{...s.last,from:taken.from}:null
@@ -265,7 +278,7 @@ function prompt(s:World,mine:boolean):Prompt{
   if(!mine){
     const r=raid(s)
     return {say:r?name(r.id)+' took '+whose(r.from)+' and lost '+(r.lost?ants(r.lost):'no ants'):name(s.active)+' is planning',
-      why:you&&s.players[+you]?guard(s,you):'',keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
+      why:ranOut()||(you&&s.players[+you]?guard(s,you):''),keys:s.people.includes(s.active)?[]:[['Hold Space','Go faster']]}
   }
   if(view.confirm){
     const back:Key=['Esc','Go back','keep']
@@ -452,7 +465,7 @@ function announcement(s:World,seats:number[]){
     round===s.rounds?'Final round. Most points wins. '+pointsRule:
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(device&&!several(seats)?'Your turn':name(s.active)+'’s turn')+'</h1>'+
-    (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+
+    (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+(late?'<p class="big">'+ranOut()+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+
     (report?'<p>'+(seats[+report.id]?'You':name(report.id))+' took '+(report.taken||'no')+(report.taken===1?' spot':' spots')+' and lost '+ants(report.lost)+'</p>':'')+'</section>'
 }
 function orderMenu(s:World){
@@ -464,6 +477,8 @@ function orderMenu(s:World){
   }
   return '<aside class="orders stack">'+contents+'</aside>'
 }
+// The size of plain text in pixels, the same as --s in style.css.
+const em=()=>Math.max(12,Math.min(20,innerWidth*.0112))
 // Clear of the edges and of the words along the bottom.
 const onScreen=(at:string)=>{
   const [x,y]=at.match(/-?[\d.]+/g)?.map(Number)??[-1,-1]
@@ -531,16 +546,18 @@ function pour(aim:string){
 let lastPick='',pickStep:string|undefined=''
 // Keep walking counts clear of the goal, the instruction and the edge of the screen.
 const projected=new Vector3()
-function spotLabel(id:string,n:number){
+function spotLabel(id:string,n:number,kept:number[][],below:number){
   const {x,y,z}=spots[id]
-  // Numbers don't show through a hill.
+  // Numbers don't show through a hill, behind the words at the top or the arrow at the side, or on top of a nearer number.
   const eye=camera.position
   for(let i=1;i<14;i++){
     const t=i/14
     if(y+.4+(eye.y-y-.4)*t<ground((x+(eye.x-x)*t)*6,(z+(eye.z-z)*t)*6)/6)return ''
   }
-  const point=projected.set(x,y+.56,z).project(camera)
-  if(Math.abs(point.x)>.95||point.y>.93||point.y<-.53||point.x<-.48&&point.y>.66)return ''
+  const point=projected.set(x,y+.56,z).project(camera),left=point.x*innerWidth/2/em(),top=(1-point.y)*innerHeight/2/em()
+  if(Math.abs(left)>innerWidth/2/em()-4.5||point.y>.93||point.y<-.53||top<(point.x<-.48?12:Math.abs(point.x)<(below>8?.9:.5)?below:0))return ''
+  if(kept.some(k=>Math.abs(k[0]-left)<1.8&&Math.abs(k[1]-top)<2))return ''
+  kept.push([left,top])
   return '<span class="at big" style="'+project(x,y+.56,z)+'">'+n+'</span>'
 }
 // Behind your ant you can't see everything, so an arrow at the edge says which way to turn for the nearest spot.
@@ -679,8 +696,9 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const ordersHtml=comparing?'<div class="route">'+buildPreview(s)+'</div>':mine&&!exploring&&!plan&&(walking||!held('Tab'))?orderMenu(s):''
   if(walking||exploring){
     const a=s.players[+follow].ant,at=standing(a)
-    const close=exploring?'':ids.filter(i=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)<9)
-      .map(i=>i===at&&s.posts[i].owner===follow?'':spotLabel(i,row.count(s,i)-(i===a.from?a.count:0))).join('')
+    const far=(i:string)=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z),kept:number[][]=[]
+    const close=exploring?'':ids.filter(i=>far(i)<9).sort((i,j)=>far(i)-far(j))
+      .map(i=>i===at&&s.posts[i].owner===follow?'':spotLabel(i,row.count(s,i)-(i===a.from?a.count:0),kept,comparing?10:8)).join('')
     const order=exploring?undefined:walkPrompt(s,mine,a,at,glowing)
     if(order&&report&&!view.confirm&&!view.gather){
       order.say=report
@@ -707,7 +725,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const left=plan&&!plan.landed&&s.phase==='march'&&plan.from===i?n-(plan.carried?0:plan.amount):0
     const stays=left?'<small>'+left+(left===1?' stays':' stay')+'</small>':''
     const more=s.phase==='harvest'&&i===aim&&choices.includes(i)?' <i class="plus">+1</i>':''
-    if(visible&&!isHome())numbers.push((at.match(/-?[\d.]+/g)??[]).map(Number) as [number,number])
+    if(visible){const [x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number);numbers.push([x+step*side(i)/innerWidth*100,y])}
     return `<button data-cmd="spot-${i}" aria-label="${spotName(i)} ${i}"
       class="post ${origins.includes(i)?'origin':''} ${p.owner?'':'wild'} ${focus?'chosen':choices.includes(i)?'valid':''}" style="${at};--beside:${(step*side(i)).toFixed(1)}px;--c:${color(p.owner||'4')}"
       ${choices.includes(i)?'':'disabled'}>${visible?(p.wall?'<u>▥</u>':'')+'<span>'+n+'</span>'+more+(warning||stays):''}</button>`
@@ -729,8 +747,12 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   const rings=plan&&!plan.carried&&s.phase==='march'?choices.filter(i=>i!==plan.aim).map(i=>ring(i)).join(''):''
   const last=mine?null:raid(s),struck=last?ring(last.to,'struck',';--c:'+color(last.id)):''
   // Your own ant walks the yard too, so say which one it is.
-  const own=s.players.filter(p=>seats[+p.id]&&stands[p.id]).map(({id})=>
-    '<b class="you" style="'+project(stands[id].x,0,stands[id].z)+'">'+(several(seats)?name(id):'You')+'</b>').join('')
+  const own=s.players.filter(p=>seats[+p.id]&&stands[p.id]).map(({id})=>{
+    const at=project(stands[id].x,0,stands[id].z),[x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number),word=several(seats)?name(id):'You'
+    // Under the ant, over it if a number is in the way, or nowhere if both sides have one.
+    const hits=(down:number)=>numbers.some(n=>Math.abs(n[0]-x)*innerWidth<(word.length*24+60)*em()&&Math.abs((n[1]-y)*innerHeight-down*100*em())<150*em())
+    return hits(2)&&hits(-2)?'':'<b class="you'+(hits(2)?' over':'')+'" style="'+at+'">'+word+'</b>'
+  }).join('')
   const beyond=isHome()?'':edges(choices).map(e=>{
     // Not on top of a number.
     while(numbers.some(([x,y])=>Math.abs(x-e.left)<2.6&&Math.abs(y-e.top)<5))e.left-=1
