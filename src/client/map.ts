@@ -614,7 +614,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       order.why=s.phase==='march'?'Attack again, or press N to move on.':'Guard the spots a rival can reach.'
     }
     const controls=order?cue(s,mine,seats,order):'<div class="tc keys">WASD Run F Jump Shift Dash '+footKeys().map(k=>k[0]+' '+k[1]+' ').join('')+button('map','V '+otherView()[1])+button('pause','Esc Menu')+'</div>'
-    show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+(view.gather?'':wayTo(next,a))+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+' crumbs</div>')
+    show('walk',top+controls+(exploring||storesOpen(s)||a.crumbs>=3?stock(s,follow):'')+close+(view.gather?'':wayTo(next,a))+ordersHtml+'<div class="br party">'+(at?spotName(at)+' ':'')+a.count+' following '+a.crumbs+(a.crumbs===1?' crumb':' crumbs')+'</div>')
     if(comparing&&purchase)highlight(s,'buy-'+purchase.build)
     return
   }

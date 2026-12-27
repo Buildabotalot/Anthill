@@ -19,7 +19,10 @@ export const bird={x:0,y:1,z:0,k:0,distance:farthest(1.6)}
 const amount={at:0,speed:0},extra={at:0,speed:0},pose={x:0,y:0,z:0,look:0}
 // level is how high the focus wants to be. Far out it's held at 1, so hills don't lift the view as they go by.
 let goal=0,push=0,then=0,aspect=1.6,last='',level=1,ask=0,pick=''
-let flight:{from:Point&{k:number};to:Point&{k:number};at:number;long:number}|null=null
+type Place=Point&{k:number}
+// run is how fast the view was already moving. A new flight starts at that speed and lets it fade, or it would stop dead.
+let flight:{from:Place;to:Place;run:Place;at:number;long:number}|null=null
+const speed:Place={x:0,y:0,z:0,k:0}
 // How close the view is, from 0 at the far distance to 1 at the near one.
 export const between=(far:number,near:number)=>smooth(Math.log(far/sight.reach)/Math.log(far/near))
 export const isHome=()=>goal<.12
@@ -36,13 +39,14 @@ let looking=false
 export const attend=()=>{looking=false}
 export const tucked=()=>looking&&bird.distance<6
 
-// The lowest slant that keeps the line to the focus above the hills and the lens out of everything.
-function clear(at:Point,d:number,from:number,gap:number){
+// The lowest slant that keeps the line to the focus above the hills and the lens out of everything. On the way somewhere
+// only the lens matters, because nobody needs to see each point it passes over.
+function clear(at:Point,d:number,from:number,gap:number,passing=false){
   const start=Math.max(at.y,height(at.x,at.z))
   const blocked=(a:number)=>{
     const y=at.y+d*Math.sin(a),away=d*Math.cos(a)
     if(y<top(at.x,at.z+away,.2+gap)+gap)return true
-    for(let i=1;i<24;i++)if(start+(y-start)*i/24<height(at.x,at.z+away*i/24)+gap*i/24)return true
+    if(!passing)for(let i=1;i<24;i++)if(start+(y-start)*i/24<height(at.x,at.z+away*i/24)+gap*i/24)return true
     return false
   }
   if(!blocked(from))return from
@@ -66,9 +70,11 @@ export function zoomAt(by:number,sx:number,sy:number,pinch=false){
 export function zoomKey(speed:number,spot:string){ask=speed;pick=spot;if(speed)looking=speed>0}
 function flyTo(to:Point,d:number,now=reduced()){
   const k=clamp(Math.log(farthest(aspect)/d),0,deepest(aspect)),far=Math.hypot(to.x-bird.x,to.z-bird.z)/Math.min(d,bird.distance)
+  // Close up the focus rests on the ground. Aim there from the start, or the view bumps up after it lands.
+  if(farthest(aspect)*Math.exp(-k)<34)to={...to,y:Math.max(to.y,height(to.x,to.z)+.05*k/deepest(aspect))}
   drop();goal=k
   if(now)Object.assign(bird,to,{k}),amount.at=k,level=to.y,flight=null
-  else flight={from:{x:bird.x,y:level,z:bird.z,k:bird.k},to:{...to,k},at:then,long:clamp(.35+.24*Math.abs(k-bird.k)+.12*far,.35,1.3)}
+  else flight={from:{x:bird.x,y:level,z:bird.z,k:bird.k},to:{...to,k},run:{...speed},at:then,long:clamp(.35+.24*Math.abs(k-bird.k)+.12*far,.35,1.3)}
 }
 export const flyHome=(now=reduced())=>flyTo({x:0,y:1,z:0},farthest(aspect),now)
 export const flyToSpot=(id:string,d=2.6,now=reduced())=>{looking=true;flyTo(spots[id],d,now)}
@@ -101,24 +107,41 @@ export function edges(ids:string[]){
 // The further out you are, the closer the focus stays to the middle of the yard, until it's back where it started.
 const out=(k:number)=>smooth((Math.exp(-k)-.72)/.28)
 const room=(k:number)=>Math.min(1,1.2*(1-Math.exp(-k)))
+// Where a flight has got to.
+function along({from,to,run,at,long}:NonNullable<typeof flight>,time:number):Place{
+  const e=smooth((time-at)/long),k=mix(from.k,to.k,e)
+  // Move over as fast as the picture grows, so the lens goes straight at one point.
+  const pan=Math.abs(from.k-to.k)<.05?e:(1-Math.exp(from.k-k))/(1-Math.exp(from.k-to.k))
+  const still=(1-Math.exp(-6*(time-at)))/6*(1-e)
+  return {x:mix(from.x,to.x,pan)+run.x*still,y:mix(from.y,to.y,pan)+run.y*still,z:mix(from.z,to.z,pan)+run.z*still,k:k+run.k*still}
+}
+// How much steeper the lens will have to look a moment from now, so it can start to rise before it gets there.
+function soon(time:number){
+  if(!flight)return 0
+  const need=(p:Place,passing:boolean,from=0)=>{
+    const k=clamp(p.k,0,deepest(aspect)),d=farthest(aspect)*Math.exp(-k),u=k/deepest(aspect)
+    return clear({x:p.x,y:mix(p.y,1,out(k)),z:p.z},d,slant(u)+from,(.02+.07*d)*2.2,passing)-slant(u)
+  }
+  let most=time-flight.at>flight.long*.3?need(flight.to,false):0
+  for(const t of [.1,.2,.3,.4,.5])most=Math.max(most,need(along(flight,time+t),true,Math.max(extra.at,most)))
+  return most
+}
 export function birdsEye(camera:PerspectiveCamera,time:number){
   if(time!==then||camera.aspect!==aspect)advance(camera.aspect,time)
   camera.position.set(pose.x,pose.y,pose.z)
   camera.rotation.set(-pose.look,0,0)
 }
 function advance(shape:number,time:number){
-  const dt=then?clamp(time-then,0,.1):0,was=bird.k
+  const dt=then?clamp(time-then,0,.1):0,was=bird.k,old={x:bird.x,y:level,z:bird.z}
   then=time;aspect=sight.aspect=shape;sight.half=half
   const most=deepest(aspect)
   goal=clamp(goal,0,most)
   // How far in.
   push+=clamp(ask*1.7-push,-dt*9,dt*9)
   if(flight&&!ask){
-    const {from,to}=flight,e=smooth((time-flight.at)/flight.long),k=mix(from.k,to.k,e),off=Math.exp(from.k-to.k)
-    // Move over as fast as the picture grows, so the lens goes straight at one point.
-    const pan=Math.abs(from.k-to.k)<.05?e:(1-Math.exp(from.k-k))/(1-off)
-    amount.at=k;amount.speed=0
-    bird.x=mix(from.x,to.x,pan);bird.z=mix(from.z,to.z,pan);level=mix(from.y,to.y,pan)
+    const p=along(flight,time)
+    amount.at=p.k;amount.speed=0
+    bird.x=p.x;bird.z=p.z;level=p.y
     if(time-flight.at>=flight.long)flight=null
   }else if(ask||Math.abs(push)>.01){
     flight=null;drop()
@@ -142,7 +165,7 @@ function advance(shape:number,time:number){
   // only as you zoom on. Anything under the pointer near the top of the screen has to stay below the horizon.
   extra.at*=Math.exp(-2.5*Math.abs(bird.k-was))
   if(held?.kind==='zoom')extra.at=Math.max(extra.at,.14+Math.atan(held.sy*half)-nod(u)-slant(u))
-  const want=clear(bird,d,slant(u)+extra.at,gap*2.2)-slant(u)
+  const want=Math.max(soon(time),clear(bird,d,slant(u)+extra.at,gap*2.2,!!flight)-slant(u))
   if(want>extra.at)spring(extra,want,12,dt)
   else extra.speed=0
   if(held?.kind==='drag')looking=true
@@ -155,7 +178,7 @@ function advance(shape:number,time:number){
     }
     const r=room(bird.k)
     bird.x=clamp(bird.x,-28.4*r,28.4*r);bird.z=clamp(bird.z,-21.4*r,21.4*r)
-    const need=clear(bird,d,a,gap)
+    const need=clear(bird,d,a,gap,!!flight)
     if(need<=a+1e-4)break
     a=need
   }
@@ -163,6 +186,7 @@ function advance(shape:number,time:number){
   // Stop short of what you're zooming in on, so the lens never ends up inside an ant.
   const point=holding()
   if(point?.kind==='zoom'&&shrink<1&&Math.hypot(point.x-bird.x,point.y-bird.y-d*Math.sin(a),point.z-bird.z-d*Math.cos(a))<.4){goal=bird.k;amount.speed=0}
+  if(dt)Object.assign(speed,{x:(bird.x-old.x)/dt,y:(level-old.y)/dt,z:(bird.z-old.z)/dt,k:(bird.k-was)/dt})
   const x=bird.x,z=bird.z+d*Math.cos(a)
   Object.assign(pose,{x,y:Math.max(bird.y+d*Math.sin(a),top(x,z,.2)+gap*.6),z,look:a+nod(u)})
   const shade=clamp(d*.8,4,36),key=[x,pose.y,z,a].map(v=>v.toFixed(4)).join()
@@ -175,5 +199,5 @@ function advance(shape:number,time:number){
 // Start again from the whole yard, for a new game.
 export function resetZoom(){
   Object.assign(bird,{x:0,y:1,z:0,k:0,distance:farthest(aspect)})
-  level=1;amount.at=goal=push=ask=extra.at=0;amount.speed=extra.speed=0;flight=null;looking=false;drop()
+  level=1;amount.at=goal=push=ask=extra.at=0;amount.speed=extra.speed=0;Object.assign(speed,{x:0,y:0,z:0,k:0});flight=null;looking=false;drop()
 }

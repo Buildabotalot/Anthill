@@ -54,6 +54,20 @@ gatherLoose(scene,(x,z)=>bridges.some(([p,q])=>{
 }))
 scene.add(horizon())
 const glideStart=new T.Vector3(),glideRotation=new T.Quaternion()
+// How fast the camera was moving and turning in the last picture. A change of view carries on from there and lets it fade.
+const drawn=new T.Vector3(),turned=new T.Quaternion(),glideRun=new T.Vector3(),glideTurn=new T.Vector3(),spun=new T.Quaternion()
+const running=new T.Vector3(),turning=new T.Vector3()
+let drawnAt=0
+function pacing(time:number){
+  const dt=time-drawnAt
+  if(dt>0&&dt<.1){
+    running.copy(camera.position).sub(drawn).divideScalar(dt)
+    spun.copy(turned).invert().premultiply(camera.quaternion)
+    if(spun.w<0)spun.set(-spun.x,-spun.y,-spun.z,-spun.w)
+    turning.set(spun.x,spun.y,spun.z).multiplyScalar(2/dt)
+  }else if(dt){running.set(0,0,0);turning.set(0,0,0)}
+  drawn.copy(camera.position);turned.copy(camera.quaternion);drawnAt=time
+}
 const haze=scene.fog instanceof T.FogExp2?scene.fog:null
 const walkingHaze=haze?.density??0
 let lastView='',changed=-1,glideLens=42,glideHaze=0,glideWide=60
@@ -66,12 +80,14 @@ function glide(key:string,time:number){
     // A static menu frame dissolves over the next scene. Only fly between
     // cameras in the same yard, never from the coordinates of the lobby.
     const cut=!lastView||[key,lastView].some(v=>v==='menu'||v==='dive')
-    changed=cut?-1:time
+    // Count from the last picture, so the move is already under way in this one.
+    changed=cut?-1:time-drawnAt<.1?drawnAt:time
     glideHaze=haze?.density??0
     lastView=key
     glideStart.copy(camera.position)
     glideLens=camera.fov;glideWide=sight.wide
     glideRotation.copy(camera.quaternion)
+    glideRun.copy(running);glideTurn.copy(turning)
   }
   return changed<0?1:progress(time-changed,'view')
 }
@@ -157,15 +173,18 @@ export function aimYard(s:World,time:number,follow='',dive=0,menu=false){
   if(u<1){
     // Arc above intervening hills, including when changing direction mid-flight.
     const height=Math.min(7,camera.position.distanceTo(glideStart)*.12)
-    camera.position.lerp(glideStart,1-u)
+    const still=(1-Math.exp(-6*(time-changed)))/6
+    camera.position.lerp(v.copy(glideStart).addScaledVector(glideRun,still),1-u)
     camera.position.y+=4*height*u*(1-u)
     camera.position.y=Math.max(camera.position.y,top(camera.position.x,camera.position.z,.3)+.1)
-    camera.quaternion.slerp(glideRotation,1-u)
+    spun.set(glideTurn.x*still/2,glideTurn.y*still/2,glideTurn.z*still/2,1).normalize().multiply(glideRotation)
+    camera.quaternion.slerp(spun,1-u)
   }
   // Things shrink to their true size on the way down, not when you get there.
   sight.wide=Math.exp(mix(Math.log(glideWide),Math.log(sight.reach),u)*(1-dive)+Math.log(3)*dive)
   if(haze)haze.density=T.MathUtils.lerp(glideHaze,walkingHaze*(follow?1:between(20,3)),u)
   camera.updateMatrixWorld()
+  pacing(time)
   return u
 }
 let rendered='',airborne=false

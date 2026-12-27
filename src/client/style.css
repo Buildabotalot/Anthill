@@ -153,7 +153,11 @@ html,body{touch-action:none;overscroll-behavior:none}
 body[data-hand=over],body[data-hand=over] .post,#ui .post.origin{cursor:grab}
 body[data-hand=full],body[data-hand=full] *,body[data-pan],body[data-pan] *{cursor:grabbing!important}
 /* On foot the picture comes first, so the words are smaller and your ant stays clear of them. */
-[data-screen=walk] .cue h2{font-size:1.35em}
+/* On foot your ant is low in the middle, so the words go to the top and only the keys stay at the bottom. */
+[data-screen=walk] .cue{top:1.5em;display:flex;flex-direction:column;pointer-events:none}
+[data-screen=walk] .cue .keys{margin-top:auto}
+body[data-screen=walk] #ui::before{background:linear-gradient(0deg,rgb(20 12 4 / .5),transparent 20%),linear-gradient(180deg,rgb(20 12 4 / .66),transparent 32%)}
+[data-screen=walk] .cue h2{font-size:1.6em}
 .way{position:absolute;top:44%;font-size:5em;line-height:1;color:#ffe08a}
 .way.left{left:2%}
 .way.right{right:2%}

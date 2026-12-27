@@ -7,6 +7,9 @@ import type { PerspectiveCamera } from 'three'
 import { hills } from '../sim/board.ts'
 import { ground, profile, props, scale, type Champion } from '../sim/walk.ts'
 
+// How fast the view may turn by itself, in radians a second, and how long after you looked round it leaves the view alone.
+// Faster turns than about 45 degrees a second make people feel sick. docs/audit/camera.ts checks these and has the sources.
+const aside=.8,around=1.05,patience=.9
 const clamp=(v:number,low:number,high:number)=>Math.min(high,Math.max(low,v))
 export const lens=55
 // yaw is which way you look: 0 is up the map. pitch is how far down.
@@ -20,7 +23,7 @@ const eye={at:0,speed:0},tall={at:0,speed:0},nod={at:0,speed:0},boom={at:0,speed
 // view gets there. held is the way the keys pointed then, and gone and walked are when you last held them and last walked.
 // bend is how far you lean to one side, left is mouse movement still to come, and hand is when you last looked round.
 let off=false,course:number|null=null,way=0,since=0,from=0,held=0,gone=-9,walked=-9,last=0,bend=0,left=0
-let hand=-9,stir=0,stirred=0
+let hand=-9,stir=0,stirred=0,byHand=false
 export function resetView(){view3.behind=fresh=true;aimed=off=false;course=null;bend=left=0;view3.pitch=level}
 export function toggleView(){view3.behind=!view3.behind}
 const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -67,7 +70,7 @@ export function heading(x:number,y:number,keys=true){
   // Straight on right after a turn carries on the way you set off. Anything else goes by what you see.
   if(Math.abs(to)>.3||!off&&time-gone>.5)course=null
   off=false
-  if(time-hand>.4)bend=to
+  if(time-hand>patience)bend=to
   return facing(x,y,course??view3.yaw)
 }
 // A spring that never overshoots. It starts gently, where plain easing starts with a jerk.
@@ -90,8 +93,9 @@ function over(x:number,z:number){
   return best
 }
 const high=(x:number,z:number)=>ground(x*scale,z*scale)/scale
-// far is how long the arm is, side puts the ant a little left of the middle, and low is how far below the middle it may sink.
-const far=1.55,side=.13,above=.15,low=.26
+// far is how long the arm is, side puts the ant a little left of the middle, and low is how far
+// below the middle it may sink. ahead is how many seconds on it looks for a drop.
+const far=1.55,side=.13,above=.15,low=.32,ahead=[0,.3,.6,.9,1.2,1.6,2]
 // An attack can start somewhere else. Then the view flies there instead of sliding.
 export const hopped=(a:Champion)=>Math.hypot(a.x/scale-ant3.x,a.z/scale-ant3.z)>2
 export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
@@ -112,16 +116,21 @@ export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
     return
   }
   if(!cut){
-    const part=left*(1-Math.exp(-28*dt)),looking=time-hand<.4||!!ask
+    const part=left*(1-Math.exp(-28*dt)),looking=time-hand<patience||!!ask
     left-=part;view3.yaw=wrap(view3.yaw+part)
     const to=course===null?0:wrap(course-left-view3.yaw)
     // Once you let go, the first touch of the mouse ends the turn.
     if(!off&&(looking||Math.abs(to)<.02))course=null
     // When you stop, so does the view.
     const rest=performance.now()/1000-walked>.04
-    const follow=looking||rest?0:course===null?-clamp(bend*.4,-.6,.6):-clamp(to*2.6,-2,2)
-    pace+=clamp((ask?ask*1.6:follow)-pace,-(rest?20:7)*dt,(rest?20:7)*dt)
-    view3.yaw=wrap(view3.yaw-pace*dt)
+    const most=off&&Math.abs(held)>2.9?around:aside
+    const follow=looking||rest?0:course===null?-clamp(bend*.4,-.6,.6):-clamp(to*2.6,-most,most)
+    // By hand it answers at once. By itself it starts and stops gently.
+    if(ask)byHand=true
+    else if(!pace)byHand=false
+    const push=ask?12:byHand?20:3,before=pace
+    pace+=clamp((ask?ask*1.6:follow)-pace,-push*dt,push*dt)
+    view3.yaw=wrap(view3.yaw-(before+pace)/2*dt)
   }
   const swing=view3.pitch+.17,bx=Math.sin(view3.yaw),bz=Math.cos(view3.yaw)
   // Shorten the arm when something solid is behind you.
@@ -138,14 +147,14 @@ export function followAnt(camera:PerspectiveCamera,a:Champion,time:number){
   else spring(tall,up,12,dt)
   const py=Math.max(tall.at,high(px,pz)+.16)
   // Look where you point it. Only going down a hill does it tip further, just enough to keep the ant in the picture.
-  // It starts a moment before the edge, so the tip can be slow.
+  // It starts well before the edge, so the tip can be slow.
   const drop=(t:number)=>{
     const dx=a.vx/scale*t,dz=a.vz/scale*t,y1=t?high(x+dx,z+dz):y
     return Math.atan2(Math.max(y1+above+far*Math.sin(swing),over(px+dx,pz+dz)+.34)-y1-.1,boom.at)
   }
-  const need=Math.max(0,Math.max(drop(0),drop(.2),drop(.4))-low-view3.pitch)
+  const need=Math.max(0,Math.max(...ahead.map(drop))-low-view3.pitch)
   if(cut)nod.at=need
-  else spring(nod,need,4,dt)
+  else spring(nod,need,1.3,dt)
   camera.position.set(px,py,pz)
   camera.rotation.set(-view3.pitch-nod.at,view3.yaw,0,'YXZ')
 }

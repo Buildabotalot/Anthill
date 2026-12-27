@@ -2,7 +2,7 @@
 import './motion.css'
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 export const reduced=()=>reduce.matches
-export const duration={pick:.15,ant:.7,view:.9,screen:.6,pause:.25,text:.25,count:.3,land:.6}
+export const duration={pick:.15,ant:.7,view:1.3,screen:.6,pause:.25,text:.25,count:.3,land:.6}
 export function ease(u:number){
   u=Math.max(0,Math.min(1,u))
   return u*u*(3-2*u)

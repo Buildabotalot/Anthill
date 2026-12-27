@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. Three mini games still need work, and whether it's fun is for people to say. This merges three separate reviews from December 26, 2026: a first-time player's session, a check of all 18 mini games with scripts that play at human speed, and a code and balance review. Each one scored the game 5 out of 10.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players and how much a new player has to read. Whether it's fun is for people to say. This merges four reviews from December 26, 2026: a first-time player's session, a check of all 18 mini games with scripts that play at human speed, and two code and balance reviews. The first three scored the game 5 out of 10. The last came after most of the fixes below and scored it 6.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -17,13 +17,14 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 7 | Long waits between turns | Shorter pile-ons, briefings and results, and a button to skip each one. With four players the wait is 9 to 22 seconds, down from 10 to 27 | Built |
 | 8 | No sound, no real ending, no rematch | Sound and music, a winner's screen, and Play again | Built |
 | 9 | Two people on one keyboard couldn't tell whose turn or keys were whose | Names, colors and keys on every shared screen | Built |
-| 10 | In 11 of 18 mini games, a person with one life beat a five-life bot more than half the time | Bots react and aim about as well as a person. One life now beats five 7 to 38% of the time in 13 of the 16 games rechecked. In Bubble Pop, Crumb Rush and Soccer it's about half with smooth steering and 1 to 13% with arrow keys, and closing that gap is next | Partly built |
+| 10 | In 11 of 18 mini games, a person with one life beat a five-life bot more than half the time | Bots react and aim about as well as a person. One life now beats five 7 to 29% of the time in the 16 games rechecked, and Easy bots press late the way a new player does | Built |
 | 11 | How many ants survive a win depended on which mini game came up | A win keeps 4 to 7 of every 10 ants in every game, more for a clearer win | Built |
 | 12 | The same mini games kept coming back | A shuffled bag, so every game comes up once before any comes back. Tug of Worm is now about answering your rival, so it no longer plays like Leaf Sprint | Built |
 | 13 | Troop perks and power-ups sometimes did nothing, or hurt | You see the game before you pick an item, and only the items that help are offered. In the six games that were furthest off, nearly every perk now helps, most by 3 to 15 points | Built |
 | 14 | Online, the player with the faster connection won Quick Draw | The room allows for each player's connection delay, up to 0.15 seconds | Built |
 | 15 | Three arenas looked unfinished, and all of them had the same background | New arenas, and the hill you're fighting over behind every fight | Built |
 | 16 | Taking a crown felt like taking any other spot | A flag on every crown, and a moment when it changes hands | Built |
+| 17 | The walking view swung round at 115 degrees a second, tipped sharply down hills and bumped after landing on a hill | It turns itself at 46 degrees a second for a side and 60 for a full turn, tips a third as fast, and a new move starts at the speed of the last one. On foot the words are at the top, clear of your ant | Built |
 
 ## How whole matches come out
 
@@ -32,11 +33,11 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Matches | 480 | 480 | 480 |
-| Wins by turn order | 46, 54% | 37, 34, 29% | 28, 25, 22, 25% |
-| Wins by species, lowest to highest | 44 to 58% | 31 to 38% | 23 to 28% |
-| Wins by bot style, lowest to highest | 40 to 58% | 29 to 40% | 22 to 29% |
-| Leader at half time wins | 66% | 64% | 59% |
-| Mini games in a match, and different ones | 14 and 13 | 22 and 16 | 37 and 17 |
+| Wins by turn order | 48, 52% | 33, 34, 33% | 28, 25, 22, 24% |
+| Wins by species, lowest to highest | 42 to 56% | 28 to 39% | 21 to 31% |
+| Wins by bot style, lowest to highest | 35 to 62% | 29 to 37% | 20 to 29% |
+| Leader at half time wins | 69% | 61% | 59% |
+| Mini games in a match, and different ones | 14 and 13 | 22 and 16 | 36 and 17 |
 
 An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points either way. Species and styles are looser, because each one only plays in some of the matches.
 
@@ -47,11 +48,19 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 3. Matches can't be saved and picked up later.
 4. Online play needs a computer on the same network, or a server someone runs.
 5. With two players, holding whole hills wins less often than raiding.
-6. Easy bots bring at most 3 lives to a fight, but a beginner still loses most aiming games to them.
+6. A beginner beats an Easy bot 53 to 89% of the time in the default games, but only 39% in Acorn Hoops, which is off by default.
+7. With four people playing, each one spends about 15 of a match's 26 minutes waiting (an estimate that allows 15 seconds of thinking a turn).
+8. Someone who stays connected but stops playing holds everyone up for two minutes every turn.
+9. Quick Draw, Leaf Sprint and Long Jump are unfair on a connection whose delay keeps changing.
+10. A new player hasn't been tested on whether the screens explain themselves.
+
+## How the camera is checked
+
+`node docs/audit/camera.ts` plays the real controls through the real camera and prints a pass or a fail for 29 checks: how fast it turns and tilts by itself, how sharply it starts and stops, whether your ant stays in sight, whether moves on the map jolt, and whether other frame rates look the same. The limits come from motion sickness studies and from the published code of other games. Where nothing was published, the limit is our own estimate.
 
 ## Rules that don't change
 
-1. **Only the player moves the camera.** Nothing may turn, chase, shake or zoom the view by itself. On foot it comes round behind you only while you walk. A duel holds one still view of the whole arena.
+1. **Only the player moves the camera.** Nothing may turn, chase, shake or zoom the view by itself. On foot it comes round behind you only while you walk, and never faster than 60 degrees a second. A duel holds one still view of the whole arena.
 2. **Every fight with a person in it is a mini game,** wild ants included.
 3. **The defender has a slight edge.** With equal lives the defender wins 53 to 55% across all the games.
 4. No middle dots or slashes between items, and no two pieces of text may touch.
