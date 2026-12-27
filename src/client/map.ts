@@ -617,7 +617,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   }
   if(choosingItems(s)){
     stage='faces';row.hideRow();soften();faceoff(s.battle!.armies,now);show(s.phase,pile(s,seats))
-    if(b?.game)prepare(b.game)
+    if(b?.game)prepare(b.game,b.to)
     document.getElementById('pileTime')!.textContent=String(Math.ceil(s.timer/60))
     return
   }

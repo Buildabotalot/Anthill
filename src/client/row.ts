@@ -43,7 +43,7 @@ export function count(s:World,id:string){
   return frozen[id]&&sent?frozen[id]:s.posts[id].troops.length+(plan&&!sent?plan.down.filter(a=>a.to===id&&(!drawn||figures.get(a)?.landed)).length:0)
 }
 export const gifts=()=>plan&&!sent?world.grants.flatMap((g,i)=>g.kind<0?[{grant:i,hill:g.hill,kind:plan!.kinds[i],ants:g.count,resources:g.resources}]:[]):[]
-export function choose(grant:number,kind:number){if(plan)plan.kinds[grant]=kind}
+export function choose(grant:number,kind:number){if(plan){plan.kinds[grant]=kind;wakeUntil=clock+.1}}
 export function drop(to:string){return !!plan&&!sent&&!!put(world,plan,to)}
 export function takeBack(){return !!plan&&!sent&&!!lift(plan)}
 export function send(id:string,order:(id:string,a:Action)=>void){
@@ -258,7 +258,9 @@ function figure(f:Figure,now:number){
   dot(f.x+f.k*(.1*Math.sin(f.facing)-.08-.2*h),f.y+f.k*.08*Math.cos(f.facing),1,join*f.k*(.92+.2*h),join*f.k*(1.45+.2*h),[.03,.014,.003,.8*soft],f.facing)
 }
 // Is anything here still moving? The yard has to be drawn again underneath it.
-export const busy=()=>!software&&(figures.size>0||ghosts.length>0||dark<1)||software&&(!!hand.ant||dark<1||puffs.length>0||ghosts.length>0||[...figures.values()].some(f=>clock<f.since+f.time+.7))
+let wakeUntil=0
+export const busy=()=>!!hand.ant||dark<1||puffs.length>0||ghosts.length>0||clock<wakeUntil||
+  [...figures.values()].some(f=>clock<f.since+f.time+.7)
 export function hideRow(){drawn=false;dark=0;ghosts.length=puffs.length=0}
 // Works out where every ant is. Runs before the yard is drawn, so the glow and the ants agree.
 export function moveRow(now:number){
@@ -269,6 +271,7 @@ export function moveRow(now:number){
   // Right up close they slip away below the screen and leave the picture to the ants in the yard.
   tuck=mix(tuck,Number(tucked()&&!hand.ant),1-Math.exp(-9*dt))
   const cue=document.querySelector<HTMLElement>('.cue'),goal=(cue?cue.getBoundingClientRect().top:innerHeight*.85)-size*.92+tuck*innerHeight*.45
+  if(wake||Math.abs(base-goal)>.1)wakeUntil=now+.1
   base=wake||!figures.size?goal:mix(base,goal,1-Math.exp(-14*dt))
   if(!plan)return
   if(hand.ant)move(hand.x,hand.y) // The board can move under a still pointer on resize.
@@ -309,7 +312,11 @@ export function moveRow(now:number){
   }
 }
 let over:Recruit|undefined
-export function hover(x:number,y:number){over=plan&&!sent&&drawn&&!hand.ant?inRow(x,y):undefined}
+export function hover(x:number,y:number){
+  const next=plan&&!sent&&drawn&&!hand.ant?inRow(x,y):undefined
+  if(next!==over)wakeUntil=clock+.45
+  over=next
+}
 // The same screen-space stage carries the troops pulled off a spot.
 // Keep their feet above the pointer so the drop target and forecast stay readable.
 interface GroupInHand {x:number;y:number;owner:string;troops:number[]}
@@ -324,6 +331,13 @@ function carryGroup({x,y,owner,troops}:GroupInHand,now:number){
     ant(batch,speciesOf(owner),px*(x+dx-innerWidth/2),px*up,z,.9,px*k,0,kinds[kind].gear,false,now*.6,0,0,()=>-1e6)
     dot(x+dx,y-dy+up*Math.cos(slant),0,k*.9,k*1.3,[.03,.014,.003,.45],.9)
   }
+}
+// Only called during startup, before the first visible scene.
+export function warmRow(){
+  for(let i=0;i<4;i++)ant(batch,speciesOf(String(i)),0,-60,0,0,.45,0,kinds[i].gear,false,1)
+  batch.flush()
+  renderer.render(scene,lens)
+  batch.clear()
 }
 export function drawRow(now:number,carried?:GroupInHand|null){
   const w=px*innerWidth,h=px*innerHeight

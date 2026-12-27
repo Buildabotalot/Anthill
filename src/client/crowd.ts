@@ -1,13 +1,14 @@
 // The ants on every spot. From high up each spot has one big ant, like a piece on a board. As you zoom in it shrinks to
 // its true size, the rest of the troop steps in, and the ones near you come alive.
 import * as T from 'three'
+import { speciesKeys } from '../sim/species.ts'
 import { ids, spots } from '../sim/board.ts'
 import { dominant, kinds } from '../sim/content.ts'
 import { scale, type Champion } from '../sim/walk.ts'
 import type { World } from '../sim/world.ts'
 import { ant } from './ant.ts'
 import { software } from './arena.ts'
-import { Batch, lineup, speciesOf } from './art.ts'
+import { Batch, speciesOf } from './art.ts'
 import { contactShadows } from './contact.ts'
 import { height as floor, mix, nearby, seen, sight, smooth, top } from './grip.ts'
 import { settled } from './row.ts'
@@ -78,7 +79,7 @@ function arrange(s:World,dt:number){
 }
 export function crowd(scene:T.Scene){
   const cast=new Batch(scene,3000),live=new Batch(scene,3000),shade=contactShadows(scene,140)
-  let key='',shaded='',then=0,primed=0
+  let key='',shaded='',then=0,generation=0
   // Far ants are about 50 pixels long, too small to show hairs. In full detail they'd double the work.
   cast.fine=false
   // The ants stand on their rings, and the rings lie on the ground.
@@ -114,35 +115,46 @@ export function crowd(scene:T.Scene){
       }
     }
   }
+  // Populate the real instancing bins before the loading draw. The first
+  // walk needs nearby ants and gear even if nobody has zoomed in yet.
+  if(!software){
+    for(const who of [...speciesKeys,'wild']){
+      ant(cast,who,0,-60,0,0,.1,0,'',false,1)
+      for(const fine of [true,false]){
+        live.fine=fine
+        for(const gear of ['',...kinds.map(k=>k.gear)])ant(live,who,0,-60,0,0,.1,0,gear,false,1)
+      }
+    }
+    live.flush();cast.flush()
+  }
   // Says whether anything here moves by itself, so the yard has to keep drawing.
   return (s:World,time:number,follow:string)=>{
     const dt=Math.min(.1,Math.max(0,time-then)),moving=arrange(s,dt)
     then=time
     const me=follow?s.players[+follow].ant:null,apart=(i:string)=>me?Math.hypot(spots[i].x-me.x/scale,spots[i].z-me.z/scale):0
     const alive=software?[]:me?ids.filter(i=>apart(i)<12):sight.reach<15?ids.filter(i=>{const v=seen(spots[i]),edge=1.5/(v.deep*sight.half);return v.deep>-1&&v.deep<24&&Math.abs(v.x)<1+edge&&Math.abs(v.y)<1+edge*1.6}):[]
-    const next=[Math.round(Math.log(Math.max(15,sight.wide))*80),alive.join(),s.players.map(p=>speciesOf(p.id)+Math.round(stands[p.id].x*2)+','+Math.round(stands[p.id].z*2)),
+    // Leave a margin for shadows and reaching legs. Never cull against
+    // the destination camera while flying between views.
+    const visible=me||sight.reach>=30||Math.abs(sight.reach-sight.wide)>.01?ids:ids.filter(i=>{
+      const {x,y,deep}=seen(spots[i])
+      const span=Math.max(0,deep)*sight.half
+      return deep>-5&&Math.abs(x*span)<span+5&&Math.abs(y*span)<span+5
+    })
+    const next=[visible.join(),Math.round(Math.log(Math.max(15,sight.wide))*80),alive.join(),s.players.map(p=>speciesOf(p.id)+Math.round(stands[p.id].x*2)+','+Math.round(stands[p.id].z*2)),
       ids.map(i=>s.posts[i].owner+':'+s.posts[i].troops.join('')+settled(i)),s.players.map(p=>p.ant.from+p.ant.count),me?ids.filter(i=>apart(i)<30):''].join('|')
     if(next!==key){
-      key=next;cast.clear()
-      for(const i of ids)if(!alive.includes(i)&&apart(i)<30)troop(s,i,cast,1)
+      key=next;generation++;cast.clear()
+      for(const i of visible)if(!alive.includes(i)&&apart(i)<30)troop(s,i,cast,1)
       cast.flush()
     }
     nearby.length=0;live.clear()
     for(const i of alive){live.fine=(me?apart(i)<3:sight.reach<5)||undefined;troop(s,i,live,time,me&&s.posts[i].owner!==follow?{x:me.x/scale,z:me.z/scale}:null,dt)}
-    // Get every shape you'll see up close ready while you're far out, one ant a frame, so zooming in never waits for one.
-    const looks=[...lineup.slice(0,s.players.length),'wild'].flatMap(who=>['',...kinds.map(k=>k.gear)].flatMap(gear=>[false,true].map(fine=>({who,gear,fine}))))
-    const ready=software||primed>=looks.length||sight.reach<15
-    if(!ready){
-      const {who,gear,fine}=looks[primed++]
-      live.fine=fine
-      ant(live,who,0,-60,0,0,.01,0,gear,false,time)
-    }
     live.flush()
     const under=nearby.map(a=>a.x.toFixed(2)+a.z.toFixed(2)+a.way.toFixed(1)).join()
     if(under!==shaded){
       shaded=under;shade.clear()
       for(const a of nearby)shade.add(a.x,a.z,a.way,a.r*.9,floor)
     }
-    return alive.length>0||moving||!ready
+    return {active:alive.length>0||moving,generation}
   }
 }

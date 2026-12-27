@@ -77,7 +77,7 @@ export function territory(scene:T.Scene){
     halo.material.onBeforeCompile=flat
     mesh.renderOrder=halo.renderOrder=1
     group.add(mesh,halo)
-    let last:string|undefined,changed=-1,lit=0
+    let last:string|undefined,changed=-1,lit=0,pulse=0
     const mine=new T.Color(),gold=new T.Color('#ffd24a')
     return (s:World,time:number,dt:number)=>{
       const owner=s.posts[id].owner,whose=owner&&color(owner),on=Number(lights.on.includes(id))
@@ -95,12 +95,15 @@ export function territory(scene:T.Scene){
       const t=changed<0?1:progress(time-changed,'land')
       look.grown.value=t
       const was=lit
+      if(on&&!lit)pulse=time
       lit=toward(lit,on,dt/.2)
       halo.visible=lit>0
       mesh.material.depthTest=halo.material.depthTest=near.value>.95
-      halo.material.opacity=ease(lit)*(software||reduced()?.9:.82+.18*Math.sin(3.4*time))*(1-.7*near.value)
+      // Pulse once when the choice appears, then settle at the steady highlight.
+      const wave=software||reduced()?0:1-progress(time-pulse-1.5,'screen')
+      halo.material.opacity=ease(lit)*(.9+wave*(.18*Math.sin(3.4*time)-.08))*(1-.7*near.value)
       mesh.material.opacity=.85*(1-.62*ease(lights.dim)*(1-lit))*(owner?1:chosen)
-      return mesh.visible&&t<1||lit!==was||on>0&&!software
+      return mesh.visible&&t<1||lit!==was||on>0&&wave>0
     }
   })
   const ring=new T.Mesh(band(0,0,1.42,1.8,6,r=>Math.min(1,3*r,3-3*r)),light('#ffd24a'))
