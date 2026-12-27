@@ -49,7 +49,13 @@ export function score(s:World,id:string){
 }
 export const goal=(s:World)=>s.players.length===2?4:3
 // Someone else already holds enough crowns, and wins as their next turn opens unless they lose one.
-export const threat=(s:World,me:string)=>s.players.find(p=>p.id!==me&&score(s,p.id).crowns>=goal(s))?.id??''
+export function threat(s:World,me:string){
+  const next=s.order.slice(s.turn%s.order.length)
+  // On the last lap only colonies still due a turn can win on crowns.
+  const left=s.rounds*s.order.length-s.turn
+  return next.concat(s.order).slice(0,Math.min(left,s.order.length))
+    .find(id=>id!==me&&score(s,id).crowns>=goal(s))??''
+}
 // With only two colonies nobody else can hold the leader back, so the one behind gets a few more ants.
 export const catchUp=(s:World)=>s.players.length>2?0:
   Math.max(0,Math.min(3,Math.floor((score(s,s.players.find(p=>p.id!==s.active)!.id).points-score(s,s.active).points)/4)))

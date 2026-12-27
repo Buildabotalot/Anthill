@@ -366,3 +366,15 @@ test('an Easy rival brings at most 3 lives, and a person on Easy still brings 5'
   assert.deepEqual(at(true),[5,3])
   assert.deepEqual(at(false),[5,6])
 })
+
+test('a crown warning expires when the rival has no turn left before scoring',()=>{
+  const s=newWorld(1)
+  s.order=['3','2','0','1']
+  for(const i of ids.filter(i=>spots[i].level==='crown').slice(0,3))set(s,i,'2',2)
+  s.turn=s.rounds*4-3;s.active='3'
+  assert.equal(threat(s,'0'),'2')
+  s.turn++;s.active='2'
+  assert.equal(threat(s,'0'),'')
+  s.turn+=2;s.active='1'
+  assert.equal(threat(s,'0'),'')
+})

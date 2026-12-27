@@ -53,8 +53,12 @@ export function rankTarget(s:World,moves:Map<string,March>){
   let best='',score=-Infinity
   for(const {to,from,max} of moves.values()){
     const p=s.posts[to],wild=!p.owner
+    const crown=spots[to].level==='crown'
+    const odds=s.phase==='march'&&crown?forecast(s,from,to,max):null
+    // An even or better crown fight advances the win condition directly.
+    const priority=odds&&odds.attack>=odds.defend?2*cap:0
     const value=s.phase==='march'?
-      (wild?6:0)+(spots[to].level==='crown'?6:0)+max-p.troops.length:
+      priority+(wild?6:0)+(crown?6:0)+max-p.troops.length:
       neighbors(s,to).filter(i=>s.posts[i].owner!==s.active).length*2-p.troops.length+available(s,from)*.25
     if(value>score){score=value;best=to}
   }

@@ -52,3 +52,19 @@ test('a warning counts the most ants one rival can march at a spot',()=>{
   own('g1','2',3)
   assert.deepEqual(danger(s,'c1'),{count:2,id:'2'})
 })
+
+test('a winnable crown beats a larger advantage on a wild foot, but a hopeless one does not',()=>{
+  const s=newWorld(1,4,8,0)
+  s.phase='march';s.active='0';s.turn=9;s.people=['0','1']
+  s.posts.g5={owner:'0',troops:Array(7).fill(0),wall:false}
+  s.posts.g6={owner:'1',troops:[1,1],wall:false}
+  s.posts.c1={owner:'',troops:[0],wall:false}
+  const moves=new Map([
+    ['c1',{from:'g1',to:'c1',min:1,max:7}],
+    ['g6',{from:'g5',to:'g6',min:1,max:6}]
+  ])
+  assert.equal(rankTarget(s,moves),'g6')
+  moves.get('g6')!.max=1
+  s.posts.g6.troops=Array(7).fill(0)
+  assert.equal(rankTarget(s,moves),'c1')
+})
