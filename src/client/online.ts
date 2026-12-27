@@ -106,7 +106,8 @@ addEventListener('resize',()=>{
 function connect(token=''){
   if(socket){socket.onclose=null;socket.close()}
   const ws=socket=new WebSocket(address())
-  const seats=assignments.flatMap((d,i)=>d?[{id:String(i),species:speciesList[i],name:document.querySelector<HTMLInputElement>('#name'+i)?.value||colony[i]}]:[])
+  // Rooms keep 12 letters of a name, so "Steel blue ant" goes in as "Steel blue".
+  const seats=assignments.flatMap((d,i)=>d?[{id:String(i),species:speciesList[i],name:document.querySelector<HTMLInputElement>('#name'+i)?.value||(colony[i].length>12?colony[i].replace(' ant',''):colony[i])}]:[])
   ws.onopen=()=>send({type:code?'join':'host',code,token,seats,rounds,max,easy})
   ws.onmessage=e=>{
     const data=JSON.parse(e.data)
