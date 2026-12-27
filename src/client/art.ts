@@ -73,7 +73,8 @@ export class Batch {
   }
   flush() {
     for(const {mesh,n} of this.bins.values()){
-      if(n>this.capacity) throw new Error('Exceeded instance capacity')
+      // Ants make their own meshes bigger as they need it, so ask the mesh.
+      if(n>mesh.instanceMatrix.count) throw new Error('Exceeded instance capacity')
       mesh.visible=n>0
       mesh.count=n
       if(!n)continue

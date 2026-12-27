@@ -5,13 +5,14 @@ import { build } from './browser-build.ts'
 
 const outDir='test-results/drag'
 // Observe the authoritative board independently of optimistic HUD counts.
-// crowd() puts 8 ants on the home crown, so four more fill it.
-declare global {interface Window {crowd:()=>void;board:()=>{turn:number;from?:string;to?:string;sent?:number;posts:Record<string,number>}}}
+// crowd() puts 8 ants on the home crown, so four more fill it. many() deals the most new ants a turn can bring and more.
+declare global {interface Window {crowd:()=>void;many:()=>void;board:()=>{turn:number;from?:string;to?:string;sent?:number;posts:Record<string,number>}}}
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
   name:'read-board',enforce:'pre',
   transform(source,id){
     if(id.endsWith('/client/main.ts'))return source+`
       window.crowd=()=>{world.posts.s6.troops=Array(8).fill(world.posts.s6.troops[0])}
+      window.many=()=>{world.grants[0].count=30}
       window.board=()=>({turn:world.turn,from:world.battle?.armies[0].from,to:world.battle?.to,
         sent:world.battle?.armies[0].troops.length,
         posts:Object.fromEntries(Object.entries(world.posts).map(([id,p])=>[id,p.troops.length]))})`
@@ -181,6 +182,18 @@ try{
     await page.mouse.up()
     const after=await page.evaluate(()=>window.board())
     assert.deepEqual([after.turn,after.posts.s6,after.posts.s1],[2,before.posts.s6-n,before.posts.s1+n])
+  })
+  restart=true
+  await test('a long row of new ants keeps the board going',async s=>{
+    await page.evaluate(()=>window.many())
+    await page.getByText('Drag your 30 new ants',{exact:false}).waitFor()
+    await wait(1500)
+    await page.screenshot({path:'test-results/drag-many.png'})
+    await page.mouse.move(...await spot('s1'))
+    await page.keyboard.press('Enter')
+    await wait(900)
+    const now=await read()
+    assert.deepEqual([now.left,now.posts.s1],[29,s.posts.s1+1])
   })
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
