@@ -50,6 +50,11 @@ try {
   await click('local')
   assert.equal(await page.locator('[data-cmd=count]').textContent(),'2 colonies')
   await shot('lobby')
+  const selected=async(level:string)=>assert.ok(await page.locator('[data-cmd=bots-'+level+']').evaluate(b=>b.classList.contains('on')))
+  await selected('Easy')
+  await click('bots-Smart')
+  await selected('Smart')
+  await click('bots-Easy')
   // This scenario needs the four-colony truce and the direct corner crossing.
   await click('count')
   await click('count')

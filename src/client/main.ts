@@ -29,7 +29,10 @@ import { hear, pickSound, setVolume, stepSound, volume } from './sound.ts'
 
 const seats=[1,0,0,0]
 const choices=defaults.slice()
-let count=4, rounds=fullRounds,easy=false,firstLobby=true
+let count=4, rounds=fullRounds,easy=firstVisit(),firstLobby=true
+function firstVisit(){
+  try{return !localStorage.getItem('yardTour')}catch{return true}
+}
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -83,7 +86,7 @@ function send(id:string,a:Action){
 // A new player can step through the three views without spending turn time locally.
 let lesson=-1,lessonAt=0,shownLesson=-1
 function startLesson(){
-  try{if(localStorage.getItem('yardTour'))return}catch{}
+  if(!firstVisit())return
   lesson=0;lessonAt=performance.now()
 }
 function advanceLesson(){
@@ -115,7 +118,7 @@ function tour(s:World,time:number){
   if(inRoom()&&time-lessonAt>=3000)advanceLesson()
 }
 function hostRoom(){
-  enterRoom(seats,count,rounds,(s,devices)=>{
+  enterRoom(seats,count,rounds,easy,(s,devices)=>{
     if(!world&&s.turn===1&&!s.battle)startLesson()
     if(world&&s.turn<world.turn)clearBoard() // The host started a rematch.
     world=s;count=s.players.length
@@ -166,7 +169,7 @@ ui.onclick=e=>{
   if(cmd==='local'){
     if(firstLobby){
       firstLobby=false
-      try{if(!localStorage.getItem('yardTour'))count=2}catch{count=2}
+      if(firstVisit())count=2
     }
     title=listing=false;menu();return
   }
@@ -189,7 +192,7 @@ ui.onclick=e=>{
   }else if(cmd==='start'||cmd==='again'){
     clearBoard()
     startLesson()
-    world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined,easy||lesson===0)
+    world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined,easy)
     world.duels=enabledGames(selectedCategories())
     resetZoom()
     resetView()

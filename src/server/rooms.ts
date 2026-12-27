@@ -93,10 +93,13 @@ export class Rooms {
       r.duels=enabledGames(m.action.categories)
       return
     }
+    if(m.type==='difficulty'&&typeof m.easy==='boolean'&&!r.game&&p.token===r.host){
+      r.easy=m.easy;this.publish(r);return
+    }
     // The host starts the first game, and any rematch once it's over.
     if(m.type==='start'&&(!r.game||r.game.winner)&&p.token===r.host){
       const first=m.tutorial===true?Object.keys(r.seats).find(id=>r.seats[id].token===p.token):undefined
-      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first,r.easy||!!first)
+      r.game=newWorld(this.seed(),r.max,r.rounds,undefined,this.publicSeats(r).species,first,r.easy)
       for(const seat of Object.values(r.seats))seat.touched=0
       r.game.duels=r.duels??enabledGames(m.categories)
       if(first)r.game.intro+=9*60
@@ -154,7 +157,7 @@ export class Rooms {
       secureCues(battle.game,battle.arena)
       world={...world,battle:{...battle,arena:visibleArena(battle.game,battle.arena)}}
     }
-    const message=JSON.stringify({names,species,online,away,host,ack,used,world,rounds:r.rounds,frame:r.frame})
+    const message=JSON.stringify({names,species,online,away,host,easy:r.easy,ack,used,world,rounds:r.rounds,frame:r.frame})
     for(const p of r.peers.values())p.send(message)
   }
   step(){

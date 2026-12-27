@@ -75,8 +75,8 @@ const pending:Record<string,WalkInput>={}
 function send(data:unknown){
   if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))
 }
-export function enterRoom(seats:number[],count:number,length:number,receive:typeof applyWorld){
-  applyWorld=receive
+export function enterRoom(seats:number[],count:number,length:number,initialEasy:boolean,receive:typeof applyWorld){
+  easy=initialEasy;applyWorld=receive
   code=invite;setup=true;max=code?4:count;rounds=length
   assignments=code?[0,1,0,0]:seats.slice(0,count)
   const saved=code&&localStorage.getItem('ant-room-'+code)
@@ -118,7 +118,8 @@ function form(note=''){
 }
 function waiting(){
   show('room',`<div class="tl"><h2>Room ${code}</h2>${button('copy','Copy link','big')}</div>
-    <a class="tr big" href="/">Leave room</a>
+    <div class="tr stack big"><a href="/">Leave room</a>
+      ${host?button('bots',(easy?'Easy':'Smart')+' bots'):(easy?'Easy':'Smart')+' bots'}</div>
     ${lineup(view.names.length,i=>`<div>${view.names[i]||'Open'}</div>`)}
     <input class="bl big room-link" aria-label="Invite link" id="invite" value="${escape(location.href)}" readonly>
     <h2 class="br">${host?button('launch','Start','primary'):'Waiting for host'}</h2>`)
@@ -146,6 +147,7 @@ function connect(token=''){
       history.replaceState(null,'','/?room='+code)
       return
     }
+    easy=data.easy
     host=ids.includes(String(data.host))
     away=data.away
     setLineup(data.species)
@@ -205,7 +207,10 @@ export function roomCommand(cmd:string){
     while(assignments[i]&&assignments.indexOf(assignments[i])!==assignments.lastIndexOf(assignments[i]))
     form()
   }else if(cmd==='length'){rounds=rounds===fullRounds?quickRounds:fullRounds;form()}
-  else if(cmd==='bots'){easy=!easy;form()}
+  else if(cmd==='bots'){
+    if(document.body.dataset.screen==='room')send({type:'difficulty',easy:!easy})
+    else {easy=!easy;form()}
+  }
   else if(cmd==='capacity'){
     resizeRoom(1)
   }else if(cmd==='copy'){

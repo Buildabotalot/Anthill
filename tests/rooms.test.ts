@@ -100,7 +100,7 @@ test('holding fast-forward shortens only bot planning in a room',()=>{
 test('a first-time host opens on their own seat and gets time for the tour',()=>{
   const hub=new Rooms(),host=peer(()=>{})
   hub.seed=()=>0
-  hub.receive(host,JSON.stringify({type:'host',max:4,rounds:8,seats:[{id:'3',name:'Blue'}]}))
+  hub.receive(host,JSON.stringify({type:'host',max:4,rounds:8,easy:true,seats:[{id:'3',name:'Blue'}]}))
   hub.receive(host,JSON.stringify({type:'start',tutorial:true}))
   const s=hub.rooms.get(host.code)!.game!
   assert.equal(s.active,'3')
@@ -149,5 +149,21 @@ test('every registered game can be drawn, played and settled by the room server'
       assert.equal(s.last?.mode,'duel',id)
       assert.ok(s.last!.kept>0)
     }finally{release(arena)}
+  }
+})
+
+test('the tutorial uses the displayed difficulty and only the host can change it',()=>{
+  for(const easy of [true,false]){
+    const hub=new Rooms(),host=peer(()=>{})
+    let shown=false
+    const guest=peer(data=>{shown=JSON.parse(data).easy})
+    hub.receive(host,JSON.stringify({type:'host',max:2,rounds:8,easy:!easy,seats:[{id:'0'}]}))
+    hub.receive(guest,JSON.stringify({type:'join',code:host.code,seats:[{id:'1'}]}))
+    assert.equal(shown,!easy)
+    hub.receive(host,JSON.stringify({type:'difficulty',easy}))
+    hub.receive(guest,JSON.stringify({type:'difficulty',easy:!easy}))
+    hub.receive(host,JSON.stringify({type:'start',tutorial:true}))
+    assert.equal(shown,easy)
+    assert.ok(hub.rooms.get(host.code)!.game!.brains.every(n=>(n<0)===easy))
   }
 })
