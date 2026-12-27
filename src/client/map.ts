@@ -199,7 +199,8 @@ const endStep=(s:World):Key=>s.phase==='regroup'?['N','End turn','pass']:['N',s.
 let shelf:ReturnType<typeof shop>,slot=0,selected='',purchase:Extract<Action,{type:'buy'}>|undefined
 function compare(s:World){
   shelf=shop(s)
-  const cmd=ui.querySelector<HTMLElement>('.builds .picked')?.dataset.cmd
+  // With the way out of the step picked, keep showing what you left.
+  const cmd=ui.querySelector<HTMLElement>('.builds .picked')?.dataset.cmd??(ui.querySelector('.keys .picked')&&'buy-'+purchase?.build)
   const offer=shelf.offers.find(o=>'buy-'+o.id===cmd)??shelf.offers[0]
   if(!offer){purchase=undefined;return}
   const key=[s.turn,s.revision,offer.id].join('/')
@@ -207,15 +208,17 @@ function compare(s:World){
   purchase=offer.orders[slot%offer.orders.length]
 }
 export function buildKey(dir:string){
-  if(!purchase)return false
-  if(dir==='left'||dir==='right'){
-    const list=[...ui.querySelectorAll<HTMLButtonElement>('.builds button')]
-    const i=list.findIndex(el=>el.classList.contains('picked'))
+  if(!purchase||!['left','right','up','down'].includes(dir))return false
+  const list=[...ui.querySelectorAll<HTMLButtonElement>('.builds button')],i=list.findIndex(el=>el.classList.contains('picked'))
+  if(i<0){if(dir!=='down')list.find(el=>el.dataset.cmd==='buy-'+purchase!.build)?.focus({preventScroll:true})}
+  else if(dir==='left'||dir==='right'){
     list[(i+(dir==='left'?-1:1)+list.length)%list.length]?.focus({preventScroll:true})
-  }else if(dir==='up'||dir==='down'){
+  }else{
     const count=shelf.offers.find(o=>o.id===purchase?.build)!.orders.length
-    slot=(slot+count+(dir==='up'?1:-1))%count
-  }else return false
+    // Down past the last spot goes on to the way out of the step.
+    if(dir==='down'&&slot===count-1)ui.querySelector<HTMLButtonElement>('.keys button')?.focus({preventScroll:true})
+    else slot=(slot+count+(dir==='down'?1:-1))%count
+  }
   return true
 }
 function buildLine(s:World):Prompt{
