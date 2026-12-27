@@ -63,7 +63,7 @@ try{
       const step=()=>document.querySelector('main')?.dataset.step
       if(plan==='opening')localStorage.removeItem('yardTour')
       window.advanceFrame()
-      press('ArrowDown');press('Enter')
+      press('ArrowDown');press('ArrowDown');press('Enter')
       if(plan==='overhead'){
         document.querySelector<HTMLButtonElement>('[data-cmd=ant-0]')!.click()
         window.advanceFrame()
