@@ -111,7 +111,7 @@ function tour(s:World,time:number){
   }
   drawYard(s,time/1000)
   const {name,power}=species[s.players[+id].species]
-  const more=lesson===0?'Every hill has one. Take the spot at the very top and its crown is yours.':
+  const more=lesson===0?'Every hill has one at the very top. Still have them when your next turn starts, and you win.':
     lesson===1?name+'s have their own power: '+power[0].toLowerCase()+power.slice(1)+'.':
     'Every attack is a mini game. Bring more ants for a bigger head start.'
   show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2><p class="big">'+more+'</p>'+button('continue','Enter Continue','primary big')+'</div>')

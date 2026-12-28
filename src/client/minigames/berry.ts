@@ -44,5 +44,5 @@ function create(scene:T.Scene){
     })
   }
 }
-export default {create,verb:'Hold to aim, release to throw. Sugar blocks shots',move:'Run',fixed:true,distance:21,at:0,elevation:.7,levels:[0],backdropZ:-6,
+export default {create,wins:'Last one with lives left wins',verb:'Hold to aim, release to throw. Sugar blocks shots',move:'Run',fixed:true,distance:21,at:0,elevation:.7,levels:[0],backdropZ:-6,
   title:(s:Arena)=>s.tick<180?'Safe for '+Math.ceil(3-s.tick/60):undefined}

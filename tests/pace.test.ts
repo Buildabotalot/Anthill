@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {update} from '../src/sim/bots.ts'
-import {apply, diveTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, type World} from '../src/sim/world.ts'
+import {apply, diveTicks,warnTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, type World} from '../src/sim/world.ts'
 
 test('solo planning can wait indefinitely and the room clock still expires',()=>{
   const s=newWorld(1,2,5,0)
@@ -38,7 +38,8 @@ test('two colonies go directly to the duel and one guard cannot trigger a pile-o
   s.posts.w2={owner:'1',troops:[1,1],wall:false}
   assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
   assert.equal(s.phase,'dive')
-  assert.equal(s.timer,diveTicks)
+  // Attacking a person puts who, where and how many on the board first.
+  assert.equal(s.timer,diveTicks+warnTicks)
   assert.ok(s.battle!.arena)
   assert.equal(battle(12,1).phase,'dive')
 })

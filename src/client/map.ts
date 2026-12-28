@@ -17,7 +17,7 @@ import { colony, color } from './art.ts'
 import { RoomDuel } from './roomDuel.ts'
 import { dissolve } from './motion.ts'
 import { camera, decides, drawDuel, keyHints, prepare, ready, show, ui } from './arena.ts'
-import { aimYard, drawYard, project } from './yard.ts'
+import { aimYard, cutYard, drawYard, project } from './yard.ts'
 import { soften } from './sharp.ts'
 import { attend, between, edges, flyHome, flyToHill, flyToSpot, framed, hillInView, isHome, pixels, resetZoom, slideTo, tucked, zoomKey } from './zoom.ts'
 import { beside, side, stands } from './crowd.ts'
@@ -393,6 +393,7 @@ function canFight(s:World){
 }
 // Which picture is up around a fight, how long the camera takes to move in, and how close it gets to the spot.
 let stage:'yard'|'faces'|'duel'='yard'
+let seen:{seed:number;follow:string}|undefined
 const approach=60,close=.8
 const pointsRule='A spot is 1 point, a crown is 4.'
 const winning=(s:World,id:string)=>name(id)+' holds '+score(s,id).crowns+' crowns and wins next turn. Take one back.'
@@ -401,7 +402,7 @@ function goalLine(s:World,me:string){
   if(!s.players[+me])return ''
   const need=goal(s),{crowns:have}=score(s,me),danger=threat(s,me)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
-    (danger?winning(s,danger):have<need?'Hold '+need+' crowns to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
+    (danger?winning(s,danger):have<need?'Hold '+need+' crowns until your next turn to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
     '<br><small>Or have the most points after round '+s.rounds+'.<br>'+pointsRule+'<br>Round '+roundOf(s)+' of '+s.rounds+
     (held('Tab')?'<em>'+name(me)+': '+species[s.players[+me].species].power+'</em>':'')+'</small></div>'
 }
@@ -443,7 +444,7 @@ function ending(s:World,now:number){
   // A crown win happens as the turn opens, before the intro counts down.
   const reason=s.intro?'Held '+score(s,s.winner).crowns+' crowns at the start of the turn.':
     even.length>1?even.slice(0,-1).join(', ')+' and '+even.at(-1)+' share the win, with the same points and ants.':
-    'Most points when the rounds ran out.'+(tie?' More ants broke the tie.':'')
+    (rows[0].crowns>=goal(s)?'Held '+rows[0].crowns+' crowns, and had the most points when the rounds ran out.':'Most points when the rounds ran out.')+(tie?' More ants broke the tie.':'')
   podium([s.winner,...rows.map(r=>r.id).filter(id=>id!==s.winner)],now)
   show('finished',`<div class="tl"><h1>${verdict(s)}</h1><p class="big">${reason}</p></div>
     <table class="who final bl"><tr><td></td><td>Points</td><td>Spots</td><td>Crowns</td><td>Ants</td></tr>
@@ -591,6 +592,14 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     }
   }
   if(view.gather&&standing(active(s).ant)!==view.gather.from)view.gather=null
+  // Between the ground and the view from above the picture fades. Flying there crosses empty grass, with neither your ant nor the board in sight.
+  if(!s.battle&&s.phase!=='finished'){
+    const next=view.walk?follow:''
+    if(stage==='yard'&&seen?.seed===s.seed&&!seen.follow!==!next){
+      drawYard(s,now,seen.follow,0,false,true);dissolve();cutYard()
+    }
+    seen={seed:s.seed,follow:next}
+  }
   // Coming back up from the ground shows the whole yard, however close you were before.
   if(view.walk&&!isHome())resetZoom()
   const announcing=s.intro>0&&s.remaining===turnTicks&&!view.walk
@@ -649,6 +658,16 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     // From above, the camera moves in on the spot, the picture fades to the mini game, and afterwards the view pulls back out
     // from there. On foot you're already there, so the camera stays put behind your ant and the picture only fades.
     const foot=view.walk?follow:'',near=foot?0:close
+    // Someone is attacking a person. Say who, where and with how many before the fight comes up.
+    if(s.phase==='dive'&&s.timer>diveTicks){
+      const [attacker,defender]=b.armies,yours=!!seats[+defender.id]
+      stage='yard';row.hideRow();drawYard(s,now,foot)
+      show(foot?'walk':'yard',goalLine(s,yours?defender.id:String(seats.findIndex(Boolean)))+scoreboard(s,seats)+
+        (foot?'':'<div class="route">'+orderArrow(attacker.from,b.to,camera)+'</div>')+
+        cue(s,false,seats,{say:name(attacker.id)+' is attacking '+(yours&&!several(seats)?'you':name(defender.id))+' at the '+spotName(b.to),
+          why:ants(attacker.troops.length)+' against '+(yours&&!several(seats)?'your ':'')+defender.troops.length+'. Win the mini game to keep the spot.',keys:[]}))
+      return
+    }
     const back=s.phase==='result'&&s.timer<=(b.arena.short?shortFight.back:returnTicks)
     if(back||s.phase==='dive'&&s.timer>(b.arena.short?shortFight.dive-12:diveTicks-(foot?24:approach))||s.phase!=='result'&&!ready(id)){
       row.hideRow()

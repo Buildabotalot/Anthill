@@ -9,6 +9,8 @@ import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
 // Synchronized camera windows are part of the shared match clock.
+// How long the board names the spot when someone attacks a person, before the fight comes up.
+export const warnTicks=Math.round(HZ*1.7)
 export const diveTicks=Math.round(HZ*1.8),briefTicks=3*HZ,victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
 // Wild fights have no pile-on. Keep the full item window whenever a
 // player needs it, then use a one-count start and a brief result.
@@ -357,6 +359,7 @@ function fight(s:World,direct=false){
   }
   startArena(s)
   if(b.arena?.short)s.timer=shortFight.dive
+  if(direct&&s.people.includes(b.armies[1].id))s.timer+=warnTicks
 }
 function startArena(s:World){
   const b=s.battle!
@@ -456,7 +459,9 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     case 'result':
       if(!--s.timer){
         s.phase=s.attacks&&own(s,s.active).length?'march':'regroup'
-        s.battle=null;s.botDelay=30;s.revision++
+        // Someone who was just attacked gets a moment to see how it left the board.
+        s.botDelay=s.people.includes(s.battle!.armies[1].id)?90:30
+        s.battle=null;s.revision++
       }
       return
     default:
