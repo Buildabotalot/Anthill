@@ -134,6 +134,11 @@ const perks:Record<GameId,[string,string,string]>={
   bubble:['Faster footwork','Wider reach',''],
   tug:['','Stronger pull','Saves a weak pull']
 }
+// What an item does in this game, for the screen before the fight.
+export function itemEffect(game:GameId,item:string,points:boolean){
+  const i=items.indexOf(item)
+  return i?perks[game][i-1]:points?'Bigger head start':'1 more life'
+}
 export function useful(game:GameId,item:string){
   const i=items.indexOf(item)
   return i===0||i>0&&!!perks[game][i-1]

@@ -142,7 +142,7 @@ try {
   await phase('1/march')
   await page.waitForSelector('.route .path')
   await page.waitForSelector('.forecast')
-  assert.match(await page.locator('.forecast').textContent()??'',/fight|ahead|behind.*Your lives.*Win.*Lose/)
+  assert.match(await page.locator('.forecast').textContent()??'',/fight|ahead|behind.*Head start.*Win.*Lose/)
   await shot('attack')
   assert.ok(await page.locator('[data-cmd=spot-'+across+'2]').isDisabled())
   await click('next')
@@ -160,7 +160,7 @@ try {
   await page.waitForSelector('.route .path')
   await page.waitForSelector('[data-cmd=spot-'+across+'2].picked')
   for(let i=0;i<4;i++)await page.keyboard.press('ArrowDown')
-  await page.locator('.forecast').filter({hasText:'Your lives'}).waitFor()
+  await page.locator('.forecast').filter({hasText:'Head start'}).waitFor()
   await shot('forecast')
   // The dive can finish between two Playwright calls. Observe it from
   // before the order, even if the renderer is blocked taking a picture.

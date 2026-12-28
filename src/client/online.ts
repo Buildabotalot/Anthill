@@ -8,7 +8,7 @@ import { blendTilt } from './blend.ts'
 import { Prediction } from './prediction.ts'
 import { RoomWalk } from './roomwalk.ts'
 import { show } from './arena.ts'
-import { beginDuel, stepChoice, held, devices, inputs, walking, walkInputs } from './input.ts'
+import { beginDuel, stepChoice, held, deviceName, devices, inputs, walking, walkInputs } from './input.ts'
 import { applyWalkingButton, button, view } from './map.ts'
 import type { Action, World } from '../sim/world.ts'
 import { idle } from '../sim/mini.ts'
@@ -135,7 +135,7 @@ function form(note=''){
   show('online',`<div class="tl"><h2>${invite?'Join '+escape(invite):'Host a room'}</h2>
     <a class="big" href="/">Back</a></div>
     ${lineup(max,i=>occupied[i]?'<div>'+escape(occupied[i])+'</div>':`<input maxlength="12" id="name${i}" placeholder="Name" aria-label="${colony[i]} name" value="${escape(draft[i]??'')}">
-      ${button('device-'+i,assignments[i]?devices[assignments[i]]:'Open')}`)}
+      ${button('device-'+i,assignments[i]?deviceName(assignments[i],assignments):'Open')}`)}
     ${invite?'':`<div class="tr stack big">${button('capacity',max+' colonies')}${button('length',(rounds===fullRounds?'Full':'Quick')+' '+rounds+' rounds')}${button('bots',(easy?'Easy':'Smart')+' bots')}</div>`}
     <div class="bl big room-help">${escape(note)||'Choose controls for each local player. Leave open seats for friends or bots.'}</div>
     <h2 class="br">${button('connect',invite?'Join room':'Create room','primary')}</h2>`)

@@ -16,7 +16,7 @@ import { blend, remember } from './blend.ts'
 import { resetView } from './follow.ts'
 import { listen } from './grip.ts'
 import { attend, flyHome, flyToHill, flyToSpot, resetZoom, zoomAt } from './zoom.ts'
-import { beginDuel, held, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
+import { beginDuel, held, deviceName, devices, inputs, look, onNavigate, setLook, stepChoice, takeMouse, walking, walkingDevice, walkInputs } from './input.ts'
 import { color, colony, lineup, setLineup } from './art.ts'
 import { buildKey, button, applyWalkingButton, useSpot, recount, gatherFirst, countAnts, changeView, flyIn, tapGround, mapCommand, skipEmpty, renderMap, reset, view, watchClock } from './map.ts'
 import { picture } from './sharp.ts'
@@ -72,7 +72,7 @@ function menu(){
   show('setup',`<div class="tl"><h2>On this screen</h2>${button('home','Back')}</div>
     <div class="tr big">${button('count',count+' colonies')}</div>
     ${seats.slice(0,count).map((d,i)=>`<div class="at" style="${project((i-(count-1)/2)*2.6,-.92,.4)}">
-      <button class="big" data-cmd="ant-${i}" style="--c:${color(String(i))}"><u></u>${colony[i]}</button><br>${button('seat-'+i,devices[d])}</div>`).join('')}
+      <button class="big" data-cmd="ant-${i}" style="--c:${color(String(i))}"><u></u>${colony[i]}</button><br>${button('seat-'+i,deviceName(d,seats.slice(0,count)))}</div>`).join('')}
     <div class="bl big settings">
       <div class="row">${categoryControls()}</div>
       <div class="row"><span class="label">Length</span>${[quickRounds,fullRounds].map(n=>button('rounds-'+n,(n===quickRounds?'Quick':'Full')+' '+n+' rounds',rounds===n?'on':'dim')).join('')}</div>
@@ -113,7 +113,7 @@ function tour(s:World,time:number){
   const {name,power}=species[s.players[+id].species]
   const more=lesson===0?'Every hill has one. Take the spot at the very top and its crown is yours.':
     lesson===1?name+'s have their own power: '+power[0].toLowerCase()+power.slice(1)+'.':
-    'Every attack is a mini game. Bring more ants and you start with more lives.'
+    'Every attack is a mini game. Bring more ants for a bigger head start.'
   show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2><p class="big">'+more+'</p>'+button('continue','Enter Continue','primary big')+'</div>')
   // Everyone else in a room is waiting on this.
   if(inRoom()&&time-lessonAt>=3000)advanceLesson()

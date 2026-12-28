@@ -9,7 +9,7 @@ import { project } from './yard.ts'
 
 let list=new Map<string,March>(),key='',aim='',amount=0,choice='',turn=0,hint='',left=''
 let drag:{from:string;x:number;y:number;startX:number;startY:number;moving:boolean;step:string}|undefined
-let receipt:{text:string;until:number;from:string;to:string;phase:World['phase']}|undefined
+let receipt:{text:string;until:number;from:string;to:string;phase:World['phase'];ran:'on'|'home'|''}|undefined
 let sent:{to:string;from:string;count:number}|undefined
 export function cancelDrag(){const had=!!drag;drag=undefined;return had}
 export const pulling=()=>!!drag?.moving
@@ -84,7 +84,7 @@ export function attackResult(s:World,now:number){
       const {id,lost,home=0}=s.last,fell=sent.count-home
       const text=id===s.active?'You took it, and lost '+(lost?lost+(lost===1?' ant':' ants'):'no ants'):
         'You lost the attack and '+fell+(fell===1?' ant':' ants')+(home?'. '+home+' ran home':'')
-      receipt={text,until:now+2.6,from:sent.from,to:sent.to,phase:s.phase}
+      receipt={text,until:now+2.6,from:sent.from,to:sent.to,phase:s.phase,ran:id===s.active?'on':home?'home':''}
     }
     sent=undefined
   }
@@ -111,14 +111,16 @@ export function targetBoard(s:World,picked:string){
   const active=receipt??m
   let arrow='',preview=''
   if(active){
-    arrow=orderArrow(active.from,active.to,camera,!!receipt&&!reduced())
+    // After a lost attack the arrow follows the survivors home. Pointing at the spot you lost to would look like another attack.
+    const [a,b]=receipt?.ran==='home'?[active.to,active.from]:[active.from,active.to]
+    if(receipt?.ran!=='')arrow=orderArrow(a,b,camera,!!receipt&&!reduced())
     if(m&&!receipt){
       const {x,y,z}=spots[m.to]
       const at='<div class="forecast" style="'+project(x,y+.13,z)+'">'
       if(s.phase==='regroup')preview=at+'<b>Move '+amount+' here</b></div>'
       else{
         const {attack,defend,say,win,lose}=expected(s,m,amount),dots=(n:number)=>'<span class="lives">'+'<i></i>'.repeat(n)+'</span>'
-        preview=at+'<b>'+say+'</b><div class="versus"><span>Your lives '+dots(attack)+(attack===5&&amount>5?' max':'')+'</span><span>Their lives '+dots(defend)+'</span></div>'+
+        preview=at+'<b>'+say+'</b><div class="versus"><span>Head start: you '+dots(attack)+(attack===5&&amount>5?' max':'')+'</span><span>them '+dots(defend)+'</span></div>'+
           '<div><em>Win</em> '+win+'</div><div><em>Lose</em> '+lose+'</div></div>'
       }
     }

@@ -7,7 +7,7 @@ import { active, type Action, type World } from '../sim/world.ts'
 type Buy=Extract<Action,{type:'buy'}>
 type Build=typeof builds[number]['id']
 export const effect:Record<Build,string>={
-  recruit:'1 more ant', wall:'1 extra life on this spot', dig:'a shortcut into the hill next door',
+  recruit:'1 more ant, for any 2 of a kind', wall:'1 extra life on this spot', dig:'a shortcut into the hill next door',
   rush:'1 more duel this turn',power:'a surprise for your next duel'
 }
 const resource=(k:number,n:number)=>n===1&&k===0?'leaf':resourceName(k).toLowerCase()

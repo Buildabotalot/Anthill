@@ -17,7 +17,8 @@ import { recoil } from './impact.ts'
 import { flake } from './crumb.ts'
 import { behind } from './hills/behind.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
-import { buttons, devices, aimCamera } from './input.ts'
+import { alone, buttons, devices, aimCamera } from './input.ts'
+import { itemEffect } from '../sim/content.ts'
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
@@ -307,7 +308,7 @@ export const ready=(id:GameId)=>!!cache[id]
 // The key in gold, then what it does.
 export const keyHints=(list:string[][],more='')=>'<span class="keys">'+list.map(([key,does])=>'<span><b>'+key+'</b> '+does+'</span>').join('')+more+'</span>'
 export const decides=(id:GameId)=>cache[id]?.spec.wins??(games[id].category==='survive'||!cache[id]?'Last one with lives left wins':'Best score wins')
-const steer=(d:number)=>d===1?'WASD':d===2?'Arrows':'Stick'
+const steer=(d:number,seats:number[])=>d<3&&alone(seats)?'Arrows or WASD':d===1?'WASD':d===2?'Arrows':'Stick'
 // Tug's splash plays under the result while the official clock and score
 // stay frozen. Never advance a server snapshot or delay the next turn.
 let splash:{start:number;frame:Arena}|undefined
@@ -333,24 +334,27 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const label=(key:string)=>names[+key]||colony[+key]||'Wild ants'
   const result=ended?duelResult(s,game.result(s).ranking,label):undefined
   const ordered=[...s.ants].sort((a,b)=>Number(!!seats[+b.id])-Number(!!seats[+a.id]))
+  // A free item is named with what it does, so the perk that found it needs no line of its own.
+  const gear=(p:typeof s.ants[number])=>[...(p.perk&&!p.perk.endsWith('Free item')?[p.perk]:[]),
+    ...(p.item?.split(' + ')??[]).map(item=>item+' – '+itemEffect(id,item,!!s.scores))]
   const row=ordered.map((p,i)=>`<div class="${['tl','tr','bl','br'][i]}"><b class="big" style="color:${color(p.id)}">${label(p.id)} ${!seats[+p.id]?'':local.length===1?'(you)':names.length?'':devices[seats[+p.id]]}</b>
-    ${intro?[p.perk,p.item].filter(Boolean).map(line=>'<div>'+line+'</div>').join(''):''}
+    ${intro?gear(p).map(line=>'<div>'+line+'</div>').join(''):''}
     ${s.scores ? '<div class="big">'+(intro&&s.scores[p.id]?'Starts with ':view.spec.best&&s.scores[p.id]?'Best ':'')+Number(s.scores[p.id].toFixed(2))+'</div>'+(view.spec.status?.(s,p.id,ended)??'') : `<div class="lives">${'<i></i>'.repeat(p.lives)}${'<i class="lost"></i>'.repeat(p.initial-p.lives)}</div>`}
-    ${local.length>1&&verb&&seats[+p.id]&&!ended?'<div class="big">'+buttons[seats[+p.id]]+' '+verb+'</div>'+(intro&&move?'<div>'+steer(seats[+p.id])+' '+move+'</div>':''):''}</div>`).join('')
+    ${local.length>1&&verb&&seats[+p.id]&&!ended?'<div class="big">'+buttons[seats[+p.id]]+' '+verb+'</div>'+(intro&&move?'<div>'+steer(seats[+p.id],seats)+' '+move+'</div>':''):''}</div>`).join('')
   // Two people here each find their own button under their name.
   const keys=verb&&local.length===1?buttons[seats[+local[0].id]]:''
-  const list=keys?'<div class="keys">'+(move?'<span><b>'+steer(seats[+local[0].id])+'</b> '+move+'</span>':'')+'<span><b>'+keys+'</b> '+verb+'</span></div>':''
+  const list=keys?'<div class="keys">'+(move?'<span><b>'+steer(seats[+local[0].id],seats)+'</b> '+move+'</span>':'')+'<span><b>'+keys+'</b> '+verb+'</span></div>':''
   // What bringing more ants, or fewer, got you.
   const me=local[0],them=me&&s.ants.filter(p=>p!==me).reduce((a,b)=>b.lives>a.lives?b:a),more=local.length===1?me.lives-them.lives:0
   const what=()=>{
     const [big,small]=more>0?[me,them]:[them,me],other=more>0?' to their ':' to your '
-    if(!s.scores)return 'have '+big.lives+' lives'+other+small.lives
+    if(!s.scores)return big.lives+' lives'+other+small.lives
     const tries=view.spec.tries,ahead=s.scores[big.id]-s.scores[small.id]
-    const start=ahead?'start '+ahead+(ahead===1?' point':' points')+' ahead':''
-    if(tries){const [n,name]=tries(s,big.id);return 'get '+n+' '+name+other+tries(s,small.id)[0]+(start&&' and '+start)}
-    return start||'set off first'
+    const start=ahead?ahead+(ahead===1?' point':' points'):''
+    if(tries){const [n,name]=tries(s,big.id);return n+' '+name+other+tries(s,small.id)[0]+(start&&' and '+start)}
+    return start||(more>0?'you':'they')+' set off first'
   }
-  const edge=more?'<p class="edge">'+(more>0?'You brought more ants, so you ':'They have more ants, so they ')+what()+'</p>':''
+  const edge=more?'<p class="edge">'+(more>0?'You brought more ants. Your head start: ':'They have more ants. Their head start: ')+what()+'</p>':''
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const title=view.spec.title?.(s,label)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
     s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))

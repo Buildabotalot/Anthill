@@ -123,7 +123,7 @@ try{
   await a.locator('main[data-step^="5/march/"] [data-cmd="'+enemy+'"]').hover()
   await a.waitForSelector('[data-cmd="'+enemy+'"].picked')
   await a.keyboard.press('ArrowDown')
-  await a.locator('.forecast').filter({hasText:'Your lives'}).waitFor()
+  await a.locator('.forecast').filter({hasText:'Head start'}).waitFor()
   await a.keyboard.press('Enter')
   await Promise.all([screen(a,'duel'),screen(b,'duel')])
   if(!server){

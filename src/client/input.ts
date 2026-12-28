@@ -4,6 +4,8 @@ import { readFlick, resetFlick } from './flick.ts'
 import { stick, type Input } from '../sim/mini.ts'
 import { facing, heading, steer, toggleView, turnView, view3 } from './follow.ts'
 export const devices = ['Bot','WASD','Arrows','Pad 1','Pad 2','Pad 3','Pad 4']
+// What to call a seat's controls. Someone alone on the keyboard can use either set.
+export const deviceName=(d:number,seats:number[])=>d&&d<3&&alone(seats)?'Arrows or WASD':devices[d]
 export const buttons = ['Bot','Space','Enter','A','A','A','A']
 const keys = new Set<string>()
 const taps = new Set<string>()
@@ -46,7 +48,7 @@ export function device(which:number,dpad=true):Input {
   return stick(axis(0)+down(15)-down(14),axis(1)+down(13)-down(12),!!down(0))
 }
 // With one person on the keyboard, the arrows and WASD are both theirs.
-const alone=(seats:number[])=>seats.filter(d=>d===1||d===2).length===1
+export const alone=(seats:number[])=>seats.filter(d=>d===1||d===2).length===1
 function push(d:number,seats:number[],arrows=true):Input {
   const v=device(d,arrows)
   if(d>2)return v
