@@ -342,7 +342,7 @@ Friends need to be able to play from a link, so this is part of milestone 1.
 2. One browser can hold more than one player, so two people on a couch can play two people somewhere else.
 3. A small Node server (`src/server`) runs the sim and owns the state. It checks every action, so a changed client can't cheat.
 4. Map actions are sent as messages. In a duel, clients send inputs 30 times a second, and the server sends back 20 to 30 snapshots a second. Clients smooth between snapshots and move their own ant right away.
-5. If someone drops, a bot takes over, and the same link puts them back in their seat.
+5. If someone drops or misses a whole turn, a bot takes over. The same link, or any key if they're still connected, puts them back in their seat. If the host leaves, the next person becomes host.
 6. The server serves the built client too, so one address runs the whole game. Settings come from environment variables, with no account names or keys in the code.
 7. Names are the only thing players type. Limit them to 12 characters and escape them. Cap rooms, message sizes and message rates.
 

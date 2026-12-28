@@ -29,7 +29,12 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 19 | Every fight started and ended with a freeze and a hard cut | From above, the camera moves in on the spot, fades to the mini game and pulls back out. On foot it stays still and only the picture fades | Built |
 | 20 | In timing games a much bigger army lost most fights if its player was weaker | Head starts grow with the gap. At 5 lives to 1 the weaker player now wins 61 to 97% in every game | Built |
 | 21 | Ants shrank into each other at the edge of two arenas, and two kicks at once depended on player order | Both fixed, and checked in every game by script | Built |
-| 22 | The first picture of a fight came late, and the map redrew everything when nothing had changed | On an Apple M5 the first picture of a fight now takes 17 milliseconds, down from 60, and a still map draws nothing. One 100 millisecond hitch is left, on the first zoom to a spot | Built, hitch open |
+| 22 | The first picture of a fight came late, and the map redrew everything when nothing had changed | On an Apple M5 the first picture of a fight now takes 17 milliseconds, down from 60, and a still map draws nothing. The slowest picture in a tour of every view takes 33 milliseconds, one late frame at 60 a second | Built |
+| 23 | Someone who stopped playing held everyone up for two minutes every turn | After one missed turn a bot plays for them until they press a key. If the host leaves, the next person becomes host | Built |
+| 24 | A fight went on after nobody could catch up | It ends once it's decided and every throw has landed, and says so. That cuts about 8% of the time spent in fights, and in 18 mini games it never changed a winner | Built |
+| 25 | Watching other people's fights left you nothing to do | V shows the board while they fight, and brings you back for the result | Built |
+| 26 | The first match always used Easy bots, whatever the setting said | The setting is honored from the first match, and the host can change it in the room | Built |
+| 27 | On laptops, notes on neighboring spots ran into each other | A note only shows where it fits, otherwise a line in the rival's color does the job. None touch on 216 mid-match boards at three laptop sizes | Built |
 
 ## How whole matches come out
 
@@ -54,12 +59,10 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 4. Online play needs a computer on the same network, or a server someone runs.
 5. With two players, holding whole hills wins less often than raiding.
 6. A beginner beats an Easy bot 53 to 89% of the time in the default games, but only 39% in Acorn Hoops, which is off by default.
-7. With four people playing, each one spends about 15 of a match's 26 minutes waiting (an estimate that allows 15 seconds of thinking a turn).
-8. Someone who stays connected but stops playing holds everyone up for two minutes every turn.
-9. Quick Draw, Leaf Sprint and Long Jump are unfair on a connection whose delay keeps changing.
-10. Leaf Sprint and Tug of Worm test nearly the same skill, and a few perks do nothing in them.
-11. A fight goes on after it can't be caught, and mini games take about two thirds of a match.
-12. On a phone-sized window some words touch. There's no place to type a room code.
+7. With four people playing, each one spends about 15 of a match's 26 minutes waiting (an estimate from before fights ended early, allowing 15 seconds of thinking a turn). They can plan on the board during it, but the wait itself is still long.
+8. Quick Draw, Leaf Sprint and Long Jump are unfair on a connection whose delay keeps changing.
+9. Leaf Sprint and Tug of Worm test nearly the same skill.
+10. Mini games take about two thirds of a match.
 
 ## How clarity is checked
 
