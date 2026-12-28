@@ -81,7 +81,7 @@ test('a third challenger keeps the game live and a stone can displace a leader',
 test('survival leaders must survive every possible remaining round',()=>{
   for(const id of ['draw','cookie','hose','berry','twig','sumo'] as const){
     const game=games[id],s=game.init(pair,8)
-    s.tick=Math.round((game.seconds+(game.overtime??0))*60)-1
+    s.tick=Math.round((game.seconds+(id==='berry'?0:game.overtime??0))*60)-1
     s.round!.ready=0;s.round!.rest=1
     s.ants[1].lives=3
     assert.ok(!game.over(s),id)
@@ -91,4 +91,16 @@ test('survival leaders must survive every possible remaining round',()=>{
     s.round!.rest=1
     assert.ok(game.over(s),id)
   }
+})
+
+test('only a tie earns a final Berry throw',()=>{
+  const g=games.berry,s=g.init(pair,84)
+  s.tick=g.seconds*60
+  s.ants[1].lives=s.ants[0].lives
+  assert.ok(!g.over(s))
+  s.ants[1].lives--
+  assert.ok(g.over(s))
+  s.ants[1].lives++
+  s.tick+=180
+  assert.ok(g.over(s))
 })
