@@ -45,7 +45,7 @@ test('an early poke makes a snail hide, a timed poke gives a burst, holding cann
   assert.ok(s.ants[0].stun)
   while(s.tick<s.next[1]-1)snail.step(s,{},DT)
   for(let i=0;i<65;i++)snail.step(s,{1:tap},DT)
-  assert.deepEqual(s.scores,{0:2,1:5})
+  assert.deepEqual(s.scores,{0:1,1:5})
 })
 
 test('the bubble above an ant only pops when it jumps and scores exactly once',async()=>{
@@ -109,4 +109,15 @@ test('a strong tug draws the rival into the puddle, and final inputs cannot chan
   assert.deepEqual(s.scores,before)
   assert.ok(Math.abs(s.ants[0].x)<2)
   assert.ok(Math.abs(s.ants[1].x)>6)
+})
+
+test('the same reactions clear the same waits in Snail Derby',async()=>{
+  const {snail}=await import('../src/sim/minigames/snail.ts')
+  const s=snail.init(pair.map(p=>({...p,lives:5})),97)
+  while(!snail.over(s)){
+    const a=s.tick===s.next[0]+14
+    assert.equal(s.next[0],s.next[1])
+    snail.step(s,{0:{x:0,y:0,a},1:{x:0,y:0,a}},DT)
+  }
+  assert.equal(s.scores![0],s.scores![1])
 })

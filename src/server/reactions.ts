@@ -88,6 +88,7 @@ export function visibleArena(game:GameId,s:Arena){
     if(game==='twig'&&(s as Twig).reverse+s.round!.began-s.tick>=reversalWarning)delete view.reverse
     if(game==='snail'){
       delete view.next
+      delete view.waits
       arena.ants=s.ants.map(p=>({...p,cooldown:Number(!!p.cooldown)}))
     }
     if(game==='jump'&&Array.isArray(view.runs))view.runs=view.runs.map(({edge,start,...run})=>run)

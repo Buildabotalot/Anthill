@@ -4,22 +4,27 @@ import { ahead,arena,speed,idle,noise,recordTiming,timingPoint,result,startTick,
 
 import { random } from '../random.ts'
 const length=(s:Arena)=>clock(s,'snail',14*60)
-export interface Derby extends Arena {next:Record<string,number>}
+export interface Derby extends Arena {next:Record<string,number>;successes:Record<string,number>;waits:number[]}
 export function wake(s:Derby){
   const first=31+Math.floor(random(s)*26)
-  for(const p of s.ants)p.cooldown=s.next[p.id]=first
+  // Every rider gets the same course, even when they are a poke apart.
+  s.waits=Array.from({length:Math.ceil(length(s)/14)},()=>14+Math.floor(random(s)*52))
+  for(const p of s.ants){
+    p.cooldown=s.next[p.id]=first
+    s.successes[p.id]=0
+  }
 }
 export const snail:MiniGame<Derby>={
   slip:24,
   id:'snail',name:'Snail Derby',category:'race',seconds:14,
   howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
   init(fs,seed){
-    const s=arena(fs,seed,12,f=>{const n=ahead(fs,f);return 2*n+Math.max(0,n-1)})
+    const s=arena(fs,seed,12,f=>ahead(fs,f))
     s.ants.forEach((p,i)=>{
       p.x=-10+s.scores![p.id]*.175;p.y=(i-(fs.length-1)/2)*2.65
       p.facing=Math.PI/2;p.start=[p.x,p.y]
     })
-    const race={...s,next:{}}
+    const race:Derby={...s,next:{},successes:{},waits:[]}
     wake(race)
     return race
   },
@@ -37,7 +42,7 @@ export const snail:MiniGame<Derby>={
           recordTiming(p,at-s.next[p.id])
           const extra=p.buffer%5===1?3*(Number(p.speed>1)+Number(speed(s,p)>p.speed)):0
           s.scores![p.id]+=at-s.next[p.id]<=15+extra?5:4
-          p.cooldown=14+Math.floor(random(s)*52)-(s.tick-at);p.hop=12
+          p.cooldown=s.waits[s.successes[p.id]++]-(s.tick-at);p.hop=12
         }
       }
       if(p.cooldown)s.next[p.id]=s.tick+p.cooldown
@@ -57,7 +62,7 @@ export const snail:MiniGame<Derby>={
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const caution=noise(s,p,1e6,9)
-    const wait=Math.round(14.5+caution*4+noise(s,p,1e6,p.buffer+22)*4)
+    const wait=Math.round(13.5+caution*4+noise(s,p,1e6,p.buffer+22)*4)
     if(p.stun)return idle
     return {x:0,y:0,a:s.tick>=s.next[id]+wait}
   }
