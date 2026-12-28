@@ -1,13 +1,13 @@
 # Ant Hill rulebook
 
-**Win:** hold 3 crowns when your turn starts, or 4 with two players. If the rounds run out first, the most points wins.
+**Win:** hold 3 crowns until your next turn starts, or 4 with two players. If the rounds run out first, the most points wins.
 
 You lead a colony of ants in a backyard with six hills. Each hill has three or four feet at the bottom, two slopes above them and one crown on top. You start with one corner hill, so your first crown is already yours. Wild ants hold every hill nobody lives on.
 
 ## Your turn
 
 1. **Place.** Slopes and crowns make 1 new ant each, and holding a whole hill makes 2 more, or 3 on a middle hill. You always get at least 3. Put them on the hill that made them, up to 12 on a spot.
-2. **Build,** from round 3. Feet give you resources, and you can spend them on more ants, walls, tunnels, a rush or a power-up.
+2. **Build,** from round 3. Feet give you resources, and you can spend them on more ants, walls, a rush or a power-up from round 4, and tunnels from round 5.
 3. **Attack.** Bring ants from one of your spots to a spot next to it. One has to stay behind. You get 1 attack in round 1, 2 in round 2 and 3 from then on. Only one can be on a rival, and nobody can attack a rival in round 1 unless there are two of you.
 4. **Move.** Once a turn, move ants between two spots you hold that connect through your own.
 

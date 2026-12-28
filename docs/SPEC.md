@@ -83,19 +83,21 @@ Someone who has never played should get through a whole turn without asking what
    - Keyboard and controller do the same: arrows pick the spot, Enter drops one ant, holding Enter drops the rest. Touch works like the mouse.
    - When the row is empty: "All placed", and "Enter Start attacking".
 4. **With keys, you pick the target and the game picks who goes.** On Attack, every spot you can reach glows and the arrows move between those only. The strongest spot next to the target sends its ants. One arrow on the ground runs from it to the target. Up and down change how many go, and Tab is still for details.
-5. **You see the result before you press.** Next to the target: whether it's a mini game, whether you're ahead, even or behind, both sides' lives as dots, and what you keep if you win and lose if you don't. The spot you're sending from shows how many stay.
+5. **You see the result before you press.** The instruction names the target: "Attack Bullet ant's 4 ants with 6?" Under it are whether you're ahead, even or behind, both head starts as dots, and what a win and a loss cost. Nothing covers the spots around the target, and the arrow comes down on it from above. On foot it's the same forecast, from the moment you choose how many ants to bring. The spot you're sending from shows how many stay.
 6. **You see what happened after.** The ants run along the arrow, the spot changes color, and the instruction becomes the result for 2.6 seconds or until you press a key: "You took it, and lost no ants". Then it asks "Attack again?" with the next good target picked.
 7. **A press or two for each thing.** Place is one drag per ant or one long Enter, each attack is one drag or 1 Enter, and so is Move. A first turn is about 6 actions.
 8. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line that says where to get it: "Wall needs 1 more sap, from the Woodpile". On this step every hill shows its name and what it makes.
    - Recruit: 1 more ant.
    - Wall: 1 extra life on this spot.
    - Tunnel: a shortcut into the hill next door.
-   - Rush: 1 more duel this turn.
-   - Power-up: a surprise for your next duel.
-   Recruit and Wall open in round 3, Rush and Power-up in round 4, and Tunnel in round 5.
+   - Rush: 1 more attack this turn.
+   - Power-up: a random power-up for a later fight.
+   Recruit and Wall open in round 3, Rush and Power-up in round 4, and Tunnel in round 5. The line that starts the round names what's new.
 9. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
 10. **No clock when you're the only person playing.** With more people it's 2 minutes, and it shows only for the last 20 seconds.
-11. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
+11. **An attack on you is announced.** For 1.7 seconds the board shows the arrow, "Steel blue ant is attacking you at the Garden foot" and how many ants each side has, and then the fight comes up. After it the board holds for a moment longer before the next move.
+12. **The first time you meet a mini game in a match, its rules stay up for 8 seconds.** After that it's 3, or 1 against wild ants. Space starts it sooner once everyone in the fight has pressed it.
+13. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
 
 | Step | Instruction | Reason | Keys |
 |---|---|---|---|
@@ -108,9 +110,9 @@ Someone who has never played should get through a whole turn without asking what
 
 ### What's on screen in the bird's-eye view
 
-Four things: your goal at the top left ("Hold 3 crowns to win. You have 1."), your rivals and their crowns at the top right, your spots, and the instruction. The view switch joins the keys line. Everything else waits until you ask.
+Four things: your goal at the top left ("Hold 3 crowns until your next turn to win."), your rivals and their crowns at the top right, your spots, and the instruction. The view switch joins the keys line. Everything else waits until you ask.
 
-Under the goal: "Or have the most points after round 8", what a spot and a crown are worth, and the round. A crown stands over every hill in its holder's color. Your spots that a rival could take next turn say so: "4 can attack". If a rival already holds enough crowns, the goal line says so on every turn until they lose one: "Bullet ant holds 3 crowns and wins next turn. Take one back."
+Under the goal: "Or have the most points after round 8", what a spot and a crown are worth, and the round. A crown stands over every hill in its holder's color. Your spots that a rival could take next turn say so: "4 can attack". While you place and move ants, rivals' spots next to yours show their numbers too. If a rival already holds enough crowns, the goal line says so on every turn until they lose one: "Bullet ant holds 3 crowns and wins next turn. Take one back."
 
 1. **Numbers only where you can act.** Place: your spots. Attack: your spots that can attack, then the ones the picked spot can reach. Move: your spots. Every other spot keeps its owner's color and has no number.
 2. **Color, not lines.** Each owned spot is a soft patch of its owner's color. Paths aren't painted. Only the picked spot shows where it leads.
@@ -122,7 +124,7 @@ Under the goal: "Or have the most points after round 8", what a spot and a crown
 
 ### Learning the game
 
-1. **Three short screens explain it,** in your first game, each a title and one line: hold 4 crowns to win, what your species does, and that every attack is a mini game where more ants means more lives. Each waits for Enter. Online, where others are waiting, it moves on after 3 seconds.
+1. **Three short screens explain it,** in your first game, each a title and one line: hold 4 crowns to win, what your species does, and that every attack is a mini game where more ants means a bigger head start. Each waits for Enter. Online, where others are waiting, it moves on after 3 seconds.
 2. **Your first game has one rival,** and you go first, so there's wild land to grab. Going last, the wild spots next to you can be gone before your first turn, and Attack gets skipped.
 3. **Each round adds one idea,** announced in one line as it starts. Round 1: "Grab wild spots. Nobody can attack you yet." Round 2: "The truce is over. Attack a rival and you fight it out in a mini game." Round 3: "Your stores are open. Build with what you've gathered."
 4. **Close to the end,** say so: "Honeypot needs 1 more crown", then "Last 2 rounds".
@@ -183,7 +185,7 @@ The layout mirrors left to right and top to bottom, so all four corners are equa
 
 ## Views
 
-**V flips between two views,** third person and bird's-eye. On a controller it's Y. The switch is always at the bottom right, with the view you're in bright: "Third person  Bird's-eye". The camera flies between them, and you keep whatever you had picked. You can play a whole turn in either one, and there are no other modes to learn.
+**V flips between two views,** third person and bird's-eye. On a controller it's Y. The switch is always at the bottom right, with the view you're in bright: "Third person  Bird's-eye". The picture fades from one to the other, because a flight between them crosses empty grass, and you keep whatever you had picked. You can play a whole turn in either one, and there are no other modes to learn.
 
 1. **Third person.** Close above your ant. You play by walking.
    - Place: stand on a spot you hold and press the button to drop new ants there.
