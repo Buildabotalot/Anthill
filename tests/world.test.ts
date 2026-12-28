@@ -279,7 +279,7 @@ for(const game of ['tunnels','toss'] as const)test(game+' plays on the map even 
   s.people=['0'];s.phase='march';s.turn=5;s.duels=[game];s.previous=game
   set(s,'p4','0',8);set(s,'p6','1',5)
   assert.ok(march(s,'p4','p6',5))
-  while(s.phase!=='duel')tick(s)
+  while(String(s.phase)!=='duel')tick(s)
   assert.equal(s.battle?.game,game)
   assert.ok(s.battle?.arena?.scores)
   for(let n=0;n<games[game].seconds*60&&!s.last;n++)tick(s)
