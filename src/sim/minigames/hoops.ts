@@ -7,7 +7,9 @@ import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { distance,type Point } from './field.ts'
 
-interface Nut extends Point {angle:number;held:number;left:number;age:number;made:number;miss:''|'short'|'long'|'left'|'right'}
+interface Nut extends Point {angle:number;held:number;left:number;age:number;made:number;miss:''|'short'|'long'|'left'|'right'
+  // Where the last shot crossed, measured from the middle of the hoop.
+  off?:Point}
 export interface Hoops extends Arena {phase:number;nuts:Nut[]}
 const duration=18*60
 export const cross=38
@@ -45,6 +47,7 @@ export const hoops:MiniGame<Hoops>={
           const basket=hoop(s),miss=distance(n,basket)
           n.made=miss<.52?3:miss<1.22+(power(s,p)-1)*.42?2:0
           const dx=n.x-basket.x,dy=n.y-basket.y
+          n.off={x:dx,y:dy}
           n.miss=n.made?'':Math.abs(dy)>Math.abs(dx)?(dy>0?'short':'long'):(dx<0?'left':'right')
           s.scores![p.id]+=n.made
         }
@@ -55,7 +58,7 @@ export const hoops:MiniGame<Hoops>={
       charge(n,v,60,-.85,.85,2.4)
       p.facing=Math.PI-n.angle
       if(n.held&&(!v.a||s.tick===duration-cross)){
-        Object.assign(n,target(s,i));n.left--;n.age=0;n.held=0;n.made=0;n.miss=''
+        Object.assign(n,target(s,i));n.left--;n.age=0;n.held=0;n.made=0;n.miss='';delete n.off
       }
     })
   },
