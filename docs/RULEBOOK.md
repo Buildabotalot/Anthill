@@ -17,8 +17,8 @@ You climb one level at a time, foot to slope to crown. Paths between hills only 
 
 | Ant | Power |
 |---|---|
-| Fire | Two thirds of a beaten attack gets home, instead of half |
-| Bullet | 1 extra life defending a crown |
+| Fire | When an attack fails, two thirds run home instead of half |
+| Bullet | A bigger head start defending crowns |
 | Steel blue | Can attack two rivals a turn from round 5, or round 6 with two players |
 | Honeypot | Its home hill stores 2 extra resources every turn |
 | Weaver | Builds a free wall every turn, on its highest spot without one. With two players it builds two |

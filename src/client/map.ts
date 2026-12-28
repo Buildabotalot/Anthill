@@ -121,9 +121,9 @@ function scoreboard(s:World,seats:number[]){
   }).join('')}</table>`
 }
 function production(hill:string){
-  const kind=hillKind(hill),icons=Object.values(icon)
+  const kind=hillKind(hill)
   const count=around[hill].filter(i=>spots[i].level==='foot').length
-  return '<b>'+hills[hill].name+'</b> '+(kind>=0?icons[kind]:'<span class="any">'+icons.join('')+'</span> any ')+count
+  return '<b>'+hills[hill].name+'</b> makes '+(kind>=0?count+' '+resourceName(kind).toLowerCase():'any '+count)
 }
 function crowned(s:World,hill:string){
   const {owner}=s.posts[Object.keys(spots).find(i=>spots[i].hill===hill&&spots[i].level==='crown')!]
@@ -229,12 +229,12 @@ function buildLine(s:World):Prompt{
   if(!purchase)return {say:'Done building',why:'',keys:[endStep(s)]}
   // Everything you can build, with what it does and its price, or what you still need for it.
   const pictures=Object.values(icon),item=(name:string,does:string,price:string)=>'<b>'+name+'</b><span>'+does+'</span><small>'+price+'</small>'
-  const bill=({build,kind}:Extract<Action,{type:'buy'}>)=>{
+  const bill=({build,kind}:Pick<Extract<Action,{type:'buy'}>,'build'|'kind'>)=>{
     const price=cost(build,kind)
     return [...new Set(price)].map(k=>pictures[k]+price.filter(i=>i===k).length).join(' ')
   }
   const words=shelf.offers.map(o=>button('buy-'+o.id,item(o.name,effect[o.id],bill(o.id===purchase!.build?purchase!:o.orders[0])))).join('')+
-    shelf.short.map(o=>'<span class="short">'+item(o.name,effect[o.id],o.needs)+'</span>').join('')
+    shelf.short.map(o=>'<span class="short">'+item(o.name,effect[o.id],(o.id==='recruit'?'':bill({build:o.id,kind:0})+' ')+o.needs)+'</span>').join('')
   const keys:Key[]=[['← →','Choose']]
   if(purchase.to)keys.push(['↑ ↓','Pick a spot'])
   keys.push(['Enter','Buy'],endStep(s))
@@ -400,7 +400,7 @@ function canFight(s:World){
 let stage:'yard'|'faces'|'duel'='yard'
 let seen:{seed:number;follow:string}|undefined
 const approach=60,close=.8
-const pointsRule='A spot is 1 point, a crown is 4.'
+const pointsRule='A spot is 1 point, or 4 with a crown.'
 const winning=(s:World,id:string)=>name(id)+' holds '+score(s,id).crowns+' crowns and wins next turn. Take one back.'
 // Top left: how to win, and how far along you are.
 function goalLine(s:World,me:string){

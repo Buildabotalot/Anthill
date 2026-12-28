@@ -30,7 +30,7 @@ try{
   await page.waitForSelector('.builds .picked')
   const press=(key:string)=>page.keyboard.press(key)
   const label=page.locator('.builds .picked')
-  await label.filter({hasText:'1 extra life'}).waitFor()
+  await label.filter({hasText:'bigger head start'}).waitFor()
   await press('ArrowRight')
   await label.filter({hasText:'1 more ant'}).waitFor()
   await page.locator('.proposed').filter({hasText:'+1'}).waitFor()

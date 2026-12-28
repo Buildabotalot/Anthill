@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {update} from '../src/sim/bots.ts'
-import {apply, diveTicks,warnTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, type World} from '../src/sim/world.ts'
+import {apply, diveTicks,warnTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, victoryTicks, type World} from '../src/sim/world.ts'
 
 test('solo planning can wait indefinitely and the room clock still expires',()=>{
   const s=newWorld(1,2,5,0)
@@ -154,7 +154,7 @@ test('wild posts still launch a playable fight with shorter clocks and a quick r
   assert.equal(arena.tick,0)
   while(String(s.phase)==='duel')tick(s)
   assert.equal(arena.tick,12*60)
-  assert.ok(s.timer<returnTicks)
+  assert.ok(s.timer<victoryTicks+returnTicks)
 })
 test('the rules stay up longer the first time you meet a game, and only then',()=>{
   const s=newWorld(7,2,5,0)

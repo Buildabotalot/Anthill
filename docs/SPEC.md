@@ -88,7 +88,7 @@ Someone who has never played should get through a whole turn without asking what
 7. **A press or two for each thing.** Place is one drag per ant or one long Enter, each attack is one drag or 1 Enter, and so is Move. A first turn is about 6 actions.
 8. **Build is a row of words where the instruction goes,** listing only what you can afford. The picked one is bright, with what it does and then what it costs under it, and it shows on the board before you buy: "+1" on the spot, a wall going up, a tunnel opening. What you can't afford is one dim line that says where to get it: "Wall needs 1 more sap, from the Woodpile". On this step every hill shows its name and what it makes.
    - Recruit: 1 more ant.
-   - Wall: 1 extra life on this spot.
+   - Wall: a bigger head start if this spot is attacked.
    - Tunnel: a shortcut into the hill next door.
    - Rush: 1 more attack this turn.
    - Power-up: a random power-up for a later fight.

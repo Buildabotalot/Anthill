@@ -111,7 +111,7 @@ function create(scene:T.Scene){
   }
 }
 function status(s:Arena,id:string,ended:boolean){
-  if(ended)return 'Closest throw counts'
+  if(ended)return 'Dead center is 100'
   const {left,age}=(s as Toss).discs[s.ants.findIndex(p=>p.id===id)]
   return age>=0?'In flight':left===1?'Last cap':left?left+' caps':'Done'
 }
