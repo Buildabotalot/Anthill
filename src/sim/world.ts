@@ -14,7 +14,7 @@ export const warnTicks=Math.round(HZ*1.7)
 export const diveTicks=Math.round(HZ*1.8),briefTicks=3*HZ,victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
 // Wild fights have no pile-on. Keep the full item window whenever a
 // player needs it, then use a one-count start and a brief result.
-export const shortFight={dive:24,brief:60,win:42,back:12}
+export const shortFight={dive:24,brief:60,win:72,back:12}
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
