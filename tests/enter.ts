@@ -98,6 +98,7 @@ try{
   assert.match(await page.locator('main').getAttribute('data-step')??'',/^2\//)
   await page.keyboard.press('Escape')
   await click('exit')
+  await click('home')
   await click('local')
   await click('practice')
   await page.locator('[data-game=sumo]').click()

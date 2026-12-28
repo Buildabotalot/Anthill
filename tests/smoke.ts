@@ -71,7 +71,8 @@ try {
   for(let i=0;i<3;i++){await page.keyboard.press('Enter');await page.waitForTimeout(200)}
   await page.waitForSelector('body[data-screen=yard]')
   assert.equal(await page.locator('.post').count(),38)
-  assert.equal(await page.locator('.post:not(:empty)').count(),6)
+  // Your six spots, and the one next door a rival holds.
+  assert.equal(await page.locator('.post:not(:empty)').count(),7)
   await page.keyboard.down('Tab')
   await page.waitForSelector('.who')
   assert.equal(await page.locator('.post:not(:empty)').count(),38)

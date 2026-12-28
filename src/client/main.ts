@@ -262,7 +262,13 @@ listen(()=>!world||view.walk||paused||practice||lesson>=0||world.battle&&!world.
 })
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
-  if(help){help='';return}
+  if(help){
+    // Go back to the line that opened this page.
+    const from=help==='leave'?'exit':help
+    help='';pauseScreen()
+    document.querySelector<HTMLElement>('[data-cmd='+from+']')?.focus({preventScroll:true})
+    return
+  }
   if(paused){paused=false;return}
   if(!world&&!practice){
     if(listing){listing=false;menu()}

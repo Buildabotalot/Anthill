@@ -6,7 +6,7 @@ const outDir='test-results/build-check'
 await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
   name:'build-fixture',enforce:'pre',
   transform(code,id){
-    if(id.endsWith('/client/main.ts'))return code.replace('rounds,undefined,lineup','rounds,0,lineup').replace('    resetView()\n  }','    world.turn=13;world.phase="build";world.intro=0;world.players[+world.active].stock=[3,2,1,1];resetView()\n  }')
+    if(id.endsWith('/client/main.ts'))return code.replace('rounds,undefined,lineup','rounds,0,lineup').replace('    resetView()\n  }','    world.turn=17;world.phase="build";world.intro=0;world.players[+world.active].stock=[3,2,1,1];resetView()\n  }')
   }
 }]})
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,

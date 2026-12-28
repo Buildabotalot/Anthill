@@ -470,6 +470,8 @@ function announcement(s:World,seats:number[]){
     round===2?(s.players.length>2?'The truce is over. Two attacks each, one of them on a rival.':'Two attacks each this round.'):
     round===3?'New this round: Build. Spend what your hills make. You also get three attacks a turn.':
     round===s.rounds?'Final round. Most points wins. '+pointsRule:
+    round===4?'New to build: Rush for 1 more attack, and Power-up for a later fight.'+(round===s.rounds-1?' Last 2 rounds.':''):
+    round===5?'New to build: Tunnel, a shortcut into the hill next door.':
     round===s.rounds-1?'Last 2 rounds':leader?name(leader.id)+' needs 1 more crown':'Round '+round
   return '<section class="center"><h1>'+(device&&!several(seats)?'Your turn':name(s.active)+'’s turn')+'</h1>'+
     (device&&several(seats)?'<p class="big">'+controls(device)+'</p>':'')+(late?'<p class="big">'+ranOut()+'</p>':'')+'<p class="big">'+news+'</p>'+reason+countdown+

@@ -69,7 +69,7 @@ export function dominant(troops:number[]){
 }
 export function unlocked(s:World,id:string){
   const round=Math.ceil(s.turn/s.players.length)
-  return round>=(id==='wall'||id==='recruit'?3:4)
+  return round>=(id==='wall'||id==='recruit'?3:id==='dig'?5:4)
 }
 export function affordable(s:World,id:string,kind:number){
   const p=s.players[+s.active]

@@ -92,7 +92,7 @@ Someone who has never played should get through a whole turn without asking what
    - Tunnel: a shortcut into the hill next door.
    - Rush: 1 more duel this turn.
    - Power-up: a surprise for your next duel.
-   Recruit and Wall open in round 3 and the rest in round 4.
+   Recruit and Wall open in round 3, Rush and Power-up in round 4, and Tunnel in round 5.
 9. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
 10. **No clock when you're the only person playing.** With more people it's 2 minutes, and it shows only for the last 20 seconds.
 11. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
