@@ -365,6 +365,6 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const board=!local.length&&!ended?'<button data-cmd="spectate" class="bc big">'+keyHints([['V','See the board'],['Hold Tab','Details']])+'</button>':''
   const outcome=board|| (post?'<div class="bc big">'+post+'</div>':'')
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
-    intro?`<div class="tc intro"><h2>${s.short?'Short fight, ':''}${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
+    intro?`<div class="tc intro"><h2>${s.short?'Short fight, ':''}${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="mouse">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
     `<h2 class="tc">${title}</h2>${board||'<div class="bc big">'+hint+'</div>'}`))
 }

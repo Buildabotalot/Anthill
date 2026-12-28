@@ -24,7 +24,7 @@ export interface Grant { hill:string; count:number; kind:number; resources:numbe
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
-  people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]
+  people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]; met?:string[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number
@@ -343,6 +343,13 @@ function drawGame(s:World){
   s.bag=s.bag.filter(k=>k!==game)
   return s.previous=game
 }
+// The rules stay up longer the first time a person meets a game in this match. Everyone in the fight can start it sooner.
+const learnTicks=8*HZ
+export function briefing(s:World){
+  const b=s.battle!
+  if(b.armies.some(a=>s.people.includes(a.id)&&!s.met?.includes(a.id+b.game)))return learnTicks
+  return b.arena!.short?shortFight.brief:briefTicks
+}
 function fight(s:World,direct=false){
   const b=s.battle!
   if(b.armies[1].id!==wild)s.fights--
@@ -446,7 +453,8 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     case 'dive':
       if(!--s.timer){
         if(!s.battle!.arena)startArena(s)
-        s.phase='brief';s.timer=s.battle!.arena!.short?shortFight.brief:briefTicks
+        s.phase='brief';s.timer=briefing(s)
+        s.met=[...new Set([...s.met??[],...s.battle!.armies.filter(a=>s.people.includes(a.id)).map(a=>a.id+s.battle!.game)])]
       }
       return
     case 'brief':if(!--s.timer)s.phase='duel';return

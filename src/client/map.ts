@@ -10,7 +10,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain, effect, spotLocation } from './shop.ts'
 import { cost, hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { shortFight, briefTicks, diveTicks, neighbors, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
+import { shortFight, briefing, diveTicks, neighbors, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -693,7 +693,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       const arena=(s.phase==='duel'||s.phase==='result')&&view.names.length?roomDuel.frame(b.arena,seats,now*1000,s.phase==='result'):b.arena
       const post=s.phase==='brief'||s.phase==='dive'?decides(b.game!)+' the spot. '+b.armies.flatMap(a=>seats[+a.id]?[buttons[seats[+a.id]]]:[]).join(' and ').replace(/$/,' to start now'):
         s.phase==='result'&&s.last?name(s.last.id)+(s.last.id===b.armies[0].id?' took':' kept')+' the spot, with '+ants(s.last.kept)+' left':''
-      drawDuel(id,arena,seats,s.phase==='dive'?(b.arena.short?shortFight.brief:briefTicks):s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
+      drawDuel(id,arena,seats,s.phase==='dive'?briefing(s):s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }
     return
   }

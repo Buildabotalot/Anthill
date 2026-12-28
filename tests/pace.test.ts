@@ -156,3 +156,16 @@ test('wild posts still launch a playable fight with shorter clocks and a quick r
   assert.equal(arena.tick,12*60)
   assert.ok(s.timer<returnTicks)
 })
+test('the rules stay up longer the first time you meet a game, and only then',()=>{
+  const s=newWorld(7,2,5,0)
+  s.turn=5;s.phase='march';s.intro=0;s.people=['0'];s.duels=['sumo']
+  s.posts.w2={owner:'1',troops:[1,1],wall:false}
+  const brief=()=>{
+    s.phase='march';s.active='0';s.attacks=s.fights=2;s.battle=null;s.posts.g2={owner:'0',troops:[0,0,0],wall:false};s.posts.w2={owner:'1',troops:[1,1],wall:false}
+    assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+    while(String(s.phase)==='dive')tick(s)
+    return s.timer
+  }
+  assert.equal(brief(),8*60)
+  assert.ok(brief()<8*60)
+})
