@@ -49,3 +49,42 @@ test('a rival chooses when the counter window opens',()=>{
     assert.equal(cueFor(s,'1'),s.call+wait)
   }
 })
+
+test('following the last stride beats every fixed delay after gold',async()=>{
+  const {jump}=await import('../src/sim/minigames/jump.ts')
+  function wins(delay?:number){
+    let won=0
+    for(let i=0;i<40;i++){
+      const s=initDuel(jump,fs,(0x612f3a+Math.imul(i,0x9e3779b1))>>>0)
+      const p=s.ants.find(a=>a.id==='0')!
+      while(!jump.over(s)){
+        const tap=delay?!!s.flash&&s.tick+1-s.flash===delay:
+          p.x< -2&&p.x+p.vx/60>=-2.001
+        stepDuel(jump,s,{0:stick(0,0,tap)})
+      }
+      if(jump.result(s).ranking[0]==='0')won++
+    }
+    return won
+  }
+  const best=Math.max(...Array.from({length:13},(_,i)=>wins(i+12)))
+  assert.ok(wins()>best+10)
+})
+
+test('a berry intercepts a steady circle but a reversal can dodge the lob',async()=>{
+  const {berry}=await import('../src/sim/minigames/berry.ts')
+  function escapes(reverse:boolean){
+    let won=0
+    for(let seed=1;seed<=16;seed++){
+      const s=initDuel(berry,fs,seed),p=s.ants.find(a=>a.id==='1')!
+      let dir=1
+      while(!berry.over(s)){
+        if(reverse&&s.shots.some(b=>b.age===13))dir=-dir
+        stepDuel(berry,s,{1:stick(-dir*p.y,dir*p.x)})
+      }
+      if(berry.result(s).ranking[0]==='1')won++
+    }
+    return won
+  }
+  assert.ok(escapes(false)<8)
+  assert.ok(escapes(true)>8)
+})

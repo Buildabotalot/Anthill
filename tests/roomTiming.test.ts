@@ -62,7 +62,7 @@ test('the room withholds reversal, glow and runway schedules without changing th
   for(const id of ['twig','snail','jump','hose'] as const){
     const {arena,read}=match(id,[0,0])
     const before=structuredClone(arena),snap=read()
-    assert.ok(!('seed' in snap||'reverse' in snap||'next' in snap||'surge' in snap))
+    assert.ok(!('seed' in snap||'reverse' in snap||'waits' in snap||'next' in snap||'surge' in snap))
     if(id==='snail')assert.equal(snap.ants[0].cooldown,1)
     if(id==='jump')assert.ok(!('edge' in snap.runs[0]))
     visibleArena(id,arena)

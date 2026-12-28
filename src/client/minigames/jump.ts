@@ -24,7 +24,7 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Jump
     cleared.value.set(13,1)
-    white.color.set(s.flash&&s.tick-s.flash<=20?0xffbd00:0xfff9e0)
+    white.color.set(s.gold?0xffbd00:0xfff9e0)
     markers.forEach(({paint,line,best},i)=>{
       const p=s.ants[i]
       line.visible=!!p;best.visible=!!p&&s.runs[i].mark>-2
@@ -42,7 +42,7 @@ function status(state:Arena,id:string,ended:boolean){
 }
 function title(state:Arena){
   const s=state as Jump
-  return s.flash&&s.tick-s.flash<=20?'Jump!':'Run up'
+  return s.gold?'Watch the line':'Run up'
 }
 export default {create,title,status,wins:'Longest jump wins',best:true,
   tries:(s:Arena,id:string)=>[(s as Jump).runs[s.ants.findIndex(a=>a.id===id)].left,'jumps'],

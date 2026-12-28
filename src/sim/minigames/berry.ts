@@ -7,7 +7,7 @@ import { decided, impact, out, reactions, resolve } from './contest.ts'
 import { bump, distance, run, wall, type Point } from './field.ts'
 
 interface Shot extends Point {from:Point;age:number;id:string}
-export interface Berry extends Arena {shots:Shot[];cubes:(Point&{hp:number})[]}
+export interface Berry extends Arena { laps?:Record<string,number>;passing?:Record<string,number>;shots:Shot[];cubes:(Point&{hp:number})[]}
 const sugar=()=>[-3.9,3.9].flatMap(x=>[-3.9,3.9].map(y=>({x,y,hp:3})))
 function keepIn(s:Berry,p:Ant){
   wall(p,7.35)
@@ -29,7 +29,7 @@ export function arc(b:Shot){
   return {x:b.from.x*(1-u)+b.x*u,y:b.from.y*(1-u)+b.y*u,h:(1-u)*(.85+11*u)+.24}
 }
 export const berry:MiniGame<Berry>={
-  id:'berry',name:'Berry Fight',category:'shoot',seconds:duration/60,
+  id:'berry',name:'Berry Fight',category:'shoot',seconds:duration/60,overtime:3,
   delayedControls:true,
   howTo:'Aim locks on. Hold for distance and release. All safe for 3 seconds.',
   init(fs,seed){
@@ -42,13 +42,24 @@ export const berry:MiniGame<Berry>={
   },
   step(s,inputs){
     startTick(s);reactions(s)
-    if(paused(s,()=>{resetRound(s,20);s.cubes=sugar();s.shots=[]}))return
+    if(paused(s,()=>{resetRound(s,20);delete s.laps;delete s.passing;s.cubes=sugar();s.shots=[]}))return
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       if(v.a&&!p.cooldown)p.buffer=Math.min(48,p.buffer+1)
       run(s,p,p.buffer&&!v.a?idle:v,(p.buffer?3.6+.85*deficit(s,p):8.5)/Math.sqrt(speed(s,p)))
     }
     bump(s,p=>keepIn(s,p))
+    // A sustained run around the center is predictable. Forget the
+    // pattern when the runner reverses, brakes or starts a throw.
+    const laps=s.laps??={}
+    for(const p of s.ants){
+      const across=(p.x*p.vy-p.y*p.vx)/Math.max(1,Math.hypot(p.x,p.y))
+      const last=laps[p.id]??0
+      laps[p.id]=p.buffer||Math.abs(across)<5?0:Math.sign(across)+(across*last>0?last:0)
+      const passing=s.passing??={}
+      if(Math.abs(laps[p.id])>=36&&s.tick-s.round!.began>(s.round!.n===1?165:36))passing[p.id]=s.tick+65
+      if(p.buffer)delete passing[p.id]
+    }
     for(const p of s.ants)if(alive(p)){
       const v=inputs[p.id]??idle
       // Strafing shouldn't turn the throw away from the other ant. With
@@ -89,7 +100,15 @@ export const berry:MiniGame<Berry>={
     })
     resolve(s)
   },
-  over:s=>decided(s)||lifeClock(s,clock(s,'berry',duration),40),result,
+  over(s){
+    if(decided(s))return true
+    const end=clock(s,'berry',duration)
+    if(s.tick<end)return lifeClock(s,end,40)
+    // A tie at the bell gets a final throw. Keep the defender's
+    // tiebreak if neither side can land it.
+    const best=Math.max(...s.ants.map(p=>p.lives))
+    return s.tick>=end+180||s.ants.filter(p=>p.lives===best).length===1
+  },result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     const q=s.ants.filter(a=>alive(a)&&a!==p).sort((a,b)=>{
@@ -97,8 +116,8 @@ export const berry:MiniGame<Berry>={
       return Math.abs(gap)>.01?gap:noise(s,p,60,a.brain)-noise(s,p,60,b.brain)
     })[0]
     if(!q||s.round!.rest||s.round!.ready)return idle
-    const cadence=58-4*deficit(s,p)
-    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(36*noise(s,p,1e6,s.round!.began+73))
+    const cadence=48-4*deficit(s,p)
+    const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(24*noise(s,p,1e6,s.round!.began+73))
     // The shared input queue adds 12–15 ticks after the lob is visible.
     // Decide once per throw, then sidestep without tracking a hidden target.
     const lob=s.shots.find(b=>b.id!==id&&distance(b,p)<splash+.65)
@@ -112,6 +131,18 @@ export const berry:MiniGame<Berry>={
       }
     }
     if(age<0)return stick(-p.y,p.x)
+    const lap=s.laps?.[q.id]??0
+    if(s.tick<(s.passing?.[q.id]??0)){
+      // Wait on the open stretch between two sugar cubes. Allow for
+      // reaction and flight, then lob just short of the incoming runner.
+      const [x,y]=p.start,wide=Math.abs(x)>Math.abs(y)
+      const dx=(wide?Math.sign(x)*5.65:0)-p.x,dy=(wide?0:Math.sign(y)*5.65)-p.y
+      if(Math.hypot(dx,dy)>.75)return stick((dx-p.vx*.24)*.42,(dy-p.vy*.24)*.42)
+      if(Math.abs(lap)<24)return idle
+      const gap=atan2((q.x*p.y-q.y*p.x)*Math.sign(lap),p.x*q.x+p.y*q.y)
+      const arc=gap*Math.max(4.3,Math.hypot(q.x,q.y))
+      return stick(0,0,arc>7.6&&arc<8.05)
+    }
     const cycle=Math.floor(age/cadence),u=age%cadence
     const side=noise(s,p,1e6,s.round!.began+cycle*79)
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)
