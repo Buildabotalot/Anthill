@@ -49,3 +49,23 @@ test('a rival chooses when the counter window opens',()=>{
     assert.equal(cueFor(s,'1'),s.call+wait)
   }
 })
+
+test('following the last stride beats every fixed delay after gold',async()=>{
+  const {jump}=await import('../src/sim/minigames/jump.ts')
+  function wins(delay?:number){
+    let won=0
+    for(let i=0;i<40;i++){
+      const s=initDuel(jump,fs,(0x612f3a+Math.imul(i,0x9e3779b1))>>>0)
+      const p=s.ants.find(a=>a.id==='0')!
+      while(!jump.over(s)){
+        const tap=delay?!!s.flash&&s.tick+1-s.flash===delay:
+          p.x< -2&&p.x+p.vx/60>=-2.001
+        stepDuel(jump,s,{0:stick(0,0,tap)})
+      }
+      if(jump.result(s).ranking[0]==='0')won++
+    }
+    return won
+  }
+  const best=Math.max(...Array.from({length:13},(_,i)=>wins(i+12)))
+  assert.ok(wins()>best+10)
+})

@@ -90,7 +90,7 @@ export function visibleArena(game:GameId,s:Arena){
       delete view.next
       arena.ants=s.ants.map(p=>({...p,cooldown:Number(!!p.cooldown)}))
     }
-    if(game==='jump'&&Array.isArray(view.runs))view.runs=view.runs.map(({edge,...run})=>run)
+    if(game==='jump'&&Array.isArray(view.runs))view.runs=view.runs.map(({edge,start,...run})=>run)
   }
   return arena
 }
