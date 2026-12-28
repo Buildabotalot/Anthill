@@ -2,7 +2,7 @@
 import { canRestart } from './online.ts'
 import { Vector3 } from 'three'
 import * as target from './targeting.ts'
-import { danger } from './marches.ts'
+import { danger, dots, expected } from './marches.ts'
 import { lookToward, view3 } from './follow.ts'
 import { guideTrail, orderArrow } from './markers.ts'
 import * as row from './row.ts'
@@ -10,7 +10,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain, effect, spotLocation } from './shop.ts'
 import { cost, hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { shortFight, briefTicks, diveTicks, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
+import { shortFight, briefTicks, diveTicks, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -170,9 +170,10 @@ export function tapGround(x:number,z:number){
 }
 const ants=(n:number)=>n+(n===1?' ant':' ants')
 const attacksLeft=(s:World)=>s.attacks+(s.attacks===1?' attack left':' attacks left')
-function odds(s:World,from:string,to:string,n:number){
-  const r=forecast(s,from,to,n)
-  return 'Your '+r.attack+(r.attack===1?' life':' lives')+' against their '+r.defend
+// The same forecast as the view from above, in words that fit on foot.
+function odds(s:World,from:string,to:string,n:number,stakes=false){
+  const {attack,defend,say,lose}=expected(s,{from,to,min:1,max:n},n)
+  return say+'. Head start: you '+dots(attack)+' them '+dots(defend)+(stakes?'<br>If you lose: '+lose+'.':'')
 }
 // Bot choice uses seeded tie-breaks. Sample on a copy to leave the real draw intact.
 function suggestion(s:World){
@@ -344,12 +345,15 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
   const attack=s.phase==='march',home=s.posts[at]?.owner===s.active
   if(attack&&active(s).reserve.length){
     const n=active(s).reserve.length
-    return here?{say:'Attack with your '+n+' exiles?',why:odds(s,'exile',at,n),keys:[...act('Attack'),end]}:
+    return here?{say:'Attack with your '+n+' exiles?',why:odds(s,'exile',at,n,true),keys:[...act('Attack'),end]}:
       {say:'Lead your '+n+' exiles to any glowing foot',why:'Win the fight to get a spot back.',keys:[...keys,end]}
   }
   if(view.gather){
     const {count}=view.gather,stay=s.posts[at].troops.length-count
-    return {say:(attack?'Attack with ':'Bring ')+'<i class="n">'+count+'</i> '+(count===1?'ant':'ants')+(attack?'?':' with you?'),why:(attack?'More ants, bigger head start. ':'')+(stay===1?'1 ant stays':stay+' ants stay')+' to hold this spot.',
+    // The spot the gold trail will lead to.
+    const far=(i:string)=>Math.hypot(a.x/6-spots[i].x,a.z/6-spots[i].z)
+    const to=attack?destinations(s,at).sort((i,j)=>far(i)-far(j))[0]:'',p=to&&s.posts[to]
+    return {say:(attack?'Attack with ':'Bring ')+'<i class="n">'+count+'</i> '+(count===1?'ant':'ants')+(attack?'?':' with you?'),why:(p?odds(s,at,to,count)+'<br>Against '+p.troops.length+(p.owner?'':' wild')+' at the '+spotName(to)+'. ':'')+(stay===1?'1 ant stays':stay+' ants stay')+' here.',
       keys:[['← →','How many'],['Enter','Go','use'],['Esc','Back','cancel']]}
   }
   if(a.route.length)return {say:'Your ant is on its way',why:'Steer any time to take over.',keys:[...keys,end]}
@@ -358,7 +362,7 @@ function walkPrompt(s:World,mine:boolean,a:World['players'][number]['ant'],at:st
     {...p,say:'Walk to a glowing spot to gather ants',keys:[...keys,end]}
   if(attack&&at&&destinations(s,a.from).includes(at)){
     const p=s.posts[at],n=p.troops.length
-    return {say:'Attack '+(p.owner?name(p.owner)+'’s '+ants(n):n+' wild '+(n===1?'ant':'ants'))+'?',why:'Mini game. '+odds(s,a.from,at,a.count)+'.',keys:[...act('Attack'),end]}
+    return {say:'Attack '+(p.owner?name(p.owner)+'’s '+ants(n):n+' wild '+(n===1?'ant':'ants'))+'?',why:odds(s,a.from,at,a.count,true),keys:[...act('Attack'),end]}
   }
   if(!attack&&here){
     const count=Math.min(a.count,cap-s.posts[at].troops.length)

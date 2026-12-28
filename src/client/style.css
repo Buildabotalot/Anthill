@@ -168,7 +168,7 @@ body[data-screen=walk] #ui::before{background:linear-gradient(0deg,rgb(20 12 4 /
 .forecast b{display:block;font-size:1.22em}
 .forecast em{font-style:normal;color:var(--gold)}
 .versus{display:flex;justify-content:center;gap:1.5em;margin:.2em 0 .3em}
-.versus .lives{display:inline-block;margin-left:.3em} .versus .lives i{margin-right:.22em}
+.versus .lives{display:inline-block;margin-left:.3em} .versus .lives i{margin-right:.22em} .cue .lives{margin:0 .3em} .cue .lives i{margin-right:.22em}
 /* What you play for, and where you can attack. */
 .crown{position:absolute;transform:translate(calc(-50% - var(--out)*.8em),calc(-50% - .6em));font-style:normal;font-size:1.9em;line-height:1;color:var(--c);pointer-events:none;text-shadow:0 0 2px #1c1006,0 1px 5px #1c1006}
 .target{position:absolute;width:var(--ring);height:calc(var(--ring)*.62);transform:translate(-50%,-50%);border:3px solid var(--gold);border-radius:50%;pointer-events:none;box-shadow:0 0 12px #ffcf5c99;animation:beckon 1.6s ease-in-out infinite}

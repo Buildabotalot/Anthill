@@ -1,7 +1,7 @@
 // Aiming, dragging and keyboard troop counts for the overhead Attack and Move steps.
 import { spots } from '../sim/board.ts'
 import type { Action, World } from '../sim/world.ts'
-import { marches, rankTarget, expected, type March } from './marches.ts'
+import { marches, rankTarget, expected, type March, dots } from './marches.ts'
 import { orderArrow } from './markers.ts'
 import { camera, ui } from './arena.ts'
 import { reduced } from './motion.ts'
@@ -119,7 +119,7 @@ export function targetBoard(s:World,picked:string){
       const at='<div class="forecast" style="'+project(x,y+.13,z)+'">'
       if(s.phase==='regroup')preview=at+'<b>Move '+amount+' here</b></div>'
       else{
-        const {attack,defend,say,win,lose}=expected(s,m,amount),dots=(n:number)=>'<span class="lives">'+'<i></i>'.repeat(n)+'</span>'
+        const {attack,defend,say,win,lose}=expected(s,m,amount)
         preview=at+'<b>'+say+'</b><div class="versus"><span>Head start: you '+dots(attack)+(attack===5&&amount>5?' max':'')+'</span><span>them '+dots(defend)+'</span></div>'+
           '<div><em>Win</em> '+win+'</div><div><em>Lose</em> '+lose+'</div></div>'
       }
