@@ -164,7 +164,9 @@ test('the rules stay up longer the first time you meet a game, and only then',()
     s.phase='march';s.active='0';s.attacks=s.fights=2;s.battle=null;s.posts.g2={owner:'0',troops:[0,0,0],wall:false};s.posts.w2={owner:'1',troops:[1,1],wall:false}
     assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
     while(String(s.phase)==='dive')tick(s)
-    return s.timer
+    const {timer}=s
+    while(String(s.phase)==='brief')tick(s)
+    return timer
   }
   assert.equal(brief(),8*60)
   assert.ok(brief()<8*60)

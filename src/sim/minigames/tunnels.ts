@@ -30,7 +30,7 @@ function duration(s:Tunnels){
 export function tunnelClock(s:Tunnels){
   const elapsed=s.tick-s.began
   return {round:Math.min(plays(s),s.history.length+1),remaining:s.history.length===plays(s)?0:duration(s)-elapsed,
-    clash:duration(s)===(s.short?120:rematch),showing:s.history.length>0&&elapsed<48}
+    clash:duration(s)===(s.short?120:rematch),showing:s.history.length>0&&elapsed<reveal(s),out:elapsed>=reveal(s)/2}
 }
 function lane(v:Input){
   if(-v.y>.35&&-v.y>=Math.abs(v.x))return 1
@@ -57,22 +57,28 @@ function score(s:Tunnels){
     return won
   })
 }
-// Run up together after the bell. Leave a gap between rivals at a contested hole.
+// How long the ants take to dive in and come back out with what they won.
+export const reveal=(s:Tunnels)=>Math.min(90,duration(s)-54)
+export const mouthZ=-2.55
+// The rim is a low bank of soil, and past it the hole drops away.
+const slope=(d:number)=>.45*Math.exp(-(((d-1.23)*2.5)**2))-Math.max(0,1-d/.99)*2.6
+// Everyone runs together after the bell. Alone, you go in and come back out. Ants that picked the same hole jam in the mouth and bounce off.
 function run(s:Tunnels,t:number){
-  const u=Math.min(1,Math.max(0,t/24))
-  const travel=u*u*(3-2*u)
+  const end=reveal(s),ease=(u:number)=>{const v=Math.min(1,Math.max(0,u));return v*v*(3-2*v)}
   s.ants.forEach((p,i)=>{
     const pick=s.picks[i]
     if(pick<0)return
-    const group=s.picks.filter(k=>k===pick).length
+    const group=s.picks.filter(k=>k===pick).length,jam=group>1
     const slot=s.picks.slice(0,i).filter(k=>k===pick).length-(group-1)/2
-    const [x,y]=p.start
-    const nx=x+(tunnelX[pick]+slot*1.3-x)*travel
-    const ny=y+(-.7+.32*Math.abs(slot)-y)*travel
+    const [x,y]=p.start,reach=jam?.32:.4,far=mouthZ+(jam?1.55+.2*Math.abs(slot):0)
+    const travel=t<end/2?ease(t/(end*reach)):1-ease((t-end*(1-reach))/(end*reach))
+    const nx=x+(tunnelX[pick]+slot*1.05-x)*travel,ny=y+(far-y)*travel
+    const bump=jam?.28*Math.max(0,Math.sin((t-end*reach)/8*Math.PI))*Number(t>end*reach&&t<end*reach+8):0
     p.vx=(nx-p.x)*HZ;p.vy=(ny-p.y)*HZ
-    p.x=nx;p.y=ny
-    if(t===0){p.vx=p.vy=0}
-    p.facing=p.vx||p.vy?atan2(p.vx,p.vy):Math.PI
+    p.x=nx;p.y=ny;p.height=slope(Math.hypot(nx-tunnelX[pick],ny-mouthZ))+bump
+    if(t===0||t>=end){p.vx=p.vy=0;p.height=0}
+    // Down the hole on the way in, back to your place on the way out.
+    p.facing=t>=end||jam&&t>=end*reach&&t<end*(1-reach)?Math.PI:p.vx||p.vy?atan2(p.vx,p.vy):p.facing
   })
 }
 
@@ -99,7 +105,7 @@ export const tunnels:MiniGame<Tunnels>={
       })
     }
     if(t===limit){score(s);s.began=s.tick}
-    if(s.picks.length&&t<=48)run(s,Math.min(t,48-t))
+    if(s.picks.length&&t<=reveal(s))run(s,t)
   },
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!

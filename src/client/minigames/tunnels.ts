@@ -58,19 +58,27 @@ function create(scene:T.Scene){
     const s=state as Tunnels
     cleared.value.set(9,1)
     piles.clear()
+    const {showing,out}=tunnelClock(s)
     tunnelX.forEach((x,i)=>{
       const count=s.prizes[i]
       // The signs wait for the title and its countdown to go.
       signs[i].forEach((sign,n)=>sign.visible=n===count-1&&s.tick>0)
-      for(let n=0;n<count;n++){
+      const winners=s.picks.flatMap((k,j)=>k===i?[j]:[])
+      // The crumbs leave with whoever won them.
+      if(!(showing&&out&&s.banked[winners[0]]))for(let n=0;n<count;n++){
         const u=n-(count-1)/2
         piles.add(crumb,'#ffbd39',x+u*.53,.45,z+.09,.29,.27,.3,n*.7,i)
       }
-      if(!tunnelClock(s as Tunnels).showing)return
-      const winners=s.picks.flatMap((k,j)=>k===i?[j]:[])
+      if(!showing)return
       signs[i][count-1].material.color.set(s.banked[winners[0]]?color(s.ants[winners[0]].id):winners.length?'#e48359':'#ffffff')
     })
-    if(!tunnelClock(s as Tunnels).showing)for(const row of signs)for(const sign of row)sign.material.color.set('#ffffff')
+    if(!showing)for(const row of signs)for(const sign of row)sign.material.color.set('#ffffff')
+    if(showing&&out)s.ants.forEach((p,i)=>{
+      for(let n=0;n<(s.banked[i]??0);n++){
+        const u=n-(s.banked[i]-1)/2,x=Math.sin(p.facing),y=Math.cos(p.facing)
+        piles.add(crumb,'#ffbd39',p.x+x*1.05+y*u*.42,p.height+.5+.1*(n%2),p.y+y*1.05-x*u*.42,.25,.23,.26,n*.7,i)
+      }
+    })
     piles.flush()
   }
 }

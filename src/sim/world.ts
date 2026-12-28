@@ -454,10 +454,15 @@ export function tick(s:World,inputs:Record<string,Input>={}){
       if(!--s.timer){
         if(!s.battle!.arena)startArena(s)
         s.phase='brief';s.timer=briefing(s)
-        s.met=[...new Set([...s.met??[],...s.battle!.armies.filter(a=>s.people.includes(a.id)).map(a=>a.id+s.battle!.game)])]
       }
       return
-    case 'brief':if(!--s.timer)s.phase='duel';return
+    case 'brief':
+      if(!--s.timer){
+        const {armies,game}=s.battle!
+        s.phase='duel'
+        s.met=[...new Set([...s.met??[],...armies.filter(a=>s.people.includes(a.id)).map(a=>a.id+game)])]
+      }
+      return
     case 'duel': {
       const b=s.battle!, game=games[b.game!]
       stepDuel(game,b.arena!,inputs)

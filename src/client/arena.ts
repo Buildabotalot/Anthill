@@ -162,7 +162,7 @@ function create(spec:Visuals,id:GameId){
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(spec.side){
         moving.add(ring,color(p.id),p.x,p.height+.68,p.y-1,1.45,1,1.45,Math.PI/2)
-      }else if(!fall&&!p.edge&&!(spec.floor&&p.offAt!==undefined)){
+      }else if(!fall&&!p.edge&&p.height>-.15&&!(spec.floor&&p.offAt!==undefined)){
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.floor?.(p.y)??spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
