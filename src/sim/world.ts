@@ -10,6 +10,9 @@ import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spot
 
 // Synchronized camera windows are part of the shared match clock.
 export const diveTicks=Math.round(HZ*1.8),briefTicks=3*HZ,victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
+// Wild fights have no pile-on. Keep the full item window whenever a
+// player needs it, then use a one-count start and a brief result.
+export const shortFight={dive:24,brief:60,win:42,back:12}
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
@@ -346,13 +349,14 @@ function fight(s:World,direct=false){
   if(direct){
     let choosing=false
     for(const army of b.armies){
-      if(!s.players[+army.id]?.items.length)continue
+      if(!s.players[+army.id]?.items.some(item=>useful(b.game!,item)))continue
       if(s.people.includes(army.id))choosing=true
       else army.item=s.players[+army.id].items.findIndex(item=>useful(b.game!,item))
     }
     if(choosing)return
   }
   startArena(s)
+  if(b.arena?.short)s.timer=shortFight.dive
 }
 function startArena(s:World){
   const b=s.battle!
@@ -379,7 +383,7 @@ function settle(s:World){
   }
   capture(s,b.to,winner,kept,'duel')
   s.last!.home=home;s.lost-=home
-  s.phase='result';s.timer=victoryTicks+returnTicks
+  s.phase='result';s.timer=b.arena!.short?shortFight.win+shortFight.back:victoryTicks+returnTicks
 }
 export function apply(s:World,id:string,a:Action):boolean {
   if(!a||!s.players.some(p=>p.id===id)||s.phase==='finished')return false
@@ -439,7 +443,7 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     case 'dive':
       if(!--s.timer){
         if(!s.battle!.arena)startArena(s)
-        s.phase='brief';s.timer=briefTicks
+        s.phase='brief';s.timer=s.battle!.arena!.short?shortFight.brief:briefTicks
       }
       return
     case 'brief':if(!--s.timer)s.phase='duel';return

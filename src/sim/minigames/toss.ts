@@ -1,3 +1,4 @@
+import { clock } from '../wild.ts'
 import { clinched } from './clinch.ts'
 import { charge } from './throw.ts'
 // Throw a metal lid toward the chalk bullseye. Keep the closest resting spot.
@@ -6,6 +7,7 @@ import { HZ, random } from '../random.ts'
 import {  cos, sin } from '../trig.ts'
 
 const duration=16*HZ,chargeTicks=66,flight=41,bounce=12,slide=12,settle=flight+bounce+slide
+const end=(s:Arena)=>clock(s,'toss',duration)
 type Point={x:number,y:number}
 interface Disc extends Point {
   angle:number
@@ -74,7 +76,7 @@ export const toss:MiniGame<Toss>={
         }
         return
       }
-      if(!d.left||s.tick>duration-settle)return
+      if(!d.left||s.tick>end(s)-settle)return
       // Aim forward with a stick, nudge left/right or pull backward like
       // a slingshot. All three use only the two axes and the button.
       // Leave room for the gust even at maximum power.
@@ -82,14 +84,14 @@ export const toss:MiniGame<Toss>={
       const high=Math.asin(Math.min(.9,(6.8-p.x)/12))
       charge(d,v,chargeTicks,low,high,2.45)
       p.facing=Math.PI-d.angle
-      if(d.held&&(!v.a||s.tick===duration-settle)){
+      if(d.held&&(!v.a||s.tick===end(s)-settle)){
         Object.assign(d,landing(s,i))
         d.left--;d.age=0;d.held=0
       }
     })
   },
-  over:s=>s.tick>=duration||s.discs.every(d=>d.age<0)&&clinched(s,(_p,i,bank)=>
-    s.discs[i].left&&s.tick<duration-settle?100:bank)||s.discs.every(d=>(!d.left||s.tick>=duration-settle)&&d.age<0),result,
+  over:s=>s.tick>=end(s)||s.discs.every(d=>d.age<0)&&clinched(s,(_p,i,bank)=>
+    s.discs[i].left&&s.tick<end(s)-settle?100:bank)||s.discs.every(d=>(!d.left||s.tick>=end(s)-settle)&&d.age<0),result,
   bot(s,id):Input{
     const i=s.ants.findIndex(a=>a.id===id),p=s.ants[i],d=s.discs[i]
     if(!d.left||d.age>=0)return idle

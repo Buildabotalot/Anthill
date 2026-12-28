@@ -1,3 +1,4 @@
+import { clock } from '../wild.ts'
 import { clinched } from './clinch.ts'
 import { arena,power,speed,size,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { HZ,random } from '../random.ts'
@@ -22,7 +23,7 @@ export const bubble:MiniGame<Foam>={
   },
   step(s,inputs){
     startTick(s)
-    if(s.tick%HZ===0&&s.tick<seconds*HZ)spawn(s)
+    if(s.tick%HZ===0&&s.tick<clock(s,'bubble',seconds*HZ))spawn(s)
     for(const p of s.ants){
       const v=inputs[p.id]??idle
       if(v.a&&!p.pressed&&!p.cooldown){p.hop=34;p.cooldown=40}
@@ -50,8 +51,8 @@ export const bubble:MiniGame<Foam>={
       }
     }
   },
-  result,over:s=>s.tick>=seconds*HZ||clinched(s,(_p,_i,n)=>
-    n+s.bubbles.length+seconds-1-Math.floor(s.tick/HZ)),
+  result,over:s=>s.tick>=clock(s,'bubble',seconds*HZ)||clinched(s,(_p,_i,n)=>
+    n+s.bubbles.length+clock(s,'bubble',seconds*HZ)/HZ-1-Math.floor(s.tick/HZ)),
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     let d=Infinity,x=0,y=0

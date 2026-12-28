@@ -1,4 +1,4 @@
-import { lifeLead } from './clinch.ts'
+import { lifeClock } from './clinch.ts'
 // Shrink the cap, resolve the match and steer Bottle Cap Sumo bots.
 import { finishRound, firstRound, matchOver, paused, resetRound } from './rounds.ts'
 import { rock } from './rock.ts'
@@ -53,7 +53,7 @@ export const sumo: MiniGame<Sumo> = {
     }
     finishRound(s,winner,winner?22:60)
   },
-  over:s=>s.tick>=60*60||lifeLead(s,60*60,46)||matchOver(s), result,
+  over:s=>lifeClock(s,s.short?45*60:60*60,46)||matchOver(s), result,
   bot(s, id) {
     const p = s.ants.find(a => a.id === id)!
     let target: Rival | undefined, d2 = Infinity

@@ -1,3 +1,4 @@
+import { clock } from '../wild.ts'
 import { arena, power, speed, idle, noise, result,startTick,stick,type Ant,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { impact } from './contest.ts'
@@ -88,7 +89,7 @@ export const drain:MiniGame<Drain>={
       }
       s.scores![p.id]=p.layer*2
     }
-    if(flooded(s))s.scores={...s.best}
+    if(flooded(s)||s.tick>=clock(s,'drain',Infinity))s.scores={...s.best}
     for(const [i,p] of s.ants.entries())for(const q of s.ants.slice(i+1)){
       if(stranded(s,p)||stranded(s,q)||p.safe||q.safe||p.cooldown||q.cooldown||Math.abs(p.height-q.height)>1||Math.abs(p.x-q.x)>1.32)continue
       for(const a of [p,q]){
@@ -100,7 +101,7 @@ export const drain:MiniGame<Drain>={
     }
   },
   over(s){
-    if(flooded(s)||s.ants.some(p=>p.layer===rim))return true
+    if(s.tick>=clock(s,'drain',Infinity)||flooded(s)||s.ants.some(p=>p.layer===rim))return true
     // Only the last climber can improve. Flooding restores everyone's
     // best landing, so the climber must beat those marks as well.
     const free=s.ants.filter(p=>!stranded(s,p))

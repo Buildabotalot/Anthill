@@ -1,6 +1,6 @@
 // A sandy nest with three mouths. The face of each tunnel sinks into shadow.
 import * as T from 'three'
-import { rounds, tunnelClock, tunnelX, type Tunnels } from '../../sim/minigames/tunnels.ts'
+import { plays, tunnelClock, tunnelX, type Tunnels } from '../../sim/minigames/tunnels.ts'
 import type { Arena } from '../../sim/mini.ts'
 import { Batch, color } from '../art.ts'
 import { lump, pick, solo, stony, stream } from '../kit.ts'
@@ -76,7 +76,7 @@ function create(scene:T.Scene){
 }
 function title(s:Arena){
   const c=tunnelClock(s as Tunnels)
-  return 'Round '+c.round+' of '+rounds
+  return 'Round '+c.round+' of '+plays(s)
 }
 function hint(s:Arena){
   const {remaining,clash}=tunnelClock(s as Tunnels)

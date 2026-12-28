@@ -1,3 +1,4 @@
+import { clock } from '../wild.ts'
 import { clinched } from './clinch.ts'
 import { arena,lead, power, size, speed, idle, noise, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
@@ -15,8 +16,9 @@ function fence(p:Ant){
   if((p.y-y)*p.vy>0)p.vy=0
   p.x=x;p.y=y
 }
+export const end=(s:Arena)=>clock(s,'crumb',1800)
 function spawn(s:Rush){
-  const gold=s.tick===900
+  const gold=s.tick===end(s)/2
   s.food.push({x:gold?0:4.6*random(s)-2.3,y:gold?0:4.6*random(s)-2.3,value:gold?3:1,ready:s.tick})
 }
 function spill(s:Rush,a:Ant,b:Ant){
@@ -36,7 +38,8 @@ export const crumb:MiniGame<Rush>={
   id:'crumb',name:'Crumb Rush',category:'grab',seconds:30,
   howTo:'Carry up to three crumbs back to your base. Bump rivals to steal theirs.',
   init(fs,seed){
-    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+Number(lead(fs,f)>=2)),food:[],bags:{},runTicks:{}}
+    const wild=fs.some(f=>f.id==='wild')
+    const s:Rush={...arena(fs,seed,10,f=>f.lives-1+Number(!wild&&lead(fs,f)>=2)),food:[],bags:{},runTicks:{}}
     s.ants.forEach((p,i)=>{
       p.x=i%2?8:-8;p.y=i===1||i===2?-8:8
       if(fs.length===3){
@@ -96,18 +99,18 @@ export const crumb:MiniGame<Rush>={
     }
   },
   over(s){
-    if(s.tick>=1800)return true
+    if(s.tick>=end(s))return true
     // Every bag could spill. A crumb spawned on the last tick cannot
     // be banked, since deposits run before pickups. Gold is worth three.
-    let stock=29-Math.floor(s.tick/60)+(s.tick<900?2:0)
-    for(const c of s.food)if(c.ready<1800)stock+=c.value
+    let stock=end(s)/60-1-Math.floor(s.tick/60)+(s.tick<end(s)/2?2:0)
+    for(const c of s.food)if(c.ready<end(s))stock+=c.value
     for(const p of s.ants)for(const v of s.bags[p.id])stock+=v
-    return clinched(s,(_p,_i,n)=>n+Math.min(stock,3*(1800-s.tick)+2))
+    return clinched(s,(_p,_i,n)=>n+Math.min(stock,3*(end(s)-s.tick)+2))
   },result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!,bag=s.bags[id]
     const home={x:p.start[0],y:p.start[1]}
-    const banking=bag.length===3||bag.includes(3)||bag.length&&s.tick+distance(p,home)*7+40>=1800
+    const banking=bag.length===3||bag.includes(3)||bag.length&&s.tick+distance(p,home)*7+40>=end(s)
     let target:Point=home,best=Infinity
     if(!banking)for(const c of s.food){
       if(c.ready+12>s.tick)continue

@@ -68,9 +68,10 @@ export const curl:MiniGame<Curl>={
   howTo:'Hold to charge, release to slide. Aim for the center or knock rivals out.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0)
+    const free=s.short&&!fs.some(f=>f.defender&&fs.some(q=>q.lives<f.lives))?2:3
     const sliders=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.6;p.y=fs.length===2?5:Math.sqrt(6.8**2-p.x*p.x)-1.8;p.start=[p.x,p.y];p.facing=Math.PI
-      return {angle:0,held:0,left:3+p.initial,mark:i}
+      return {angle:0,held:0,left:free+p.initial,mark:i}
     })
     return {...s,sliders,stones:[],wind:random(s)*6.28}
   },

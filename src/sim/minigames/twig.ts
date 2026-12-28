@@ -1,4 +1,4 @@
-import { lifeLead } from './clinch.ts'
+import { lifeClock } from './clinch.ts'
 import { deficit, alive,arena,idle,noise,result,startTick,stick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
@@ -78,7 +78,7 @@ export const twig:MiniGame<Twig>={
     }
     resolve(s,24)
   },
-  over:s=>s.tick>=35*60||lifeLead(s,35*60,33)||decided(s),result,
+  over:s=>lifeClock(s,s.short?32*60:35*60,33)||decided(s),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.tick<s.round!.began)return idle

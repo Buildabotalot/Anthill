@@ -11,6 +11,7 @@ export interface Tug extends Arena {
   exchange:number; began:number; call:number; answer:number; finished:number
 }
 export const exchanges=12,end=exchanges*123
+const pulls=(s:Arena)=>s.short?9:exchanges
 export const leader=(s:Tug)=>s.ants[s.exchange%s.ants.length].id
 export const cueFor=(s:Tug,id:string)=>id===leader(s)?s.call:s.answer
 export const tension=(tick:number,cue=0)=>({offset:tick-cue-16})
@@ -65,7 +66,7 @@ export const tug:MiniGame<Tug>={
       if(!s.answer&&s.call&&(pulled||s.tick-s.call>=41))s.answer=s.tick
       if(s.answer&&s.tick-s.answer>=42){
         s.began=s.tick;s.call=s.answer=0
-        if(++s.exchange===exchanges){
+        if(++s.exchange===pulls(s)){
           timingPoint(s)
           s.winner=result(s).ranking[0];s.finished=s.tick
         }
@@ -90,7 +91,7 @@ export const tug:MiniGame<Tug>={
     }
   },
   over:s=>!!s.winner||s.tick>=end+42||clinched(s,(p,_i,n)=>{
-    const left=exchanges-s.exchange-Number(s.pulls[p.id]===s.exchange)
+    const left=pulls(s)-s.exchange-Number(s.pulls[p.id]===s.exchange)
     const strong=Number(p.power>1&&!s.strong[p.id])
     const boost=Number(!!p.boostPower&&s.tick<boostTicks&&!s.boosted[p.id])
     return n+left*3+Math.min(left,strong+boost)

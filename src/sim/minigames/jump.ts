@@ -25,7 +25,7 @@ export const jump:MiniGame<Jump>={
   howTo:'Jump as the line turns gold. The closer to the line, the better.',
   init(fs,seed){
     const s=arena(fs,seed,12,()=>0)
-    const warmups=Math.max(0,4-Math.max(...fs.map(f=>f.lives)))
+    const warmups=Math.max(0,(s.short?3:4)-Math.max(...fs.map(f=>f.lives)))
     const runs=s.ants.map((p,i)=>{
       p.x=-10;p.y=(i-(fs.length-1)/2)*2.6;p.facing=Math.PI/2;p.start=[p.x,p.y]
       return {left:p.initial+warmups+Number(lead(fs,fs[i])>=2),edge:0,takeoff:0,mark:-2}

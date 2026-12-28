@@ -10,7 +10,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain, effect, spotLocation } from './shop.ts'
 import { cost, hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { briefTicks, diveTicks, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
+import { shortFight, briefTicks, diveTicks, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, forecast, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -104,7 +104,7 @@ function pile(s:World,seats:number[]){
     </div>`
   })
   const canUse=b.armies.some(a=>seats[+a.id]&&s.players[+a.id].items.some(item=>useful(b.game!,item)))
-  return `<section class="tc battle"><h2>${games[b.game!].name}</h2><span class="big">${spotName(b.to)} ${s.phase==='pile'?'Pile on':canUse?'Choose a power-up':'Get ready'} <span id="pileTime"></span> s</span></section>
+  return `<section class="tc battle"><h2>${b.armies[1].id===wild?'Short fight, ':''}${games[b.game!].name}</h2><span class="big">${spotName(b.to)} ${s.phase==='pile'?'Pile on':canUse?'Choose a power-up':'Get ready'} <span id="pileTime"></span> s</span></section>
     <section class="bc armies">${armies.join('')}${invites.length?'<div class="invitations">'+invites.join('')+'</div>':''}</section>`
 }
 function scoreboard(s:World,seats:number[]){
@@ -649,8 +649,8 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     // From above, the camera moves in on the spot, the picture fades to the mini game, and afterwards the view pulls back out
     // from there. On foot you're already there, so the camera stays put behind your ant and the picture only fades.
     const foot=view.walk?follow:'',near=foot?0:close
-    const back=s.phase==='result'&&s.timer<=returnTicks
-    if(back||s.phase==='dive'&&s.timer>diveTicks-(foot?24:approach)||s.phase!=='result'&&!ready(id)){
+    const back=s.phase==='result'&&s.timer<=(b.arena.short?shortFight.back:returnTicks)
+    if(back||s.phase==='dive'&&s.timer>(b.arena.short?shortFight.dive-12:diveTicks-(foot?24:approach))||s.phase!=='result'&&!ready(id)){
       row.hideRow()
       if(stage==='duel'){
         drawDuel(id,b.arena,seats,0,false,false);dissolve()
@@ -667,7 +667,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
       const arena=(s.phase==='duel'||s.phase==='result')&&view.names.length?roomDuel.frame(b.arena,seats,now*1000,s.phase==='result'):b.arena
       const post=s.phase==='brief'||s.phase==='dive'?decides(b.game!)+' the spot. '+b.armies.flatMap(a=>seats[+a.id]?[buttons[seats[+a.id]]]:[]).join(' and ').replace(/$/,' to start now'):
         s.phase==='result'&&s.last?name(s.last.id)+(s.last.id===b.armies[0].id?' took':' kept')+' the spot, with '+ants(s.last.kept)+' left':''
-      drawDuel(id,arena,seats,s.phase==='dive'?briefTicks:s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
+      drawDuel(id,arena,seats,s.phase==='dive'?(b.arena.short?shortFight.brief:briefTicks):s.phase==='brief'?s.timer:0,s.phase==='result',true,view.names,post)
     }
     return
   }

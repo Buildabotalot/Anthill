@@ -31,7 +31,7 @@ export const hoops:MiniGame<Hoops>={
     const s=arena(fs,seed,9,f=>Math.max(0,ahead(fs,f)-2))
     const nuts:Nut[]=s.ants.map((p,i)=>{
       p.x=(i-(fs.length-1)/2)*2.55;p.y=4.6;p.start=[p.x,p.y];p.facing=Math.PI
-      return {x:0,y:0,left:3+p.lives,age:-1,angle:0,held:0,made:0,miss:''}
+      return {x:0,y:0,left:(s.short&&fs.some(f=>f.lives>1)?2:3)+p.lives,age:-1,angle:0,held:0,made:0,miss:''}
     })
     return {...s,nuts,phase:random(s)*6.28}
   },

@@ -1,4 +1,4 @@
-import { lifeLead } from './clinch.ts'
+import { lifeClock } from './clinch.ts'
 import { deficit, alive, arena, idle, noise, result, startTick, type Arena, type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { atan2,cos,sin } from '../trig.ts'
@@ -62,7 +62,7 @@ export const hose:MiniGame<Hose>={
     }
     resolve(s)
   },
-  result,over:s=>s.tick>=35*60||lifeLead(s,35*60,32)||decided(s),
+  result,over:s=>lifeClock(s,s.short?26*60:35*60,32)||decided(s),
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(p.hop>10||s.round!.rest||s.round!.ready)return idle

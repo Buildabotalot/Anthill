@@ -3,7 +3,7 @@ import { Batch,color } from '../art.ts'
 import { paper,lump,solo,stony } from '../kit.ts'
 import { cleared } from '../terrain.ts'
 import type { Arena } from '../../sim/mini.ts'
-import type { Rush } from '../../sim/minigames/crumb.ts'
+import { end,type Rush } from '../../sim/minigames/crumb.ts'
 
 function create(scene:T.Scene){
   const map=paper(512,512,g=>{
@@ -39,18 +39,18 @@ function create(scene:T.Scene){
       batch.add(shade,'#643614',c.x,.015,c.y,1,1,1)
       toast(c.value,c.x,.35+Math.max(0,c.ready-s.tick)*.085,c.y)
     }
-    if(s.tick>=720&&s.tick<900)batch.add(basket,'#ffce26',0,.05,0,1,1,1)
+    if(s.tick>=end(s)/2-180&&s.tick<end(s)/2)batch.add(basket,'#ffce26',0,.05,0,1,1,1)
     batch.flush()
   }
 }
 function returnHome(s:Rush,id:string){
   const n=s.bags[id].length
-  return n===3||n>0&&(s.tick>=1500||s.bags[id].includes(3))
+  return n===3||n>0&&(s.tick>=end(s)-300||s.bags[id].includes(3))
 }
 function status(s:Arena,id:string){
   const n=(s as Rush).bags[id].length
-  if(n&&s.tick>=1800)return n+' unbanked'
+  if(n&&s.tick>=end(s))return n+' unbanked'
   return n+' of 3 carried'+(returnHome(s as Rush,id)?'. Return home!':'')
 }
 export default {create,status,wins:'Most crumbs brought home wins',verb:'Bump',move:'Run',fixed:true,distance:27,at:0,elevation:.7,levels:[0],backdropZ:-6,
-  title:(s:Arena)=>s.tick>=720&&s.tick<900?'Gold in '+Math.ceil(15-s.tick/60):undefined}
+  title:(s:Arena)=>s.tick>=end(s)/2-180&&s.tick<end(s)/2?'Gold in '+Math.ceil((end(s)/2-s.tick)/60):undefined}

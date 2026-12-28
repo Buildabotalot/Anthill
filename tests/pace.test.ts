@@ -141,3 +141,17 @@ test('a new press from each fighter starts the game and moves the result along',
   for(let i=0;i<20;i++)update(s,both,press(...(i%2?both:[])))
   assert.ok(s.timer<=returnTicks)
 })
+
+test('wild posts still launch a playable fight with shorter clocks and a quick return',()=>{
+  const s=newWorld(7,2,5,0)
+  s.duels=['crumb'];s.phase='march';s.intro=0;s.people=['0']
+  assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+  assert.equal(s.battle?.arena?.short,true)
+  assert.ok(s.timer<diveTicks)
+  while(String(s.phase)!=='duel')tick(s)
+  const arena=s.battle!.arena!
+  assert.equal(arena.tick,0)
+  while(String(s.phase)==='duel')tick(s)
+  assert.equal(arena.tick,12*60)
+  assert.ok(s.timer<returnTicks)
+})

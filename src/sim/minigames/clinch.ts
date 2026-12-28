@@ -26,7 +26,7 @@ export function clinched(s:Arena,ceiling:(p:Ant,i:number,bank:number)=>number){
 
 // Even losing immediately and in every remaining round cannot erase
 // this lead. Stop only between rounds, never with a fall unresolved.
-export function lifeLead(s:Arena,limit:number,spacing:number){
+function lifeLead(s:Arena,limit:number,spacing:number){
   const left=limit-s.tick
   const r=s.round!
   if(!r.rest&&!r.ready||s.ants.some(p=>p.falling||p.landed||p.offAt!==undefined||p.respawn))return false
@@ -39,4 +39,8 @@ export function lifeLead(s:Arena,limit:number,spacing:number){
   if(high<=second+losses)return false
   s.clinched=true
   return true
+}
+
+export function lifeClock(s:Arena,limit:number,spacing:number){
+  return s.tick>=limit||lifeLead(s,limit,spacing)
 }

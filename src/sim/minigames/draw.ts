@@ -1,4 +1,5 @@
-import { lifeLead } from './clinch.ts'
+import { clock } from '../wild.ts'
+import { lifeClock } from './clinch.ts'
 import { alive,arena,idle,noise,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 import { random } from '../random.ts'
 import { firstRound,paused,resetRound } from './rounds.ts'
@@ -12,7 +13,8 @@ export const draw:MiniGame<Draw>={
   id:'draw',name:'Quick Draw',category:'outsmart',seconds:20,
   howTo:'Strike as soon as the leaf drops. Strike early and you’re out.',
   init(fs,seed){
-    const s={...arena(fs,seed,7),round:firstRound(180),dropAt:0,early:[],strikes:{}}
+    const field=arena(fs,seed,7)
+    const s={...field,round:firstRound(field.short?60:180),dropAt:0,early:[],strikes:{}}
     signal(s);return s
   },
   step(s,inputs){
@@ -49,7 +51,7 @@ export const draw:MiniGame<Draw>={
     }
     resolve(s,s.replay?12:20)
   },
-  over:s=>s.tick>=20*60||lifeLead(s,20*60,26)||decided(s),result,
+  over:s=>lifeClock(s,clock(s,'draw',20*60),26)||decided(s),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
     if(s.round!.rest||s.round!.ready||s.tick<s.dropAt)return idle

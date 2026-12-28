@@ -121,6 +121,7 @@ function hurry(s:World,humans:string[],input:Record<string,Input>){
   }
   // A new press from each of them starts the game, or moves the result along once it has been up for a second.
   // The title is up from a second into the dive.
+  if(b.arena?.short&&s.phase!=='brief')return
   const brief=s.phase==='brief'||s.phase==='dive'&&!!b.arena&&s.timer<=diveTicks-HZ
   if(!brief&&(s.phase!=='result'||s.timer<=returnTicks||s.timer>returnTicks+victoryTicks-HZ)){delete b.ready;return}
   const ready=b.ready??={}

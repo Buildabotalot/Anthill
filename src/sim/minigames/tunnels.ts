@@ -5,6 +5,7 @@ import { HZ, random } from '../random.ts'
 import { arena, lead, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
 
 export const rounds=5
+export const plays=(s:Arena)=>s.short?4:rounds
 const cycle=4*HZ,rematch=2.5*HZ,hold=18
 export const tunnelX=[-4.6,0,4.6]
 export interface Tunnels extends Arena {
@@ -24,12 +25,12 @@ function shuffle(s:Tunnels){
 }
 function duration(s:Tunnels){
   const shared=s.picks.some((k,i)=>k>=0&&s.picks.indexOf(k)!==i)
-  return shared&&!s.banked.some(Boolean)?rematch:cycle
+  return shared&&!s.banked.some(Boolean)?(s.short?120:rematch):(s.short?144:cycle)
 }
 export function tunnelClock(s:Tunnels){
   const elapsed=s.tick-s.began
-  return {round:Math.min(rounds,s.history.length+1),remaining:s.history.length===rounds?0:duration(s)-elapsed,
-    clash:duration(s)===rematch,showing:s.history.length>0&&elapsed<48}
+  return {round:Math.min(plays(s),s.history.length+1),remaining:s.history.length===plays(s)?0:duration(s)-elapsed,
+    clash:duration(s)===(s.short?120:rematch),showing:s.history.length>0&&elapsed<48}
 }
 function lane(v:Input){
   if(-v.y>.35&&-v.y>=Math.abs(v.x))return 1
@@ -112,6 +113,6 @@ export const tunnels:MiniGame<Tunnels>={
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },
-  over:s=>s.history.length===rounds||s.tick>=rounds*cycle||
-    clinched(s,(_p,_i,n)=>n+3*(rounds-s.history.length)),result
+  over:s=>s.history.length===plays(s)||s.tick>=rounds*cycle||
+    clinched(s,(_p,_i,n)=>n+3*(plays(s)-s.history.length)),result
 }

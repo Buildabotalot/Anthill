@@ -8,6 +8,7 @@ import { HZ,random } from '../src/sim/random.ts'
 import { speciesKeys } from '../src/sim/species.ts'
 
 const matches=Number(process.argv[2]??120),players=Number(process.argv[3]??4)
+let wild=0,wildTicks=0
 let elapsed=0,waiting=0,board=0
 for(let i=0;i<matches;i++){
   const seed=i*31+7,draw={seed:Math.imul(seed,0x9e3779b1)>>>0},pool=[...speciesKeys]
@@ -27,6 +28,10 @@ for(let i=0;i<matches;i++){
       if(!apply(s,s.active,decision(s)))throw Error('Invalid scripted order')
       continue
     }
+    if(s.battle.armies[1].id==='wild'){
+      wildTicks++
+      if(s.phase==='result'&&s.timer===1)wild++
+    }
     const outside=players-s.battle.armies.filter(a=>s.people.includes(a.id)).length
     elapsed++;waiting+=outside
     if(s.phase==='brief'||s.phase==='duel')board+=outside
@@ -35,4 +40,5 @@ for(let i=0;i<matches;i++){
 }
 const seconds=(ticks:number)=>+(ticks/HZ/matches/players).toFixed(1)
 console.log({matches,players,matchSeconds:seconds(elapsed*players),secondsPerPlayer:seconds(waiting),
+  wildFights:wild,secondsPerWildFight:wild?+(wildTicks/HZ/wild).toFixed(2):0,
   boardSeconds:seconds(board),withoutBoardAccess:seconds(waiting-board)})

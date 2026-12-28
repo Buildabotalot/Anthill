@@ -6,6 +6,7 @@ export interface Sprint extends Arena { taps:Record<string,number>; pulse:number
 export const beats=15,period=46
 // Only the pulse already visible on screen has a time.
 export const offset=(tick:number,cue=0)=>tick-cue-16
+export const steps=(s:Arena)=>s.short?9:beats
 const length=beats*76+45
 const track=(n:number)=>-10+n*.39
 export const sprint:MiniGame<Sprint>={
@@ -21,7 +22,7 @@ export const sprint:MiniGame<Sprint>={
   step(s,inputs){
     startTick(s)
     const age=s.tick-s.cue
-    if(s.pulse<beats&&age>=44&&(random(s)<.065||age>=76)){
+    if(s.pulse<steps(s)&&age>=44&&(random(s)<.065||age>=76)){
       s.cue=s.tick;s.pulse++
     }
     for(const p of s.ants){
@@ -49,9 +50,9 @@ export const sprint:MiniGame<Sprint>={
     }
     if(sprint.over(s))timingPoint(s)
   },
-  over:s=>s.tick>=length||s.pulse===beats&&s.tick>=s.cue+44||
+  over:s=>s.tick>=length||s.pulse===steps(s)&&s.tick>=s.cue+44||
     clinched(s,(p,_i,n)=>{
-      const remaining=n+3*(beats-s.pulse)
+      const remaining=n+3*(steps(s)-s.pulse)
       if(!s.pulse||s.taps[p.id]===s.pulse)return remaining
       const allowance=s.pulse%4===0?Math.round((speed(s,p)-1)*7):0
       const next=offset(s.tick+1-(s.delay?.[p.id]??0),s.cue)

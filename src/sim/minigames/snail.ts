@@ -1,8 +1,9 @@
+import { clock } from '../wild.ts'
 import { clinched } from './clinch.ts'
 import { ahead,arena,speed,idle,noise,recordTiming,timingPoint,result,startTick,type Arena,type MiniGame } from '../mini.ts'
 
 import { random } from '../random.ts'
-const length=14*60
+const length=(s:Arena)=>clock(s,'snail',14*60)
 export interface Derby extends Arena {next:Record<string,number>}
 export function wake(s:Derby){
   const first=31+Math.floor(random(s)*26)
@@ -27,7 +28,7 @@ export const snail:MiniGame<Derby>={
     for(const p of s.ants){
       const tap=(inputs[p.id]??idle).a
       const at=s.tick-(s.delay?.[p.id]??0)
-      if(tap&&!p.pressed&&!p.stun&&at<length-20){
+      if(tap&&!p.pressed&&!p.stun&&at<length(s)-20){
         p.buffer++
         if(at<s.next[p.id]){
           p.stun=58;p.cooldown=78
@@ -44,14 +45,14 @@ export const snail:MiniGame<Derby>={
       p.vx+=((-10+s.scores![p.id]*.175-p.x)*7-p.vx)*.3
       p.x+=p.vx/60
     }
-    if(s.tick===length)timingPoint(s)
+    if(s.tick===length(s))timingPoint(s)
   },
-  over:s=>s.tick>=length||clinched(s,(p,_i,n)=>{
+  over:s=>s.tick>=length(s)||clinched(s,(p,_i,n)=>{
     // The measured delay stays fixed for the race. Each successful
     // poke needs at least 14 ticks before another can earn points.
     const lag=s.delay?.[p.id]??0
     const first=Math.max(s.tick+1-lag,s.next?.[p.id]??0)
-    return n+5*Math.ceil(Math.max(0,length-20-first)/(14-lag))
+    return n+5*Math.ceil(Math.max(0,length(s)-20-first)/(14-lag))
   }),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!

@@ -1,4 +1,4 @@
-import { lifeLead } from './clinch.ts'
+import { lifeClock } from './clinch.ts'
 // Rounds on a fresh cookie: the last ant standing keeps its lives, everyone else loses one. Plus tile collapses and bots.
 import { atan2 } from '../trig.ts'
 import { physics, type Course } from '../physics.ts'
@@ -118,7 +118,7 @@ export const cookie: MiniGame<Arena> = {
       if(tile&&!tile.breaks)tile.breaks=s.tick+crackTicks
     }
   },
-  over: s => s.ants.filter(p=>p.lives>0).length<=1||s.tick>=limit||lifeLead(s,limit,42),
+  over: s => s.ants.filter(p=>p.lives>0).length<=1||lifeClock(s,s.short?45*60:limit,42),
   result,
   bot(s,id) {
     const p = s.ants.find(a => a.id === id)!

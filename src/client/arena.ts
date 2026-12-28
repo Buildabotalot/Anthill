@@ -11,6 +11,7 @@ import { contactShadows } from './contact.ts'
 import * as T from 'three'
 import { surface } from '../sim/minigames/rock.ts'
 import { size, type Arena } from '../sim/mini.ts'
+import { clock } from '../sim/wild.ts'
 import { games, type GameId } from '../sim/games.ts'
 
 import { recoil } from './impact.ts'
@@ -356,13 +357,14 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   }
   const edge=more?'<p class="edge">'+(more>0?'You brought more ants. Your head start: ':'They have more ants. Their head start: ')+what()+'</p>':''
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
+  const limit=clock(s,id,game.seconds*60)
   const title=view.spec.title?.(s,label)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
-    s.tick>=game.seconds*60?'Sudden death':Math.ceil(game.seconds-s.tick/60))
+    s.tick>=limit?'Sudden death':Math.ceil((limit-s.tick)/60))
   const mouse=steering?(local.length>1?label(local[0].id)+' can use':'Or use')+' the mouse: hold to move, click to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??(keys?keys+(steering?' or click':'')+' '+verb:'')
   const board=!local.length&&!ended?'<button data-cmd="spectate" class="bc big">'+keyHints([['V','See the board'],['Hold Tab','Details']])+'</button>':''
   const outcome=board|| (post?'<div class="bc big">'+post+'</div>':'')
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
-    intro?`<div class="tc intro"><h2>${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
+    intro?`<div class="tc intro"><h2>${s.short?'Short fight, ':''}${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
     `<h2 class="tc">${title}</h2>${board||'<div class="bc big">'+hint+'</div>'}`))
 }

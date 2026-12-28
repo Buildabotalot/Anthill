@@ -72,6 +72,7 @@ export interface Hit extends Effect {
 }
 export interface Arena extends Stream {
   tick: number
+  short?: boolean
   delay?: Record<string,number> // Measured by the room, in ticks.
   hands?: Record<string,{want:boolean;down:boolean;due:number[]}>
   pending?: Record<string,Input[]>
@@ -128,6 +129,7 @@ export function arena(fighters: Fighter[], seed: number, radius: number, startSc
       brain: Math.floor(random(stream) * 0x7fffffff) }
   })
   const state:Arena={ seed: stream.seed, tick: 0, radius, ants, tiles: [], effects: [] }
+  if(fighters.some(f=>f.id==='wild'))state.short=true
   if(startScore)state.scores=Object.fromEntries(fighters.map(f=>[f.id,startScore(f)]))
   return state
 }

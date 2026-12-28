@@ -4,7 +4,7 @@ import { color } from '../art.ts'
 import { cleared } from '../terrain.ts'
 import { solo,stony,sheet } from '../kit.ts'
 import type { Arena } from '../../sim/mini.ts'
-import { beats,offset,period,type Sprint } from '../../sim/minigames/sprint.ts'
+import { steps,offset,period,type Sprint } from '../../sim/minigames/sprint.ts'
 
 function create(scene:T.Scene){
   const leaf=stony('spring-leaf',3,.23,.64,1.23,.013,{color:'#529433',side:T.DoubleSide})
@@ -37,8 +37,8 @@ function create(scene:T.Scene){
 function title(s:Arena){
   const {pulse,cue}=s as Sprint
   if(!cue)return 'Ready'
-  if(pulse===beats&&s.tick>cue+30)return 'Finish'
-  return rhythmCue(offset(s.tick,cue))?'Step!':pulse+' / '+beats
+  if(pulse===steps(s)&&s.tick>cue+30)return 'Finish'
+  return rhythmCue(offset(s.tick,cue))?'Step!':pulse+' / '+steps(s)
 }
 function status(state:Arena,id:string){
   const s=state as Sprint
