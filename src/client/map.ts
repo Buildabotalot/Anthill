@@ -10,7 +10,7 @@ import { decision } from '../sim/bots.ts'
 import { shop, explain, effect, spotLocation } from './shop.ts'
 import { cost, hillKind, kinds, resourceName, targets, dominant, useful } from '../sim/content.ts'
 import { around, cap, hills, ids, spots, spotName } from '../sim/board.ts'
-import { shortFight, briefTicks, diveTicks, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
+import { shortFight, briefTicks, diveTicks, neighbors, storesOpen, canBuild, headStart, returnTicks, active, available, camps, connected, goal, wild, joinOptions, choosingItems, lives, destinations, score, sources, standings, threat, truce, turnTicks, catchUp, roundOf,
   type World, type Action } from '../sim/world.ts'
 import { ground, standing, type WalkInput } from '../sim/walk.ts'
 import { colony, color } from './art.ts'
@@ -742,7 +742,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
     const {x,y,z}=spots[i],p=s.posts[i],focus=i===view.to||i===view.from
     // As you get close, the number steps back behind the ants.
     const at=project(x,y+.13-.09*near,z-1.3*near,true),shown=isHome()||onScreen(at)
-    const visible=shown&&(held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||(mine?(s.phase==='harvest'||s.phase==='regroup')&&p.owner===s.active:!!p.owner))
+    const visible=shown&&(held('Tab')||origins.includes(i)||plan?.from===i||plan?.landed===i||focus||choices.includes(i)||(mine?(s.phase==='harvest'||s.phase==='regroup')&&(p.owner===s.active||!!p.owner&&neighbors(s,i).some(n=>s.posts[n].owner===s.active)):!!p.owner))
     if(visible){const [x,y]=(at.match(/-?[\d.]+/g)??[]).map(Number);numbers.push([x+step*side(i)/innerWidth*100,y])}
     return {i,p,focus,at,visible,n:row.count(s,i)}
   })

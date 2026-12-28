@@ -230,7 +230,8 @@ export function onNavigate(enabled:()=>boolean,handle:(dir:Direction,cmd:string,
       // Words of different lengths in a column line up on one side, not in the middle. If they overlap, they're in line.
       const off=Math.abs(x*dy-y*dx),apart=dy?Math.max(r.left-box.right,box.left-r.right):Math.max(r.top-box.bottom,box.top-r.bottom)
       const cross=el.matches('.post')||other.matches('.post')?off:Math.max(0,apart)+Math.min(off,20)*.1
-      const score=along+cross*2+cross*cross/along
+      // Left and right stay on their own line of words while there's one to go to.
+      const score=along+cross*2+cross*cross/along+(dx&&!el.matches('.post')&&Math.abs(y)>.6*Math.min(r.height,box.height)?1e4:0)
       if(score<best){best=score;target=other}
     }
     if(target)select(target)
