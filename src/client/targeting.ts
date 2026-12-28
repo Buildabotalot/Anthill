@@ -109,23 +109,23 @@ export function targetBoard(s:World,picked:string){
     amount=m?.max??s.posts[hand.from].troops.length-1
   }else if(choice!==aim){choice=aim;amount=m?(s.phase==='regroup'?1:m.max):0}
   const active=receipt??m
-  let arrow='',preview=''
+  let arrow='',preview='',odds=''
   if(active){
     // After a lost attack the arrow follows the survivors home. Pointing at the spot you lost to would look like another attack.
     const [a,b]=receipt?.ran==='home'?[active.to,active.from]:[active.from,active.to]
     if(receipt?.ran!=='')arrow=orderArrow(a,b,camera,!!receipt&&!reduced())
+    // What an attack is worth reads with the instructions, so it never covers the spots around the one you aim at.
     if(m&&!receipt){
       const {x,y,z}=spots[m.to]
-      const at='<div class="forecast" style="'+project(x,y+.13,z)+'">'
-      if(s.phase==='regroup')preview=at+'<b>Move '+amount+' here</b></div>'
+      if(s.phase==='regroup')preview='<div class="forecast tag" style="'+project(x,y+.13,z)+'"><b>Move '+amount+' here</b></div>'
       else{
         const {attack,defend,say,win,lose}=expected(s,m,amount)
-        preview=at+'<b>'+say+'</b><div class="versus"><span>Head start: you '+dots(attack)+(attack===5&&amount>5?' max':'')+'</span><span>them '+dots(defend)+'</span></div>'+
-          '<div><em>Win</em> '+win+'</div><div><em>Lose</em> '+lose+'</div></div>'
+        odds='<span class="forecast">'+say+'. Head start: you '+dots(attack)+(attack===5&&amount>5?'(max) ':'')+' them '+dots(defend)+
+          '<br><em>Win</em> '+win+'. <em>Lose</em> '+lose+'.</span>'
       }
     }
   }
   if(hand&&!m)arrow=orderArrow(hand.from,hand,camera)
   const carried=hand?{x:hand.x,y:hand.y,owner:s.active,troops:s.posts[hand.from].troops.slice(-amount)}:null
-  return {hint,choices:[...list.keys()],amount,aim,arrow,preview,carried,from:hand?.from??active?.from,landed:receipt?.to,report:receipt?.text}
+  return {hint,choices:[...list.keys()],amount,aim,arrow,preview,odds,carried,from:hand?.from??active?.from,landed:receipt?.to,report:receipt?.text}
 }

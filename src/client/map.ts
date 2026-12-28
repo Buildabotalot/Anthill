@@ -318,15 +318,16 @@ function targetPrompt(s:World,t:ReturnType<typeof target.targetBoard>):Prompt{
   const done=endStep(s)
   if(attack&&active(s).reserve.length)return {
     say:'Attack any foot with your '+active(s).reserve.length+' exiles',
-    why:'Win the fight to get a spot back.',
+    why:'Win to get a spot back. '+t.odds,
     keys:[['← →','Pick a target'],['Enter','Send '+ants(t.amount)],done]}
   const keys:Key[]=[['← →',attack?'Pick a target':'Pick a spot'],['↑ ↓','How many'],['Enter',(attack?'Send ':'Move ')+ants(t.amount)],done]
   if(t.carried&&!t.aim)return {say:'Drag '+ants(t.amount)+' to a glowing spot',why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
-  if(t.carried)return {say:'Release to '+(attack?'attack with ':'move ')+ants(t.amount),why:'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
+  if(t.carried)return {say:'Release to '+(attack?'attack with ':'move ')+ants(t.amount),why:t.odds||'Let go anywhere else to cancel.',keys:[['Esc','Cancel']]}
   if(!t.amount)return {say:attack?'Pick a spot to attack':'Move ants between your spots, or end your turn',why:'',keys:[done]}
   if(t.report)return {say:t.report,why:attack?'Attack again, or press N to move on.':'Next, move ants between your spots once. '+guard(s,s.active),keys}
-  return {say:attack?(s.taken?'Attack again?':'Attack a spot with a gold ring'):'Move ants between your spots, or end your turn',
-    why:!attack?guard(s,s.active):attacksLeft(s)+'. Each fight is a mini game, and more ants give you a bigger head start.',keys}
+  const n=s.posts[t.aim]?.troops.length??0
+  return {say:attack?'Attack '+(rival?name(rival)+'’s ':'')+n+(rival?'':' wild')+(n===1?' ant':' ants')+' with '+t.amount+'?':'Move ants between your spots, or end your turn',
+    why:!attack?guard(s,s.active):(roundOf(s)<3?'Every fight is a mini game. ':attacksLeft(s)+'. ')+t.odds,keys}
 }
 const lead=(n:number,attack:boolean)=>'Lead your '+ants(n)+(attack?' into a gold ring to attack':' to a gold ring')
 // On foot you use the spot you're standing on, so Enter is only listed when it does something there.
@@ -406,7 +407,7 @@ function goalLine(s:World,me:string){
   if(!s.players[+me])return ''
   const need=goal(s),{crowns:have}=score(s,me),danger=threat(s,me)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
-    (danger?winning(s,danger):have<need?'Hold '+need+' crowns until your next turn to win.':'Keep '+need+' crowns until your next turn to win.')+
+    (danger?winning(s,danger).replace(' and wins','<br>and wins'):have<need?'Hold '+need+' crowns until your next turn to win.':'Keep '+need+' crowns until your next turn to win.')+
     '<br><small>Or have the most points after round '+s.rounds+'.<br>'+pointsRule+'<br>Round '+roundOf(s)+' of '+s.rounds+
     (held('Tab')?'<em>'+name(me)+': '+species[s.players[+me].species].power+'</em>':'')+'</small></div>'
 }
@@ -790,7 +791,7 @@ export function renderMap(s:World,seats:number[],now:number,follow:string,explor
   // Your own ant walks the yard too, so say which one it is.
   const percent=(at:string)=>(at.match(/-?[\d.]+/g)??[]).map(Number)
   const named=(h:typeof hills[string])=>project(h.x,.3,h.z+(h.z<0?7.7:innerHeight>500?4.85:3.6))
-  // The forecast hangs under the spot you aim at. In Build, hills are named and the spot shows what you'd get. Each is a center, half a width, a top and a bottom.
+  // The number of ants to move hangs under the spot you aim at. In Build, hills are named and the spot shows what you'd get. Each is a center, half a width, a top and a bottom.
   const taken=[...(plan?.preview&&spots[plan.aim]?[[...percent(project(spots[plan.aim].x,spots[plan.aim].y+.13,spots[plan.aim].z)),11.5,1.5,8.2]]:[]),
     ...(comparing&&purchase&&spots[purchase.to]?[[...percent(project(spots[purchase.to].x,spots[purchase.to].y+.13,spots[purchase.to].z)),2,-1.5,2.5]]:[]),
     ...(held('Tab')||s.phase==='build'&&mine?Object.values(hills).map(h=>[...percent(named(h)),8.5,-1,1.6]):[])]
