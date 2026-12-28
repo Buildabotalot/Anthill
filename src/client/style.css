@@ -87,7 +87,7 @@ body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,tra
 #ui .post.picked{scale:1}
 #ui button:focus-visible:not(.picked){text-decoration:none}
 body[data-screen=pause] #ui:before{background:#150b05a6}
-.pause .menu>*{margin:auto}
+.pause{width:max-content;max-width:94vw} .pause .menu>*{margin:auto}
 /* The one place that says what to do: the steps, the instruction, a reason, and what each key does. */
 .cue{white-space:nowrap;bottom:1.1em}
 .cue h2{font-size:2.85em;margin:.05em 0 .12em}

@@ -402,7 +402,7 @@ function goalLine(s:World,me:string){
   if(!s.players[+me])return ''
   const need=goal(s),{crowns:have}=score(s,me),danger=threat(s,me)
   return '<div class="tl goal" style="--c:'+color(me)+'"><span><b>'+'♛'.repeat(Math.min(have,need))+'</b>'+'♛'.repeat(Math.max(0,need-have))+'</span><br>'+
-    (danger?winning(s,danger):have<need?'Hold '+need+' crowns until your next turn to win. You have '+have+'.':'Keep '+need+' crowns until your next turn to win.')+
+    (danger?winning(s,danger):have<need?'Hold '+need+' crowns until your next turn to win.':'Keep '+need+' crowns until your next turn to win.')+
     '<br><small>Or have the most points after round '+s.rounds+'.<br>'+pointsRule+'<br>Round '+roundOf(s)+' of '+s.rounds+
     (held('Tab')?'<em>'+name(me)+': '+species[s.players[+me].species].power+'</em>':'')+'</small></div>'
 }
