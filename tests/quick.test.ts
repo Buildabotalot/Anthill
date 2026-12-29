@@ -121,3 +121,11 @@ test('the same reactions clear the same waits in Snail Derby',async()=>{
   }
   assert.equal(s.scores![0],s.scores![1])
 })
+
+test('a four-life lead starts Snail Derby a full glide ahead',async()=>{
+  const {snail}=await import('../src/sim/minigames/snail.ts')
+  for(const lives of [1,2,3,4,5]){
+    const s=snail.init([{...pair[0],lives},{...pair[1],lives:1}],42)
+    assert.equal(s.scores![0],lives===5?5:lives-1)
+  }
+})

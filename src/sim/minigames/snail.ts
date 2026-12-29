@@ -19,7 +19,11 @@ export const snail:MiniGame<Derby>={
   id:'snail',name:'Snail Derby',category:'race',seconds:14,
   howTo:'Poke when the feelers glow. Too soon makes the snail hide.',
   init(fs,seed){
-    const s=arena(fs,seed,12,f=>ahead(fs,f))
+    // Four extra lives buy a full five-point glide.
+    const s=arena(fs,seed,12,f=>{
+      const gap=ahead(fs,f)
+      return gap+Number(gap>=4)
+    })
     s.ants.forEach((p,i)=>{
       p.x=-10+s.scores![p.id]*.175;p.y=(i-(fs.length-1)/2)*2.65
       p.facing=Math.PI/2;p.start=[p.x,p.y]

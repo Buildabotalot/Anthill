@@ -87,7 +87,7 @@ export const tunnels:MiniGame<Tunnels>={
   id:'tunnels',name:'Three Tunnels',category:'outsmart',seconds:cycle*rounds/HZ,
   howTo:'Hold through zero. 3 beats 2, 2 beats 1, 1 steals 3. Same pick scores 0.',
   init(fighters,seed){
-    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1+Number(lead(fighters,f)>=3)),began:0,prizes:[1,2,3],picks:[],history:[],banked:[]}
+    const s:Tunnels={...arena(fighters,seed,8,f=>f.lives-1+Number(lead(fighters,f)>=2)),began:0,prizes:[1,2,3],picks:[],history:[],banked:[]}
     shuffle(s)
     s.ants.forEach((p,i)=>{
       p.x=(i-(s.ants.length-1)/2)*2.4;p.y=3.1

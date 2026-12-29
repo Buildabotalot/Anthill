@@ -70,3 +70,10 @@ test('the full four seconds return after a scoring pick',()=>{
   assert.equal(s.history.length,4)
   assert.ok(Math.abs(s.scores![0]-s.scores![1])>3)
 })
+
+test('a two-life lead covers one top prize in Three Tunnels',()=>{
+  for(const lives of [1,2,3,4,5]){
+    const s=tunnels.init([{...roster[0],lives},roster[3]],42)
+    assert.equal(s.scores![0],lives<3?lives-1:lives)
+  }
+})
