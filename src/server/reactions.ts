@@ -53,7 +53,7 @@ export function secureCues(game:GameId,s:Arena){
   if(game==='hot'&&s.round){
     if(!served.has(s.round)){
       served.add(s.round)
-      const [low,high]=fuse(s.short)
+      const [low,high]=fuse(s)
       ;(s as Seed).popAt=s.round.began+randomInt(low,high+1)
     }
     return

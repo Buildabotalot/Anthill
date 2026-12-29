@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { hot } from '../src/sim/minigames/hot.ts'
+import { fuse,hot } from '../src/sim/minigames/hot.ts'
 import { DT } from '../src/sim/random.ts'
 import { secureCues,visibleArena } from '../src/server/reactions.ts'
 import { powerUps } from '../src/sim/content.ts'
@@ -82,4 +82,28 @@ test('growth reaches farther, shields reject a handoff and sugar changes pace',(
   powerUps['Sugar rush'](b)
   hot.step(s,{0:stick(0,1),1:stick(0,1)},DT)
   assert.ok(b.vy>a.vy*1.1)
+})
+
+test('with three or four fighters each burst eliminates one until a single winner remains',()=>{
+  for(const n of [3,4]){
+    const s=hot.init(Array.from({length:n},(_,i)=>({...pair[0],id:String(i),lives:i+2})),22)
+    assert.ok(s.ants.every(p=>p.lives===1))
+    for(let remaining=n-1;remaining>0;remaining--){
+      const holder=s.holder
+      const [low,high]=fuse(s)
+      assert.ok(s.popAt-s.round!.began>=low&&s.popAt-s.round!.began<=high)
+      secureCues('hot',s)
+      assert.ok(s.popAt-s.round!.began>=low&&s.popAt-s.round!.began<=high)
+      s.popAt=s.round!.began+high
+      assert.ok(s.popAt<1500)
+      s.tick=s.popAt-1
+      hot.step(s,{},DT)
+      assert.equal(s.ants.find(p=>p.id===holder)!.lives,0)
+      assert.equal(s.ants.filter(p=>p.lives).length,remaining)
+      while((s.round!.rest||s.round!.ready)&&!hot.over(s))hot.step(s,{},DT)
+      assert.equal(hot.over(s),remaining===1)
+      if(remaining>1)assert.ok(s.ants.find(p=>p.id===s.holder)!.lives)
+    }
+    assert.equal(hot.result(s).ranking[0],s.ants.find(p=>p.lives)!.id)
+  }
 })

@@ -39,7 +39,7 @@ function create(scene:T.Scene){
     seed.visible=halo.visible=!s.round!.rest
     // Age is public. The shaking gives a sense of danger without
     // letting a player read the exact fuse from a progress bar.
-    const t=Math.max(0,s.tick-s.round!.began),u=Math.min(1,t/fuse(s.short)[1])
+    const t=Math.max(0,s.tick-s.round!.began),u=Math.min(1,t/fuse(s)[1])
     const phase=t*(.1+.38*u),pulse=(Math.sin(phase)+1)/2
     seed.position.set(p.x,1.35+.21*u,p.y)
     seed.rotation.set(.1+u*.21*Math.cos(phase),p.facing,.18+u*.31*Math.sin(phase))

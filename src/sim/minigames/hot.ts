@@ -10,9 +10,11 @@ export interface Seed extends Arena {
   holder:string; blocked:string; unlock:number; popAt:number; rocks:Point[]
   deficit:Record<string,number>
 }
-export const fuse=(short:boolean|undefined)=>short?[121,154]:[300,540]
+// With four starters, leave room for three bursts, two 40-tick
+// resets and the final fall, even if every fuse runs its full length.
+export const fuse=(s:Arena)=>s.short?[121,154]:[300,s.ants.length===4?465:540]
 function serve(s:Seed){
-  const [low,high]=fuse(s.short)
+  const [low,high]=fuse(s)
   s.popAt=s.round!.began+low+Math.floor(random(s)*(high-low+1))
   const playing=s.ants.filter(alive)
   s.holder=playing[Math.floor(random(s)*playing.length)].id
@@ -51,10 +53,10 @@ export const hot:MiniGame<Seed>={
   id:'hot',name:'Hot Seed',category:'survive',seconds:25,delayedControls:true,
   howTo:'Pass the seed before it pops.',
   init(fs,seed){
-    // A duel has time for three bursts. Bring two lives, or one with
-    // less than half the largest army. Extra ants also shorten dash recovery.
+    // Three bursts can settle a pair or knock out three of four ants.
+    // In a crowd, army size still affects pace and dash recovery.
     const high=Math.max(...fs.map(p=>p.lives))
-    const s:Seed={...arena(fs.map(p=>({...p,lives:p.lives*2<high?1:2})),seed,8),
+    const s:Seed={...arena(fs.map(p=>({...p,lives:fs.length>2||p.lives*2<high?1:2})),seed,8),
       round:firstRound(),holder:'',blocked:'',popAt:0,unlock:0,rocks:[],deficit:{}}
     for(const [i,p] of s.ants.entries()){
       p.x*=1.6;p.y*=1.6;p.start=[p.x,p.y]
