@@ -5,20 +5,20 @@ import { firstRound,paused,resetRound } from './rounds.ts'
 import { decided,impact,out,reactions,resolve } from './contest.ts'
 
 export const recharge=240
-const sapWidth=.21
+const sapWidth=.21,duration=35
 // Trail coordinates are hundredths of a unit. Keep one point every two
 // ticks, so even a long round fits in an ordinary room snapshot.
 export interface Trails extends Arena { paths:Record<string,number[]> }
-const pace=(s:Trails)=>s.short?10:8
+const pace=(s:Trails)=>s.short?9.5:5.4
 const reach=.63,hopTicks=20
-const turn=(s:Trails,p:Ant)=>.16*(p.speed+(speed(s,p)-p.speed)*.5)
+const turn=(s:Trails,p:Ant)=>.02*pace(s)*(p.speed+(speed(s,p)-p.speed)*.5)
 export const widthOf=(s:Trails,p:Ant)=>sapWidth+.18*(p.power-1)+.18*(power(s,p)-p.power)
 
 function marks(s:Trails){
   s.paths={}
   for(const p of s.ants){
     s.paths[p.id]=[Math.round(p.x*100),Math.round(p.y*100)]
-    p.facing=atan2(-p.x,-p.y)+.28
+    p.facing=atan2(-p.x,-p.y)+1.35
   }
 }
 function steer(facing:number,v:Input,rate:number){
@@ -28,10 +28,10 @@ function steer(facing:number,v:Input,rate:number){
 }
 // Distance from the ant to a continuous strand, including its end caps.
 // Ignore only the fresh length still under this ant's own abdomen.
-function touches(s:Trails,p:Ant,x:number,y:number,limit:number){
+function touches(s:Trails,p:Ant,x:number,y:number,limit:number,own=limit){
   for(const q of s.ants){
-    const width=q===p?limit:limit+widthOf(s,q)-sapWidth
-    const path=s.paths[q.id],end=path.length-(q===p?6:0)
+    const width=q===p?own:limit+widthOf(s,q)-sapWidth
+    const path=s.paths[q.id],end=path.length-(q===p?2*Math.ceil(24/pace(s)):0)
     for(let k=2;k<end;k+=2){
       const dx=x-path[k]*.01,dy=y-path[k+1]*.01
       if(Math.abs(dx)>width+.35||Math.abs(dy)>width+.35)continue
@@ -43,7 +43,7 @@ function touches(s:Trails,p:Ant,x:number,y:number,limit:number){
   return false
 }
 export const sap:MiniGame<Trails>={
-  id:'sap',name:'Sap Trails',category:'outsmart',seconds:25,delayedControls:true,
+  id:'sap',name:'Sap Trails',category:'outsmart',seconds:duration,delayedControls:true,
   howTo:"Don't touch the sap. Cut your rival off.",
   init(fs,seed){
     const s:Trails={...arena(fs,seed,8),round:firstRound(),paths:{}}
@@ -75,7 +75,7 @@ export const sap:MiniGame<Trails>={
     for(const p of s.ants)if(alive(p)){
       // A smaller army can graze a little closer. On the short clock
       // even a single fall can decide a fight between two large armies.
-      const grace=(.015+(s.short?.01*p.initial:0))*deficit(s,p)+.2*(speed(s,p)-p.speed)
+      const grace=.018*(s.short?p.initial:1)*deficit(s,p)+(p.defender?.009:0)+.2*(speed(s,p)-p.speed)
       const edge=p.x*p.x+p.y*p.y>=s.radius*s.radius
       if(!edge&&(p.hop||p.safe||!touches(s,p,p.x,p.y,reach-grace)))continue
       if(!edge&&p.shield){
@@ -84,10 +84,10 @@ export const sap:MiniGame<Trails>={
     }
     resolve(s,s.short?12:22)
     // Only a completed round counts. A replay never changes the tiebreak.
-    if(s.short&&s.round!.winner)s.lastRoundWinner=s.round!.winner
+    if(s.round!.winner)s.lastRoundWinner=s.round!.winner
     if(s.round!.rest)for(const p of s.ants)if(alive(p))p.vx=p.vy=0
   },
-  over:s=>s.tick>=clock(s,'sap',1500)||decided(s),
+  over:s=>s.tick>=clock(s,'sap',duration*60)||decided(s),
   result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
@@ -121,22 +121,32 @@ export const sap:MiniGame<Trails>={
     const bestAim=atan2(tx-x,ty-y)
     let score=-Infinity,choice=idle
     const error=noise(s,p,30,410)
+    const rivals=s.ants.filter(q=>q!==p&&alive(q))
+    const horizon=Math.round(3.4/d)
     for(let i=-3;i<=3;i++){
       const goal=angle+.55*i
       let a=angle,u=x,v=y,hop=false,clear=0
-      for(let k=1;k<=26;k++){
+      for(let k=1;k<=horizon;k++){
         a+=Math.max(-rate,Math.min(rate,goal-a))
         u+=d*sin(a);v+=d*cos(a)
         if(k%3!==1)continue
         if(u*u+v*v>(s.radius-.32)**2)break
-        if(k>p.hop-13&&touches(s,p,u,v,.75)){
+        // Leave room for both bodies at the crossing, even if the
+        // rival turns during our reaction time.
+        if(k>p.hop-13&&rivals.some(q=>(u-q.x-q.vx*k/60)**2+(v-q.y-q.vy*k/60)**2<2.2))break
+        if(k>p.hop-13&&touches(s,p,u,v,.75,1.24)){
           if(k>15||p.cooldown>13||error<.13)break
           hop=true
         }
         clear=k
       }
-      const value=clear+cos(goal-bestAim)*8-(u*u+v*v)*.035-(hop?6:0)+noise(s,p,15,70+i)*4
-      if(value>score){score=value;choice={x:sin(goal),y:cos(goal),a:hop||threat&&error>.19&&p.cooldown<=13}}
+      // Prefer an exit with room to turn either way after the cut.
+      const open=clear>=horizon-2?[-1,1].filter(side=>{
+        const ox=u+side*cos(a)*1.4,oy=v-side*sin(a)*1.4
+        return ox*ox+oy*oy<54&&!touches(s,p,ox,oy,1.05)
+      }).length:0
+      const value=open*3+clear+cos(goal-bestAim)*8-(u*u+v*v)*.035-(hop?6:0)+noise(s,p,15,70+i)*4
+      if(value>score){score=value;choice={x:sin(goal),y:cos(goal),a:hop||threat&&error>.5&&p.cooldown<=13}}
     }
     return choice
   }

@@ -69,13 +69,13 @@ const flat=()=>Object.assign(champion('g'),{x:-20,z:0,y:0,facing:Math.PI/2}),str
     for(let frame=1;frame<=hz;frame++){
       while(steps<Math.floor(frame*60/hz)&&!s.round.rest){
         tick('sap',s);steps++
-        if(!runner.respawn)error=Math.max(error,Math.abs(speed(runner)-8))
+        if(!runner.respawn)error=Math.max(error,Math.abs(speed(runner)-5.4))
       }
       if(s.round.rest)break
     }
-    // After ten ticks there is still .667 clearance. On tick 11
+    // After 15 ticks there is still .65 clearance. On tick 16
     // the center enters the .63 contact distance on either approach.
-    worst=Math.max(worst,Math.abs(steps-11))
+    worst=Math.max(worst,Math.abs(steps-16))
     if(s.round.winner!==layer.id||runner.lives!==4||layer.lives!==5)wrong++
     let t=0
     while(speed(runner)>.8&&t<20){tick('sap',s);t++}

@@ -107,6 +107,6 @@ function create(scene:T.Scene){
     ribbons.forEach((draw,i)=>draw(s as Trails,i))
   }
 }
-export default {create,wins:'Last one with lives left wins',verb:'Hop',move:'Steer',distance:24.5,at:-.7,elevation:.7,levels:[0],backdropZ:-6,
+export default {create,wins:'Last one with lives left wins',verb:'Hop a trail, every 4 s',move:'Steer',distance:24.5,at:-.7,elevation:.7,levels:[0],backdropZ:-6,
   title:(s:Arena)=>s.round?.rest||s.round?.ready||s.tick-s.round!.began<14?undefined:
     'Round '+s.round!.n+', '+Math.ceil((clock(s,'sap',sap.seconds*60)-s.tick)/60)+' s'}

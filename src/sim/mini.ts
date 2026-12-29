@@ -80,7 +80,7 @@ export interface Arena extends Stream {
   // Score games use lives for their starting advantage, then rank by score.
   scores?: Record<string, number>
   timingWinner?: string
-  lastRoundWinner?: string // Short Sap Trails uses the last won round when lives tie.
+  lastRoundWinner?: string // Sap Trails uses the last won round when lives tie.
   clinched?: boolean // nobody could catch up, so the fight stopped with tries left
   radius: number
   // Games played in rounds: which one, the tick it began, and the ticks left before the next one.

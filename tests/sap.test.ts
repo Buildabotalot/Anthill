@@ -20,7 +20,7 @@ function crossing(n=2){
 }
 test('a crossing costs one life, then both ants restart with clean bark',()=>{
   const s=crossing()
-  for(let i=0;i<3;i++)sap.step(s,{},DT)
+  for(let i=0;i<5;i++)sap.step(s,{},DT)
   assert.equal(s.round!.winner,'1')
   assert.deepEqual(s.ants.map(p=>p.lives),[4,5])
   while(s.round!.rest)sap.step(s,{},DT)
@@ -33,9 +33,9 @@ test('a crossing costs one life, then both ants restart with clean bark',()=>{
 })
 test('a hop clears a strand but never the rim, and needs four seconds to recharge',()=>{
   const s=crossing(),p=s.ants[0]
-  for(let i=0;i<22;i++)sap.step(s,{0:stick(1,0,true)},DT)
+  for(let i=0;i<24;i++)sap.step(s,{0:stick(1,0,true)},DT)
   assert.ok(p.x>1&&p.height===0&&!p.respawn)
-  assert.equal(p.cooldown,recharge-21)
+  assert.equal(p.cooldown,recharge-23)
   Object.assign(p,{x:7.99,cooldown:0,pressed:false})
   sap.step(s,{0:stick(1,0,true)},DT)
   assert.equal(p.lives,4)
@@ -44,7 +44,7 @@ test('returning across your own line eliminates you, fallen ants wait for the la
   for(const n of [3,4]){
     const s=crossing(n)
     s.paths[0]=s.paths[1];s.ants[1].x=3;s.paths[1]=[300,200]
-    for(let i=0;i<3;i++)sap.step(s,{},DT)
+    for(let i=0;i<5;i++)sap.step(s,{},DT)
     assert.ok(s.ants[0].respawn)
     assert.equal(s.round!.rest,0)
     for(const p of s.ants.slice(2))Object.assign(p,{x:7.99,y:0,facing:Math.PI/2})
@@ -70,7 +70,7 @@ test('Sap Trails draws in real fights, honors army sizes and stops on the clock'
     if(wild)fs[1].id='wild'
     const s=sap.init(fs,1)
     assert.deepEqual(s.ants.map(a=>a.lives),[5,3])
-    const limit=(wild?9:25)*60
+    const limit=(wild?9:35)*60
     s.tick=limit-1
     assert.ok(!sap.over(s))
     stepDuel(sap,s,{0:idle})
@@ -129,5 +129,18 @@ test('a bot waits for its steering, room snapshots omit its plan and equal hops 
       assert.equal(inputs[1].a,i===9)
     }
     assert.ok(!('delay' in visibleArena('sap',trial)))
+  }
+})
+
+test('the opening follows the rim and never tangles a straight runner in fresh sap',()=>{
+  const s=sap.init(fighters(),19)
+  for(const p of s.ants){
+    const toward=-(p.x*Math.sin(p.facing)+p.y*Math.cos(p.facing))/Math.hypot(p.x,p.y)
+    assert.ok(toward>0&&toward<.3)
+  }
+  for(let i=0;i<60;i++)sap.step(s,{},DT)
+  for(const p of s.ants){
+    assert.ok(!p.respawn)
+    assert.ok(Math.abs(Math.hypot(p.vx,p.vy)-5.4)<.001)
   }
 })
