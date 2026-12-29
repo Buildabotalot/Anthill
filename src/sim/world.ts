@@ -3,7 +3,7 @@ import { defaults, type Species } from './species.ts'
 import { affordable, builds, targets, buy, equip, useful, harvest, hillKind, kindIds, raid, validKind } from './content.ts'
 import { champion, crumb, scale, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
-import { chance, spared } from './odds.ts'
+import { wildChance, spared } from './odds.ts'
 import { games, rotation, timingGames, type GameId } from './games.ts'
 import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
@@ -22,6 +22,7 @@ export interface Grant { hill:string; count:number; kind:number; resources:numbe
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
+  rhythm?:'sprint'|'tug'
   unstable?:string[]
   people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
@@ -282,7 +283,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
 // Bots fight wild ants without the mini game, at the odds it would have given them.
 function quick(s:World,to:string,army:Army){
   const post=s.posts[to],count=army.troops.length,n=post.troops.length,mine=Math.min(5,count),theirs=Math.min(5,n)
-  if(random(s)<chance(mine,theirs)){
+  if(random(s)<wildChance(mine,theirs)){
     capture(s,to,army,Math.max(1,Math.ceil(count*spared(mine,theirs)),count-n),'wild')
     return
   }
@@ -353,7 +354,13 @@ function chooseGame(s:World){
     ;(s.bag??=[]).push(b.game)
     for(const army of b.armies)army.item=-1
   }else b.prior=s.previous
-  if(!s.bag?.length)s.bag=[...s.duels]
+  if(!s.bag?.length){
+    s.bag=[...s.duels]
+    if(s.bag.includes('sprint')&&s.bag.includes('tug')){
+      s.rhythm=s.rhythm==='sprint'?'tug':s.rhythm==='tug'?'sprint':pick(s,['sprint','tug'] as const)
+      s.bag=s.bag.filter(k=>k!=='sprint'&&k!=='tug'||k===s.rhythm)
+    }
+  }
   let pool=s.bag.filter(allowed)
   // Leave skipped games in the bag for the next stable fight. Only go
   // outside the chosen categories when every enabled game needs timing.

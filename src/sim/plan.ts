@@ -1,7 +1,7 @@
 // How a bot colony plans its turn. Each one weighs the same board differently, so rivals play in their own way.
 import { around, cap, hills, ids, spots } from './board.ts'
 import { affordable, targets } from './content.ts'
-import { chance, spared } from './odds.ts'
+import { chance, spared, wildChance } from './odds.ts'
 import { random } from './random.ts'
 import { available, destinations, goal, neighbors, placements, roundOf, routes, sources, connected, type Action, type World } from './world.ts'
 
@@ -54,7 +54,7 @@ function worth(s:World,b:Board,me:string,w:Plan){
 // What sending ants from f to t is worth, a win and a loss weighed by the odds.
 function attempt(s:World,b:Board,w:Plan,now:number,f:number,step:number,t:number,count:number){
   const me=s.active,kind=s.players[+me].species,owner=b.owner[t],size=b.count[t]
-  const [a,d]=lifePair(b,count,step,t),odds=chance(a,d)
+  const [a,d]=lifePair(b,count,step,t),odds=owner?chance(a,d):wildChance(a,d)
   if(f>=0&&odds<w.nerve)return -Infinity
   const kept=Math.max(1,Math.round(count*spared(a,d)),count-size)+Number(!owner&&!s.tookWild&&kind==='silver')
   const home=f<0?0:Math.floor(kind==='fire'?count*2/3:count/2)
@@ -103,7 +103,7 @@ function reinforced(s:World,b:Board,w:Plan,i:number,n:number){
   for(const t of b.near[i]){
     if(b.owner[t]===s.active||b.owner[t]&&roundOf(s)===1)continue
     const [a,d]=lifePair(b,b.count[i]-1,i,t)
-    hit=Math.max(hit,chance(a,d)*(w.spot+(rank[t]===2?w.crown:0)))
+    hit=Math.max(hit,(b.owner[t]?chance(a,d):wildChance(a,d))*(w.spot+(rank[t]===2?w.crown:0)))
   }
   const value=worth(s,b,s.active,w)+hit*.9
   b.count[i]-=n
