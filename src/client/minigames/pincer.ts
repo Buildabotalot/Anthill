@@ -60,6 +60,6 @@ function create(scene:T.Scene){
     fans.forEach(draw=>draw(s as Duel))
   }
 }
-export default {create,verb:'Tap to bite, hold to block once',move:'Walk',distance:22.6,at:-.6,elevation:.74,levels:[0],
+export default {create,wins:'Last one with lives left wins',verb:'Tap to bite, hold to block once',move:'Walk',distance:22.6,at:-.6,elevation:.74,levels:[0],
   title:(s:Arena)=>s.round?.rest||s.round?.ready||s.tick-s.round!.began<14?undefined:
     'Round '+s.round!.n+', '+Math.ceil((clock(s,'pincer',1500)-s.tick)/60)+' s'}
