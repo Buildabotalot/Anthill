@@ -4,7 +4,7 @@
 |---|---|
 | [SPEC.md](SPEC.md) | The game: rules, map, views, look, motion, controls, code layout and milestones. Start here |
 | [RULEBOOK.md](RULEBOOK.md) | How to play, on one page |
-| [MINIGAMES.md](MINIGAMES.md) | All 36 planned mini games and how they get built |
+| [MINIGAMES.md](MINIGAMES.md) | All 40 mini games, planned and playable, and how they get built |
 | [ui/](ui/) | Pictures of each screen to match, and the code that draws them |
 | [AUDIT.md](AUDIT.md) | What a mini game has to pass, with results |
 | [REVIEW.md](REVIEW.md) | What still needs fixing, in order |

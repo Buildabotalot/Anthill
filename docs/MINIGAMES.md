@@ -1,6 +1,6 @@
 # Ant Hill: mini games
 
-Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games. This list has 36, and boring ones get cut and replaced. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
+Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games. This list has 40, and boring ones get cut and replaced. 22 are playable: 1, 2, 3, 5, 7, 9, 12, 16, 19, 20, 21, 23, 25 to 29, 35 and 37 to 40. Of those, 19, 25, 26 and 35 are off by default, but you can still pick them. The feel to aim for is Fall Guys and Mario Party, with real-looking ants in real-looking places. Each uses one stick and one button. Rules for lives and troops are in [SPEC.md](SPEC.md).
 
 ## Rules for every mini game
 
@@ -23,7 +23,7 @@ Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games.
 | 4 | Magnifying Glass | Survive | Full | Outrun a burning spot of sunlight | Dash | Lives |
 | 5 | Berry Fight | Shoot | Full | Throw berries across a picnic plate | Hold to aim far, let go to throw | Lives |
 | 6 | Acid Bounce | Shoot | Full | Fire shots that bounce off pebble walls | Shoot | Lives |
-| 7 | Drain Climb | Race | Full | Climb a drainpipe ahead of rising water | Jump | Head start |
+| 7 | Drain Climb | Race | Full | Climb a drainpipe ahead of rising water, on wide ledges or small leaves that bounce you up two | Jump | Head start |
 | 8 | Mower Run | Race | Full | Weave through grass with a mower behind you | Dash | Lives |
 | 9 | Crumb Rush | Grab | Full | Carry crumbs home, and bump rivals to spill theirs | Bump | Starting crumbs |
 | 10 | Gummy Bear | Grab | Full | Hold the gummy bear longest while everyone chases you | Tackle | Starting seconds |
@@ -52,18 +52,22 @@ Duels for 2 to 4 ants, good with two first. The goal is 30 to 40 finished games.
 | 32 | Copycat | Outsmart | Quick | Repeat a pattern of steps that keeps getting longer | None | Lives |
 | 33 | Fireflies | Outsmart | Quick | Remember which stones were lit once the lights go out | Hop | Lives |
 | 34 | Sugar Tower | Outsmart | Quick | Stack cubes on a shared tower without being the one who topples it | Drop | Lives |
-| 35 | Quick Draw | Outsmart | Quick | Strike the moment the leaf drops, but never early | Strike | Lives |
+| 35 | Quick Draw | Race | Quick | Strike the moment the leaf drops, but never early | Strike | Lives |
 | 36 | Lost in the Crowd | Outsmart | Full | Work out which ant is yours among 30 lookalikes, then tackle your rival | Tackle | Lives |
+| 37 | Sap Trails | Outsmart | Full | Leave a sticky trail as you run, and cut your rival off with it | Hop a trail, every 4 seconds | Lives |
+| 38 | Hot Seed | Survive | Full | Pass a swelling seed before it pops | Dash | Up to one extra life, faster running and a quicker dash |
+| 39 | Pincer Duel | Outsmart | Full | Bait a miss, then bite | Tap to bite, hold to block | Lives |
+| 40 | Scent Slab | Grab | Full | Mark the most tiles, and take your rival's | Dash three tiles wide, every 3 seconds | Faster running and dashing |
 
-That's 7 each for Survive, Shoot, Grab and Outsmart, and 8 for Race.
+That's 7 for Shoot, 8 each for Survive, Grab and Outsmart, and 9 for Race.
 
-## How to get to 36
+## How to get to 40
 
 1. **Get two right.** Bottle Cap Sumo and Cookie Crumble pass [AUDIT.md](AUDIT.md), and the owner has played both against someone.
 2. **Make a kit.** One game is one file of rules, one file of visuals and one line in the list. Movement, hits, falls, jumps, lives, scores, cameras and bot basics are shared. Test the kit by building 5, 7, 9 and 12, so every category has at least one game, plus 19 and 20. Those two share one control: aim with the stick, hold for power, let go to throw. With a mouse you drag back and flick. The other throwing games reuse it.
 3. **Build in batches of six.** One agent builds each full game, or two or three quick ones, in its own copy of the repo, and a different one audits it. Only games that pass get merged.
 4. **Cut.** After each batch the owner plays them all and drops the weakest. Better to have 30 good ones than 40 with filler.
-5. **Keep it light.** A duel loads only its own game, so the 36th doesn't slow down the first.
+5. **Keep it light.** A duel loads only its own game, so the 40th doesn't slow down the first.
 
 ## Details for milestone 2
 

@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is that too many mini games are the same test, and the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 38 were built after those.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 39 were built after those, so the scores don't count them.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -47,6 +47,7 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 36 | The last player's final turn went on after it could change anything | It ends after their attacks | Built |
 | 37 | An extra ant was worth far more in some mini games than others | In all 18, the bigger army's chance is now within 10 points of the typical game at 5 lives to 1 and at 3 to 1 | Built |
 | 38 | With three players, the second seat always started between two rivals and won 25% | That corner is dealt at random, and more wild ants hold the empty corner its rivals used to take for free. The colony in the middle now wins 31%, and a fair share is 33% | Built |
+| 39 | Too many mini games were the same test. Seven of the 17 default games were one button on a cue, and only two were about outsmarting anyone | Four new games won by reading your rival: Sap Trails, Hot Seed, Pincer Duel and Scent Slab. Three cue games are off by default, so it's now four of 18. Drain Climb has a choice of route | Built |
 
 ## How whole matches come out
 
@@ -54,14 +55,14 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Matches | 480 | 1,800 | 1,920 |
-| Wins by turn order | 48, 52% | 34, 33, 32% | 28, 25, 23, 24% |
-| Wins by species, lowest to highest | 40 to 63% | 30 to 37% | 21 to 31% |
-| Wins by bot style, lowest to highest | 35 to 62% | 29 to 36% | 19 to 30% |
-| Leader at half time wins | 62% | 63% | 57% |
-| Mini games in a match, and different ones | 14 and 13 | 26 and 16 | 37 and 17 |
+| Matches | 960 | 960 | 1,920 |
+| Wins by turn order | 48, 52% | 33, 33, 35% | 28, 24, 21, 27% |
+| Wins by species, lowest to highest | 45 to 57% | 29 to 39% | 20 to 30% |
+| Wins by bot style, lowest to highest | 36 to 63% | 30 to 36% | 20 to 29% |
+| Leader at half time wins | 68% | 64% | 59% |
+| Mini games in a match, and different ones | 14 and 14 | 26 and 18 | 37 and 18 |
 
-An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points either way with two players and 2 with more. With four, going first is worth about 3 points. Giving the third player, or everyone but the first, one extra ant didn't change that, so only the last player gets one. Species and styles are looser, because each one only plays in some of the matches.
+An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 3 points either way with two or three players and 2 with four. With four, going first is worth about 3 points. Giving the third player, or everyone but the first, one extra ant didn't change that, so only the last player gets one. Species and styles are looser, because each one only plays in some of the matches.
 
 ## Still open
 
@@ -72,8 +73,7 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 5. With two players, holding whole hills wins less often than raiding.
 6. A beginner beats an Easy bot 53 to 89% of the time in the default games, but only 39% in Acorn Hoops, which is off by default.
 7. With four people playing, each one spends about 15 of a match's 26 minutes waiting (an estimate from before fights ended early, allowing 15 seconds of thinking a turn). They can plan on the board during it, but the wait itself is still long.
-8. **Too many mini games are the same test.** Seven of the 17 default games are one button on a cue, and only two are about outsmarting anyone. Four new games are next: cutting a rival off with sap trails, passing a seed before it pops, a pincer duel and marking ground.
-9. Mini games take about two thirds of a match.
+8. Mini games take about two thirds of a match.
 
 ## How clarity is checked
 

@@ -52,6 +52,10 @@ export const scent:MiniGame<Slab>={
   init(fs,seed){
     const s:Slab={...arena(fs,seed,side*span/2),ink:Array<string>(side*side).fill(''),
       scores:Object.fromEntries(fs.map(f=>[f.id,0]))}
+    // Start well apart, so everyone has open ground before the first steal.
+    for(const p of s.ants){
+      p.x*=1.6;p.y*=1.6;p.start=[p.x,p.y]
+    }
     const marks=new Map<number,string>()
     for(const p of s.ants)markStrip(marks,p,tile(p.x,p.y))
     settle(s,marks)
@@ -85,7 +89,9 @@ export const scent:MiniGame<Slab>={
     if(s.tick%10&&last)return last
     const x=p.x+p.vx*.22,y=p.y+p.vy*.22,dash=p.cooldown<15
     let best=-Infinity,angle=p.facing
-    // Score a few paths through open ground. Rival marks count twice.
+    // Score a few paths through open ground. Taking a mark sets one rival back
+    // too, which matters less the more rivals there are. Keep out of a crowd.
+    const steal=1+.5/(s.ants.length-1)
     const start=noise(s,p,10)*.785
     for(let i=0;i<8;i++){
       const a=start+i*Math.PI/4,u=sin(a),v=cos(a)
@@ -94,7 +100,8 @@ export const scent:MiniGame<Slab>={
         const X=x+u*h*span,Y=y+v*h*span
         if(Math.max(Math.abs(X),Math.abs(Y))>rim){score-=1;break}
         const owner=s.ink[tile(X,Y)]
-        if(owner!==id)score+=owner?2:1
+        if(owner!==id)score+=owner?steal:1
+        for(const q of s.ants)if(q!==p&&(q.x-X)**2+(q.y-Y)**2<4)score--
       }
       if(score>best){best=score;angle=a}
     }
