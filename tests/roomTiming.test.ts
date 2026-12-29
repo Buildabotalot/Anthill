@@ -150,3 +150,19 @@ test('Tunnels requires the same full hold through zero at either delay',async()=
     assert.deepEqual(s.picks,start===221&&end===240?[2,2]:[-1,-1])
   }
 })
+
+test('Twig reveals the first two reversals 48 ticks ahead across resets, then gives 30',async()=>{
+  const {twig}=await import('../src/sim/minigames/twig.ts')
+  const s=twig.init([0,1].map(i=>({id:String(i),lives:5,speed:1,power:1,shield:0})),34)
+  for(const ticks of [48,48,30]){
+    s.round!.ready=0
+    s.tick=s.round!.began+s.reverse-ticks-1
+    assert.ok(!('reverse' in visibleArena('twig',s)))
+    twig.step(s,{},1/60)
+    assert.ok('reverse' in visibleArena('twig',s))
+    s.tick=s.round!.began+s.reverse-1
+    twig.step(s,{},1/60)
+    s.round!.rest=1
+    twig.step(s,{},1/60)
+  }
+})

@@ -49,7 +49,7 @@ test('bots have to see the leaf, log warning and lit feelers before reacting',()
   for(let seed=0;seed<50;seed++){
     const d=draw.init(pair,seed),t=twig.init(pair,seed),s=snail.init(pair,seed)
     d.round!.ready=0
-    const warning=t.round!.began+t.reverse-reversalWarning+1
+    const warning=t.round!.began+t.reverse-reversalWarning(t)
     for(let tick=-1;tick<10;tick++){
       d.tick=d.dropAt+tick
       t.tick=warning+tick
@@ -62,7 +62,7 @@ test('bots have to see the leaf, log warning and lit feelers before reacting',()
 test('holding the direction shown at the start of Twig Roll keeps you on the log',()=>{
   for(let seed=1;seed<=20;seed++){
     const s=twig.init(pair,seed)
-    const warning=s.round!.began+s.reverse-reversalWarning+1
+    const warning=s.round!.began+s.reverse-reversalWarning(s)
     const held=stick(0,-s.sign)
     while(s.tick<warning)stepDuel(twig,s,{0:held,1:held})
     assert.ok(s.ants.every(p=>p.offAt===undefined))

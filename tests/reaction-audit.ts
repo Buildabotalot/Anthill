@@ -7,7 +7,7 @@ import { rhythmCue } from '../src/client/rhythm.ts'
 import { type Sprint } from '../src/sim/minigames/sprint.ts'
 import { cueFor,type Tug } from '../src/sim/minigames/tug.ts'
 import type { Draw } from '../src/sim/minigames/draw.ts'
-import { reversalWarning,type Twig } from '../src/sim/minigames/twig.ts'
+import { untilReverse,jumpWindow,type Twig } from '../src/sim/minigames/twig.ts'
 import type { Hose } from '../src/sim/minigames/hose.ts'
 
 function observe(id:GameId,s:Arena,seat:string):Input{
@@ -21,7 +21,7 @@ function observe(id:GameId,s:Arena,seat:string):Input{
     case 'snail':return tap(!p.cooldown&&!p.stun)
     case 'twig':{
       const log=s as Twig
-      const reversing=log.reverse-s.tick+s.round!.began<reversalWarning
+      const reversing=untilReverse(log)<=jumpWindow
       return {x:0,y:log.sign*(reversing?1:-1),a:reversing}
     }
     case 'hose':{

@@ -4,8 +4,13 @@ import { random } from '../random.ts'
 import { sin,cos } from '../trig.ts'
 import { firstRound,paused,resetRound } from './rounds.ts'
 import { decided,out,resolve } from './contest.ts'
-export interface Twig extends Arena {angle:number;spin:number;sign:number;reverse:number}
-export const reversalWarning=30
+export interface Twig extends Arena {angle:number;spin:number;sign:number;reverse:number;reversals:number}
+// Count actual changes of direction, including those before a fall.
+// The first two give extra notice without asking anyone to jump earlier.
+export const jumpWindow=30
+export const reversalWarning=(s:Twig)=>s.reversals<2?48:jumpWindow
+export const untilReverse=(s:Twig)=>s.reverse+s.round!.began-s.tick
+export const reversing=(s:Twig)=>untilReverse(s)<=reversalWarning(s)
 export const surface=(z:number)=>Math.sqrt(Math.max(0,6.25-z*z))-2.5
 function serve(s:Twig){
   s.angle=0;s.sign=random(s)<.5?-1:1;s.spin=0
@@ -19,7 +24,7 @@ export const twig:MiniGame<Twig>={
   id:'twig',name:'Twig Roll',category:'survive',seconds:20,overtime:15,
   howTo:'Run up or down against the roll. Jump on red before it reverses.',
   init(fs,seed){
-    const s={...arena(fs,seed,7),round:firstRound(),angle:0,spin:0,sign:1,reverse:0}
+    const s={...arena(fs,seed,7),round:firstRound(),angle:0,spin:0,sign:1,reverse:0,reversals:0}
     serve(s)
     s.round.began=180
     return s
@@ -41,6 +46,7 @@ export const twig:MiniGame<Twig>={
         const kick=p.cooldown?10:7
         p.vy-=s.sign*kick;p.stun=kick
       }
+      s.reversals++
       s.sign*=-1;s.reverse+=51+Math.floor(random(s)*32)
     }
     // Let the first roll gather speed while players find their footing.
@@ -56,7 +62,7 @@ export const twig:MiniGame<Twig>={
       p.pressed=v.a
       if(!p.stun)p.vy+=(v.y*stride-p.vy)*.22
       if(v.y)p.facing=v.y>0?0:Math.PI
-      const edge=1.85+deficit(s,p)*.016
+      const edge=1.85+deficit(s,p)*.04
       const y=p.y,h=p.height
       if(age<=0){
         const target=(p.start[1]+v.y*.65)*(1-s.tick/180)
@@ -85,7 +91,7 @@ export const twig:MiniGame<Twig>={
     const effort=.82+.18*noise(s,p,42,9)
     // Change direction only after the visible warning, with time to react.
     const reaction=21+Math.floor(14*noise(s,p,1e6,s.reverse+s.round!.began))
-    const soon=s.reverse-(s.tick-s.round!.began)<reversalWarning-reaction
+    const soon=untilReverse(s)<jumpWindow-reaction
     return stick(0,(-p.y*3.5+(soon?1:-1)*s.sign*Math.abs(s.spin))*effort/5.6,soon)
   }
 }

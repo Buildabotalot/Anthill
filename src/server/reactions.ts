@@ -8,7 +8,7 @@ import type { Hose } from '../sim/minigames/hose.ts'
 import { wake, type Derby } from '../sim/minigames/snail.ts'
 import { signal, type Draw } from '../sim/minigames/draw.ts'
 import { reset as startRun, type Jump } from '../sim/minigames/jump.ts'
-import { reversalWarning, type Twig } from '../sim/minigames/twig.ts'
+import { reversing, type Twig } from '../sim/minigames/twig.ts'
 
 const cap=9
 export class Delay {
@@ -89,7 +89,7 @@ export function visibleArena(game:GameId,s:Arena){
     delete view.seed
     delete view.surge
     if(game==='draw'&&s.tick<(s as Draw).dropAt)delete view.dropAt
-    if(game==='twig'&&(s as Twig).reverse+s.round!.began-s.tick>=reversalWarning)delete view.reverse
+    if(game==='twig'&&!reversing(s as Twig))delete view.reverse
     if(game==='snail'){
       delete view.next
       delete view.waits
