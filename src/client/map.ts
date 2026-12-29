@@ -123,7 +123,7 @@ function scoreboard(s:World,seats:number[]){
 function production(hill:string){
   const kind=hillKind(hill)
   const count=around[hill].filter(i=>spots[i].level==='foot').length
-  return '<b>'+hills[hill].name+'</b> makes '+(kind>=0?count+' '+resourceName(kind).toLowerCase():'any '+count)
+  return '<b>'+hills[hill].name+'</b> makes '+count+(kind>=0?' '+resourceName(kind).toLowerCase():', you pick')
 }
 function crowned(s:World,hill:string){
   const {owner}=s.posts[Object.keys(spots).find(i=>spots[i].hill===hill&&spots[i].level==='crown')!]
