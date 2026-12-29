@@ -4,7 +4,7 @@ import { affordable, builds, targets, buy, equip, useful, harvest, hillKind, kin
 import { champion, crumb, scale, standing, walk, type Champion, type WalkInput } from './walk.ts'
 import { HZ, pick, random } from './random.ts'
 import { chance, spared } from './odds.ts'
-import { games, rotation, type GameId } from './games.ts'
+import { games, rotation, timingGames, type GameId } from './games.ts'
 import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini.ts'
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
@@ -17,11 +17,12 @@ export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
 // out lists players who chose not to join in. ready holds each fighter's button: 1 let go, 2 pressed.
-interface Battle { automatic?:boolean; out?:string[]; ready?:Record<string,number>; to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
+interface Battle { prior?:GameId|null; automatic?:boolean; out?:string[]; ready?:Record<string,number>; to:string; armies:Army[]; game:GameId|null; arena:Arena|null }
 export interface Grant { hill:string; count:number; kind:number; resources:number }
 export interface World {
   seed:number; players:Player[]; posts:Record<string,Post>; tunnels:string[][]
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
+  unstable?:string[]
   people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
   report:{id:string; taken:number; lost:number}|null
@@ -243,6 +244,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
   if(a.type==='join'){
     if(s.battle?.to!==to||!joinOptions(s,id).includes(from))return false
     s.battle.armies.push({id,from,troops:s.posts[from].troops.splice(-count),item:-1})
+    chooseGame(s)
     return true
   }
   if(a.type==='regroup'){
@@ -340,16 +342,31 @@ export function lives(s:World,army:Army) {
 // Without a pile-on, players with a power-up can choose it during the existing dive.
 export const choosingItems=(s:World)=>!!s.battle&&!s.battle.arena&&(s.phase==='pile'||s.phase==='dive')
 // Every game comes up once before any comes back.
-function drawGame(s:World){
+function chooseGame(s:World){
+  const b=s.battle!
+  const restricted=s.unstable?.some(id=>b.armies.some(a=>a.id===id))
+  const allowed=(k:GameId)=>!restricted||!timingGames.has(k)
+  if(b.game){
+    if(allowed(b.game))return
+    // A new fighter joined, or the connection changed during the pile-on.
+    // Give back the unused draw and cancel any unspent item selections.
+    ;(s.bag??=[]).push(b.game)
+    for(const army of b.armies)army.item=-1
+  }else b.prior=s.previous
   if(!s.bag?.length)s.bag=[...s.duels]
-  const game=pick(s,s.bag.length===1?s.bag:s.bag.filter(k=>k!==s.previous))
+  let pool=s.bag.filter(allowed)
+  // Leave skipped games in the bag for the next stable fight. Only go
+  // outside the chosen categories when every enabled game needs timing.
+  if(!pool.length)pool=s.duels.filter(allowed)
+  if(!pool.length)pool=rotation.filter(allowed)
+  const game=pick(s,pool.length===1?pool:pool.filter(k=>k!==b.prior))
   s.bag=s.bag.filter(k=>k!==game)
-  return s.previous=game
+  b.game=s.previous=game
 }
 function fight(s:World,direct=false){
   const b=s.battle!
   if(b.armies[1].id!==wild)s.fights--
-  b.game??=drawGame(s)
+  chooseGame(s)
   s.phase='dive';s.timer=diveTicks;s.revision++
   if(direct){
     let choosing=false
@@ -432,7 +449,7 @@ export function apply(s:World,id:string,a:Action):boolean {
   else if((a.type==='march'||a.type==='regroup')&&s.phase===a.type || a.type==='join'&&s.phase==='pile')ok=move(s,id,a)
   if(ok){
     // Announce the draw before anyone can join or spend an item.
-    if(s.phase==='pile'&&s.battle&&!s.battle.game)s.battle.game=drawGame(s)
+    if(s.phase==='pile'&&s.battle&&!s.battle.game)chooseGame(s)
     s.revision++
     if(s.phase==='march'&&before!=='march'&&s.people.includes(id))rally(s)
     if(turn===s.turn&&s.phase!=='pile'){

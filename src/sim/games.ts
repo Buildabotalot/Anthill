@@ -30,3 +30,6 @@ export function enabledGames(categories?:unknown){
   const matches=all.filter(id=>Array.isArray(categories)&&categories.includes(games[id].category))
   return matches.length&&matches.length<all.length?matches:[...rotation]
 }
+
+// These contests depend on hitting a short window on a shared clock.
+export const timingGames=new Set<GameId>(['draw','sprint','snail','tug','jump','hose','twig','tunnels'])

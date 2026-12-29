@@ -115,3 +115,38 @@ test('two idle Sumo players and two early Quick Draw players reach the room resu
     assert.ok(s.last,id)
   }
 })
+
+test('only a fighter with unstable delay blocks timing games and deferred games remain in the bag',()=>{
+  for(const [samples,remote,expected] of [
+    [[100,149],true,'draw'],[[100,150],true,'crumb'],[[151],true,'crumb'],[[151],false,'draw']
+  ] as const){
+    const hub=new Rooms(),a=peer(()=>{}),b=peer(()=>{})
+    hub.receive(a,JSON.stringify({type:'host',max:2,rounds:5,seats:[{id:'0'}]}))
+    hub.receive(b,JSON.stringify({type:'join',code:a.code,seats:[{id:'1'}]}))
+    hub.receive(a,JSON.stringify({type:'start'}))
+    const s=hub.rooms.get(a.code)!.game!
+    for(const ms of samples)b.delay.measure(ms)
+    s.people=['0','1'];s.active='0';s.phase='march';s.intro=0
+    s.bag=['draw'];s.duels=['draw','crumb']
+    s.posts.p4={owner:'0',troops:[0,0,0],wall:false}
+    s.posts.p6={owner:remote?'1':'',troops:[1],wall:false}
+    hub.receive(a,JSON.stringify({type:'action',turn:s.turn,phase:s.phase,id:'0',action:{type:'march',from:'p4',to:'p6',count:2}}))
+    assert.equal(s.battle?.game,expected)
+    assert.deepEqual(s.bag,expected==='crumb'?['draw']:[])
+    for(let i=0;i<5;i++)b.delay.measure(45)
+    assert.ok(!b.delay.unstable)
+  }
+})
+
+test('Tunnels requires the same full hold through zero at either delay',async()=>{
+  const {tunnels}=await import('../src/sim/minigames/tunnels.ts')
+  const {timedInputs}=await import('../src/server/reactions.ts')
+  for(const lag of [0,6,9])for(const start of [221,224])for(const end of [239,240]){
+    const s=tunnels.init([0,1].map(i=>({id:String(i),speed:1,power:1,shield:0,lives:5})),24)
+    for(let t=1;t<=240+lag;t++){
+      const move=(at:number)=>({x:at>=start&&at<=end?1:0,y:0,a:false})
+      tunnels.step(s,timedInputs('tunnels',s,{0:move(t),1:move(t-lag)},{0:0,1:lag}),1/60)
+    }
+    assert.deepEqual(s.picks,start===221&&end===240?[2,2]:[-1,-1])
+  }
+})

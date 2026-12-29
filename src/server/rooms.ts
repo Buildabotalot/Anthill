@@ -35,6 +35,14 @@ function handOff(r:Room){
     if(here(next)){r.host=next.token;return}
   }
 }
+function connections(r:Room){
+  // A spectator's connection must not restrict the draw. Send only seat
+  // IDs to the simulation so a late join can also change the selection.
+  r.game!.unstable=Object.keys(r.seats).filter(id=>{
+    const seat=r.seats[id]
+    return !seat.away&&r.peers.get(seat.token)?.delay.unstable
+  })
+}
 export class Rooms {
   rooms=new Map<string,Room>()
   seed=()=>randomInt(0x100000000)
@@ -116,6 +124,7 @@ export class Rooms {
     if(m.type==='press')active()
     else if(m.type==='action'&&m.turn===r.game.turn&&m.phase===r.game.phase){
       const turn=r.game.turn
+      connections(r)
       if(apply(r.game,m.id,m.action)){
         seat.touched=turn;seat.away=false;handOff(r);this.publish(r)
       }
@@ -150,7 +159,7 @@ export class Rooms {
     const ack=names.map((_,i)=>r.seats[i]?.sequence??0)
     // How many steps each input has been in use for.
     const used=names.map((_,i)=>r.frame-(r.seats[i]?.frame??r.frame))
-    let world=r.game&&{...r.game,seed:0}
+    let world=r.game&&{...r.game,seed:0,unstable:undefined}
     const battle=world?.battle
     // Only publish visible actions, never held choices or queued bot controls.
     if(world&&battle?.arena&&battle.game){
@@ -177,6 +186,7 @@ export class Rooms {
         humans.push(id)
         inputs[id]=r.frame-seat.frame<12?seat.input:idle
       }
+      if(!r.game.battle||r.game.phase==='pile')connections(r)
       const b=r.game.battle
       let controls:Record<string,WalkInput>=inputs
       if(b?.arena&&b.game&&r.game.phase==='duel'){

@@ -3,19 +3,24 @@
 import type { WebSocket } from 'ws'
 import { randomBytes, randomInt } from 'node:crypto'
 import { idle, type Arena, type Input } from '../sim/mini.ts'
-import type { GameId } from '../sim/games.ts'
+import { timingGames, type GameId } from '../sim/games.ts'
 import type { Hose } from '../sim/minigames/hose.ts'
 import { wake, type Derby } from '../sim/minigames/snail.ts'
 import { signal, type Draw } from '../sim/minigames/draw.ts'
 import { reset as startRun, type Jump } from '../sim/minigames/jump.ts'
 import { reversalWarning, type Twig } from '../sim/minigames/twig.ts'
 
+const cap=9
 export class Delay {
   private samples:number[]=[]
   measure(ms:number){
     if(Number.isFinite(ms)&&ms>=0)this.samples=[...this.samples.slice(-4),ms]
   }
-  get ticks(){return this.samples.length?Math.min(9,Math.round(Math.min(...this.samples)*.06)):0}
+  get unstable(){
+    const high=Math.max(...this.samples),low=Math.min(...this.samples)
+    return high>cap*1000/60||high-low>=3*1000/60
+  }
+  get ticks(){return this.samples.length?Math.min(cap,Math.round(Math.min(...this.samples)*.06)):0}
 }
 export function probe(socket:WebSocket,delay:Delay){
   let nonce='',sent=0
@@ -39,12 +44,11 @@ export function probe(socket:WebSocket,delay:Delay){
 const initialized=new WeakSet<Arena>()
 const served=new WeakSet<NonNullable<Arena['round']>>()
 const history=new WeakMap<Arena,Record<string,Input>[]>()
-const reactionGames=new Set<GameId>(['draw','sprint','snail','tug','jump','hose','twig'])
 
 // Arena creation also sets public positions and bot identities. Never use
 // that stream for a secret cue. Refresh it again before subsequent rolls.
 export function secureCues(game:GameId,s:Arena){
-  if(!reactionGames.has(game))return
+  if(!timingGames.has(game)||game==='tunnels')return
   s.seed=randomInt(0x100000000)
   // A fresh round also rolls public starting positions. Keep its first
   // hidden reversal or speed change independent of that stream.
@@ -62,7 +66,7 @@ export function secureCues(game:GameId,s:Arena){
 }
 
 export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,delay:Record<string,number>){
-  if(!reactionGames.has(game))return inputs
+  if(!timingGames.has(game))return inputs
   // Freeze measurements for the contest. Changing offsets during a held
   // input can turn a single tap into two or skip the tap entirely.
   s.delay??=delay
@@ -81,7 +85,7 @@ export function visibleArena(game:GameId,s:Arena){
   const {pending,hands,delay,...arena}=s
   const view:Record<string,unknown>=arena
   for(const key of ['privatePicks','sightings','strikes'])delete view[key]
-  if(reactionGames.has(game)){
+  if(timingGames.has(game)){
     delete view.seed
     delete view.surge
     if(game==='draw'&&s.tick<(s as Draw).dropAt)delete view.dropAt

@@ -27,9 +27,10 @@ function duration(s:Tunnels){
   const shared=s.picks.some((k,i)=>k>=0&&s.picks.indexOf(k)!==i)
   return shared&&!s.banked.some(Boolean)?(s.short?120:rematch):(s.short?144:cycle)
 }
+const grace=(s:Tunnels)=>s.delay?Math.max(0,...Object.values(s.delay)):0
 export function tunnelClock(s:Tunnels){
   const elapsed=s.tick-s.began
-  return {round:Math.min(plays(s),s.history.length+1),remaining:s.history.length===plays(s)?0:duration(s)-elapsed,
+  return {round:Math.min(plays(s),s.history.length+1),remaining:s.history.length===plays(s)?0:Math.max(0,duration(s)-elapsed),
     clash:duration(s)===(s.short?120:rematch),showing:s.history.length>0&&elapsed<48}
 }
 function lane(v:Input){
@@ -94,11 +95,15 @@ export const tunnels:MiniGame<Tunnels>={
     if(t>limit-hold){
       // A steady direction through the bell qualifies. Never send this buffer to rivals.
       s.privatePicks=s.ants.map((p,i)=>{
+        // Check the same 18 ticks for everyone, including releases just
+        // before zero. Wait for the last credited input before revealing.
+        const at=t-(s.delay?.[p.id]??0)
+        if(at<=limit-hold||at>limit)return s.privatePicks?.[i]??-1
         const k=lane(inputs[p.id]??idle)
-        return !s.privatePicks||s.privatePicks[i]===k?k:-1
+        return at===limit-hold+1||s.privatePicks?.[i]===k?k:-1
       })
     }
-    if(t===limit){score(s);s.began=s.tick}
+    if(t===limit+grace(s)){score(s);s.began=s.tick}
     if(s.picks.length&&t<=48)run(s,Math.min(t,48-t))
   },
   bot(s,id){
@@ -113,6 +118,6 @@ export const tunnels:MiniGame<Tunnels>={
     const pick=s.prizes.indexOf(prize)
     return stick(pick-1,pick===1?-1:0)
   },
-  over:s=>s.history.length===plays(s)||s.tick>=rounds*cycle||
+  over:s=>s.history.length===plays(s)||s.tick>=rounds*(cycle+grace(s))||
     clinched(s,(_p,_i,n)=>n+3*(plays(s)-s.history.length)),result
 }
