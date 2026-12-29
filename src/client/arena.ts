@@ -123,7 +123,7 @@ function create(spec:Visuals,id:GameId){
   // The brown floor, the cap's red rim and piles of bread can hide the red shell. A light
   // pointer with a dark edge follows the player above the clutter.
   const pointers=new Map<string,T.Group>()
-  const markLocal=id==='pincer'||id==='hot'||id==='sap'||id==='sumo'||id==='cookie'||id==='twig'||id==='crumb'
+  const markLocal=id==='scent'||id==='pincer'||id==='hot'||id==='sap'||id==='sumo'||id==='cookie'||id==='twig'||id==='crumb'
   function pointer(key:string){
     let mark=pointers.get(key)
     if(mark)return mark
@@ -350,6 +350,7 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const me=local[0],them=me&&s.ants.filter(p=>p!==me).reduce((a,b)=>b.lives>a.lives?b:a),more=local.length===1?me.lives-them.lives:0
   const what=()=>{
     const [big,small]=more>0?[me,them]:[them,me],other=more>0?' to their ':' to your '
+    if(id==='scent')return 'a faster run and dash'
     if(!s.scores)return big.lives+' lives'+other+small.lives
     const tries=view.spec.tries,ahead=s.scores[big.id]-s.scores[small.id]
     const start=ahead?ahead+(ahead===1?' point':' points'):''

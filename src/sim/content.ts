@@ -118,6 +118,7 @@ const perks:Record<GameId,[string,string,string]>={
   sap:['Tighter turns','Wider sap trail','Crosses sap once'],
   hot:['Faster footwork','Longer reach','Blocks a late pass'],
   pincer:['Faster footwork','Longer reach','Stops one bite'],
+  scent:['Faster footwork','Longer dash','Guards tiles late'],
   sumo:['Quicker recovery','Heavier dash','Stops a shove toward the rim'],
   cookie:['Quicker lunges','Stronger grip','Bounces back from a slip'],
   tunnels:['','','Saves a point on a clash'],
@@ -139,6 +140,7 @@ const perks:Record<GameId,[string,string,string]>={
 }
 // What an item does in this game, for the screen before the fight.
 export function itemEffect(game:GameId,item:string,points:boolean){
+  if(game==='scent'&&item==='Honeydew')return 'Faster pace'
   if(game==='hot'&&item==='Honeydew')return 'Stronger start'
   const i=items.indexOf(item)
   return i?perks[game][i-1]:points?'Bigger head start':'1 more life'

@@ -19,12 +19,11 @@ import { snail } from './minigames/snail.ts'
 import { bubble } from './minigames/bubble.ts'
 import { sap } from './minigames/sap.ts'
 import { tug } from './minigames/tug.ts'
-
 import { hot } from './minigames/hot.ts'
-
 import { pincer } from './minigames/pincer.ts'
+import { scent } from './minigames/scent.ts'
 
-const registry={sumo,cookie,tunnels,toss,hose,berry,crumb,drain,hoops,draw,twig,soccer,curl,jump,sprint,snail,bubble,tug,sap,hot,pincer}
+const registry={sumo,cookie,tunnels,toss,hose,berry,crumb,drain,hoops,draw,twig,soccer,curl,jump,sprint,snail,bubble,tug,sap,hot,pincer,scent}
 export type GameId=keyof typeof registry
 export const games:Record<GameId,MiniGame<Arena>>=registry
 // Keep one hold-and-release throw in the default bag. Practice and

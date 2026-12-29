@@ -30,7 +30,7 @@ function stage(id:string,at:object[]):Any{
 const tick=(id:string,s:Any,...v:Input[])=>stepDuel((games as Any)[id],s as Arena,Object.fromEntries(s.ants.map((p:Any,i:number)=>[p.id,v[i]??still])))
 const speed=(p:Any)=>Math.hypot(p.vx,p.vy)
 const gap=(a:Any,b:Any)=>Math.hypot(a.x-b.x,a.y-b.y)
-const body=1.34,running=['sumo','cookie','crumb','berry','soccer','hot','pincer']
+const body=1.34,running=['sumo','cookie','crumb','berry','soccer','hot','pincer','scent']
 
 console.log('Running')
 for(const id of running){
@@ -109,6 +109,8 @@ function approach(id:string,setup:(s:Any)=>void,input:(s:Any)=>Record<string,Inp
 approach('hot',s=>{s.rocks=[];s.holder='0'},()=>({0:go(1),1:still}),s=>s.holder==='1')
 
 approach('pincer',s=>{s.ants[0].facing=Math.PI/2},s=>({0:go(1,0,s.tick===27),1:still}),s=>s.round.winner==='0')
+
+approach('scent',s=>{s.ink.fill('');s.ink[60]='1'},()=>({0:go(1),1:still}),s=>s.ink[60]==='0')
 
 console.log('Jumping')
 { const a=flat();for(let i=0;i<9;i++)stride(a,0);stride(a,0,true)
