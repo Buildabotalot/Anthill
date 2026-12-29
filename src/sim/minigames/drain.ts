@@ -5,7 +5,13 @@ import { impact } from './contest.ts'
 import { run } from './field.ts'
 export interface Drain extends Arena { ledges:number[];best:Record<string,number>;water:number;drops:{x:number,h:number}[] }
 export const rim=8
-const width=3.45
+export const width=3.45,leafWidth=1.02
+// A narrow leaf on the far side of every other landing springs the ant
+// to the level above. Both routes meet again at the next even ledge.
+export function leaf(s:Drain,k:number){
+  if(k<1||k>=rim||k%2===0)return
+  return s.ledges[k-1]-Math.sign(s.ledges[k])*6.3
+}
 // A jump clears one ledge. Even with washout protection a submerged ant
 // can't use flooded steps to jump all the way up from the pipe floor.
 export function stranded(s:Drain,p:Ant){
@@ -16,10 +22,10 @@ export function flooded(s:Drain){
 }
 const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
 // How long a smaller army waits at the bottom, in ticks.
-const stagger=(gap:number)=>gap*4
+const stagger=(gap:number)=>gap?gap*6+2:0
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
-  howTo:'Jump each time you land and steer onto the next ledge. Don’t tap in midair.',
+  howTo:'Jump to wide ledges or land on a small leaf to bounce up two.',
   init(fs,seed){
     const s=arena(fs,seed,9,()=>0),best=Math.max(...fs.map(f=>f.lives))
     const ledges=[0]
@@ -66,7 +72,13 @@ export const drain:MiniGame<Drain>={
         const k=Math.min(rim,Math.floor(h/2))
         const miss=Math.abs(p.x-s.ledges[k])-width-(p.defender?.41:0)-8*(pace-1)-2.4*(power(s,p)-1)
         const catchLip=p.vh<0&&p.height<=2*k
-        if(catchLip&&miss>0&&miss<1.35&&p.shield){
+        const spring=catchLip&&k===p.layer+1?leaf(s,k):undefined
+        if(spring!==undefined&&Math.abs(p.x-spring)<=leafWidth+(p.shield?.7:0)){
+          if(Math.abs(p.x-spring)>leafWidth){p.shield--;p.x=spring+Math.sign(p.x-spring)*leafWidth}
+          p.height=2*k;p.layer=k;p.vh=10.95;p.vx*=.35
+          s.best[p.id]=Math.max(s.best[p.id],p.height)
+          s.effects.push({kind:'crumb',tick:s.tick,x:p.x,y:p.y,layer:k})
+        }else if(catchLip&&miss>0&&miss<1.35&&p.shield){
           p.shield--;p.x=s.ledges[k]+Math.sign(p.x-s.ledges[k])*width*.9;p.vx=0
           p.layer=k;p.height=k*2;p.vh=0
         }else if(p.height<=0||catchLip&&miss<=0){
@@ -112,11 +124,15 @@ export const drain:MiniGame<Drain>={
     const p=s.ants.find(a=>a.id===id)!
     if(p.cooldown)return idle
     const k=p.layer+1
-    const target=s.ledges[k]??0
+    // Plan two shortcuts before takeoff.
+    const spring=leaf(s,k)
+    const route=Math.floor(noise(s,p,1e6,31)*4)
+    const quick=spring!==undefined&&((k-1)/2+route)%4<2
+    const target=quick?spring:s.ledges[k]??0
     // The ledges are visible in advance. Aim for the next landing, with
     // a small error in both the landing point and the next takeoff.
     const aim=(noise(s,p,1e6,k)-.5)*1.6
-    const wait=Math.floor(noise(s,p,1e6,k+10)*8.95)
+    const wait=2+Math.floor(noise(s,p,1e6,k+10)*8.95)
     return stick((target+aim-p.x)/.5,0,!p.vh&&!p.hop&&p.edge>=wait&&!p.pressed)
   }
 }

@@ -104,7 +104,7 @@ test('drain ledges are shared, smaller armies wait at the bottom and water washe
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
   assert.equal(a.cooldown,0)
-  assert.equal(b.cooldown,12)
+  assert.equal(b.cooldown,20)
   Object.assign(a,{height:8,layer:4,x:0})
   s.tick=1080
   g.step(s,{},DT)

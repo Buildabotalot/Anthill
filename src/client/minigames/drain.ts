@@ -8,9 +8,9 @@ import { look } from '../light.ts'
 import { bark, bumpy, define, fade, noise, soil, speckle } from '../terrain.ts'
 import { barkTones, deadTones, stoneTones } from '../hills/place.ts'
 import type { Arena } from '../../sim/mini.ts'
-import { flooded,rim,stranded,type Drain } from '../../sim/minigames/drain.ts'
+import { flooded,leaf,leafWidth,rim,stranded,width as half,type Drain } from '../../sim/minigames/drain.ts'
 
-const top=2*rim,half=3.45
+const top=2*rim
 // The pipe seen from above: a flat back, round corners and two sides that stop where the front is cut away.
 const wide=9.7,back=-4.4,front=2.3,round=1.5,flat=wide-round,corner=round*Math.PI/2,around=flat+corner+front-back-round
 function pipe(s:number,inset:number):[number,number]{
@@ -167,6 +167,35 @@ function ledge(scene:T.Object3D,kind:string,seed:number){
   for(const f of [dead,clumps,crumbs,pebbles])f.build(g)
   return g
 }
+// The broad end catches the feet. The stalk disappears into a joint
+// in the pipe, and two pale chevrons on the lip point up the shortcut.
+function springLeaf(scene:T.Object3D,k:number){
+  const g=new T.Group()
+  scene.add(g)
+  const blade=sheet(18,16,(u,t)=>{
+    const w=leafWidth*Math.sin(Math.PI*t*.78)**.56
+    return [w*u,-.07*u*u-.31*(1-t)**2+.035*Math.sin(t*13),back+t*(lip_-back)]
+  })
+  const green=stony('springLeaf',3,.9,.76,1.28,.012,{color:'#a3cf36',side:T.DoubleSide})
+  solo(g,blade,green)
+  const vein=new T.MeshStandardMaterial({color:'#e1eb6c'})
+  const tip=new T.MeshBasicMaterial({color:'#ffef94'})
+  const edge=solo(g,new RoundedBoxGeometry(leafWidth*1.48,.26,.14,2,.06),green,0,-.13,lip_)
+  const ribs=new Field(new T.BoxGeometry(1,1,1),vein)
+  for(const side of [-1,1]){
+    for(let i=0;i<6;i++){
+      const t=(i+1)/7
+      ribs.add(.34*side,-.04-.31*(1-t)**2,back+t*(lip_-back),.028,.04,.91,0,side*.94,0,'#f9ffc8')
+    }
+    for(let i=0;i<2;i++){
+      solo(g,new T.BoxGeometry(.43,.085,.08),tip,side*.175,-.03-i*.22,lip_+.12).rotation.z=-side*.47
+    }
+  }
+  ribs.build(g)
+  edge.receiveShadow=false
+  g.position.y=k*2
+  return g
+}
 const kinds=['stick','bark','slate','raft','stick','slate','bark']
 
 // ---- The water ----
@@ -245,6 +274,7 @@ function create(scene:T.Scene){
 
   const ledges=Array.from({length:rim},(_,i)=>{const g=ledge(scene,i+1===rim?'rim':kinds[i%kinds.length],i+1);g.position.y=2*(i+1);return g})
 
+  const springs=Array.from({length:rim/2},(_,i)=>springLeaf(scene,2*i+1))
   const drops=Array.from({length:4},()=>solo(scene,drop,wet))
   const surface=new T.Mesh(new T.ShapeGeometry(plug).rotateX(-Math.PI/2),flood(false)),face=new T.Mesh(new T.PlaneGeometry(2*wide,1).translate(0,-.5,0),flood(true))
   face.position.z=front+.02;surface.renderOrder=3;face.renderOrder=4;scene.add(surface,face)
@@ -255,6 +285,13 @@ function create(scene:T.Scene){
   return (state:Arena)=>{
     const s=state as Drain,t=s.tick/60
     ledges.forEach((g,i)=>g.position.x=s.ledges[i+1])
+    springs.forEach((g,i)=>{
+      const k=2*i+1
+      g.position.x=leaf(s,k)!
+      const hit=s.effects.find(e=>e.kind==='crumb'&&e.layer===k)
+      const age=hit?s.tick-hit.tick:0
+      g.rotation.z=.07*Math.sin(age*.64)*Math.exp(-age*.13)
+    })
     drops.forEach((m,i)=>{
       const d=s.drops[i]
       m.visible=!!d
