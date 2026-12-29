@@ -77,7 +77,8 @@ export class Prediction {
     const game=games[this.game!]
     for(const p of this.state!.ants)this.before.set(p.id,spot(p))
     // A concealed cue can only advance on the host.
-    if(this.state!.seed!==undefined&&!game.over(this.state!))game.step(this.state!,values,DT)
+    // Hot Seed movement can be replayed without the fuse. Only the host can pop it.
+    if((this.state!.seed!==undefined||this.game==='hot'&&!this.state!.round?.rest)&&!game.over(this.state!))game.step(this.state!,values,DT)
   }
   advance(now:number,values:Record<string,Input>){
     if(!this.state)return

@@ -4,6 +4,7 @@ import type { WebSocket } from 'ws'
 import { randomBytes, randomInt } from 'node:crypto'
 import { idle, type Arena, type Input } from '../sim/mini.ts'
 import { timingGames, type GameId } from '../sim/games.ts'
+import { fuse,type Seed } from '../sim/minigames/hot.ts'
 import type { Hose } from '../sim/minigames/hose.ts'
 import { wake, type Derby } from '../sim/minigames/snail.ts'
 import { signal, type Draw } from '../sim/minigames/draw.ts'
@@ -48,6 +49,15 @@ const history=new WeakMap<Arena,Record<string,Input>[]>()
 // Arena creation also sets public positions and bot identities. Never use
 // that stream for a secret cue. Refresh it again before subsequent rolls.
 export function secureCues(game:GameId,s:Arena){
+  // Public spawn positions and the first carrier must never reveal the fuse.
+  if(game==='hot'&&s.round){
+    if(!served.has(s.round)){
+      served.add(s.round)
+      const [low,high]=fuse(s.short)
+      ;(s as Seed).popAt=s.round.began+randomInt(low,high+1)
+    }
+    return
+  }
   if(!timingGames.has(game)||game==='tunnels')return
   s.seed=randomInt(0x100000000)
   // A fresh round also rolls public starting positions. Keep its first
@@ -66,7 +76,7 @@ export function secureCues(game:GameId,s:Arena){
 }
 
 export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,delay:Record<string,number>){
-  const continuous=game==='hose'||game==='twig'||game==='sap'
+  const continuous=game==='hot'||game==='hose'||game==='twig'||game==='sap'
   if(!continuous&&!timingGames.has(game))return inputs
   // Freeze measurements for the contest. Changing offsets during a held
   // input can turn a single tap into two or skip the tap entirely.
@@ -86,6 +96,7 @@ export function visibleArena(game:GameId,s:Arena){
   const {pending,hands,delay,...arena}=s
   const view:Record<string,unknown>=arena
   for(const key of ['privatePicks','sightings','strikes'])delete view[key]
+  if(game==='hot'){delete view.popAt;delete view.seed}
   if(timingGames.has(game)){
     delete view.seed
     delete view.surge

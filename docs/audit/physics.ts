@@ -22,6 +22,7 @@ function stage(id:string,at:object[]):Any{
   if(s.round){s.round.ready=0;s.round.rest=0;s.round.began=s.tick}
   for(const t of s.tiles)t.breaks=1e6
   if(s.cubes)s.cubes=[]
+  if(s.rocks)s.rocks=[]
   if(s.food)s.food=[]
   s.ants.forEach((p:Any,i:number)=>Object.assign(p,{safe:0,vx:0,vy:0,cooldown:0,stun:0},at[i]))
   return s
@@ -29,7 +30,7 @@ function stage(id:string,at:object[]):Any{
 const tick=(id:string,s:Any,...v:Input[])=>stepDuel((games as Any)[id],s as Arena,Object.fromEntries(s.ants.map((p:Any,i:number)=>[p.id,v[i]??still])))
 const speed=(p:Any)=>Math.hypot(p.vx,p.vy)
 const gap=(a:Any,b:Any)=>Math.hypot(a.x-b.x,a.y-b.y)
-const body=1.34,running=['sumo','cookie','crumb','berry','soccer']
+const body=1.34,running=['sumo','cookie','crumb','berry','soccer','hot']
 
 console.log('Running')
 for(const id of running){
@@ -86,6 +87,26 @@ const flat=()=>Object.assign(champion('g'),{x:-20,z:0,y:0,facing:Math.PI/2}),str
   check('sap: wrong winner when crossing from either side or seat',wrong,0,'')
   check('sap: contact tick error at 30 to 144 Hz',worst,0,'ticks')
 }
+
+// Replay contact at the simulation step, varying the render schedule
+// and authoring order independently.
+function approach(id:string,setup:(s:Any)=>void,input:(s:Any)=>Record<string,Input>,contact:(s:Any)=>boolean){
+  let low=Infinity,high=0,wrong=0
+  for(const hz of [30,60,90,120,144])for(const reverse of [false,true]){
+    const s=stage(id,[{x:-2,y:0},{x:2,y:0}])
+    s.ants.sort((a:Any,b:Any)=>+a.id- +b.id)
+    setup(s)
+    if(reverse)s.ants.reverse()
+    for(let frame=1;frame<=hz&&!contact(s);frame++){
+      while(s.tick<Math.floor(frame*60/hz)&&!contact(s))stepDuel((games as Any)[id],s,input(s))
+    }
+    if(!contact(s))wrong++
+    low=Math.min(low,s.tick);high=Math.max(high,s.tick)
+  }
+  check(id+': missed contacts from either order',wrong,0,'')
+  check(id+': difference in contact tick from 30 to 144 Hz',high-low,0,'ticks')
+}
+approach('hot',s=>{s.rocks=[];s.holder='0'},()=>({0:go(1),1:still}),s=>s.holder==='1')
 
 console.log('Jumping')
 { const a=flat();for(let i=0;i<9;i++)stride(a,0);stride(a,0,true)
