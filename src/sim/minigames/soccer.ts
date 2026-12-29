@@ -105,6 +105,11 @@ export const soccer:MiniGame<Soccer>={
     const kicks=s.ants.flatMap(p=>kick(s,p,inputs[p.id]?.x??0,inputs[p.id]?.y??0)??[])
     if(kicks.length){
       b.vx=kicks.reduce((v,k)=>v+k.vx,0);b.vy=kicks.reduce((v,k)=>v+k.vy,0)
+      if(kicks.length>1){
+        const limit=Math.max(...kicks.map(k=>Math.hypot(k.vx,k.vy)))
+        const scale=Math.max(1,Math.hypot(b.vx,b.vy)/limit)
+        b.vx/=scale;b.vy/=scale
+      }
       for(const {p,vx,vy} of kicks){const n=Math.hypot(vx,vy);p.dash=0;impact(s,p,-vx/n,-vy/n,.84)}
       // The kick that did the most to send it this way gets the touch, then the closer ant.
       const share=(k:typeof kicks[number])=>k.vx*b.vx+k.vy*b.vy
@@ -118,7 +123,8 @@ export const soccer:MiniGame<Soccer>={
     const first=round?Math.floor(random(s)*s.ants.length):gap===0?s.tick%2:Number(gap>0)
     for(let i=0;i<s.ants.length;i++){
       const p=s.ants[(i+first)%s.ants.length]
-      play(s,p)
+      // Contested kicks already resolved this contact. Do not hit the pea twice.
+      if(kicks.length<2)play(s,p)
     }
     b.x+=b.vx/60;b.y+=b.vy/60;b.vx*=.988;b.vy*=.988
     b.angle+=Math.hypot(b.vx,b.vy)/32

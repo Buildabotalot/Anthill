@@ -63,3 +63,16 @@ test('reversing the roster does not change the outcome of a contested kick',()=>
   }
   assert.equal(contest(false),contest(true))
 })
+
+test('simultaneous kicks can cancel but never exceed the strongest kick',()=>{
+  function contest(y:number){
+    const s=soccer.init([...pair,{...pair[0],id:'2'}],72)
+    Object.assign(s.ants[0],{x:-1.7,y:0})
+    Object.assign(s.ants[1],{x:1.7,y:0})
+    Object.assign(s.pea,{x:0,y:0})
+    stepDuel(soccer,s,{0:stick(0,1,true),1:stick(0,y,!!y),2:idle})
+    return Math.hypot(s.pea.vx,s.pea.vy)
+  }
+  assert.equal(contest(-1),0)
+  assert.equal(contest(1),contest(0))
+})
