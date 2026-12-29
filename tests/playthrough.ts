@@ -134,9 +134,10 @@ try{
         }
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
         if(screen()==='finished'){
-          const summary=document.querySelector('main')!.textContent!
-          const reason=state.intro?'crowns at the start':'Most points'
-          if(!summary.includes(reason))throw Error('Missing reason for victory: '+summary)
+          const summary=document.querySelector('main .tl p.big')?.textContent??''
+          const reason=state.intro?/^Held \d+ crowns at the start of the turn\.$/:
+            /^(Most|Held \d+ crowns, and had the most) points when the rounds ran out\.( More ants broke the tie\.)?$/
+          if(!reason.test(summary))throw Error('Missing reason for victory: '+summary)
           if(plan==='walking'&&!checkedMove)throw Error('No Move pickup checked')
           return {turns:turns.size,duels,actions,reported}
         }
