@@ -1,6 +1,7 @@
 import { lifeClock } from './clinch.ts'
 // Shrink the cap, resolve the match and steer Bottle Cap Sumo bots.
 import { finishRound, firstRound, matchOver, paused, resetRound } from './rounds.ts'
+import { random } from '../random.ts'
 import { rock } from './rock.ts'
 import { physics, type Course } from '../physics.ts'
 import { alive, arena, noise, idle, result, startTick, stick, type Ant, type Arena, type MiniGame } from '../mini.ts'
@@ -10,20 +11,25 @@ const course:Course={speed:5.9,button:'dash',dashSpeed:15,bounce:.3,minImpact:3.
   pastReach:(s,p)=>Math.hypot(p.x,p.y)>s.radius+.6
 }
 type Rival=Pick<Ant,'id'|'x'|'y'|'vx'|'vy'|'lives'|'falling'|'stun'>
-interface Sumo extends Arena { sightings?:Rival[][] }
+interface Sumo extends Arena { wobble:number; sightings?:Rival[][] }
 function restart(s:Sumo){
   delete s.sightings
   resetRound(s)
+  // Tied replays keep their round number. Turn the tilt on every restart.
+  s.wobble=(s.wobble+Math.PI*(3-Math.sqrt(5)))%(2*Math.PI)
   s.radius=7
   s.rock={x:0,z:0,vx:0,vz:0}
 }
 export const sumo: MiniGame<Sumo> = {
   id: 'sumo', name: 'Bottle Cap Sumo', category: 'survive', seconds: 30, overtime: 30,
   howTo: 'Shove your rivals off the shrinking cap. Dash to hit harder!',
-  init: (fighters, seed) => ({...arena(fighters,seed,7),round:firstRound(),rock:{x:0,z:0,vx:0,vz:0}}),
+  init(fighters,seed){
+    const s=arena(fighters,seed,7)
+    return {...s,wobble:random(s)*2*Math.PI,round:firstRound(),rock:{x:0,z:0,vx:0,vz:0}}
+  },
   step(s, inputs) {
     startTick(s)
-    if(paused(s,restart))return
+    if(paused(s,()=>restart(s)))return
     const r=s.round!, age=s.tick-r.began
     // React to a rival's turn or dash after 12–14 ticks. Aim slightly ahead
     // along the last visible heading without delaying balance on the rim.
@@ -35,7 +41,7 @@ export const sumo: MiniGame<Sumo> = {
     }
     const progress=Math.max(0,age-(r.n===1?130:0))/180
     s.radius=Math.max(.28,7-6.72*progress)
-    rock(s)
+    rock(s,s.wobble)
     physics(s,inputs,course)
     const standing=s.ants.filter(alive)
     for(const p of standing){

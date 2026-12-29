@@ -1,4 +1,5 @@
 import {alive, contactMass, type Arena} from '../mini.ts'
+import {cos,sin} from '../trig.ts'
 import {DT} from '../random.ts'
 
 // Direction and grade of the downhill slope, and its angular velocity.
@@ -9,7 +10,7 @@ export const pivot=1.39
 export function surface(r:Rock,x:number,z:number){
   return pivot*(Math.sqrt(1+r.x*r.x+r.z*r.z)-1)-r.x*x-r.z*z
 }
-export function rock(s:Arena){
+export function rock(s:Arena,wobble:number){
   const r=s.rock!
   const before={...r}
   let x=0,z=0
@@ -21,7 +22,7 @@ export function rock(s:Arena){
   // An unloaded, balanced cap still wobbles on its stone after a replay.
   // This breaks perfect symmetry when both players leave the sticks alone.
   if(s.round&&s.round.began>0&&s.tick-s.round.began>42&&Math.hypot(x,z)<.1){
-    x+=.9
+    x+=.9*cos(wobble);z+=.9*sin(wobble)
   }
   const gain=maxGrade/Math.max(1.25,Math.hypot(x,z))
   r.vx+=((gain*x-r.x)*92-r.vx*11)*DT

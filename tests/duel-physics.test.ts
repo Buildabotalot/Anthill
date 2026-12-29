@@ -162,3 +162,22 @@ test('bark catches one Cookie slip and leaves the next one to the player',()=>{
     }
   }finally{release(s)}
 })
+
+test('balanced Sumo replays tilt in seeded, rotating directions',()=>{
+  function tips(seed:number){
+    const g=games.sumo,s=g.init(roster.slice(0,2),seed)
+    try{
+      return [1,2].map(()=>{
+        s.round!.rest=1
+        g.step(s,{},DT)
+        s.round!.ready=0;s.tick=s.round!.began+42
+        g.step(s,{},DT)
+        return [s.rock!.x,s.rock!.z]
+      })
+    }finally{release(s)}
+  }
+  const a=tips(37)
+  assert.deepEqual(tips(37),a)
+  assert.notDeepEqual(a[0],a[1])
+  assert.notDeepEqual(tips(38)[0],a[0])
+})
