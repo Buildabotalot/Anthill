@@ -136,7 +136,8 @@ export const berry:MiniGame<Berry>={
       // Wait on the open stretch between two sugar cubes. Allow for
       // reaction and flight, then lob just short of the incoming runner.
       const [x,y]=p.start,wide=Math.abs(x)>Math.abs(y)
-      const dx=(wide?Math.sign(x)*5.65:0)-p.x,dy=(wide?0:Math.sign(y)*5.65)-p.y
+      const rim=Math.min(7.15,Math.max(5.65,Math.hypot(q.x,q.y)))
+      const dx=(wide?Math.sign(x)*rim:0)-p.x,dy=(wide?0:Math.sign(y)*rim)-p.y
       if(Math.hypot(dx,dy)>.75)return stick((dx-p.vx*.24)*.42,(dy-p.vy*.24)*.42)
       if(Math.abs(lap)<24)return idle
       const gap=atan2((q.x*p.y-q.y*p.x)*Math.sign(lap),p.x*q.x+p.y*q.y)
