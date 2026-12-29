@@ -210,7 +210,7 @@ test('extra ants on the home crown follow the dealt turn order',()=>{
       const {home}=s.players[+id]
       const n=3+{2:[0,0],3:[0,1,2],4:[0,0,0,1]}[count as 2|3|4][i]
       assert.equal(s.posts[home+'6'].troops.length,n)
-      assert.equal(score(s,id).troops,n+10+Number(count===3&&id==='1'))
+      assert.equal(score(s,id).troops,n+10)
     }
   }
 })
@@ -396,15 +396,5 @@ test('only the very last turn skips regroup after attacks',()=>{
     if(mode==='wild'&&turn===15)assert.ok(apply(s,s.active,{type:'next'}))
     assert.equal(s.phase,turn===16?'finished':'regroup')
     assert.equal(!!s.winner,turn===16)
-  }
-})
-
-test('the extra middle seat ant starts on the outward foot only',()=>{
-  for(const n of [2,3,4]){
-    const s=newWorld(7,n)
-    const home=s.players[1].home
-    assert.equal(s.posts[home+'2'].troops.length,n===3?3:2)
-    assert.equal(s.posts[home+'1'].troops.length,2)
-    assert.equal(s.posts[home+'3'].troops.length,2)
   }
 })

@@ -132,8 +132,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
     const bonus=owner?headStart(s,owner):0
-    const outward=count===3&&owner==='1'&&crossings.some(pair=>pair.includes(i))
-    const n=owner?(level==='crown'?3+bonus:outward?3:2):level==='crown'?4:level==='slope'?2:1
+    const n=owner?(level==='crown'?3+bonus:2):level==='crown'?4:level==='slope'?2:1
     s.posts[i]={owner,wall:false,troops:Array(n).fill(Math.max(0,hillKind(hill)))}
   }
   begin(s)
