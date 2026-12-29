@@ -22,6 +22,8 @@ function script(s:Arena,id:string,plan:typeof plans[number]){
   if(game.id==='hot')return (s as Seed).holder===id
     ?stick(dx+q.vx*.33,dy+q.vy*.33,d<4&&!p.cooldown)
     :stick(-p.y-.3*dx,p.x-.3*dy,d<3&&!p.cooldown)
+  // Rush straight in and tap just before reaching the target.
+  if(game.id==='pincer')return stick(dx,dy,d<=3.15&&!p.buffer)
   throw new Error('No counter for '+game.id)
 }
 for(const plan of plans){

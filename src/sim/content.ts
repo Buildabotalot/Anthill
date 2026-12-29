@@ -117,6 +117,7 @@ export function buy(s:World,a:Extract<Action,{type:'buy'}>){
 const perks:Record<GameId,[string,string,string]>={
   sap:['Tighter turns','Wider sap trail','Crosses sap once'],
   hot:['Faster footwork','Longer reach','Blocks a late pass'],
+  pincer:['Faster footwork','Longer reach','Stops one bite'],
   sumo:['Quicker recovery','Heavier dash','Stops a shove toward the rim'],
   cookie:['Quicker lunges','Stronger grip','Bounces back from a slip'],
   tunnels:['','','Saves a point on a clash'],

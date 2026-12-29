@@ -76,7 +76,7 @@ export function secureCues(game:GameId,s:Arena){
 }
 
 export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,delay:Record<string,number>){
-  const continuous=game==='hot'||game==='hose'||game==='twig'||game==='sap'
+  const continuous=game==='pincer'||game==='hot'||game==='hose'||game==='twig'||game==='sap'
   if(!continuous&&!timingGames.has(game))return inputs
   // Freeze measurements for the contest. Changing offsets during a held
   // input can turn a single tap into two or skip the tap entirely.

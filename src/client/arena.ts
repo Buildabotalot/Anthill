@@ -123,7 +123,7 @@ function create(spec:Visuals,id:GameId){
   // The brown floor, the cap's red rim and piles of bread can hide the red shell. A light
   // pointer with a dark edge follows the player above the clutter.
   const pointers=new Map<string,T.Group>()
-  const markLocal=id==='hot'||id==='sap'||id==='sumo'||id==='cookie'||id==='twig'||id==='crumb'
+  const markLocal=id==='pincer'||id==='hot'||id==='sap'||id==='sumo'||id==='cookie'||id==='twig'||id==='crumb'
   function pointer(key:string){
     let mark=pointers.get(key)
     if(mark)return mark
