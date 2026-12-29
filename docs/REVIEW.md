@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is that too many mini games are the same test, and the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 36 were built after those.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is that too many mini games are the same test, and the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 37 were built after those.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -38,13 +38,14 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 
 | 28 | When a rival attacked, the mini game just started | A warning first: who, where, how many ants against yours, and that winning the mini game keeps the spot | Built |
 | 29 | Fights with wild ants, the least interesting ones, took as long as fights with rivals | Shorter clocks and briefings. From attack to return they take 12 seconds, down from 21, and the odds moved by 7 points at most | Built |
-| 30 | The rules of a new mini game were gone before you'd read them | They stay up for 8 seconds the first time you meet it, in bigger type, and Space starts sooner | Built |
+| 30 | The rules of a new mini game were gone before you'd read them | They stay up for 8 seconds the first time you meet it, in bigger type, and Space starts sooner. Your browser remembers the ones you know | Built |
 | 31 | The head start shown before an attack didn't match the mini game, and the Cap Toss score read backwards | The briefing ties them together ("8 throws to their 2"), and the score says dead center is 100 | Built |
 | 32 | Five things to build showed up at once, with prices only on some | They open over rounds 3 to 5. Each says what it does and costs, and each hill says what it makes in words | Built |
 | 33 | Changing views was a hard cut, Quit ended a match at once, and Start was 10 key presses away | A fade, a question first, and 1 press. There's also a How to play page | Built |
 | 34 | Three mini games had a trick that worked too well: circling in Berry Fight, pressing at a fixed moment in Long Jump, and knowing which way the cap tips in Sumo | Circling now wins none of 480 fights and the best fixed moment 157 of 360. The cap tips a different way each round | Built |
 | 35 | Timing games were unfair on a connection whose delay keeps changing | They sit out while a fighter's connection is unsteady, and come back when it settles | Built, tested with made-up delays only |
 | 36 | The last player's final turn went on after it could change anything | It ends after their attacks | Built |
+| 37 | An extra ant was worth far more in some mini games than others | In all 18, the bigger army's chance is now within 10 points of the typical game at 5 lives to 1 and at 3 to 1 | Built |
 
 ## How whole matches come out
 
@@ -53,11 +54,11 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
 | Matches | 480 | 480 | 480 |
-| Wins by turn order | 46, 54% | 34, 36, 30% | 28, 23, 23, 26% |
-| Wins by species, lowest to highest | 42 to 61% | 28 to 40% | 21 to 35% |
-| Wins by bot style, lowest to highest | 35 to 62% | 28 to 38% | 18 to 32% |
-| Leader at half time wins | 68% | 68% | 59% |
-| Mini games in a match, and different ones | 14 and 13 | 22 and 16 | 36 and 17 |
+| Wins by turn order | 51, 49% | 34, 33, 33% | 26, 27, 22, 25% |
+| Wins by species, lowest to highest | 40 to 61% | 29 to 41% | 21 to 28% |
+| Wins by bot style, lowest to highest | 35 to 63% | 27 to 38% | 19 to 31% |
+| Leader at half time wins | 67% | 63% | 60% |
+| Mini games in a match, and different ones | 14 and 13 | 21 and 15 | 37 and 17 |
 
 An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points either way. Species and styles are looser, because each one only plays in some of the matches.
 
