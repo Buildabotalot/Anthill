@@ -2,7 +2,7 @@
 
 **Win:** hold 3 crowns until your next turn starts, or 4 with two players. If the rounds run out first, the most points wins.
 
-You lead a colony of ants in a backyard with six hills. Each hill has three or four feet at the bottom, two slopes above them and one crown on top. You start with one corner hill, so your first crown is already yours. Wild ants hold every hill nobody lives on.
+You lead a colony of ants in a backyard with six hills. Each hill has three or four feet at the bottom, two slopes above them and one crown on top. You start with one corner hill, so your first crown is already yours. Wild ants hold every hill nobody lives on. With three players, the empty corner has more of them.
 
 ## Your turn
 

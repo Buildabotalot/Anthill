@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is that too many mini games are the same test, and the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 37 were built after those.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is that too many mini games are the same test, and the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 38 were built after those.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -46,6 +46,7 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 35 | Timing games were unfair on a connection whose delay keeps changing | They sit out while a fighter's connection is unsteady, and come back when it settles | Built, tested with made-up delays only |
 | 36 | The last player's final turn went on after it could change anything | It ends after their attacks | Built |
 | 37 | An extra ant was worth far more in some mini games than others | In all 18, the bigger army's chance is now within 10 points of the typical game at 5 lives to 1 and at 3 to 1 | Built |
+| 38 | With three players, the second seat always started between two rivals and won 25% | That corner is dealt at random, and more wild ants hold the empty corner its rivals used to take for free. The colony in the middle now wins 31%, and a fair share is 33% | Built |
 
 ## How whole matches come out
 

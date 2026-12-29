@@ -2,17 +2,18 @@
 // Run: node docs/audit/matches.ts [matches] [players] [rounds] [one]. With "one", a planning bot faces rivals without a plan.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { newWorld, own, score, standings } from '../../src/sim/world.ts'
+import { corners } from '../../src/sim/board.ts'
 import { update } from '../../src/sim/bots.ts'
 import { plans } from '../../src/sim/plan.ts'
 import { speciesKeys, type Species } from '../../src/sim/species.ts'
 import { random } from '../../src/sim/random.ts'
 
-interface Match { seat:number; plan:number; plans:number[]; crowns:boolean; rounds:number; leader:string; winner:string; gap:number; duels:number; minutes:number; idle:number; changes:number; games:number; out:boolean; species:Species[] }
+interface Match { between:boolean; seat:number; plan:number; plans:number[]; crowns:boolean; rounds:number; leader:string; winner:string; gap:number; duels:number; minutes:number; idle:number; changes:number; games:number; out:boolean; species:Species[] }
 function play(seed:number,players:number,rounds:number,one:boolean):Match{
   const draw={seed:Math.imul(seed,0x9e3779b1)>>>0},pool=[...speciesKeys],species=Array.from({length:players},()=>pool.splice(Math.floor(random(draw)*pool.length),1)[0])
   const s=newWorld(seed,players,rounds,undefined,species),seen=new Set<string>()
   if(one)s.brains=s.brains.map((b,i)=>i===seed%players?b:-1)
-  const m:Match={seat:0,plan:0,plans:s.brains.slice(),crowns:false,rounds:0,leader:'',winner:'',gap:0,duels:0,minutes:0,idle:0,changes:0,games:0,out:false,species}
+  const m:Match={between:false,seat:0,plan:0,plans:s.brains.slice(),crowns:false,rounds:0,leader:'',winner:'',gap:0,duels:0,minutes:0,idle:0,changes:0,games:0,out:false,species}
   let turn=0,ahead='',phase=''
   for(let steps=0;s.phase!=='finished';steps++){
     if(steps>3e6)throw new Error('Match never ends: seed '+seed)
@@ -33,6 +34,9 @@ function play(seed:number,players:number,rounds:number,one:boolean):Match{
     phase=s.phase
   }
   const rows=standings(s)
+  // With three colonies, the one across from the empty corner has a rival on both sides.
+  const empty=corners.findIndex(c=>!s.players.some(p=>p.home===c))
+  m.between=players===3&&s.players[+s.winner].home===corners[(empty+2)%4]
   m.winner=s.winner;m.seat=s.order.indexOf(s.winner);m.plan=s.brains[+s.winner];m.rounds=Math.ceil(turn/players)
   m.crowns=s.turn<players*rounds||score(s,s.winner).crowns>=(players===2?4:3);m.gap=rows[0].points-rows[1].points;m.games=seen.size
   return m
@@ -49,6 +53,7 @@ if(!isMainThread){
   const half=all.filter(m=>m.leader),margin=Math.round(196*Math.sqrt((players-1)/all.length)/players)
   console.log(`${players} players, ${all.length} matches of ${rounds} rounds`)
   console.log('  Wins by turn order          '+Array.from({length:players},(_,i)=>pct(all.filter(m=>m.seat===i).length)).join('  ')+`   (give or take ${margin})`)
+  if(players===3)console.log('  The colony in the middle    '+pct(all.filter(m=>m.between).length))
   if(one)console.log('  The bot with a plan wins    '+pct(all.filter(m=>m.plan>=0).length)+', a fair share is '+pct(1,players))
   else plans.forEach((p,i)=>console.log('  '+p.name.padEnd(28)+pct(all.filter(m=>m.plan===i).length,all.filter(m=>m.plans.includes(i)).length)))
   console.log('  Wins by species             '+speciesKeys.map(k=>k+' '+pct(all.filter(m=>m.species[+m.winner]===k).length,all.filter(m=>m.species.includes(k)).length)).join('  '))
