@@ -25,7 +25,7 @@ export interface World {
   people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
   report:{id:string; taken:number; lost:number}|null
-  taken:number; lost:number
+  taken:number; lost:number; tookWild?:boolean
   revision:number; intro:number; botDelay:number; botTicks:number; steps:number; crumbs:ReturnType<typeof crumb>[]
 }
 export type Phase = 'harvest'|'build'|'march'|'regroup'|'pile'|'dive'|'brief'|'duel'|'result'|'finished'
@@ -136,6 +136,7 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
 }
 function begin(s:World){
   const duo=Number(s.players.length===2)
+  s.tookWild=false
   s.turn++
   for(const {ant} of s.players){
     ant.count=0;ant.from=''
@@ -303,8 +304,12 @@ function capture(s:World,to:string,army:Army,kept:number,mode:string){
   if(army.id===s.active)s.lost+=army.troops.length-kept
   else if(s.battle)s.lost+=s.battle.armies[0].troops.length
   s.posts[to]={owner:army.id===wild?'':army.id,wall:p.wall,troops:army.troops.slice(0,kept)}
-  if(!old&&s.taken===1&&is(s,army.id,'silver')&&kept<cap)s.posts[to].troops.push(Math.max(0,hillKind(spots[to].hill)))
-  s.last={to,id:army.id,kept,lost:army.troops.length-kept,mode}
+  const held=s.posts[to].troops
+  if(!old&&army.id===s.active&&!s.tookWild){
+    s.tookWild=true
+    if(is(s,army.id,'silver')&&kept<cap)held.push(Math.max(0,hillKind(spots[to].hill)))
+  }
+  s.last={to,id:army.id,kept:held.length,lost:army.troops.length-kept,mode}
   s.revision++
 }
 // Beating an army never costs more ants than it had, and half of a beaten attack gets away.

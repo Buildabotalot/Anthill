@@ -56,7 +56,7 @@ function attempt(s:World,b:Board,w:Plan,now:number,f:number,step:number,t:number
   const me=s.active,kind=s.players[+me].species,owner=b.owner[t],size=b.count[t]
   const [a,d]=lifePair(b,count,step,t),odds=chance(a,d)
   if(f>=0&&odds<w.nerve)return -Infinity
-  const kept=Math.max(1,Math.round(count*spared(a,d)),count-size)+Number(!owner&&!s.taken&&kind==='silver')
+  const kept=Math.max(1,Math.round(count*spared(a,d)),count-size)+Number(!owner&&!s.tookWild&&kind==='silver')
   const home=f<0?0:Math.floor(kind==='fire'?count*2/3:count/2)
   if(f>=0)b.count[f]-=count
   b.owner[t]=me;b.count[t]=kept

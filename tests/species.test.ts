@@ -61,9 +61,21 @@ test('with two players weaver ants build two walls a turn',()=>{
 test('silver ants gain one ant on the first wild spot they take each turn',()=>{
   const s=play('silver');set(s,'g1','0',12);set(s,'c1','',1);set(s,'c5','',1)
   fight(s,'g1','c1',10,true)
-  assert.equal(s.last!.kept,9)
-  assert.equal(s.posts.c1.troops.length,s.last!.kept+1)
+  assert.equal(s.last!.kept,10)
+  assert.equal(s.last!.lost,1)
+  assert.equal(s.posts.c1.troops.length,s.last!.kept)
   fight(s,'c1','c5',9,true)
   assert.equal(s.last!.kept,8)
   assert.equal(s.posts.c5.troops.length,s.last!.kept)
+})
+
+test('a rival capture does not spend the Silver wild bonus',()=>{
+  const s=play('silver');turnOf(s,5)
+  set(s,'g1','0',12);set(s,'c1','1',1);set(s,'c5','',1)
+  fight(s,'g1','c1',11,true)
+  assert.equal(s.last!.kept,10)
+  fight(s,'c1','c5',9,true)
+  assert.equal(s.taken,2)
+  assert.equal(s.last!.kept,9)
+  assert.equal(s.posts.c5.troops.length,9)
 })
