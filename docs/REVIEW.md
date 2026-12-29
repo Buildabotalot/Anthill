@@ -1,6 +1,6 @@
 # Ant Hill: review and plan
 
-The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is the wait between turns with four players and how much a new player has to read. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Rows 17 to 22 were built after the last score.
+The worst problem, going first and winning nearly every time, is fixed, and turn order now comes out about even with two, three or four players. What holds it back most is that too many mini games are the same test, and the wait between turns with four players. Whether it's fun is for people to say. This merges six reviews from December 26, 2026: two first-time players' sessions, a check of all 18 mini games with scripts that play at human speed, and three code and balance reviews. The first three scored the game 5 out of 10 and the last three scored it 6. Two new ones on December 28, a first-time player's and one from the code, gave it 6.5 and 6. Rows 28 to 36 were built after those.
 
 Codex builds, Claude checks each commit and pushes it. A line moves to Built once it has been measured again.
 
@@ -36,6 +36,16 @@ Codex builds, Claude checks each commit and pushes it. A line moves to Built onc
 | 26 | The first match always used Easy bots, whatever the setting said | The setting is honored from the first match, and the host can change it in the room | Built |
 | 27 | On laptops, notes on neighboring spots ran into each other | A note only shows where it fits, otherwise a line in the rival's color does the job. None touch on 216 mid-match boards at three laptop sizes | Built |
 
+| 28 | When a rival attacked, the mini game just started | A warning first: who, where, how many ants against yours, and that winning the mini game keeps the spot | Built |
+| 29 | Fights with wild ants, the least interesting ones, took as long as fights with rivals | Shorter clocks and briefings. From attack to return they take 12 seconds, down from 21, and the odds moved by 7 points at most | Built |
+| 30 | The rules of a new mini game were gone before you'd read them | They stay up for 8 seconds the first time you meet it, in bigger type, and Space starts sooner | Built |
+| 31 | The head start shown before an attack didn't match the mini game, and the Cap Toss score read backwards | The briefing ties them together ("8 throws to their 2"), and the score says dead center is 100 | Built |
+| 32 | Five things to build showed up at once, with prices only on some | They open over rounds 3 to 5. Each says what it does and costs, and each hill says what it makes in words | Built |
+| 33 | Changing views was a hard cut, Quit ended a match at once, and Start was 10 key presses away | A fade, a question first, and 1 press. There's also a How to play page | Built |
+| 34 | Three mini games had a trick that worked too well: circling in Berry Fight, pressing at a fixed moment in Long Jump, and knowing which way the cap tips in Sumo | Circling now wins none of 480 fights and the best fixed moment 157 of 360. The cap tips a different way each round | Built |
+| 35 | Timing games were unfair on a connection whose delay keeps changing | They sit out while a fighter's connection is unsteady, and come back when it settles | Built, tested with made-up delays only |
+| 36 | The last player's final turn went on after it could change anything | It ends after their attacks | Built |
+
 ## How whole matches come out
 
 From `node docs/audit/matches.ts`, bots only, with every mini game played for real.
@@ -60,13 +70,12 @@ An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn ord
 5. With two players, holding whole hills wins less often than raiding.
 6. A beginner beats an Easy bot 53 to 89% of the time in the default games, but only 39% in Acorn Hoops, which is off by default.
 7. With four people playing, each one spends about 15 of a match's 26 minutes waiting (an estimate from before fights ended early, allowing 15 seconds of thinking a turn). They can plan on the board during it, but the wait itself is still long.
-8. Quick Draw, Leaf Sprint and Long Jump are unfair on a connection whose delay keeps changing.
-9. Leaf Sprint and Tug of Worm test nearly the same skill.
-10. Mini games take about two thirds of a match.
+8. **Too many mini games are the same test.** Seven of the 17 default games are one button on a cue, and only two are about outsmarting anyone. Four new games are next: cutting a rival off with sap trails, passing a seed before it pops, a pincer duel and marking ground.
+9. Mini games take about two thirds of a match.
 
 ## How clarity is checked
 
-Three fresh readers see screens from the first three rounds, with nothing explained, and answer 11 questions worth 20 points: how you win, what to do now, what an attack costs. The pass mark is an average of 16. Three rounds of fixes took the average from 14 to 16 to 18.5. The readers are AI, and they read more of the screen than people do, so real players still have to confirm it.
+Three fresh readers see screens from the first three rounds, with nothing explained, and answer 11 questions worth 20 points: how you win, what to do now, what an attack costs. The pass mark is an average of 16. Three rounds of fixes took the average from 14 to 16 to 18.5. In a fourth round with three new readers, all three understood the goal, the warning and what an attack costs, but tripped on the Cap Toss score, the head start dots and the build prices. After the fixes a fresh reader got all of those right. The readers are AI, and they read more of the screen than people do, so real players still have to confirm it.
 
 ## How the physics is checked
 
