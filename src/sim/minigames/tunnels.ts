@@ -1,6 +1,6 @@
 import { clinched } from './clinch.ts'
 // Shuffle once so players can watch each other instead of relearning the keys.
-import { atan2 } from '../trig.ts'
+import { atan2,sin } from '../trig.ts'
 import { HZ, random } from '../random.ts'
 import { arena, lead, idle, noise, result, startTick, stick, type Arena, type Input, type MiniGame } from '../mini.ts'
 
@@ -61,7 +61,7 @@ function score(s:Tunnels){
 export const reveal=(s:Tunnels)=>Math.min(90,duration(s)-54)
 export const mouthZ=-2.55
 // The rim is a low bank of soil, and past it the hole drops away.
-const slope=(d:number)=>.45*Math.exp(-(((d-1.23)*2.5)**2))-Math.max(0,1-d/.99)*2.6
+const slope=(d:number)=>.45*Math.max(0,1-((d-1.23)/.8)**2)**2-Math.max(0,1-d/.99)*2.6
 // Everyone runs together after the bell. Alone, you go in and come back out. Ants that picked the same hole jam in the mouth and bounce off.
 function run(s:Tunnels,t:number){
   const end=reveal(s),ease=(u:number)=>{const v=Math.min(1,Math.max(0,u));return v*v*(3-2*v)}
@@ -73,7 +73,7 @@ function run(s:Tunnels,t:number){
     const [x,y]=p.start,reach=jam?.32:.4,far=mouthZ+(jam?1.55+.2*Math.abs(slot):0)
     const travel=t<end/2?ease(t/(end*reach)):1-ease((t-end*(1-reach))/(end*reach))
     const nx=x+(tunnelX[pick]+slot*1.05-x)*travel,ny=y+(far-y)*travel
-    const bump=jam?.28*Math.max(0,Math.sin((t-end*reach)/8*Math.PI))*Number(t>end*reach&&t<end*reach+8):0
+    const bump=jam?.28*Math.max(0,sin((t-end*reach)/8*Math.PI))*Number(t>end*reach&&t<end*reach+8):0
     p.vx=(nx-p.x)*HZ;p.vy=(ny-p.y)*HZ
     p.x=nx;p.y=ny;p.height=slope(Math.hypot(nx-tunnelX[pick],ny-mouthZ))+bump
     if(t===0||t>=end){p.vx=p.vy=0;p.height=0}
