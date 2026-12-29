@@ -34,6 +34,16 @@ let count=4, rounds=fullRounds,easy=firstVisit(),firstLobby=true
 function firstVisit(){
   try{return !localStorage.getItem('yardTour')}catch{return true}
 }
+// The mini games you've met before, so their long briefing doesn't come back in every match.
+// Only when you play alone, because a second person here may be new.
+function metBefore(s:World){
+  const [id,other]=connectedSeats()
+  if(other)return
+  try{s.met=(localStorage.getItem('met')??'').split(' ').filter(Boolean).map(game=>id+game)}catch{}
+}
+function rememberMet(s:World){
+  if(connectedSeats().length===1)try{localStorage.setItem('met',s.met!.map(key=>key.slice(1)).join(' '))}catch{}
+}
 let world:World|null=null
 let practice:{id:GameId;s:Arena;intro:number;ending:number}|null=null
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -197,6 +207,7 @@ ui.onclick=e=>{
     startLesson()
     world=newWorld(seed(),count,rounds,undefined,lineup,lesson===0?connectedSeats()[0]:undefined,easy)
     world.duels=enabledGames(selectedCategories())
+    metBefore(world)
     resetZoom()
     resetView()
   }
@@ -405,7 +416,7 @@ function frame(time:number){
       update(world,humans,values)
       for(let i=0;i<6&&!view.walk&&held('Space')&&!seats[+world.active]&&(!world.battle||world.battle.automatic)&&!world.winner;i++)
         update(world,humans)
-      if(briefing&&world.phase==='duel')beginDuel(seats)
+      if(briefing&&world.phase==='duel'){rememberMet(world);beginDuel(seats)}
     }
   }
   // Keep input, networking and the fixed simulation above at their normal cadence.

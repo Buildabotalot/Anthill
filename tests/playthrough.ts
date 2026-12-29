@@ -21,7 +21,7 @@ await build({logLevel:'error',build:{outDir,emptyOutDir:true},plugins:[{
         const armies=ants.map(({id})=>({id,from:id==='0'?'g2':'w2',troops:[1,1,1,1],item:-1}))
         world.battle={arena:games.tunnels.init(ants,7),game:'tunnels',armies,to:'w2'}
       }
-      window.matchStatus=()=>world&&({
+      window.matchStatus=()=>world&&({met:world.met??[],
         turn:world.turn,phase:world.phase,revision:world.revision,
         mine:!!seats[+world.active],intro:world.intro,
         x:world.players[+world.active].ant.x,z:world.players[+world.active].ant.z
@@ -32,7 +32,7 @@ declare global {
   interface Window {
     advanceFrame:(ms?:number)=>void
     spectate:()=>void
-    matchStatus:()=>{turn:number;phase:string;revision:number;mine:boolean;intro:number;x:number;z:number}|null
+    matchStatus:()=>{met:string[];turn:number;phase:string;revision:number;mine:boolean;intro:number;x:number;z:number}|null
   }
 }
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
@@ -114,7 +114,9 @@ try{
         press('Escape');window.advanceFrame()
       }
       document.querySelector<HTMLButtonElement>('[data-cmd^=rounds-]')!.click()
+      const knew=(localStorage.getItem('met')??'').split(' ').filter(Boolean)
       document.querySelector<HTMLButtonElement>('[data-cmd=start]')!.click()
+      if(window.matchStatus()!.met.join()!==knew.map(game=>'0'+game).join())throw Error('Forgot the mini games met before')
       const actions:string[]=[]
       let reported=false,checkedMove=false
       const turns=new Set<number>()
@@ -134,6 +136,7 @@ try{
         }
         if(plan==='opening'&&state.turn===2)return {turns:1,duels,actions,reported}
         if(screen()==='finished'){
+          if(duels&&!localStorage.getItem('met'))throw Error('Did not remember the mini games met')
           const summary=document.querySelector('main .tl p.big')?.textContent??''
           const reason=state.intro?/^Held \d+ crowns at the start of the turn\.$/:
             /^(Most|Held \d+ crowns, and had the most) points when the rounds ran out\.( More ants broke the tie\.)?$/

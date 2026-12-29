@@ -96,7 +96,7 @@ Someone who has never played should get through a whole turn without asking what
 9. **Going back.** Escape undoes your last pick. Ask first if you end a turn with a duel or ants still to use.
 10. **No clock when you're the only person playing.** With more people it's 2 minutes, and it shows only for the last 20 seconds.
 11. **An attack on you is announced.** For 1.7 seconds the board shows the arrow, "Steel blue ant is attacking you at the Garden foot" and how many ants each side has, and then the fight comes up. After it the board holds for a moment longer before the next move.
-12. **The first time you meet a mini game in a match, its rules stay up for 8 seconds.** After that it's 3, or 1 against wild ants. Space starts it sooner once everyone in the fight has pressed it.
+12. **The first time you meet a mini game, its rules stay up for 8 seconds.** After that it's 3, or 1 against wild ants. Playing alone, your browser remembers which ones you've met. In a room or with a friend beside you, each match starts fresh. Space starts it sooner once everyone in the fight has pressed it.
 13. **Other colonies' turns are quick.** The board shows each move with one line about it: "Honeypot took the Birdbath crown and lost 2". About 0.8 seconds a move and 8 seconds a turn at most. A duel with no person in it is settled in about 3 seconds on the board. Hold Space to go faster.
 
 | Step | Instruction | Reason | Keys |
