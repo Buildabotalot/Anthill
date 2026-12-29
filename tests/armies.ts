@@ -6,8 +6,9 @@ import { initDuel,stepDuel } from '../src/sim/mini.ts'
 const n=Number(process.argv[2]??1000)
 const ids=process.argv.slice(3) as GameId[]
 if(!Number.isInteger(n)||n<1)throw new Error('Expected a positive number of seeds')
-const rows=[]
-console.log('Game, 5 vs 1, 3 vs 1 (% won by the larger army)')
+const pairs=[[5,4],[5,3],[5,2],[5,1],[3,1]]
+const rows:{id:GameId;wins:number[]}[]=[]
+console.log('Game',...pairs.map(([a,b])=>a+'v'+b),'(% won by the larger army)')
 for(const id of ids.length?ids:Object.keys(games) as GameId[]){
   const g=games[id]
   function bigger(more:number,less:number){
@@ -22,19 +23,20 @@ for(const id of ids.length?ids:Object.keys(games) as GameId[]){
     }
     return 100*wins/(2*n)
   }
-  const row={id,five:bigger(5,1),three:bigger(3,1)}
-  rows.push(row)
-  console.log(id,row.five.toFixed(2),row.three.toFixed(2))
+  const wins=pairs.map(([a,b])=>bigger(a,b))
+  rows.push({id,wins})
+  console.log(id,...wins.map(n=>n.toFixed(2)))
 }
 function median(values:number[]){
   values.sort((a,b)=>a-b)
   return (values[Math.floor((values.length-1)/2)]+values[Math.floor(values.length/2)])/2
 }
 if(!ids.length){
-  const five=median(rows.map(r=>r.five)),three=median(rows.map(r=>r.three))
-  console.log('Median',five.toFixed(2),three.toFixed(2))
-  for(const row of rows)if(Math.abs(row.five-five)>10||Math.abs(row.three-three)>10){
-    console.error(row.id,'is more than 10 points from the median')
+  const medians=pairs.map((_,i)=>median(rows.map(row=>row.wins[i])))
+  console.log('Median',...medians.map(n=>n.toFixed(2)))
+  for(const {id,wins} of rows)for(const [i,rate] of wins.entries()){
+    if(Math.abs(rate-medians[i])<=10)continue
+    console.error(id,pairs[i].join('v'),'is more than 10 points from the median')
     process.exitCode=1
   }
 }

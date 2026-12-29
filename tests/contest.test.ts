@@ -103,7 +103,8 @@ test('the whole short climb fits eight ledges and ends on the rim',async()=>{
 test('drain ledges are shared, smaller armies wait at the bottom and water washes back two ledges',()=>{
   const g=games.drain,s=g.init([pair[0],{...pair[1],lives:2}],4)
   const [a,b]=s.ants
-  assert.equal(b.cooldown,17)
+  assert.equal(a.cooldown,0)
+  assert.equal(b.cooldown,12)
   Object.assign(a,{height:8,layer:4,x:0})
   s.tick=1080
   g.step(s,{},DT)
@@ -144,6 +145,13 @@ test('a climber can still reach the rim until the water covers it',async()=>{
   assert.equal(b.vh,0)
   assert.equal(s.water,2*rim)
   assert.ok(drain.over(s))
+})
+
+test('three extra acorns buy three shots without also scoring a point',async()=>{
+  const {hoops}=await import('../src/sim/minigames/hoops.ts')
+  const s=hoops.init([pair[0],{...pair[1],lives:2}],8)
+  assert.equal(s.nuts[0].left-s.nuts[1].left,3)
+  assert.deepEqual(s.scores,{0:0,1:0})
 })
 
 test('acorn points are earned on the downward crossing, never on release',async()=>{

@@ -21,6 +21,16 @@ for(const game of [sprint,tug])test(game.id+' gives Honeydew to its owner even i
     }
   }
 })
+test('Sprint and Tug reward a threefold lead once, before Honeydew',()=>{
+  for(const game of [sprint,tug]){
+    const fs=roster(4)
+    fs[1].lives=2;fs[2].lives=3
+    assert.deepEqual(game.init(fs,5).scores,{0:0,1:1,2:3,3:5})
+    fs[0].lives=2
+    powerUps.Honeydew(fs[3])
+    assert.deepEqual(game.init(fs,5).scores,{0:0,1:0,2:1,3:4})
+  }
+})
 const press=stick(0,0,true)
 test('every seat gets a Soldier lead and a separate Growth spurt answer before expiry',()=>{
   for(const count of [2,3,4])for(let i=0;i<count;i++){

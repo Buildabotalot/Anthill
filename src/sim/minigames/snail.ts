@@ -65,8 +65,10 @@ export const snail:MiniGame<Derby>={
   }),result,
   bot(s,id){
     const p=s.ants.find(a=>a.id===id)!
+    // Vary each poke more than the rider. A fixed reaction tends to
+    // earn four every time, so a single starting point decides the race.
     const caution=noise(s,p,1e6,9)
-    const wait=Math.round(13.5+caution*4+noise(s,p,1e6,p.buffer+22)*4)
+    const wait=Math.round(12+caution*2+noise(s,p,1e6,p.buffer+22)*8)
     if(p.stun)return idle
     return {x:0,y:0,a:s.tick>=s.next[id]+wait}
   }

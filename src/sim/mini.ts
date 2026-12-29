@@ -112,8 +112,9 @@ export const ahead=(fighters:{lives:number}[],f:{lives:number})=>f.lives-Math.mi
 // point on its own scoreboard, even for the smallest of four armies.
 export function rhythmStart(fs:Fighter[],p:Fighter){
   const count=(f:Fighter)=>f.lives-(f.honey??0)
-  const n=count(p)-Math.min(...fs.map(count))
-  return n+Math.max(0,n-2)+(p.honey??0)
+  // One point per extra ant, with one more for a threefold lead.
+  const smallest=Math.min(...fs.map(count)),mine=count(p)
+  return mine-smallest+Number(mine>=3*smallest)+(p.honey??0)
 }
 export function arena(fighters: Fighter[], seed: number, radius: number, startScore?: (fighter:Fighter)=>number): Arena {
   if (fighters.length < 2 || fighters.length > 4 || new Set(fighters.map(f => f.id)).size !== fighters.length)

@@ -16,7 +16,7 @@ export function flooded(s:Drain){
 }
 const floodTime=2+(-.32+Math.sqrt(.32**2+4*.019*(2*rim+1)))/(2*.019)
 // How long a smaller army waits at the bottom, in ticks.
-const stagger=(gap:number)=>gap*3+4*Math.max(0,gap-1)
+const stagger=(gap:number)=>gap*4
 export const drain:MiniGame<Drain>={
   id:'drain',name:'Drain Climb',category:'race',seconds:Math.ceil(floodTime*60)/60,
   howTo:'Jump each time you land and steer onto the next ledge. Don’t tap in midair.',

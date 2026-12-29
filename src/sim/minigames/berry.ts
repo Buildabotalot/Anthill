@@ -116,14 +116,16 @@ export const berry:MiniGame<Berry>={
       return Math.abs(gap)>.01?gap:noise(s,p,60,a.brain)-noise(s,p,60,b.brain)
     })[0]
     if(!q||s.round!.rest||s.round!.ready)return idle
-    const cadence=48-4*deficit(s,p)
+    // Save the rapid volleys for a large deficit. One life less
+    // should not let the bot throw four ticks earlier every cycle.
+    const gap=deficit(s,p),cadence=48-gap*gap
     const age=s.tick-s.round!.began-(s.round!.n===1?130:0)-Math.floor(24*noise(s,p,1e6,s.round!.began+73))
     // The shared input queue adds 12–15 ticks after the lob is visible.
     // Decide once per throw, then sidestep without tracking a hidden target.
     const lob=s.shots.find(b=>b.id!==id&&distance(b,p)<splash+.65)
     if(lob){
       const roll=noise(s,p,1e6,s.tick-lob.age+891)
-      if(roll<.68){
+      if(roll<.68+.05*gap){
         const x=lob.x-lob.from.x,y=lob.y-lob.from.y
         const side=(p.y-lob.y)*x-(p.x-lob.x)*y
         const sign=Math.abs(side)>.15?Math.sign(side):roll<.34?1:-1

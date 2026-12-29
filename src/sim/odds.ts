@@ -9,11 +9,11 @@ export const spared=(mine:number,theirs:number)=>Math.min(.52,.46+Math.max(0,min
 // Short fights in the default bag. Rows are attackers (1–5 lives),
 // columns are wild defenders (1–4). Sprint and Tug share one slot.
 const wildWins=[
-  [47,31,18,10],
-  [65,46,34,22],
-  [77,61,47,34],
-  [86,73,59,46],
-  [92,82,70,57],
+  [47,32,19,12],
+  [63,46,35,23],
+  [77,60,47,35],
+  [85,72,58,46],
+  [91,80,68,56],
 ]
 export function wildChance(attack:number,defend:number){
   const pct=wildWins[attack-1]?.[defend-1]
