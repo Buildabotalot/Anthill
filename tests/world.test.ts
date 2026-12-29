@@ -398,3 +398,14 @@ test('only the very last turn skips regroup after attacks',()=>{
     assert.equal(!!s.winner,turn===16)
   }
 })
+
+test('with three colonies the middle corner is dealt out and the empty corner is better held',()=>{
+  const middle=new Set<string>(),seats=['g','p','s','w']
+  for(let seed=1;seed<40;seed++){
+    const s=setupWorld(seed,3),empty=seats.findIndex(h=>!s.players.some(p=>p.home===h))
+    middle.add(s.players.find(p=>p.home===seats[(empty+2)%4])!.id)
+    for(const [id,post] of Object.entries(s.posts))if(id.startsWith(seats[empty]))
+      assert.equal(post.troops.length,2+({crown:4,slope:2,foot:1} as Record<string,number>)[spots[id].level])
+  }
+  assert.equal(middle.size,3)
+})

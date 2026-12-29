@@ -125,14 +125,18 @@ export function newWorld(seed:number,count=4,rounds=fullRounds,origin?:number,sp
   }
   // Give the first lesson a playable opening without changing seats or homes. Easy bots have no plan.
   if(first&&order.includes(first))order.unshift(...order.splice(order.indexOf(first),1))
-  const homes=Array.from({length:count},(_,i)=>corners[(offset+i*(count===2?2:1))%4])
+  // With three colonies one corner has a rival on both sides. Deal it out, so it isn't always the same seat.
+  const between=count===3&&origin===undefined?Math.floor(random(draw)*3):0
+  const homes=Array.from({length:count},(_,i)=>corners[(offset+(i+between)%count*(count===2?2:1))%4])
   const players=homes.map((home,i)=>({id:String(i),species:species[i],home,stock:kindIds.map(()=>0),items:[],reserve:[],ant:champion(home)}))
   const s:World={seed:draw.seed,order,players,posts:{},tunnels:[],rounds,turn:0,active:'0',remaining:0,phase:'harvest',
     timer:0,people:[],brains:easy?Array(count).fill(-1):brains(seed,count),grants:[],attacks:0,fights:0,rush:false,battle:null,previous:null,duels:[...rotation],winner:'',last:null,report:null,taken:0,lost:0,revision:0,intro:0,botDelay:0,botTicks:0,steps:0,crumbs:Array.from({length:32},(_,i)=>crumb(seed+i))}
   for(const i of ids){
     const {hill,level}=spots[i], owner=players.find(p=>p.home===hill)?.id??''
+    // Two of three colonies live next to the empty corner. More wild ants keep it from being a free hill for them.
+    const empty=count===3&&corners.includes(hill)
     const bonus=owner?headStart(s,owner):0
-    const n=owner?(level==='crown'?3+bonus:2):level==='crown'?4:level==='slope'?2:1
+    const n=owner?(level==='crown'?3+bonus:2):(level==='crown'?4:level==='slope'?2:1)+(empty?2:0)
     s.posts[i]={owner,wall:false,troops:Array(n).fill(Math.max(0,hillKind(hill)))}
   }
   begin(s)

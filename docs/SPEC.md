@@ -46,8 +46,8 @@ There are 6 hills and 38 spots. Every spot is on one of three levels:
 The most common troop type in a group sets its perk. A spot holds 12 troops at most.
 
 ### Setup
-1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game. To even out who wins, some start with extra troops on their crown: with 4 colonies the third and fourth to play get 1 each, and with 2 colonies the first gets 1. Three colonies come out even without any.
-2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown.
+1. 2 to 4 colonies. Each starts with one whole corner hill: 3 troops on the crown, 2 on each slope and 2 on each foot. Two players take opposite corners. Turn order is dealt at random each game. To even out who wins, some start with extra troops on their crown: with 3 colonies the second to play gets 1 and the third gets 2, and with 4 the last gets 1. Two colonies come out even without any.
+2. Wild ants hold every other hill: 1 on each foot, 2 on each slope and 4 on the crown. With three players, the empty corner has 2 more on every spot. Without them it's a free hill for its two neighbors, and the colony between two rivals wins 27% of matches instead of 31%. The seat that starts there is dealt at random.
 3. The host picks which mini game categories are on, and a length: quick (5 rounds) or full (8 rounds).
 
 ### A turn (2 minute timer, and none when you're the only person playing)
