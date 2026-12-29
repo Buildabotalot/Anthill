@@ -9,12 +9,13 @@ const entrants=[5,3,2,1].map((lives,i)=>({
   id:String(i),lives,speed:1,power:1,shield:0,troops:lives,defender:i===1
 }))
 
-test('the duel registry includes the first score game',()=>{
+test('default fights skip the extra throw and three cues, category sets keep them',()=>{
   assert.ok(games.tunnels)
-  assert.deepEqual([...rotation,'hoops'].sort(),Object.keys(games).sort())
+  assert.deepEqual([...rotation,'hoops','draw','snail','sprint'].sort(),Object.keys(games).sort())
   assert.deepEqual(enabledGames(Object.values(games).map(g=>g.category)),rotation)
   assert.ok(enabledGames(['shoot']).includes('hoops'))
-  assert.ok(rotation.includes('sprint')&&rotation.includes('tug'))
+  assert.ok(rotation.includes('tug'))
+  for(const id of ['sprint','snail','draw'] as const)assert.ok(enabledGames([games[id].category]).includes(id))
   assert.ok(enabledGames(['outsmart']).includes('tunnels'))
   assert.ok(enabledGames(['shoot']).includes('toss'))
   assert.deepEqual(enabledGames(['oops']),rotation)

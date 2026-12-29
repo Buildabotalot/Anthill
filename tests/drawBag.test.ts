@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { enabledGames,rotation } from '../src/sim/games.ts'
+import { games,enabledGames,rotation } from '../src/sim/games.ts'
 import { apply,newWorld } from '../src/sim/world.ts'
 import { release } from '../src/sim/physics.ts'
 
-for(const pool of [rotation,enabledGames(['race']),rotation.slice(0,2),rotation.slice(0,1),rotation.filter(k=>k==='sprint'||k==='tug')]){
+for(const pool of [rotation,enabledGames(['race']),rotation.slice(0,2),rotation.slice(0,1),enabledGames([games.sprint.category,games.tug.category]).filter(k=>k==='sprint'||k==='tug')]){
   test('draws every game before refilling a bag of '+pool.length,()=>{
     const s=newWorld(19,2,8,0)
     s.people=['0','1'];s.duels=pool;s.turn=5

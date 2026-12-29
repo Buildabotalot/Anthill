@@ -26,10 +26,10 @@ import { scent } from './minigames/scent.ts'
 const registry={sumo,cookie,tunnels,toss,hose,berry,crumb,drain,hoops,draw,twig,soccer,curl,jump,sprint,snail,bubble,tug,sap,hot,pincer,scent}
 export type GameId=keyof typeof registry
 export const games:Record<GameId,MiniGame<Arena>>=registry
-// Keep one hold-and-release throw in the default bag. Practice and
-// explicit category selections still include every registered game.
+// Practice and category sets keep the extra throw and cue games.
+const optional=new Set<GameId>(['hoops','sprint','snail','draw'])
 const all=Object.keys(registry) as GameId[]
-export const rotation=all.filter((id):boolean=>id!=='hoops')
+export const rotation=all.filter(id=>!optional.has(id))
 export function enabledGames(categories?:unknown){
   const matches=all.filter(id=>Array.isArray(categories)&&categories.includes(games[id].category))
   return matches.length&&matches.length<all.length?matches:[...rotation]
