@@ -128,12 +128,14 @@ try{
       await press('Escape')
     }
     await press('Escape');await expectPick('resume')
+    await press('ArrowDown');await expectPick('rules');await press('Enter');await page.getByText('How to play').waitFor();await press('Escape');await expectPick('rules')
     await press('ArrowDown');await press('ArrowDown');await expectPick('look')
     await press('ArrowRight');await page.getByText('Mouse speed 6').waitFor();await press('ArrowLeft');await page.getByText('Mouse speed 5').waitFor()
     await press('ArrowDown');await expectPick('effects')
     await press('ArrowDown');await expectPick('music')
     await press('ArrowDown');await expectPick('exit')
-    await press('Enter');await expectPick('host')
+    // Leaving a match asks first, and Enter alone keeps you in it.
+    await press('Enter');await expectPick('resume');await press('ArrowDown');await expectPick('home');await press('Enter');await expectPick('host')
     assert.deepEqual(errors,[])
     console.log((pad?'Gamepad':'Keyboard')+' title, placement, end turn and return passed')
   }

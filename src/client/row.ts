@@ -110,7 +110,7 @@ const onAnt=(a:Recruit,x:number,y:number)=>{
 // Has a press just taken hold of an ant?
 export const holding=()=>!!hand.ant||!!armed
 // Ants still running over from the hill can't be picked up, or they'd get in the way of the spots they pass.
-const inRow=(x:number,y:number)=>[...figures].find(([a,f])=>!a.to&&Math.abs(f.y-base)<size*.6&&Math.abs(f.x-x)<gap/2&&Math.abs(f.y-size*.32-y)<size)?.[0]
+const inRow=(x:number,y:number)=>[...figures].find(([a,f])=>!a.to&&Math.abs(f.y-base)<size*.6&&Math.abs(f.x-x)<gap/2&&Math.abs(f.y-size*.32-y)<Math.max(size,36))?.[0]
 export const reachable=(x:number,y:number)=>!!plan&&!sent&&drawn&&(!!inRow(x,y)||plan.down.some(a=>onAnt(a,x,y)))
 export function press(x:number,y:number){
   if(!plan||sent||!drawn)return false
@@ -267,7 +267,8 @@ export function moveRow(now:number){
   const dt=Math.min(.05,Math.max(0,now-last)),wake=!drawn
   last=clock=now;step=dt;drawn=true
   dark=software?1:Math.min(1,dark+dt/.4)
-  size=Math.max(38,Math.min(innerWidth*.036,innerHeight*.062))
+  // On a short screen the row would lie across the hills at full size.
+  size=Math.max(innerHeight<500?27:38,Math.min(innerWidth*.036,innerHeight*.062))
   // Right up close they slip away below the screen and leave the picture to the ants in the yard.
   tuck=mix(tuck,Number(tucked()&&!hand.ant),1-Math.exp(-9*dt))
   const cue=document.querySelector<HTMLElement>('.cue'),goal=(cue?cue.getBoundingClientRect().top:innerHeight*.85)-size*.92+tuck*innerHeight*.45

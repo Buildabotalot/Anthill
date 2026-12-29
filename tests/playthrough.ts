@@ -177,8 +177,8 @@ try{
             if(!cmd)continue
             if(state.phase==='march'&&cmd.startsWith('spot-')&&!duels){
               const cue=document.querySelector('.cue')!.textContent!
-              const lives=document.querySelector('.versus span')
-              if(!cue.includes('Send 6 ants')||lives?.querySelectorAll('i').length!==5||!lives.textContent!.includes('max'))throw Error('Unexplained life count: '+cue+' '+lives?.textContent)
+              const lives=document.querySelector('.forecast .lives')
+              if(!cue.includes('Send 6 ants')||lives?.querySelectorAll('i').length!==5||!cue.includes('(max)'))throw Error('Unexplained life count: '+cue+' '+lives?.textContent)
             }
             actions.push(cmd.split('-')[0]);press('Enter')
           }

@@ -30,6 +30,7 @@ export function marches(s:World,origin=''){
   return moves
 }
 const some=(n:number)=>n+(n===1?' ant':' ants')
+export const dots=(n:number)=>'<span class="lives">'+'<i></i>'.repeat(n)+'</span>'
 // What an attack is worth before you send it: lives on each side, and what a win and a loss cost.
 export function expected(s:World,{from,to}:March,count:number){
   const {attack,defend,fall,cost}=forecast(s,from,to,count)

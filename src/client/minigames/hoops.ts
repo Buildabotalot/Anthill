@@ -31,17 +31,21 @@ function create(scene:T.Scene){
     solo(nut,new T.CylinderGeometry(.028,.07,.15),bark,0,.51).rotation.z=.34
     const ink=new T.MeshBasicMaterial()
     const ring=solo(scene,new T.RingGeometry(.29,.42,32).rotateX(-Math.PI/2),ink)
+    const mark=solo(twig,new T.RingGeometry(.2,.34,24).rotateX(-Math.PI/2),ink)
     const shadow=solo(scene,new T.CircleGeometry(.28,16).rotateX(-Math.PI/2),grain)
-    return {nut,ring,shadow,shell,ink}
+    return {nut,ring,mark,shadow,shell,ink}
   })
   return (state:Arena)=>{
     const s=state as Hoops,goal=hoop(s)
     cleared.value.set(10,1)
     twig.position.set(goal.x,0,goal.y)
-    kits.forEach(({nut,ring,shadow,shell,ink},i)=>{
+    kits.forEach(({nut,ring,mark,shadow,shell,ink},i)=>{
       const n=s.nuts[i],p=s.ants[i]
       nut.visible=shadow.visible=!!n&&(n.age>=0||n.left>0)
       ring.visible=!!n&&n.held>0
+      // It moves with the hoop, so the next shot can be corrected from it.
+      mark.visible=!!n?.off
+      if(n?.off)mark.position.set(n.off.x,2.52,n.off.y)
       if(!nut.visible)return
       const aim=target(s,i),pos=path(s,i)
       shell.color.set(color(p.id));ink.color.copy(shell.color)

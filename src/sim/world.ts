@@ -9,10 +9,12 @@ import { initDuel, stepDuel, type Arena, type Fighter, type Input } from './mini
 import { base, cap, corners, crossings, feet, fullRounds, ids, quickRounds, spots } from './board.ts'
 
 // Synchronized camera windows are part of the shared match clock.
+// How long the board names the spot when someone attacks a person, before the fight comes up.
+export const warnTicks=Math.round(HZ*1.7)
 export const diveTicks=Math.round(HZ*1.8),briefTicks=3*HZ,victoryTicks=2*HZ,returnTicks=Math.round(HZ*1.2)
 // Wild fights have no pile-on. Keep the full item window whenever a
 // player needs it, then use a one-count start and a brief result.
-export const shortFight={dive:24,brief:60,win:42,back:12}
+export const shortFight={dive:24,brief:60,win:72,back:12}
 export interface Post { owner:string; troops:number[]; wall:boolean }
 export interface Player { id:string; species:Species; home:string; stock:number[]; items:string[]; reserve:number[]; ant:Champion }
 export interface Army { id:string; from:string; approach?:string; troops:number[]; item:number }
@@ -24,7 +26,7 @@ export interface World {
   rounds:number; order:string[]; turn:number; active:string; remaining:number; phase:Phase; timer:number
   rhythm?:'sprint'|'tug'
   unstable?:string[]
-  people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]
+  people:string[]; brains:number[]; grants:Grant[]; attacks:number; fights:number; rush:boolean; battle:Battle|null; previous:GameId|null; duels:GameId[]; bag?:GameId[]; met?:string[]
   winner:string; last:{to:string; id:string; kept:number; lost:number; mode:string; home?:number} | null
   report:{id:string; taken:number; lost:number}|null
   taken:number; lost:number; tookWild?:boolean
@@ -378,6 +380,13 @@ function chooseGame(s:World){
   s.bag=s.bag.filter(k=>k!==game)
   b.game=s.previous=game
 }
+// The rules stay up longer the first time a person meets a game in this match. Everyone in the fight can start it sooner.
+const learnTicks=8*HZ
+export function briefing(s:World){
+  const b=s.battle!
+  if(b.armies.some(a=>s.people.includes(a.id)&&!s.met?.includes(a.id+b.game)))return learnTicks
+  return b.arena!.short?shortFight.brief:briefTicks
+}
 function fight(s:World,direct=false){
   const b=s.battle!
   if(b.armies[1].id!==wild)s.fights--
@@ -394,6 +403,7 @@ function fight(s:World,direct=false){
   }
   startArena(s)
   if(b.arena?.short)s.timer=shortFight.dive
+  if(direct&&s.people.includes(b.armies[1].id))s.timer+=warnTicks
 }
 function startArena(s:World){
   const b=s.battle!
@@ -480,10 +490,16 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     case 'dive':
       if(!--s.timer){
         if(!s.battle!.arena)startArena(s)
-        s.phase='brief';s.timer=s.battle!.arena!.short?shortFight.brief:briefTicks
+        s.phase='brief';s.timer=briefing(s)
       }
       return
-    case 'brief':if(!--s.timer)s.phase='duel';return
+    case 'brief':
+      if(!--s.timer){
+        const {armies,game}=s.battle!
+        s.phase='duel'
+        s.met=[...new Set([...s.met??[],...armies.filter(a=>s.people.includes(a.id)).map(a=>a.id+game)])]
+      }
+      return
     case 'duel': {
       const b=s.battle!, game=games[b.game!]
       stepDuel(game,b.arena!,inputs)
@@ -492,7 +508,9 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     }
     case 'result':
       if(!--s.timer){
-        s.battle=null;s.botDelay=30;s.revision++
+        // Someone who was just attacked gets a moment to see how it left the board.
+        s.botDelay=s.people.includes(s.battle!.armies[1].id)?90:30
+        s.battle=null;s.revision++
         if(s.attacks&&own(s,s.active).length&&(!lastTurn(s)||camps(s).length))s.phase='march'
         else afterAttacks(s)
       }

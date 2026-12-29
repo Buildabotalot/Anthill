@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {update} from '../src/sim/bots.ts'
-import {apply, diveTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, type World} from '../src/sim/world.ts'
+import {apply, diveTicks,warnTicks, joinOptions, newWorld, returnTicks, tick, turnTicks, victoryTicks, type World} from '../src/sim/world.ts'
 
 test('solo planning can wait indefinitely and the room clock still expires',()=>{
   const s=newWorld(1,2,5,0)
@@ -38,7 +38,8 @@ test('two colonies go directly to the duel and one guard cannot trigger a pile-o
   s.posts.w2={owner:'1',troops:[1,1],wall:false}
   assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
   assert.equal(s.phase,'dive')
-  assert.equal(s.timer,diveTicks)
+  // Attacking a person puts who, where and how many on the board first.
+  assert.equal(s.timer,diveTicks+warnTicks)
   assert.ok(s.battle!.arena)
   assert.equal(battle(12,1).phase,'dive')
 })
@@ -153,5 +154,20 @@ test('wild posts still launch a playable fight with shorter clocks and a quick r
   assert.equal(arena.tick,0)
   while(String(s.phase)==='duel')tick(s)
   assert.equal(arena.tick,12*60)
-  assert.ok(s.timer<returnTicks)
+  assert.ok(s.timer<victoryTicks+returnTicks)
+})
+test('the rules stay up longer the first time you meet a game, and only then',()=>{
+  const s=newWorld(7,2,5,0)
+  s.turn=5;s.phase='march';s.intro=0;s.people=['0'];s.duels=['sumo']
+  s.posts.w2={owner:'1',troops:[1,1],wall:false}
+  const brief=()=>{
+    s.phase='march';s.active='0';s.attacks=s.fights=2;s.battle=null;s.posts.g2={owner:'0',troops:[0,0,0],wall:false};s.posts.w2={owner:'1',troops:[1,1],wall:false}
+    assert.ok(apply(s,'0',{type:'march',from:'g2',to:'w2',count:1}))
+    while(String(s.phase)==='dive')tick(s)
+    const {timer}=s
+    while(String(s.phase)==='brief')tick(s)
+    return timer
+  }
+  assert.equal(brief(),8*60)
+  assert.ok(brief()<8*60)
 })

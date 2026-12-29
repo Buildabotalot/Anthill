@@ -71,7 +71,8 @@ try {
   for(let i=0;i<3;i++){await page.keyboard.press('Enter');await page.waitForTimeout(200)}
   await page.waitForSelector('body[data-screen=yard]')
   assert.equal(await page.locator('.post').count(),38)
-  assert.equal(await page.locator('.post:not(:empty)').count(),6)
+  // Your six spots, and the one next door a rival holds.
+  assert.equal(await page.locator('.post:not(:empty)').count(),7)
   await page.keyboard.down('Tab')
   await page.waitForSelector('.who')
   assert.equal(await page.locator('.post:not(:empty)').count(),38)
@@ -87,7 +88,7 @@ try {
   assert.match(await cue.locator('h2').textContent()??'',/5 new ants/)
   assert.match(await cue.locator('p').textContent()??'',/harder to take/)
   assert.match(await cue.locator('.keys').textContent()??'',/Enter Place 1.*Hold Enter Place all/)
-  assert.match(await page.locator('.goal').textContent()??'',/Hold 3 crowns to win. You have 1/)
+  assert.match(await page.locator('.goal').textContent()??'',/Hold 3 crowns until your next turn to win/)
   const lines=await cue.locator(':scope > *').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top))
   assert.equal(lines.length,4)
   assert.ok(lines.every((y,i)=>y>500&&(!i||y>lines[i-1])))

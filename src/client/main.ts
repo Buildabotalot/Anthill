@@ -48,7 +48,7 @@ function explore(){
   resetView()
 }
 const connectedSeats=()=>seats.slice(0,count).flatMap((d,i)=>d?[String(i)]:[])
-let title=true,listing=false,paused=false,help=false
+let title=true,listing=false,paused=false,help=''
 const opening=newWorld(16,4,fullRounds,0)
 Object.assign(opening.players[0].ant,{x:-36,z:-21,y:0,facing:2.35,walk:.9})
 function menu(){
@@ -111,7 +111,7 @@ function tour(s:World,time:number){
   }
   drawYard(s,time/1000)
   const {name,power}=species[s.players[+id].species]
-  const more=lesson===0?'Every hill has one. Take the spot at the very top and its crown is yours.':
+  const more=lesson===0?'Every hill has one at the very top. Still have them when your next turn starts, and you win.':
     lesson===1?name+'s have their own power: '+power[0].toLowerCase()+power.slice(1)+'.':
     'Every attack is a mini game. Bring more ants for a bigger head start.'
   show('tour','<div class="bc"><h2>'+lines[lesson]+'</h2><p class="big">'+more+'</p>'+button('continue','Enter Continue','primary big')+'</div>')
@@ -129,7 +129,7 @@ function hostRoom(){
 // Forget what was picked on the last board.
 function clearBoard(){view.walk=false;view.round=0;target.resetTargets();row.fold();reset()}
 function home(){
-  paused=help=false
+  paused=false;help=''
   if(inRoom()){location.assign('/');return}
   if(practice)release(practice.s)
   if(world?.battle?.arena)release(world.battle.arena)
@@ -164,8 +164,9 @@ ui.onclick=e=>{
     return
   }
   if(cmd==='pause'){paused=true;return}
-  if(cmd==='resume'){paused=help=false;return}
-  if(cmd==='controls'){help=true;return}
+  if(cmd==='resume'){paused=false;help='';return}
+  if(cmd==='controls'||cmd==='rules'){help=cmd;return}
+  if(cmd==='exit'&&(inRoom()||world&&world!==preview)){help='leave';return}
   if(cmd==='look'){setLook(look.speed%9+1);return}
   if(cmd==='effects'||cmd==='music'){setVolume(cmd,(volume[cmd]+1)%10);return}
   if(cmd==='local'){
@@ -261,7 +262,13 @@ listen(()=>!world||view.walk||paused||practice||lesson>=0||world.battle&&!world.
 })
 addEventListener('resize',()=>{if(!world&&!practice&&!inRoom())menu()})
 function back(){
-  if(help){help=false;return}
+  if(help){
+    // Go back to the line that opened this page.
+    const from=help==='leave'?'exit':help
+    help='';pauseScreen()
+    document.querySelector<HTMLElement>('[data-cmd='+from+']')?.focus({preventScroll:true})
+    return
+  }
   if(paused){paused=false;return}
   if(!world&&!practice){
     if(listing){listing=false;menu()}
@@ -278,10 +285,18 @@ function back(){
   if(view.build){reset();return}
   paused=true
 }
+// Kept short enough for one look. The full rulebook is in the repo.
+const pages:Record<string,()=>[string,string]>={
+  rules:()=>['How to play',`<p class="big">Hold ${goal(world??opening)} crowns when your turn starts and you win<br>Or have the most points after the last round</p>
+    <p class="big">Each turn, place your new ants, attack, then move ants once<br>From round 3 you can also build with what your hills make</p>
+    <p class="big">Every attack is a mini game, and more ants give you a bigger head start<br>Win and the spot is yours. Lose and some of your ants run home</p>`],
+  controls:()=>['Controls','<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Hold Tab for details<br>Scroll, pinch or + and − to zoom, drag to slide, Z to fly in and out</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on</p>'],
+  leave:()=>['Leave this match?','<p class="big">'+(inRoom()?'A bot plays for you until you come back with the room link.':'You can’t pick it up again later.')+'</p>']
+}
 function pauseScreen(){
-  show('pause',`<section class="center pause stack"><h2>${help?'Controls':inRoom()?'Game in progress':'Paused'}</h2>
-    ${help?'<p class="big">Drag your ants, or use the arrows and Enter<br>Esc to go back N to end a step V to change view<br>Hold Tab for details<br>Scroll, pinch or + and − to zoom, drag to slide, Z to fly in and out</p><p class="big">On foot<br>WASD or arrows to walk F to jump Shift to dash<br>Mouse or Q and E to look around Y to look from above<br>Enter to use the spot you’re on</p>':''}
-    <nav class="menu">${button('resume','Resume')}${help?'':button('controls','Controls')+button('look','‹ Mouse speed '+look.speed+' ›')+
+  const [title,text]=pages[help]?.()??[inRoom()?'Game in progress':'Paused','']
+  show('pause',`<section class="center pause stack"><h2>${title}</h2>${text}
+    <nav class="menu">${button('resume',help==='leave'?'Keep playing':'Resume')}${help==='leave'?button('home','Leave'):help?'':button('rules','How to play')+button('controls','Controls')+button('look','‹ Mouse speed '+look.speed+' ›')+
       button('effects','‹ Sound '+(volume.effects||'off')+' ›')+button('music','‹ Music '+(volume.music||'off')+' ›')+button('exit','Quit')}</nav></section>`)
   const speed=document.querySelector<HTMLElement>('[data-cmd=look]')
   if(speed)stepChoice(speed,step=>setLook(look.speed+step))
@@ -297,7 +312,7 @@ const nav=onNavigate(()=>paused||!practice&&world!==preview&&(!world?.battle?.ar
   if(picking())return pickerKey(dir)
   if(lesson>=0){if(dir==='enter'||dir==='next')advanceLesson();return true}
   if(dir==='pause'){
-    if(world||practice){paused=!paused;help=false}
+    if(world||practice){paused=!paused;help=''}
     return true
   }
   if(!paused&&world&&spectator(world,seats)){

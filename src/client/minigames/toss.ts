@@ -59,6 +59,9 @@ function kit(scene:T.Scene){
   solo(lid,new T.ShapeGeometry(star).rotateX(-Math.PI/2),edge,0,.085,0)
   const ink=new T.MeshBasicMaterial()
   const marker=solo(scene,new T.RingGeometry(.41,.5,48).rotateX(-Math.PI/2),ink)
+  // Red ink on red wood needs an edge to stand out.
+  const edging=new T.Mesh(new T.RingGeometry(.5,.56,48).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#fffaf0'}))
+  marker.add(edging)
   const best=solo(scene,new T.RingGeometry(.11,.22,24).rotateX(-Math.PI/2),ink)
   const shadow=solo(scene,new T.CircleGeometry(.42,36).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:'#270e06',transparent:true,opacity:.48}))
@@ -108,7 +111,7 @@ function create(scene:T.Scene){
   }
 }
 function status(s:Arena,id:string,ended:boolean){
-  if(ended)return 'Closest throw counts'
+  if(ended)return 'Dead center is 100'
   const {left,age}=(s as Toss).discs[s.ants.findIndex(p=>p.id===id)]
   return age>=0?'In flight':left===1?'Last cap':left?left+' caps':'Done'
 }

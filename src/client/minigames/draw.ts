@@ -36,4 +36,4 @@ function title(state:Arena){
   if(s.round!.rest)return s.early.length?'Too early!':undefined
   if(!s.round!.ready)return s.tick>=s.dropAt?'Strike!':'Wait…'
 }
-export default {create,title,verb:'Strike',fixed:true,distance:17,at:.82,elevation:.7,levels:[0],backdropZ:-4}
+export default {create,wins:'Last one with lives left wins',title,verb:'Strike',fixed:true,distance:17,at:.82,elevation:.7,levels:[0],backdropZ:-4}

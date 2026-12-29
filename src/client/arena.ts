@@ -20,6 +20,7 @@ import { behind } from './hills/behind.ts'
 import { Batch, colony, color, meadow, sceneBase } from './art.ts'
 import { alone, buttons, devices, aimCamera } from './input.ts'
 import { itemEffect } from '../sim/content.ts'
+import { dots } from './marches.ts'
 interface Visuals {
   create:(scene:T.Scene)=>(s:Arena,camera:T.PerspectiveCamera)=>void
   side?:boolean
@@ -162,7 +163,7 @@ function create(spec:Visuals,id:GameId){
       const walk=p.landed?0:p.edge||fall?s.tick*1.35:Math.hypot(p.vx,p.vy)>.1?s.tick*.45:0
       if(spec.side){
         moving.add(ring,color(p.id),p.x,p.height+.68,p.y-1,1.45,1,1.45,Math.PI/2)
-      }else if(!fall&&!p.edge&&!(spec.floor&&p.offAt!==undefined)){
+      }else if(!fall&&!p.edge&&p.height>-.15&&!(spec.floor&&p.offAt!==undefined)){
         const ground=s.rock?surface(s.rock,p.x,p.y):spec.floor?.(p.y)??spec.levels[p.layer]
         moving.transform=footing.makeRotationFromQuaternion(slope).setPosition(p.x,ground,p.y)
         moving.add(ring,p.safe&&s.tick%10<5?'#fff6c6':color(p.id),0,.04,0,.72*k,1,.72*k)
@@ -353,9 +354,9 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
     const tries=view.spec.tries,ahead=s.scores[big.id]-s.scores[small.id]
     const start=ahead?ahead+(ahead===1?' point':' points'):''
     if(tries){const [n,name]=tries(s,big.id);return n+' '+name+other+tries(s,small.id)[0]+(start&&' and '+start)}
-    return start||(more>0?'you':'they')+' set off first'
+    return start?start+' to start with':'a head start off the line'
   }
-  const edge=more?'<p class="edge">'+(more>0?'You brought more ants. Your head start: ':'They have more ants. Their head start: ')+what()+'</p>':''
+  const edge=more?'<p class="edge">'+(more>0?'You brought more ants: '+dots(me.lives)+' to '+dots(them.lives):'They have more ants: '+dots(them.lives)+' to '+dots(me.lives))+'<br>In this game that’s '+what()+'</p>':''
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const limit=clock(s,id,game.seconds*60)
   const title=view.spec.title?.(s,label)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:
@@ -363,8 +364,8 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const mouse=steering?(local.length>1?label(local[0].id)+' can use':'Or use')+' the mouse: hold to move, click to '+verb.toLowerCase():''
   const hint=view.spec.hint?.(s)??(keys?keys+(steering?' or click':'')+' '+verb:'')
   const board=!local.length&&!ended?'<button data-cmd="spectate" class="bc big">'+keyHints([['V','See the board'],['Hold Tab','Details']])+'</button>':''
-  const outcome=board|| (post?'<div class="bc big">'+post+'</div>':'')
+  const outcome=board|| (post?'<div class="bc big">'+post+(intro>180?', or wait '+Math.ceil(intro/60)+' s':'')+'</div>':'')
   show(ended?'result':intro?'brief':'duel',row+(result?`<div class="tc"><h2>${result.title}</h2>${result.detail?'<p class="big">'+result.detail+'</p>':''}</div>`+outcome:
-    intro?`<div class="tc intro"><h2>${s.short?'Short fight, ':''}${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="big">'+mouse+'</p>':''}<b class="huge">${Math.ceil(intro/60)}</b></div>`+outcome:
+    intro?`<div class="tc intro"><h2>${s.short?'Short fight, ':''}${game.name}</h2><p class="big">${game.howTo}</p>${edge}${list}${mouse?'<p class="mouse">'+mouse+'</p>':''}${intro>180?'':'<b class="huge">'+Math.ceil(intro/60)+'</b>'}</div>`+outcome:
     `<h2 class="tc">${title}</h2>${board||'<div class="bc big">'+hint+'</div>'}`))
 }

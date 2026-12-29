@@ -75,10 +75,11 @@ export function orderArrow(from:string,to:string|{x:number;y:number},camera:T.Ca
   const tip=typeof to==='string'?pad:8
   if(dir.length()<=pad+tip+4)return ''
   dir.normalize()
-  start.addScaledVector(dir,pad)
-  end.addScaledVector(dir,-tip)
+  // High enough to pass over the spots in between, so it comes down on the one it means.
   const arc=start.clone().lerp(end,.5)
-  arc.y-=Math.min(56,start.distanceTo(end)*.17)
+  arc.y-=Math.min(innerHeight*.16,start.distanceTo(end)*.34)
+  start.addScaledVector(arc.clone().sub(start).normalize(),pad)
+  end.addScaledVector(arc.clone().sub(end).normalize(),tip)
   const curve='M'+start.x+' '+start.y+' Q'+arc.x+' '+arc.y+' '+end.x+' '+end.y
   const trail=moving?Array.from({length:4},(_,i)=>
     `<g fill="#472211"><ellipse rx="4" ry="3"/><circle cx="5" r="2.5"/><circle cx="9" r="3"/>

@@ -79,6 +79,8 @@ function zoom(fov:number,near:number){
   if(Math.abs(camera.fov-fov)<.01&&camera.near===near)return
   camera.fov=fov;camera.near=near;camera.updateProjectionMatrix()
 }
+// The next picture starts at its own camera instead of flying there.
+export const cutYard=()=>{lastView=''}
 function glide(key:string,time:number){
   if(key!==lastView){
     // A static menu frame dissolves over the next scene. Only fly between

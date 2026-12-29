@@ -87,7 +87,7 @@ body[data-screen=yard] #ui:before{background:linear-gradient(90deg,#100601aa,tra
 #ui .post.picked{scale:1}
 #ui button:focus-visible:not(.picked){text-decoration:none}
 body[data-screen=pause] #ui:before{background:#150b05a6}
-.pause .menu>*{margin:auto}
+.pause{width:max-content;max-width:94vw} .pause .menu>*{margin:auto}
 /* The one place that says what to do: the steps, the instruction, a reason, and what each key does. */
 .cue{white-space:nowrap;bottom:1.1em}
 .cue h2{font-size:2.85em;margin:.05em 0 .12em}
@@ -101,7 +101,7 @@ body[data-screen=pause] #ui:before{background:#150b05a6}
 .scores,.orders{top:19%}
 body[data-screen=yard] .stock{bottom:1.3em;left:1.6em;font-size:1.18em}
 body[data-screen=turn] #ui:before{background:#130e0866}
-.hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; } .hill .any svg { margin: 0 .05em; } .hill .any { margin: 0 .2em 0 .4em; }
+.hill { font-size: 1.25em; } .hill svg, .who svg { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin: 0 .2em 0 .45em; }
 .who { border-spacing: 0; font-size: 1.08em; } .who td { padding: 0 0 .08em 1.1em; text-align: right; color: var(--dim); } .who td:first-child { text-align: left; color: #fff; font-weight: 600; } .who .on td { color: #fff; font-weight: 600; } .who u, .at button u { display: inline-block; width: .72em; height: .72em; border-radius: 50%; background: var(--c); margin-right: .5em; } .who svg { margin: 0; }
 body[data-screen=yard] .orders{top:26%;right:1.8em;gap:.48em}
 .who{font-size:min(1em,1.05vw);right:2.2em;white-space:nowrap}
@@ -164,11 +164,10 @@ body[data-screen=walk] #ui::before{background:linear-gradient(0deg,rgb(20 12 4 /
 .way.left{left:2%}
 .way.right{right:2%}
 .way[hidden]{display:none}
-.forecast{width:max-content;max-width:24em;text-align:center;transform:translate(-50%,1.55em);font-size:1.12em;font-weight:600;line-height:1.18;text-shadow:0 1px 4px #170902,0 0 9px #170902}
-.forecast b{display:block;font-size:1.22em}
+.tag{width:max-content;max-width:24em;text-align:center;transform:translate(-50%,1.55em);font-size:1.12em;font-weight:600;line-height:1.18;text-shadow:0 1px 4px #170902,0 0 9px #170902}
+.tag b{display:block;font-size:1.22em}
 .forecast em{font-style:normal;color:var(--gold)}
-.versus{display:flex;justify-content:center;gap:1.5em;margin:.2em 0 .3em}
-.versus .lives{display:inline-block;margin-left:.3em} .versus .lives i{margin-right:.22em}
+.cue .lives{margin:0 .3em} .cue .lives i{margin-right:.22em}
 /* What you play for, and where you can attack. */
 .crown{position:absolute;transform:translate(calc(-50% - var(--out)*.8em),calc(-50% - .6em));font-style:normal;font-size:1.9em;line-height:1;color:var(--c);pointer-events:none;text-shadow:0 0 2px #1c1006,0 1px 5px #1c1006}
 .target{position:absolute;width:var(--ring);height:calc(var(--ring)*.62);transform:translate(-50%,-50%);border:3px solid var(--gold);border-radius:50%;pointer-events:none;box-shadow:0 0 12px #ffcf5c99;animation:beckon 1.6s ease-in-out infinite}
@@ -177,7 +176,7 @@ body[data-screen=walk] #ui::before{background:linear-gradient(0deg,rgb(20 12 4 /
 .you.over{transform:translate(-50%,-2.6em)}
 .post small{position:absolute;top:98%;left:50%;translate:-50% 0;font-size:.56em;white-space:nowrap;color:#fff;text-decoration:underline 2px var(--c);text-underline-offset:.2em}
 .post u~small{top:128%} .post small.bare{font-size:0;width:calc(var(--s)*1.6);height:3px;top:94%;background:var(--c);box-shadow:0 1px 3px #1c1006}
-.intro{text-shadow:0 1px 4px #170902,0 0 9px #170902} .intro .edge{color:var(--gold);font-size:1.25em;font-weight:600;position:static;transform:none} .intro .keys{font-size:1.3em} .intro .keys b{color:var(--gold)}
+.intro{text-shadow:0 1px 4px #170902,0 0 9px #170902} .intro .edge{color:var(--gold);font-size:1.25em;font-weight:600;position:static;transform:none} .intro .keys{font-size:1.3em} .intro .keys b{color:var(--gold)} .intro p.big{font-size:1.95em;font-weight:600} .intro .mouse{font-size:1.25em} .intro .lives{margin:0 .25em} .intro .lives i{margin-right:.2em}
 @keyframes beckon{50%{opacity:.5;scale:1.07}}
 @media(prefers-reduced-motion:reduce){.target{animation:none}}
 .builds{display:flex;justify-content:center;gap:1.6em;max-width:calc(100vw - var(--s)*19);margin:0 auto;white-space:normal;font-size:.42em;line-height:1.3;font-weight:400}
@@ -217,9 +216,9 @@ h1{font-size:4.2em} h2{font-size:2.4em}
 .crown{font-size:1.25em} .you{font-size:1em} .proposed{font-size:1.2em}
 body[data-screen=yard] .area{font-size:.94em} main:has(.area:not(:empty)) .you,main:has(.who) .proposed{display:none}
 body .stock:not(.stores){bottom:calc(var(--s)*6)!important;font-size:1em!important} body .stores{bottom:calc(var(--s)*10)!important;font-size:1em!important}
-.forecast{left:auto!important;right:var(--s);top:calc(var(--s)*11.4)!important;max-width:none;transform:none;font-size:1em} .versus{gap:.8em} .forecast:has(b:only-child){display:none}
+.tag{display:none}
 .builds{gap:1.2em;font-size:.5em;white-space:normal;line-height:1.2} .builds button,.short{max-width:14em;align-content:start;gap:0} .short span{display:none}
-main .invitations{font-size:1.1em} .intro .huge{display:block;margin-top:.15em;font-size:4em}
+main .invitations{font-size:1.1em} .intro .huge{display:block;margin-top:.15em;font-size:4em} .intro p.big{font-size:1.5em}
 [data-screen=walk] .cue p{max-width:29em;margin:0 auto;white-space:normal} [data-screen=walk] main:has(.builds) .goal{display:none} [data-screen=walk] .builds{font-size:.6em} body[data-screen=walk] .stock{display:flex;gap:1em;bottom:calc(var(--s)*4.6)!important} .party{bottom:calc(var(--s)*3)}
 .who.tr{top:.5em;right:.6em;font-size:10px} .who.tr td{padding-left:.5em} .who.tr tr:first-child td{font-size:.85em}
 }

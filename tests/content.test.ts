@@ -7,7 +7,7 @@ import { arena, contactMass, speed, size, power, type Fighter } from '../src/sim
 
 function setup(){
   const s=newWorld(12)
-  s.turn=13;s.phase='build';s.players[0].stock=[12,12,12,12]
+  s.turn=17;s.phase='build';s.players[0].stock=[12,12,12,12]
   const buy=(build:string,to='',from='',kind=0)=>apply(s,'0',{type:'buy',build,to,from,kind})
   return {s,buy}
 }
@@ -164,13 +164,15 @@ test('a crown taken from a third colony leaves its first owner’s stock alone',
   assert.deepEqual(s.players[0].items,[])
 })
 
-test('round three unlocks only Recruit and Wall, including for direct room orders',()=>{
+test('builds open over three rounds, including for direct room orders',()=>{
   const {s,buy}=setup()
   s.turn=9
   assert.ok(!buy('dig','c5','g1')&&!buy('rush')&&!buy('power'))
   assert.ok(buy('recruit','g1')&&buy('wall','g2'))
   s.turn=13
-  assert.ok(buy('dig','c5','g1')&&buy('rush')&&buy('power'))
+  assert.ok(!buy('dig','c5','g1')&&buy('rush')&&buy('power'))
+  s.turn=17
+  assert.ok(buy('dig','c5','g1'))
 })
 
 test('each draw saves incompatible items and rolls only useful free items',()=>{
