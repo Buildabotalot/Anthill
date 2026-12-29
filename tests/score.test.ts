@@ -114,3 +114,9 @@ test('the defender opens turn games and can spawn in any seat in simultaneous ga
   assert.deepEqual(order(initDuel(match,entrants.filter(p=>!p.defender),42)),['0','2','3'])
   assert.deepEqual(entrants.map(p=>p.id),['0','1','2','3'])
 })
+
+test('Quick Draw belongs to Race, outside the default draw',()=>{
+  assert.ok(enabledGames(['race']).includes('draw'))
+  assert.ok(!enabledGames(['outsmart']).includes('draw'))
+  assert.ok(!rotation.includes('draw'))
+})

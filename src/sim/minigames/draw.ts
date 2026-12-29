@@ -10,7 +10,7 @@ export function signal(s:Draw){
   s.early=[];s.strikes={}
 }
 export const draw:MiniGame<Draw>={
-  id:'draw',name:'Quick Draw',category:'outsmart',seconds:20,
+  id:'draw',name:'Quick Draw',category:'race',seconds:20,
   howTo:'Strike as soon as the leaf drops. Strike early and you’re out.',
   init(fs,seed){
     const field=arena(fs,seed,7)
