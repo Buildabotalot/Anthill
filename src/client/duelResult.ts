@@ -12,6 +12,7 @@ export function duelResult(s:Arena,ranking:string[],name:(id:string)=>string){
   if(value!==(s.scores?.[second]??b.lives))return {title:win,detail:''}
   const unit=s.scores?value===1?'point':'points':value===1?'life':'lives'
   const tie='Tied at '+value+' '+unit
+  if(first===s.lastRoundWinner)return {title:win,detail:tie+'. Won the last round'}
   if(!s.ants.some(p=>p.defender))return {title:'Draw',detail:tie}
   const reason=a.defender?'The defender wins ties':(a.troops??a.initial)<(b.troops??b.initial)?
     'The smaller army wins ties':'Drawn by lot'

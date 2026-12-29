@@ -7,7 +7,7 @@ import { games } from '../src/sim/games.ts'
 import { idle, stepDuel, type Arena, type Input } from '../src/sim/mini.ts'
 
 const step=1000/60
-function play(id:'sumo'|'cookie'|'soccer',way:number){
+function play(id:'sumo'|'cookie'|'soccer'|'sap',way:number){
   const g=games[id],host=g.init(['0','1'].map(id=>({id,speed:1,power:1,lives:3,shield:0})),477)
   const prediction=new Prediction(),view=new RoomDuel()
   const up:[number,Input,number][]=[],down:[number,Arena,number][]=[]
@@ -49,7 +49,7 @@ function play(id:'sumo'|'cookie'|'soccer',way:number){
   }
   return {share:uneven/moving,moving,jumps,cuts}
 }
-for(const id of ['sumo','cookie','soccer'] as const)for(const way of [5,60])
+for(const id of ['sumo','cookie','soccer','sap'] as const)for(const way of [5,60])
   test(id+': your own ant moves evenly and only jumps when the host resets it, '+way+' ms each way',()=>{
     const {share,moving,jumps,cuts}=play(id,way)
     assert.ok(moving>100)

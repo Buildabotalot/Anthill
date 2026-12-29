@@ -66,11 +66,12 @@ export function secureCues(game:GameId,s:Arena){
 }
 
 export function timedInputs(game:GameId,s:Arena,inputs:Record<string,Input>,delay:Record<string,number>){
-  if(!timingGames.has(game))return inputs
+  const continuous=game==='hose'||game==='twig'||game==='sap'
+  if(!continuous&&!timingGames.has(game))return inputs
   // Freeze measurements for the contest. Changing offsets during a held
   // input can turn a single tap into two or skip the tap entirely.
   s.delay??=delay
-  if(game!=='hose'&&game!=='twig')return inputs
+  if(!continuous)return inputs
   // Continuous jumps and steering interact with moving geometry. Align
   // controls to the same bounded age instead of rewinding collisions.
   const frames=history.get(s)??[]

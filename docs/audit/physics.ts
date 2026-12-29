@@ -54,6 +54,39 @@ const flat=()=>Object.assign(champion('g'),{x:-20,z:0,y:0,facing:Math.PI/2}),str
   check('yard: time to stop',stop/60,.27,'s')
   check('yard: time to turn right round',turn/60,.55,'s') }
 
+// Sap runners keep moving until contact. Play the same crossing at
+// different render rates, reversing the update order and swapping ends.
+{
+  const rates=[30,60,90,120,144]
+  let error=0,worst=0,wrong=0,stop=0
+  for(const hz of rates)for(const reverse of [false,true])for(const side of [-1,1]){
+    const s=stage('sap',[{x:-side*2,y:0,facing:side*Math.PI/2},{x:0,y:2,facing:0}])
+    const [runner,layer]=s.ants
+    s.paths[runner.id]=[-200*side,0]
+    s.paths[layer.id]=Array.from({length:12},(_,i)=>[0,-20+20*i]).flat()
+    if(reverse)s.ants.reverse()
+    let steps=0
+    for(let frame=1;frame<=hz;frame++){
+      while(steps<Math.floor(frame*60/hz)&&!s.round.rest){
+        tick('sap',s);steps++
+        if(!runner.respawn)error=Math.max(error,Math.abs(speed(runner)-8))
+      }
+      if(s.round.rest)break
+    }
+    // After ten ticks there is still .667 clearance. On tick 11
+    // the center enters the .63 contact distance on either approach.
+    worst=Math.max(worst,Math.abs(steps-11))
+    if(s.round.winner!==layer.id||runner.lives!==4||layer.lives!==5)wrong++
+    let t=0
+    while(speed(runner)>.8&&t<20){tick('sap',s);t++}
+    stop=Math.max(stop,t)
+  }
+  check('sap: running speed deviation',error,.001,'u/s')
+  check('sap: time to stop after hitting a strand',stop/60,.27,'s')
+  check('sap: wrong winner when crossing from either side or seat',wrong,0,'')
+  check('sap: contact tick error at 30 to 144 Hz',worst,0,'ticks')
+}
+
 console.log('Jumping')
 { const a=flat();for(let i=0;i<9;i++)stride(a,0);stride(a,0,true)
   const y=[a.y];while(a.y>0&&y.length<200){stride(a,0);y.push(a.y)}
