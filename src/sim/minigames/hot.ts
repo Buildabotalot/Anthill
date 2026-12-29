@@ -60,7 +60,8 @@ export const hot:MiniGame<Seed>={
       round:firstRound(),holder:'',blocked:'',popAt:0,unlock:0,rocks:[],deficit:{}}
     for(const [i,p] of s.ants.entries()){
       p.x*=1.6;p.y*=1.6;p.start=[p.x,p.y]
-      s.deficit[p.id]=high-fs[i].lives
+      p.headStart=fs[i].lives
+      s.deficit[p.id]=high-p.headStart
     }
     const start=random(s)*Math.PI*2
     for(let i=0;i<3;i++){

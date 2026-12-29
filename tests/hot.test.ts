@@ -107,3 +107,11 @@ test('with three or four fighters each burst eliminates one until a single winne
     assert.equal(hot.result(s).ranking[0],s.ants.find(p=>p.lives)!.id)
   }
 })
+
+test('the briefing keeps the army comparison when different armies get the same lives',()=>{
+  for(const counts of [[5,4],[5,1],[2,5],[4,5,2]]){
+    const s=hot.init(counts.map((lives,i)=>({...pair[0],id:String(i),lives})),14)
+    assert.deepEqual(s.ants.map(p=>p.headStart),counts)
+    assert.deepEqual(s.ants.map(p=>p.initial),counts.map(n=>counts.length>2||n<3?1:2))
+  }
+})

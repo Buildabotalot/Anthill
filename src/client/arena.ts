@@ -347,9 +347,13 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
   const keys=verb&&local.length===1?buttons[seats[+local[0].id]]:''
   const list=keys?'<div class="keys">'+(move?'<span><b>'+steer(seats[+local[0].id],seats)+'</b> '+move+'</span>':'')+'<span><b>'+keys+'</b> '+verb+'</span></div>':''
   // What bringing more ants, or fewer, got you.
-  const me=local[0],them=me&&s.ants.filter(p=>p!==me).reduce((a,b)=>b.lives>a.lives?b:a),more=local.length===1?me.lives-them.lives:0
-  const what=()=>{
-    const [big,small]=more>0?[me,them]:[them,me],other=more>0?' to their ':' to your '
+  const headStart=(p:Arena['ants'][number])=>p.headStart??p.lives
+  const me=local[0],them=me&&s.ants.filter(p=>p!==me).reduce((a,b)=>headStart(b)>headStart(a)?b:a)
+  const more=local.length===1?headStart(me)-headStart(them):0
+  const hotBonus=(extra:boolean)=>(extra?'an extra life, ':'')+'faster running and quicker dash recovery'
+  const what=(big:typeof me,small:typeof me)=>{
+    const other=more>0?' to their ':' to your '
+    if(id==='hot')return hotBonus(big.initial>small.initial)
     if(id==='scent')return 'a faster run and dash'
     if(!s.scores)return big.lives+' lives'+other+small.lives
     const tries=view.spec.tries,ahead=s.scores[big.id]-s.scores[small.id]
@@ -357,7 +361,15 @@ export function drawDuel(id:GameId,s:Arena,seats:number[],intro=0,ended=false,ov
     if(tries){const [n,name]=tries(s,big.id);return n+' '+name+other+tries(s,small.id)[0]+(start&&' and '+start)}
     return start?start+' to start with':'a head start off the line'
   }
-  const edge=more?'<p class="edge">'+(more>0?'You brought more ants: '+dots(me.lives)+' to '+dots(them.lives):'They have more ants: '+dots(them.lives)+' to '+dots(me.lives))+'<br>In this game that’s '+what()+'</p>':''
+  let edge=''
+  if(intro&&more){
+    const [big,small]=more>0?[me,them]:[them,me]
+    const who=more>0?'You brought more ants':'They have more ants'
+    edge='<p class="edge">'+who+': '+dots(headStart(big))+' to '+dots(headStart(small))+'<br>In this game that’s '+what(big,small)+'</p>'
+  }else if(intro&&id==='hot'&&s.ants.some(p=>headStart(p)!==headStart(s.ants[0]))){
+    const extra=s.ants.some(p=>p.initial!==s.ants[0].initial)
+    edge='<p class="edge">More ants give you '+hotBonus(extra)+'</p>'
+  }
   const go=s.round?.ready===0&&s.round.began>0&&s.tick>=s.round.began&&s.tick-s.round.began<14
   const limit=clock(s,id,game.seconds*60)
   const title=view.spec.title?.(s,label)??(go?'Go!':s.round?s.round.rest?s.round.winner?label(s.round.winner)+(colony[+s.round.winner]?' wins':' win')+' round '+s.round.n:'A tie, go again':'Round '+s.round.n:

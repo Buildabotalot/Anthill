@@ -56,6 +56,7 @@ export type Rotation=Vector & {w:number}
 export interface Ant extends Fighter {
   x: number; y: number; vx: number; vy: number; facing: number
   precision?: number; exactBeats?: number
+  headStart?: number // Before a game converts the army advantage into fewer lives.
   initial: number; deadAt: number; respawn: number; safe: number
   pressed: boolean; cooldown: number; dash: number; layer: number; hop: number
   height:number; vh:number; falling:boolean; edge:number; buffer:number
