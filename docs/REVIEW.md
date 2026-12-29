@@ -54,14 +54,14 @@ From `node docs/audit/matches.ts`, bots only, with every mini game played for re
 
 | | 2 players | 3 players | 4 players |
 |---|---|---|---|
-| Matches | 480 | 480 | 480 |
-| Wins by turn order | 51, 49% | 34, 33, 33% | 26, 27, 22, 25% |
-| Wins by species, lowest to highest | 40 to 61% | 29 to 41% | 21 to 28% |
-| Wins by bot style, lowest to highest | 35 to 63% | 27 to 38% | 19 to 31% |
-| Leader at half time wins | 67% | 63% | 60% |
-| Mini games in a match, and different ones | 14 and 13 | 21 and 15 | 37 and 17 |
+| Matches | 480 | 1,800 | 1,920 |
+| Wins by turn order | 48, 52% | 34, 33, 32% | 28, 25, 23, 24% |
+| Wins by species, lowest to highest | 40 to 63% | 30 to 37% | 21 to 31% |
+| Wins by bot style, lowest to highest | 35 to 62% | 29 to 36% | 19 to 30% |
+| Leader at half time wins | 62% | 63% | 57% |
+| Mini games in a match, and different ones | 14 and 13 | 26 and 16 | 37 and 17 |
 
-An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points either way. Species and styles are looser, because each one only plays in some of the matches.
+An even share is 50, 33 and 25%. Rows can add up to 101 after rounding. Turn order is good to about 4 points either way with two players and 2 with more. With four, going first is worth about 3 points. Giving the third player, or everyone but the first, one extra ant didn't change that, so only the last player gets one. Species and styles are looser, because each one only plays in some of the matches.
 
 ## Still open
 
