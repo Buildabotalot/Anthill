@@ -217,10 +217,16 @@ function rally(s:World){
   const to=destinations(s,at).sort((a,b)=>away(a)-away(b))[0]
   ant.facing=Math.atan2(spots[to].x-spots[at].x,spots[to].z-spots[at].z)
 }
+const lastTurn=(s:World)=>s.turn===s.rounds*s.players.length
+function afterAttacks(s:World){
+  active(s).ant.from='';active(s).ant.count=0
+  if(lastTurn(s))end(s)
+  else s.phase='regroup'
+}
 function end(s:World){
   s.report={id:s.active,taken:s.taken,lost:s.lost}
   s.taken=s.lost=0
-  if(s.turn===s.rounds*s.players.length){
+  if(lastTurn(s)){
     s.winner=standings(s)[0].id;s.phase='finished';s.revision++
   }else begin(s)
 }
@@ -272,6 +278,7 @@ function move(s:World,id:string,a:Extract<Action,{count:number;from:string;to:st
   const attack={id,from,approach,troops,item:-1}
   if(!post.owner&&!played) {
     quick(s,to,attack)
+    if(lastTurn(s)&&(!s.attacks||!camps(s).length))end(s)
   } else {
     s.battle={to,armies:[attack,{id:post.owner||wild,from:to,troops:[...post.troops],item:-1}],arena:null,game:null}
     s.phase='pile'
@@ -444,7 +451,7 @@ export function apply(s:World,id:string,a:Action):boolean {
     if(ok&&!canBuild(s))s.phase='march'
   }
   else if(a.type==='next'&&s.phase==='build'){s.phase='march';ok=true}
-  else if(a.type==='next'&&s.phase==='march'){s.phase='regroup';active(s).ant.from='';active(s).ant.count=0;ok=true}
+  else if(a.type==='next'&&s.phase==='march'){afterAttacks(s);ok=true}
   else if(a.type==='pass'&&['build','march','regroup'].includes(s.phase)){end(s);ok=true}
   else if(a.type==='gather'&&(s.phase==='march'||s.phase==='regroup')){
     // Pick who comes along. They fall in behind the champion and can still be sent back.
@@ -484,8 +491,9 @@ export function tick(s:World,inputs:Record<string,Input>={}){
     }
     case 'result':
       if(!--s.timer){
-        s.phase=s.attacks&&own(s,s.active).length?'march':'regroup'
         s.battle=null;s.botDelay=30;s.revision++
+        if(s.attacks&&own(s,s.active).length&&(!lastTurn(s)||camps(s).length))s.phase='march'
+        else afterAttacks(s)
       }
       return
     default:

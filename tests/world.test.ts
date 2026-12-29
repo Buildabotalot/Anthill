@@ -378,3 +378,23 @@ test('a crown warning expires when the rival has no turn left before scoring',()
   s.turn+=2;s.active='1'
   assert.equal(threat(s,'0'),'')
 })
+
+test('only the very last turn skips regroup after attacks',()=>{
+  for(const turn of [15,16])for(const mode of ['skip','wild','duel']){
+    const s=newWorld(7,2)
+    s.turn=turn;s.active=s.order[(turn-1)%2];s.phase='march';s.attacks=1
+    if(mode==='skip')assert.ok(apply(s,s.active,{type:'next'}))
+    else {
+      set(s,'g2',s.active,5);set(s,'w2','',1)
+      if(mode==='duel'){s.people=[s.active];s.duels=['draw']}
+      assert.ok(march(s,'g2','w2',4))
+      if(mode==='duel'){
+        assert.ok(s.battle)
+        while(s.battle)tick(s)
+      }
+    }
+    if(mode==='wild'&&turn===15)assert.ok(apply(s,s.active,{type:'next'}))
+    assert.equal(s.phase,turn===16?'finished':'regroup')
+    assert.equal(!!s.winner,turn===16)
+  }
+})
