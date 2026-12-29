@@ -75,7 +75,13 @@ test('the golden crumb is worth three back at the nest, and can be stolen',()=>{
   a.x=a.y=0
   g.step(s,{},DT)
   assert.deepEqual(s.bags[0],[3])
-  b.x=2;b.y=0
+  b.x=2.5;b.y=0
+  g.step(s,{1:{x:0,y:0,a:true}},DT)
+  assert.deepEqual(s.bags[0],[3])
+  b.x=1.4
+  g.step(s,{1:{x:1,y:0,a:true}},DT)
+  assert.deepEqual(s.bags[0],[3])
+  g.step(s,{1:{x:-1,y:0,a:true}},DT)
   g.step(s,{1:{x:-1,y:0,a:true}},DT)
   assert.equal(s.bags[0].length,0)
   assert.equal(s.food[0].value,3)

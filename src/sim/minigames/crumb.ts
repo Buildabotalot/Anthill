@@ -21,6 +21,15 @@ function spawn(s:Rush){
   const gold=s.tick===end(s)/2
   s.food.push({x:gold?0:4.6*random(s)-2.3,y:gold?0:4.6*random(s)-2.3,value:gold?3:1,ready:s.tick})
 }
+// Sweep the two runs before separation changes their velocities. A
+// carrier running into a motionless or retreating ant keeps the bag.
+function tackle(s:Rush,a:Ant,b:Ant){
+  const dx=(b.vx-a.vx)/60,dy=(b.vy-a.vy)/60
+  const x=b.x-a.x-dx,y=b.y-a.y-dy
+  if(a.stun||x*a.vx+y*a.vy<=0||x*dx+y*dy>=0)return false
+  const t=Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy))
+  return Math.hypot(x+t*dx,y+t*dy)<=1.44+.6*Math.min(.3,power(s,a)-1)
+}
 function spill(s:Rush,a:Ant,b:Ant){
   if(!a.dash||b.safe)return
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1
@@ -77,8 +86,10 @@ export const crumb:MiniGame<Rush>={
       const extra=speed(s,p)-1
       run(s,p,dir,pace/(1+(extra>.2?.69:.78)*extra))
     }
+    const hits:[Ant,Ant][]=[]
+    for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&tackle(s,a,b))hits.push([a,b])
     bump(s,fence)
-    for(const a of s.ants)if(a.dash)for(const b of s.ants)if(b!==a&&distance(a,b)<2.6+.85*Math.min(.3,power(s,a)-1))spill(s,a,b)
+    for(const [a,b] of hits)spill(s,a,b)
     for(const p of s.ants){
       const bag=s.bags[p.id]
       if(bag.length&&Math.hypot(p.x-p.start[0],p.y-p.start[1])<1.95){
